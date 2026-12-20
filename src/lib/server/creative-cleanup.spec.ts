@@ -217,7 +217,7 @@ describe('the Creative leads hear about it', () => {
 		const alerts = await creativeAlerts(db(), '2000-01-01T00:00:00Z', '2026-12-06');
 		expect(alerts.find((a) => a.kind === 'form')).toMatchObject({
 			subject: 'Rowan sent a check-in',
-			path: '/my/team/people?team=creative&view=roster#answers'
+			path: '/my/team/people?team=creative&view=roster'
 		});
 		const [{ id }] = await creativeFormsForQueue(db());
 		expect(await markCreativeFormSeen(db(), id, 'Pat')).toBe(true);

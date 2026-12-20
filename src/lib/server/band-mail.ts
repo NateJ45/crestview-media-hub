@@ -117,6 +117,8 @@ interface Alert {
 	subject: string;
 	line: string;
 	path: string;
+	/** The button's words: the page it opens. */
+	button: string;
 	/** For the email's body only: the reason and who they suggested. */
 	rows?: [string, string][];
 	/** An ISO moment when the thing happened, when the source says; else null (judged by ref). */
@@ -135,8 +137,9 @@ async function collectAlerts(
 		...inbox.declines.map((d) => ({
 			ref: `decline|${d.serviceKey}|${d.positionId}|${d.first.toLowerCase()}`,
 			subject: `${d.first} can't make ${positionName(d.positionId)} on ${monthDay(d.date)}`,
-			line: `${d.first} can't make ${positionName(d.positionId)} on ${monthDay(d.date)}. A leader decides who fills the seat.`,
+			line: `${d.first} can't make ${positionName(d.positionId)} on ${monthDay(d.date)}. The seat is open until someone has it.`,
 			path: seatPath(d.date),
+			button: 'Open the service',
 			rows: [
 				...(d.reason ? ([['Reason', d.reason]] as [string, string][]) : []),
 				...(d.suggested ? ([['They suggested', d.suggested]] as [string, string][]) : [])
@@ -148,6 +151,7 @@ async function collectAlerts(
 			subject: `${o.first} can do ${positionName(o.positionId)} on ${monthDay(o.date)}`,
 			line: `${o.first} offered to fill ${positionName(o.positionId)} on ${monthDay(o.date)}.`,
 			path: seatPath(o.date),
+			button: 'Open the service',
 			at: null
 		})),
 		...inbox.swaps.map((s) => ({
@@ -155,13 +159,15 @@ async function collectAlerts(
 			subject: `${s.first} asked for a swap`,
 			line: `${s.first} asked to swap ${positionName(s.positionId)} on ${monthDay(s.date)} with ${s.withFirst} on ${monthDay(s.withDate)}. Nothing changes until a leader approves.`,
 			path: BAND_PATH,
+			button: 'Answer the swap',
 			at: null
 		})),
 		...forms.map((f) => ({
 			ref: `form|${f.id}`,
 			subject: `${f.first} sent a band check-in`,
-			line: `${f.first} sent a check-in in the hub. Read it on Band People.`,
+			line: `${f.first} sent a check-in in the hub. It is with the band on the People page.`,
 			path: PEOPLE_PATH,
+			button: 'Open People',
 			at: null
 		}))
 	];
@@ -283,6 +289,7 @@ async function runAlerts(
 							origin: links.origin,
 							line: a.line,
 							path: a.path,
+							button: a.button,
 							rows: a.rows
 						}),
 						why: 'You get this as a leader of the worship band.',

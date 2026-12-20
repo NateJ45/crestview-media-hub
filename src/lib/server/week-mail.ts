@@ -11,6 +11,7 @@ import { jobsOf, longDate } from '#lib/team.js';
 import { addDays, getMeta, servicesInRange } from './db.js';
 import { learningLine, namesIn, traineesFor } from './friday-extras.js';
 import { buildEmailFor, emailCopyFor } from './email-preview-data.js';
+import { sundayPath } from './hub-paths.js';
 import { KINDS, linksFor, type GoEnv } from './go-links.js';
 import { kindOn, sendToMember, startRun, type MemberMailEnv, type Run } from './member-mail.js';
 import type { MailDeps } from './mail.js';
@@ -48,7 +49,7 @@ async function sendRow(
 			setting: o.kind === 'week' ? 'week' : 'sunday',
 			essential: o.kind === 'special',
 			guardian: 'copy',
-			digest: { title, line: longDate(row.date), path: '/my' },
+			digest: { title, line: longDate(row.date), path: sundayPath(row.date) },
 			build: async (links) => {
 				const { preview, ics } = await buildEmailFor(run.db, env, {
 					person: person.rota,
@@ -107,7 +108,7 @@ async function extras(run: Run, row: Service): Promise<number> {
 				setting: 'sunday',
 				essential: true,
 				guardian: 'copy',
-				digest: { title: heading, line, path: '/my' },
+				digest: { title: heading, line, path: sundayPath(row.date) },
 				build: (links) => ({
 					...memberEmail({
 						subject: heading,

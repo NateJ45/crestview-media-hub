@@ -261,6 +261,31 @@ describe('the emails', () => {
 		expect(await rosterFirstName(db, 'nobody@example.org')).toBe('');
 	});
 
+	it('the enquiry email names the teams picked and opens Sign-ups', () => {
+		const about = (jobs: string[]) =>
+			enquiryMail(
+				{
+					id: 1,
+					createdAt: '2027-03-01T15:00:00Z',
+					name: 'Pat',
+					contact: 'pat@example.org',
+					job: jobs[0],
+					jobs,
+					sunday: null,
+					question: ''
+				} as unknown as Parameters<typeof enquiryMail>[0],
+				'lead@example.org',
+				'https://hub.example.org'
+			).text;
+		expect(about(['sound'])).toContain('for the Crestview AV Team');
+		expect(about(['sound', 'photo'])).toContain('for the Crestview AV and Creative teams');
+		expect(about(['any'])).toContain('for the Crestview AV and Creative teams');
+		expect(about(['choir'])).toContain('for the Crestview choir.');
+		expect(about(['keys'])).toContain('for the Crestview worship band.');
+		expect(about(['photo'])).toContain(
+			'Open Sign-ups: https://hub.example.org/admin/enquiries?team=creative'
+		);
+	});
 	it('escapes what the visitor typed in the enquiry email', () => {
 		const m = enquiryMail(
 			{

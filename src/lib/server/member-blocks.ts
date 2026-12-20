@@ -23,11 +23,13 @@ import {
 } from './email-kit.js';
 import type { MyJob } from './team-sundays.js';
 import { DIGEST_PATH, kitPath, SWAP_PATH, sundayPath, YEAR_PATH } from './hub-paths.js';
+import { seeDay, weekdayOf } from './mail-words.js';
 
 export const THANKS = {
 	rota: 'Thanks for checking. Sundays work because people like you keep an eye on them.',
 	ask: 'Thank you for considering it. A quick answer helps either way.',
 	covered: 'Thanks for saying early. It made this easy.',
+	notNeeded: 'Thanks for letting us know.',
 	swap: 'Thanks for sorting it between you.',
 	standby: 'Thank you for being the safety net this week.',
 	learning: 'It is good to have you learning. Ask all the questions you like.',
@@ -48,7 +50,8 @@ export const THANKS = {
 	leaders: 'Thanks for looking after the team.',
 	dates: 'Thank you for every one of these.',
 	away: 'Thanks. It saves asking you to swap later.',
-	band: 'Thanks for serving with the band.'
+	band: 'Thanks for serving with the band.',
+	choir: 'Thanks for singing with the choir.'
 } as const;
 
 const thanks = (s: string) => para(s, { muted: true });
@@ -68,7 +71,7 @@ export function rotaChangeBlocks(i: {
 		...i.changes.map((c) => para(c)),
 		...(i.jobs.length ? [para('You are now on:')] : []),
 		day(i.date, i.jobs, i.origin),
-		button('See that Sunday', hub(i.origin, sundayPath(i.date))),
+		button(seeDay(i.date), hub(i.origin, sundayPath(i.date))),
 		thanks(THANKS.rota)
 	];
 }
@@ -128,15 +131,27 @@ export function suggestedAskBlocks(i: {
 	];
 }
 
-export function coveredBlocks(i: { origin: string; date: string; job: string }): MailBlock[] {
+/** The job they gave up is settled: somebody has it, or the leaders no longer need it (`notNeeded`). */
+export function coveredBlocks(i: {
+	origin: string;
+	date: string;
+	job: string;
+	service: string;
+	notNeeded?: boolean;
+}): MailBlock[] {
 	return [
-		para('Someone has taken your job, so there is nothing more to do.'),
+		para(
+			i.notNeeded
+				? 'This job is not needed on that date now, so nobody has to cover it. There is nothing more to do.'
+				: 'Someone has taken your job, so there is nothing more to do.'
+		),
 		details([
 			['Day', monthDay(i.date)],
-			['Job', i.job]
+			['Job', i.job],
+			['Service', i.service]
 		]),
-		button('See that Sunday', hub(i.origin, sundayPath(i.date))),
-		thanks(THANKS.covered)
+		button(seeDay(i.date), hub(i.origin, sundayPath(i.date))),
+		thanks(i.notNeeded ? THANKS.notNeeded : THANKS.covered)
 	];
 }
 
@@ -166,7 +181,7 @@ export function extraBlocks(i: {
 			['Day', monthDay(i.date)],
 			['You are', i.kind === 'standby' ? 'On standby' : 'Learning alongside']
 		]),
-		button('Open that Sunday', hub(i.origin, sundayPath(i.date))),
+		button(`Open that ${weekdayOf(i.date)}`, hub(i.origin, sundayPath(i.date))),
 		thanks(i.kind === 'standby' ? THANKS.standby : THANKS.learning)
 	];
 }
@@ -332,7 +347,7 @@ export function welcomeBlocks(i: { origin: string; leaders?: string }): MailBloc
 			{ title: 'Look at your first steps', text: 'Short guides for your job, at your own pace.' },
 			{ title: 'Come and shadow', text: 'Someone sits with you until you feel ready.' }
 		]),
-		button('Open the hub', hub(i.origin, '/my')),
+		button('Open My Schedule', hub(i.origin, '/my')),
 		subscribeButton(i.origin),
 		...(i.leaders ? [para(`Questions? Ask ${i.leaders}.`)] : []),
 		thanks(THANKS.welcome)
@@ -369,17 +384,6 @@ export function digestBlocks(i: {
 	];
 }
 
-export function cantBlocks(i: { origin: string; date: string; job: string }): MailBlock[] {
-	return [
-		para('Someone cannot make it, so this job needs a person.'),
-		details([
-			['Day', monthDay(i.date)],
-			['Job', i.job]
-		]),
-		button('Find cover', hub(i.origin, '/admin'))
-	];
-}
-
 /** A person's own note to their leaders ("Email my leader"), in their words, with how to answer. */
 export function leaderNoteBlocks(i: {
 	origin: string;
@@ -409,14 +413,43 @@ export function leaderNoteBlocks(i: {
 	};
 }
 
-/** The queue's kinds in words a leader reads. */
+/** Needs you's kinds (`KIND` in admin-queue.ts, the chip on a row) in words a leader reads. */
 const WAITING: Record<string, string> = {
-	gap: 'Jobs with nobody',
-	fault: 'Faults reported',
-	enquiry: 'People asking to try',
-	signoff: 'Sign-offs ready',
-	swap: 'Swaps to decide',
-	offer: 'Offers to help',
+	Gap: 'Jobs with nobody',
+	Cover: 'Cover to sort out',
+	'In turn': 'Jobs being asked in turn',
+	Fault: 'Faults reported',
+	Enquiry: 'People asking to try',
+	'Sign-off': 'Sign-offs ready',
+	Swap: 'Swaps to decide',
+	Offer: 'Offers to help',
+	Learn: 'People asking to learn a job',
+	Interest: 'People interested in more',
+	Ask: 'Questions for the leaders',
+	Report: 'Chat reports',
+	'Under 18': 'Under 18s to check',
+	Child: 'Linked children to sort out',
+	Order: 'Orders of service to check',
+	Event: 'Events to fill',
+	Shoot: 'Shoots to fill',
+	Band: 'Band seats to fill',
+	Prep: 'Sunday prep to do',
+	Upkeep: 'Upkeep due',
+	Request: 'Requests to answer',
+	Feedback: 'Feedback to read',
+	Document: 'Documents to check',
+	Licence: 'Licences to renew',
+	Milestone: 'Milestones to thank people for',
+	Training: 'Training dates to renew',
+	Email: 'Email problems',
+	Search: 'Searches that found nothing',
+	Guide: 'Guides people looked for',
+	Answers: 'Creative forms to read',
+	Clip: 'Clips to check',
+	Social: 'Posts to check',
+	Video: 'Videos to review',
+	'Youth post': 'Youth pictures to decide on',
+	Rota: 'Rota check to look at',
 	'rota-names': 'Names not on the Roster',
 	'rota-jobs': 'Rota jobs to check',
 	'rota-emails': 'Email addresses to check',
@@ -430,14 +463,15 @@ export function leadersBlocks(i: {
 	origin: string;
 	counts: [string, number][];
 	month?: string;
+	/** An address a leader typed, for someone who may have no sign-in: no way into Needs you. */
+	extra?: boolean;
 }): MailBlock[] {
 	return [
 		...(i.counts.length
 			? [details(i.counts.map(([kind, n]) => [waitingWord(kind), `${n} waiting`]))]
 			: []),
 		...(i.month ? [para(i.month)] : []),
-		button('Open Needs you', hub(i.origin, '/admin')),
-		thanks(THANKS.leaders)
+		...(i.extra ? [] : [button('Open Needs you', hub(i.origin, '/admin')), thanks(THANKS.leaders)])
 	];
 }
 
@@ -470,23 +504,36 @@ export function datesBlocks(i: {
 export function awayBlocks(i: { origin: string }): MailBlock[] {
 	return [
 		para(
-			'Press the days you are away on the month on My Schedule. The next draft leaves them free.'
+			'Press the days you are away on the month on My Schedule, and the leaders see them when they plan the rota.'
 		),
 		button('Add away dates', hub(i.origin, '/my')),
 		thanks(THANKS.away)
 	];
 }
 
-export function yearBlocks(i: { origin: string; year: string; served: number }): MailBlock[] {
+export function yearBlocks(i: {
+	origin: string;
+	year: string;
+	/** Days served before today, as "Your year" counts them; 0 when the first one is today. */
+	served: number;
+	/** One of them was not a Sunday. */
+	otherDays?: boolean;
+}): MailBlock[] {
+	const one = i.served === 1;
+	const what = i.otherDays ? (one ? 'day' : 'days') : one ? 'Sunday' : 'Sundays';
 	return [
-		statTiles([
-			{
-				value: String(i.served),
-				label: i.served === 1 ? 'Sunday served' : 'Sundays served',
-				sub: `in ${i.year}`
-			}
-		]),
-		para('Every one of those was a morning people could see, hear and join from home. Thank you.'),
+		...(i.served
+			? [
+					statTiles([
+						{ value: String(i.served), label: `${what} served`, sub: `so far in ${i.year}` }
+					]),
+					para(
+						one
+							? 'It helped people take part, in the room and at home. Thank you.'
+							: 'Every one of them helped people take part, in the room and at home. Thank you.'
+					)
+				]
+			: [para('You are serving today. Thank you for being part of the team this year.')]),
 		button('See your year', hub(i.origin, YEAR_PATH))
 	];
 }
@@ -541,7 +588,7 @@ export function bandWeekBlocks(i: { origin: string; seats: BandSeatMail[] }): Ma
 				: 'You have seats on the band this week.'
 		),
 		...bandSeatBlocks(i.seats),
-		button('Open my Sundays', hub(i.origin, '/worship-team/band'), { arrow: true }),
+		button('Open my seats', hub(i.origin, '/worship-team/band'), { arrow: true }),
 		thanks(THANKS.band)
 	];
 }
@@ -612,7 +659,7 @@ export function bandMonthlyBlocks(i: {
 			},
 			{ value: String(i.covered), label: 'now covered' }
 		]),
-		button('Open my Sundays', hub(i.origin, '/worship-team/band'), { arrow: true }),
+		button('Open my seats', hub(i.origin, '/worship-team/band'), { arrow: true }),
 		thanks(THANKS.band)
 	];
 }
@@ -630,11 +677,11 @@ export function choirWelcomeBlocks(i: { origin: string }): MailBlock[] {
 		steps([
 			{
 				title: 'A note each week',
-				text: 'On Thursday morning you get the coming Sunday, the service times and, once the planner has sent it, the order of worship.'
+				text: 'The coming Sunday, the service times and, once it is ready, the order of service.'
 			},
 			{
 				title: 'A note each month',
-				text: "On the 1st you get the month's Sundays and service times."
+				text: "The month's Sundays and service times."
 			},
 			{
 				title: 'Sign in any time',
@@ -662,11 +709,11 @@ export function choirWeekBlocks(i: {
 			? [details(i.services.map((s): [string, string] => [s.name, s.time]))]
 			: []),
 		...i.orders.flatMap((o) => [
-			sectionTitle(`${serviceName(o.service, i.date)} order of worship`),
+			sectionTitle(`${serviceName(o.service, i.date)} order of service`),
 			bullets(o.titles)
 		]),
 		button('Open the worship page', hub(i.origin, '/worship-team'), { arrow: true }),
-		thanks(THANKS.band)
+		thanks(THANKS.choir)
 	];
 }
 
@@ -695,25 +742,23 @@ export function choirMonthlyBlocks(i: {
 				]
 			: []),
 		button('Open the worship page', hub(i.origin, '/worship-team'), { arrow: true }),
-		thanks(THANKS.band)
+		thanks(THANKS.choir)
 	];
 }
 
-/**
- * Asking the person someone suggested for a band seat or a choir Sunday. Never who cannot make it or
- * why, and never that they are on: a worship leader decides.
- */
 /** A worship leader's alert: what happened, first names only, and the place to settle it. */
 export function bandAlertBlocks(i: {
 	origin: string;
 	line: string;
 	path: string;
+	/** The button's words: the page it opens. */
+	button: string;
 	rows?: [string, string][];
 }): MailBlock[] {
 	return [
 		para(i.line),
 		...(i.rows?.length ? [details(i.rows)] : []),
-		button('Open the band schedule', hub(i.origin, i.path), { arrow: true }),
+		button(i.button, hub(i.origin, i.path), { arrow: true }),
 		thanks(THANKS.leaders)
 	];
 }

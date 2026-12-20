@@ -134,7 +134,23 @@ describe('cover emails', () => {
 			.run(SLOT, EARLIER);
 		expect(await run()).toBe(1);
 		const [m] = sent();
-		expect(m.subject).toContain('is covered');
+		expect(m.subject).toContain('your job is covered');
 		expect(m.text).not.toContain('Jordan');
+	});
+	it('a declined job the leaders no longer need is "not needed", never covered', async () => {
+		db.raw.prepare(`UPDATE services SET trad_sound = '—', cont_sound = '—'`).run();
+		const slot = SERVICE_SLOT_KEYS.find((k) => k === 'tradSound')!;
+		db.raw
+			.prepare(
+				`INSERT INTO declines (id, service_id, slot, person, at) VALUES ('d2', '2027-03-07', ?, 'Sam', ?)`
+			)
+			.run(slot, EARLIER);
+		expect(await run()).toBe(1);
+		expect(await run()).toBe(0);
+		const [m] = sent();
+		expect(m.subject).toBe('Sunday, March 7: your job is not needed now');
+		expect(m.text).toContain('Sound');
+		expect(m.text).toContain('Traditional');
+		expect(m.text).not.toMatch(/covered|taken your job|taken care of/);
 	});
 });

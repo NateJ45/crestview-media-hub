@@ -2,12 +2,13 @@
 // sendFridayReminders (docs/EMAIL-PLAN.md): Schedule J and K may hold several names; a learner is
 // paired with the first job on the row they are Training in whose holder is not also learning it.
 // Pure but for `traineesFor`. A partner appears by first name only (it is the reader's own Sunday).
-import { serviceName, jobName } from '#lib/catalog.js';
+import { jobName } from '#lib/catalog.js';
 import type { Service } from '#lib/rota-types.js';
-import { serviceSlots } from '#lib/slots.js';
-import { JOBS, serviceTime } from '#lib/team.js';
+import { serviceSlots, servicesOn } from '#lib/slots.js';
+import { JOBS, serviceTime, withAmPm } from '#lib/team.js';
 import type { Setup } from '#lib/rota-types.js';
 import { listPeople, listTraining } from './db.js';
+import { serviceOn, specialWords } from './mail-words.js';
 
 const key = (s: string) => s.trim().toLowerCase();
 const NONE = '—';
@@ -39,7 +40,7 @@ export async function traineesFor(db: D1Database): Promise<Set<string>> {
 	return out;
 }
 
-/** "Traditional service at 9:30: learning Sound with Pat" for one learner on one row. */
+/** "Traditional, 11:00 am: learning Sound with Pat" for one learner on one row. */
 export function learningLine(
 	row: Service,
 	rota: string,
@@ -48,8 +49,9 @@ export function learningLine(
 ): string {
 	const learning = (name: string, role: string) => trainees.has(`${key(name)}|${role}`);
 	const at = (service: string) => {
-		const time = serviceTime(setup, service, row.date, row.special);
-		return `${serviceName(service)} service${time ? ` at ${time}` : ''}`;
+		const regular = row.special ? null : serviceTime(setup, service, row.date, false);
+		const time = row.special ? specialWords(row.note).time : regular && withAmPm(regular);
+		return `${serviceOn(service, row)}${time ? `, ${time}` : ''}`;
 	};
 	const seats = serviceSlots(row.slots);
 	for (const k of seats) {
@@ -60,9 +62,11 @@ export function learningLine(
 		if (learning(rota, role) && !learning(holder, role))
 			return `${at(service)}: learning ${jobName(role)} with ${holder.split(/\s+/)[0]}`;
 	}
-	const first = seats.find((k) => (row.slots[k] ?? '').trim() !== NONE);
-	const service = first ? JOBS[first].service : 'Traditional';
-	return `${at(service === 'Both services' ? 'Traditional' : service)}: learning with the team`;
+	// No partner to name the service: say one only when the day has one, never a guess.
+	const on = servicesOn(row.slots, row.date);
+	return row.special || on.length === 1
+		? `${at(on[0] ?? '')}: learning with the team`
+		: 'Learning with the team. A leader can say which service to come to';
 }
 
 /** The extra lines on the Friday reminder of someone who has a job on the row. */
@@ -80,7 +84,7 @@ export function jobHolderLines(
 			`You are still learning ${still.map(jobName).join(' and ')}. Please arrive a little early, so an experienced person can help you.`
 		);
 	if (namesIn(row.learning).includes(key(rota)))
-		out.push(`You are also down as learning: ${learningLine(row, rota, trainees, setup)}.`);
+		out.push(`You are also down as learning. ${learningLine(row, rota, trainees, setup)}.`);
 	if (namesIn(row.standby).includes(key(rota)))
 		out.push(
 			'You are also down as standby, but you are already serving, so there is nothing extra to do.'

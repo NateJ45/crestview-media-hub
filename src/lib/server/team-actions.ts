@@ -138,7 +138,9 @@ export async function cantMakeIt(
 		recordedBy,
 		told
 	);
-	await sendLeaderAlert(d.db, alert, cantAlert(s.date, jobs), { fetch: d.fetcher });
+	await sendLeaderAlert(d.db, alert, cantAlert(s, jobs, trimmed, !!recordedBy), {
+		fetch: d.fetcher
+	});
 	await afterOk(d);
 	return { ok: true, message: 'Thanks for telling us.' };
 }

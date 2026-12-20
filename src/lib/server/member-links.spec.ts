@@ -132,6 +132,7 @@ const PAGES: Record<string, { cap: Capability | null; or?: Capability; team?: 'c
 	'/my/schedule/month': { cap: 'service.read' },
 	'/my/settings': { cap: null },
 	'/admin': { cap: 'rota.read' },
+	'/my/team/people': { cap: 'team.directory' },
 	'/admin/enquiries': { cap: 'enquiries.read' },
 	// Public pages: each one gates its own private parts.
 	'/worship-team': { cap: null },
@@ -207,6 +208,22 @@ describe('email links', () => {
 	});
 
 	// PAGES is a copy of the loads' checks: this keeps it honest.
+	it('the alerts to leaders open a page that leader may open', () => {
+		const opens = (reader: Reader, path: string) => {
+			const p = new URL(path, ORIGIN).pathname;
+			expect(
+				ROUTES.some((r) => r.test(p)),
+				p
+			).toBe(true);
+			expect(can(reader.roles, PAGES[p].cap!), `${reader.who}: ${p}`).toBe(true);
+			expect(reader.role !== 'guest' || guestMayOpen(p, reader.roles, false), p).toBe(true);
+		};
+		opens(WORSHIP_LEAD, '/my/team/people?team=worship&view=band');
+		opens(CREATIVE_LEAD, '/my/team/people?team=creative&view=roster');
+		opens(CREATIVE_LEAD, '/my/schedule?edit=1');
+		opens(LEADER, '/admin');
+	});
+
 	it('asks what each load asks', () => {
 		const files = (p: string) =>
 			['(team)', '(admin)']

@@ -274,6 +274,7 @@ describe('leader alerts', () => {
 		expect(m.text).toContain("Quinn can't make Piano/Keys");
 		expect(m.text).not.toContain('Example');
 		expect(m.text).not.toContain('quinn.band');
+		expect(m.text).toMatch(/Open the service: https:\/\/\S+\/my\/schedule\/[\d-]+\?tab=people/);
 		expect(await run(at(addDays(aDate, -6)))).toBe(0);
 		expect(sent()).toHaveLength(1);
 	});
@@ -288,6 +289,7 @@ describe('leader alerts', () => {
 		);
 		expect(await run(at(addDays(aDate, -6)))).toBe(1);
 		expect(sent()[0].text).toContain('Rowan sent a check-in');
+		expect(sent()[0].text).toMatch(/Open People: \S+\/my\/team\/people\?team=worship&view=band/);
 	});
 
 	it('wait for quiet hours to end without being lost', async () => {
