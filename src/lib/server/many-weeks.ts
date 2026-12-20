@@ -19,6 +19,8 @@ import { serviceTime, withAmPm } from '#lib/team.js';
 import { reachesAll } from '#lib/team-reach.js';
 import { daysAround } from '#lib/server/service-page/index.js';
 import { minutes } from '#lib/server/service-page/times.js';
+import { openPlacesOn } from '#lib/server/service-page/open-places.js';
+import type { PlaceCount } from '#lib/service-page.js';
 
 /** How far the page reads either way: a year, as far as the Sheet's own Sundays usually go. */
 const WEEKS = 53;
@@ -56,7 +58,13 @@ export async function loadManyWeeks(locals: App.Locals, url: URL, cap: Capabilit
 	]);
 	let cut = fullRota(rows, who.rota, meta?.creativeSlots ?? []);
 	if (who.firstOnly) cut = firstNamesOnly(cut);
-	const desk = await editDesk(locals, who.rota, url.pathname);
+	// The places still open on each row, over every team on its service page. Only for someone who may
+	// open any of those pages, and never in the past or on a child's hub.
+	const counted = when === 'ahead' && !locals.actor && can(locals.roles, 'service.read');
+	const [desk, places] = await Promise.all([
+		editDesk(locals, who.rota, url.pathname),
+		counted ? openPlacesOn(env.DB, rows, today) : ({} as Record<string, PlaceCount>)
+	]);
 	return {
 		when,
 		me: who.rota,
@@ -71,6 +79,7 @@ export async function loadManyWeeks(locals: App.Locals, url: URL, cap: Capabilit
 		today,
 		days,
 		groups,
+		places,
 		lines: Object.fromEntries(
 			rows
 				.filter((r) => !r.special)

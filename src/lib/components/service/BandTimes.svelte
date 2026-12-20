@@ -13,7 +13,14 @@
 	import type { BandDetail, BandPart } from '#lib/service-times.js';
 	import { postLead } from './lead-post.js';
 
-	let { band }: { band: BandPart } = $props();
+	let {
+		band,
+		planned = {}
+	}: {
+		band: BandPart;
+		/** The day and time of a rehearsal set on the band's own list, by service. */
+		planned?: Record<string, string>;
+	} = $props();
 
 	let editing = $state<string | null>(null);
 	let saving = $state(false);
@@ -76,8 +83,8 @@
 		{#each band.services as s (s.key)}
 			<li>
 				<span class="name">{s.title}</span>
-				<span class="val" class:unset={!s.needed}>
-					{#if !s.needed}No band{:else}{s.words || 'Rehearsal not set'}{/if}
+				<span class="val" class:unset={!s.needed || !(s.words || planned[s.title])}>
+					{#if !s.needed}No band{:else}{s.words || planned[s.title] || 'Rehearsal not set'}{/if}
 				</span>
 				<span class="act">
 					{#if band.edit}
@@ -202,6 +209,11 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
+	}
+	@media (min-width: 1024px) {
+		h3 {
+			display: none;
+		}
 	}
 	.rows {
 		margin: 0;

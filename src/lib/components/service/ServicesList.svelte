@@ -11,10 +11,9 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button, EmptyState } from '#lib/components/ui/index.js';
 	import { serviceName } from '#lib/catalog.js';
-	import { plural } from '#lib/format.js';
 	import type { RotaDay } from '#lib/full-rota.js';
 	import type { ManyWeeksData } from '#lib/server/many-weeks.js';
-	import { servicePath } from '#lib/service-page.js';
+	import { openWords, servicePath } from '#lib/service-page.js';
 	import { dayDateIn } from '#lib/team.js';
 	import MonthDots from './MonthDots.svelte';
 	import ServiceLayout from './ServiceLayout.svelte';
@@ -59,9 +58,8 @@
 			);
 		return [...new Set(list)].join('; ');
 	};
-	// The AV jobs only: Creative and the band are counted on the service page itself.
-	const fillWords = (d: RotaDay) =>
-		past || !d.jobs.length ? '' : d.open ? `${plural(d.open, 'AV place')} open` : 'AV filled';
+	// Every team on the day's page together, counted as that page counts them (open-places.ts).
+	const placesOf = (d: RotaDay) => (past ? undefined : data.places?.[d.id]);
 
 	async function goTo(id: string) {
 		folded[id] = false;
@@ -131,7 +129,7 @@
 								<span class="you">
 									{#if you}You: {you}{/if}
 								</span>
-								<span class="state" class:open={!past && d.open > 0}>{fillWords(d)}</span>
+								<span class="state" class:open={!!placesOf(d)?.open}>{openWords(placesOf(d))}</span>
 								<span class="go"><Icon name="chevron" size={16} /></span>
 							</a>
 						</li>

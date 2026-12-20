@@ -293,6 +293,30 @@ describe('what the sheet shows', () => {
 		expect(JSON.stringify(bailey)).not.toContain('Lee');
 	});
 
+	it('offers someone free that day the open jobs they are trained for, and nobody else', async () => {
+		const db = await ready();
+		const on = '2027-01-03';
+		const at = async (over: Partial<ServiceViewer>, date = on, today = TODAY) =>
+			(
+				await loadYourPart(db, viewer(over), {
+					date,
+					today,
+					rows: await servicesInRange(db, date, date),
+					team: 'av'
+				})
+			).open.map((j) => `${j.date} ${j.job}`);
+		const riley = { rota: 'Riley', person: 'Riley' };
+		expect(await at(riley)).toEqual([`${on} Sound`]);
+		// Only that date's, never on a child's hub, a day gone or past the weeks they are offered.
+		expect(await at(riley, '2026-12-27')).toEqual([]);
+		expect(await at({ ...riley, acting: true })).toEqual([]);
+		expect(await at(riley, on, '2027-01-04')).toEqual([]);
+		expect(await at(riley, on, '2026-10-01')).toEqual([]);
+		// Lee is on the rota that Sunday; a guest off the rota is never offered one.
+		expect(await at({ person: 'guest:abc' })).toEqual([]);
+		expect(await at({}, SUNDAY)).toEqual([]);
+	});
+
 	it('marks a gone day and a guardian so the sheet only reads', async () => {
 		const db = await ready();
 		expect((await loadYourPart(db, viewer({}), await day(db, AFTER))).past).toBe(true);

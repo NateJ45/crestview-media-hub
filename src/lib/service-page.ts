@@ -2,6 +2,7 @@
 // docs/SERVICE-PAGE-PLAN.md, docs/REFERENCE.md "Service page"). This file is the shared, pure side:
 // the types the loader fills and the tabs draw, the tab list, and the counting, folding, naming and
 // ordering rules, so each can be tested without a database. Nothing here reads a table.
+import { plural } from './format.js';
 import type { OrderEditorData } from './service-order-edit.js';
 import type { ServiceName } from '#lib/team.js';
 import { addedJobTeams } from '#lib/team-reach.js';
@@ -182,6 +183,8 @@ export interface ServiceHeader {
 	youMore: number;
 	/** Not on this date: the next date the person is on ("You are next on ..."). */
 	nextOn: string | null;
+	/** On the Roster: the page says it plainly when they have no job here. */
+	member: boolean;
 }
 
 /** One song under the order's "Songs" reading. Tempo, links, notes and keys need `band.read`. */
@@ -318,6 +321,16 @@ export function tallyWords(yes: number, filled: number): string {
 	return waiting ? `${yes} yes, ${waiting} waiting` : `${yes} yes`;
 }
 
+/** The places of one rota row, every team on its page together. */
+export interface PlaceCount {
+	open: number;
+	total: number;
+}
+
+/** "4 places open", "All filled" when every place of every team is, '' when there is none to count. */
+export const openWords = (p: PlaceCount | undefined): string =>
+	!p?.total ? '' : p.open ? `${plural(p.open, 'place')} open` : 'All filled';
+
 /** "1 needed", "2 needed". */
 export const neededWords = (n: number): string => `${n} needed`;
 
@@ -451,6 +464,10 @@ export function dayTitle(date: string): string {
 	const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 	return `${DAYS[dow]}, ${MONTHS[m - 1]} ${d}`;
 }
+
+/** The clock time a special service's own name holds ("Christmas Eve, late service at 11:00 pm"). */
+export const clockIn = (words: string): string | undefined =>
+	/\d{1,2}(:\d\d)? ?[ap]m\b/i.exec(words)?.[0];
 
 /** "December 20", for "You are next on ...". */
 export function dayShort(date: string): string {

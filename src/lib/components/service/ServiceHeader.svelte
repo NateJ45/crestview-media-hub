@@ -1,18 +1,18 @@
 <script lang="ts">
 	// The service page's header (DESIGN.md "Service page"): back to Services, the day and date, then one
 	// line with the arrows to the neighbouring service dates, the date button (a calendar of service
-	// dates), the day's own words and the You chip (job, time, answer in words, the job's colour down
-	// its edge). One Actions menu at the right holds what this person can do to the page. The arrows
+	// dates) and the day's own words, then Your day (`YourDay`: am I on, when, and the answer). One
+	// Actions menu at the right holds what this person can do to the page. The arrows
 	// keep the view you are on; at either end the arrow is disabled and stays where it is, and the
 	// left and right keys work while an arrow has focus. Never a swipe alone.
 	import { goto } from '$app/navigation';
-	import { Button, Menu, PageHeader, StatusChip } from '#lib/components/ui/index.js';
+	import { Button, Menu, PageHeader } from '#lib/components/ui/index.js';
 	import DateButton from './DateButton.svelte';
+	import YourDay from './YourDay.svelte';
 	import YourPartView from './YourPart.svelte';
 	import type { YourPart } from '#lib/your-part.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import {
-		answerWords,
 		dayShort,
 		servicePath,
 		type LiveLink,
@@ -26,7 +26,7 @@
 		back,
 		tab,
 		live = null,
-		yours,
+		part,
 		actions,
 		onpart
 	}: {
@@ -36,12 +36,12 @@
 		tab: ServiceTab;
 		/** The live page, when there is one to go to. */
 		live?: LiveLink | null;
-		/** The person's own part for the date, streamed (null: nothing to show). */
-		yours: Promise<YourPart | null>;
+		/** The person's own part for the date (null: not in yet, or it could not be read). */
+		part: YourPart | null;
 		/** What this person can do to the page, in the one Actions menu. */
 		actions: { label: string; onselect?: () => void; href?: string }[];
-		/** Opens "Your part" in the page's panel. */
-		onpart: () => void;
+		/** Opens "Your part" in the page's panel; with a key, on that "I can't make it" form. */
+		onpart: (cant?: string) => void;
 	} = $props();
 
 	/** Every team across the weeks, from this date: beside Actions, and in the phone's menu. */
@@ -112,48 +112,9 @@
 					<DateButton date={header.date} {today} days={header.days} {hrefFor} />
 				{/if}
 				{#if header.line}<p class="line">{header.line}</p>{/if}
-				{#if header.you.length}
-					<ul class="you" aria-label="Your part on this day">
-						{#each header.you as c (c.job + c.service)}
-							<li style:--tone={c.tone ? `var(--${c.tone})` : undefined}>
-								<button type="button" class="chip" aria-haspopup="dialog" onclick={onpart}>
-									<span class="who">
-										You: {c.job}{c.time ? `, ${c.time}` : ''}
-									</span>
-									<StatusChip
-										state={c.answer === 'yes' ? 'state-confirmed' : 'state-not-yet'}
-										label={answerWords(c.answer)}
-										variant="text"
-									/>
-								</button>
-							</li>
-						{/each}
-						{#if header.youMore}
-							<li class="more">
-								<button type="button" class="link" onclick={onpart}>
-									and {header.youMore} more
-								</button>
-							</li>
-						{/if}
-					</ul>
-				{:else}
-					{#await yours then y}
-						{#if y && (y.seats.length || y.choir)}
-							<button type="button" class="chip alone" aria-haspopup="dialog" onclick={onpart}>
-								<span class="who">Your part</span>
-							</button>
-						{/if}
-					{/await}
-				{/if}
 			</div>
-			{#if !header.you.length && header.nextOn}
-				<p class="next-on">
-					You are next on <a href={servicePath(header.nextOn)}>{dayShort(header.nextOn)}</a>
-				</p>
-			{/if}
-			{#await yours then y}
-				{#if y}<YourPartView part={y} strip />{/if}
-			{/await}
+			<YourDay {header} {today} {part} {onpart} />
+			{#if part}<YourPartView {part} strip />{/if}
 		</div>
 	{/snippet}
 </PageHeader>
@@ -217,78 +178,5 @@
 		line-height: var(--lh-snug);
 		min-width: 0;
 		overflow-wrap: anywhere;
-	}
-	/* The words and the chip share the line from 640px; on a phone the chip drops under the arrows. */
-	@media (max-width: 639.98px) {
-		.you {
-			flex-basis: 100%;
-		}
-	}
-	.you {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	.chip {
-		appearance: none;
-		border: 0;
-		font: inherit;
-		color: inherit;
-		cursor: pointer;
-		text-align: start;
-		display: inline-flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: var(--s-1) var(--s-3);
-		min-height: var(--btn-h);
-		padding: var(--s-1) var(--s-3);
-		border-radius: var(--r-sm);
-		background: var(--sf);
-		box-shadow:
-			var(--ring),
-			inset 3px 0 0 var(--tone, var(--ln2));
-	}
-	/* On a phone every chip is two lines (words, then the answer) at the full width, so two jobs
-	   never wrap differently. */
-	@media (max-width: 479.98px) {
-		.you li {
-			flex: 1 1 100%;
-		}
-		.chip {
-			display: grid;
-			gap: 0;
-			width: 100%;
-		}
-	}
-	.who {
-		font-weight: var(--w-semi);
-		font-size: var(--t-sm);
-	}
-	.link {
-		appearance: none;
-		border: 0;
-		background: none;
-		padding: var(--s-2) 0;
-		font: inherit;
-		color: var(--acc);
-		text-decoration: underline;
-		cursor: pointer;
-	}
-	.chip:focus-visible {
-		outline: var(--ring-w-2) solid var(--acc);
-		outline-offset: var(--ring-w-2);
-	}
-	.more {
-		align-self: center;
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-	.next-on {
-		margin: 0;
-		color: var(--ink2);
-		font-size: var(--t-sm);
 	}
 </style>

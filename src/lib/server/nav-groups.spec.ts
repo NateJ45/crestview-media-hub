@@ -53,6 +53,17 @@ describe('nav_groups', () => {
 		expect(await getNavGroups(db, 'Pat')).toEqual({ 'chat:av': true });
 	});
 
+	it('keeps a fold of the service page’s column, and only its own sections', async () => {
+		expect(await setNavGroup(db, 'Sam', 'service:files', true)).toBe(true);
+		expect(await setNavGroup(db, 'Sam', 'service:there', false)).toBe(true);
+		expect(await setNavGroup(db, 'Sam', 'service:nope', true)).toBe(false);
+		expect(await setNavGroup(db, 'Sam', 'service:', true)).toBe(false);
+		expect(await getNavGroups(db, 'Sam')).toEqual({
+			'service:files': true,
+			'service:there': false
+		});
+	});
+
 	it('keys guests by their own key', async () => {
 		await setNavGroup(db, 'guest:abc', 'work', true);
 		expect(await getNavGroups(db, 'guest:abc')).toEqual({ work: true });
