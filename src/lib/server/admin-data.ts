@@ -533,37 +533,11 @@ export async function scheduleData(
 ) {
 	// Two rounds of reads, not three (docs/PERFORMANCE.md "Leaders area, 2026-12-05"): swaps need
 	// nothing from the services, and the cover lists need only the first round.
-	// The answers and how cover is going need only the rows, which the Worker usually has, and the
-	// clock, so they start as soon as those are in: one round, not two (2026-12-20).
-	const rowsP = servicesInRange(
-		db,
-		addDays(today, -SCHEDULE_BACK_DAYS),
-		addDays(today, weeks * 7 - 1)
-	);
-	const metaP = getMeta(db);
-	const pastWith = (meta: Awaited<typeof metaP>) => (s: Service) =>
-		s.date < today || (s.date === today && finishedToday(now, s, meta?.setup));
-	const confsP = rowsP.then((rows) =>
-		confirmationsFor(
-			db,
-			rows.map((s) => s.id)
-		)
-	);
-	const gapReadsP = Promise.all([rowsP, metaP]).then(([rows, meta]) => {
-		const past = pastWith(meta);
-		return gapReads(
-			db,
-			rows.filter((s) => !past(s)).map((s) => s.id),
-			now.toISOString()
-		);
-	});
-	// Awaited below; never an unhandled rejection before that.
-	for (const p of [confsP, gapReadsP]) p.catch(() => {});
 	const [rows, people, meta, training, progress, history, swaps, creativeRoles] = await Promise.all(
 		[
-			rowsP,
+			servicesInRange(db, addDays(today, -SCHEDULE_BACK_DAYS), addDays(today, weeks * 7 - 1)),
 			listPeople(db),
-			metaP,
+			getMeta(db),
 			listTraining(db),
 			progressFor(db),
 			coverHistory(db, today),
@@ -576,7 +550,8 @@ export async function scheduleData(
 	const team = creativeTeam(people, training, creativeRoles, today);
 	// The grid leads with what is still to come: a Sunday whose services are over goes to
 	// "earlier" (service-day.ts).
-	const past = pastWith(meta);
+	const past = (s: (typeof rows)[number]) =>
+		s.date < today || (s.date === today && finishedToday(now, s, meta?.setup));
 	const services = rows.filter((s) => !past(s));
 	const earlier = rows.filter(past);
 	// Who could fill each open job, so the week editor can show a cover list at the gap. On the
@@ -599,8 +574,19 @@ export async function scheduleData(
 		history,
 		new Set(team.rota)
 	).filter((g) => slotTeam(g.slot) === desk);
-	const [confs, gapFound] = await Promise.all([confsP, gapReadsP]);
-	const gapList = gapSlots(open, gapFound);
+	const [confs, gapList] = await Promise.all([
+		confirmationsFor(
+			db,
+			rows.map((s) => s.id)
+		),
+		// Not started any earlier: the Schedule's own count of reads before its answer has a limit
+		// (scripts/page-queries.json), and these would land inside it.
+		gapReads(
+			db,
+			services.map((s) => s.id),
+			now.toISOString()
+		).then((found) => gapSlots(open, found))
+	]);
 	const states: Record<string, Partial<Record<SlotKey, SlotState>>> = {};
 	for (const s of rows) states[s.id] = slotStates(s, confs, swaps);
 	const gaps: Record<string, GapSlot> = Object.fromEntries(

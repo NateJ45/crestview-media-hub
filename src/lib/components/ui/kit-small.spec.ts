@@ -91,9 +91,9 @@ describe('Skeleton rows', () => {
 		const { body } = render(Skeleton, { props: { variant: 'rows', lines: 4 } });
 		expect(body).not.toContain('srow');
 	});
-	it('with no delay it is still drawn after mount only (never in server markup)', () => {
+	it('with no delay it is in the server markup, so a streamed card is never a bare bar', () => {
 		const { body } = render(Skeleton, { props: { variant: 'rows', lines: 4, delay: 0 } });
-		expect(body).not.toContain('role="status"');
+		expect(body).toContain('role="status"');
 	});
 });
 

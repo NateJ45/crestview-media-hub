@@ -1874,15 +1874,20 @@ their counts and the person's settings in turn. Now:
 - `listRooms(..., { counted: false })` gives the same rooms without unread counts, for a reader that only
   asks which rooms a person may open.
 
-**Home's "Needs you"** (streamed): its rows arrived 473 ms after the first byte, and now 156 ms (841 >
-511 ms from the ask, the cache empty; measured after the For you change, so the gain is this step's
-alone). Its reads went out behind the bell's hundred; `streamedLater(..., { first: true })` puts a card of
-the page itself ahead of the frame's counts. `creativeDesk` reads in one wait, not three. The waiting
-card was a bare bar until the scripts ran; `Skeleton delay={0}` is now in the server's HTML, five rows
-(360 px). Five real rows with a second line are taller (462 px at 390 px wide), so the card still grows.
+**Home's "Needs you"** (streamed): no dependable gain in time. Its reads went out behind the bell's
+hundred; `streamedLater(..., { first: true })` now puts a card of the page itself ahead of the frame's
+counts, and `creativeDesk` reads in one wait, not three. From the ask to the rows, the middle of several:
+841 ms before, then 721 in one run and 946 in another on a busy PC (main measured 1,047 that hour). What
+you see is better: the waiting card was a bare bar until the scripts ran, and `Skeleton delay={0}` is now
+in the server's HTML, five rows (360 px). Five real rows with a second line are taller (462 px at 390 px
+wide), so the card still grows.
 
 ### Not done
 
+- **`scheduleData` stays in two rounds.** Starting its answers and cover reads with the first round brought
+  "Needs you" to 511 ms, but on the Schedule's edit and weeks views six reads then started before the
+  answer instead of after it. The page makes the same 47 reads either way; the count in `Server-Timing`,
+  which `ui:queries` checks, holds only those started before the answer, so it went from 24 to 31.
 - **A service date** was traced and not changed. The wait is a chain: the people part (added team seats,
   then settings, then the band's services, then their answers) and the order part (the day's team, then
   the order, then what each person has read), each step behind the last. The order of service editor
