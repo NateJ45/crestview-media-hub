@@ -206,11 +206,23 @@ async function tied(
 	return !!r;
 }
 
+/**
+ * The start of the earliest day in `dates` (7:00 church time). An offer made or agreed on the
+ * morning of that day is already past it, so it holds until the day's end instead of lapsing the
+ * moment it is made (the service itself is guarded by "already happened").
+ */
+function firstDayCutoff(now: Date, dates: string[]): Date | null {
+	const first = [...dates].sort()[0]?.slice(0, 10);
+	if (!first) return null;
+	const start = churchTimeToUtc(first, '07:00');
+	if (start && start.getTime() > now.getTime()) return start;
+	return churchTimeToUtc(first, '23:59') ?? start;
+}
+
 /** When an offer lapses: a week on, or the start of the earliest Sunday in it. */
 export function expiryFor(now: Date, dates: string[]): string {
 	const week = now.getTime() + SWAP_DAYS * 86_400_000;
-	const first = [...dates].sort()[0]?.slice(0, 10);
-	const sunday = first ? churchTimeToUtc(first, '07:00') : null;
+	const sunday = firstDayCutoff(now, dates);
 	return new Date(Math.min(week, sunday?.getTime() ?? week)).toISOString();
 }
 
@@ -394,7 +406,7 @@ export async function acceptSwap(
 				wantSlot,
 				now.toISOString(),
 				// Waiting on a coordinator now: until the first Sunday in it.
-				churchTimeToUtc([...dates].sort()[0].slice(0, 10), '07:00')!.toISOString(),
+				(firstDayCutoff(now, dates) ?? now).toISOString(),
 				id
 			)
 			.run();
