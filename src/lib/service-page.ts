@@ -183,6 +183,8 @@ export interface ServiceHeader {
 	youMore: number;
 	/** Not on this date: the next date the person is on ("You are next on ..."). */
 	nextOn: string | null;
+	/** On the Roster: the page says it plainly when they have no job here. */
+	member: boolean;
 }
 
 /** One song under the order's "Songs" reading. Tempo, links, notes and keys need `band.read`. */

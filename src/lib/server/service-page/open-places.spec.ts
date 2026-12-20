@@ -33,7 +33,7 @@ let rows: Service[];
 async function onPage(date: string) {
 	const { people } = await loadServicePage(db, member, date, TODAY);
 	const out: Record<string, { open: number; total: number }> = {};
-	for (const s of people.services) {
+	for (const s of people?.services ?? []) {
 		const n = (out[s.rowId] ??= { open: 0, total: 0 });
 		n.open += s.total - s.filled;
 		n.total += s.total;
@@ -71,7 +71,9 @@ describe('places open on the Services list', () => {
 		const id = rows.find((r) => r.date.startsWith(SUNDAY) && !r.special)!.id;
 		const open = async () => (await openPlacesOn(db, rows, TODAY))[id].open;
 		const start = await open();
-		const slot = db.raw.prepare(`SELECT id FROM band_slots WHERE person = '' AND service_key LIKE ?1 LIMIT 1`).get(`${id}%`) as { id: number };
+		const slot = db.raw
+			.prepare(`SELECT id FROM band_slots WHERE person = '' AND service_key LIKE ?1 LIMIT 1`)
+			.get(`${id}%`) as { id: number };
 		await db.prepare(`UPDATE band_slots SET person = 'Jordan' WHERE id = ?1`).bind(slot.id).run();
 		expect(await open()).toBe(start - 1);
 		await db

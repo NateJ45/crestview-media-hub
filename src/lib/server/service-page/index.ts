@@ -171,7 +171,8 @@ export async function loadServicePage(
 		days,
 		you: you.slice(0, 2),
 		youMore: Math.max(0, you.length - 2),
-		nextOn: nextDate
+		nextOn: nextDate,
+		member: !!viewer.rota && !isGuestKey(viewer.person)
 	};
 	return {
 		date,

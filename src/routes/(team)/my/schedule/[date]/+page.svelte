@@ -7,7 +7,7 @@
 	// does not have is not drawn, and a person who types its address lands on the first view.
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { tick, type Snippet } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import { can } from '#lib/capabilities.js';
 	import { editLinkFor } from '#lib/content-registry.js';
 	import {
@@ -19,8 +19,11 @@
 		tabsFor,
 		type ServiceTab
 	} from '#lib/service-page.js';
+	import { COLUMN_IDS, columnLines, type ColumnId } from '#lib/service-column.js';
 	import { usePageKeys } from '#lib/page-keys.svelte.js';
 	import { viewParam } from '#lib/view-param.js';
+	import { withCallTimes } from '#lib/your-day.js';
+	import type { YourPart } from '#lib/your-part.js';
 	import { Button, Segmented, Tabs, ViewMenu } from '#lib/components/ui/index.js';
 	import AddFile from '#lib/components/service/AddFile.svelte';
 	import AddService from '#lib/components/service/AddService.svelte';
@@ -41,6 +44,7 @@
 	import ServiceActs from '#lib/components/service/ServiceActs.svelte';
 	import ShootsTab from '#lib/components/service/ShootsTab.svelte';
 	import PartPanel from '#lib/components/service/PartPanel.svelte';
+	import { chosenOpen, keepOpen } from '#lib/components/service/column-folds.svelte.js';
 	import { servicePanel } from '#lib/components/service/service-panel.svelte.js';
 	import type { PageProps } from './$types';
 
@@ -56,13 +60,38 @@
 	const middle = $derived(MIDDLE_TABS.includes(tab) ? tab : home);
 	const middleTabs = $derived(tabList.filter((t) => MIDDLE_TABS.includes(t.id)));
 
-	let folded = $state<Record<string, boolean>>({});
+	// The column: what each section says and how it starts (`columnLines`), the person's own folds over
+	// that, and over both whatever an address or an Add opened on this visit.
+	const lines = $derived(columnLines(data));
+	const viewOf: Record<ColumnId, ServiceTab | null> = {
+		teams: null,
+		times: 'times',
+		band: 'times',
+		there: 'times',
+		shoots: 'shoots',
+		files: 'files',
+		prep: 'files',
+		notes: 'notes'
+	};
+	let visit = $state<Partial<Record<ColumnId, boolean>>>({});
+	/** How each section started on a date, held so saving the last thing never folds it under them. */
+	const started: Record<string, boolean> = {};
+	const isFolded = (id: ColumnId) =>
+		!(visit[id] ?? chosenOpen(id) ?? !(started[`${date} ${id}`] ??= lines[id]?.fold ?? false));
+	function fold(id: ColumnId) {
+		const open = isFolded(id);
+		delete visit[id];
+		keepOpen(id, open);
+	}
+	const openView = (view: ServiceTab) => {
+		for (const id of COLUMN_IDS) if (viewOf[id] === view) visit[id] = true;
+	};
 	// An address that names a section of the column opens it and brings it into view.
 	$effect(() => {
 		const id = tab;
 		void date;
 		if (MIDDLE_TABS.includes(id) || !matchMedia('(min-width: 1024px)').matches) return;
-		folded[id] = false;
+		untrack(() => openView(id));
 		tick().then(() => document.getElementById(`sec-${id}`)?.scrollIntoView({ block: 'nearest' }));
 	});
 
@@ -110,8 +139,23 @@
 		await orderTab?.openHistory();
 	}
 
-	const openPart = () =>
+	// Your part with each "Arrive by" set to a leader's own time for the day, so the top of the page,
+	// the panel and the Times section never disagree. The last one read stays while a save reloads.
+	const yours = $derived(data.yours.then((y) => y && withCallTimes(y, data.times?.callTimes)));
+	let part = $state.raw<YourPart | null>(null);
+	$effect(() => {
+		let gone = false;
+		void yours.then((y) => {
+			if (!gone) part = y;
+		});
+		return () => (gone = true);
+	});
+	const partNow = $derived(part?.date === date ? part : null);
+	let cant = $state<string | null>(null);
+	const openPart = (key?: string) => {
+		cant = key ?? null;
 		servicePanel.show({ title: 'Your part', subtitle: dayShort(data.date), body: partBody });
+	};
 	const addFile = () =>
 		servicePanel.show({ title: 'Add a file', subtitle: dayShort(data.date), body: fileBody });
 
@@ -146,7 +190,7 @@
 	async function addFrom(id: ServiceTab) {
 		if (id === 'times' || id === 'notes') {
 			await goto(servicePath(data.date, id), { reset: false, replaceState: true });
-			folded[id] = false;
+			visit[id === 'times' ? 'there' : 'notes'] = true;
 			await tick();
 		}
 		adds[id]?.onselect();
@@ -157,7 +201,7 @@
 		(data.order?.views.find((v) => v.key === orderShown) ?? data.order?.views[0])?.service ?? ''
 	);
 	const actions = $derived([
-		...(data.header.you.length ? [{ label: 'Your part', onselect: openPart }] : []),
+		...(data.header.you.length ? [{ label: 'Your part', onselect: () => openPart() }] : []),
 		...SERVICE_TAB_IDS.flatMap((id) =>
 			adds[id] ? [{ label: adds[id].label, onselect: () => addFrom(id) }] : []
 		),
@@ -216,7 +260,7 @@
 </svelte:head>
 
 {#snippet partBody()}
-	<PartPanel yours={data.yours} />
+	{#key cant}<PartPanel {yours} {cant} />{/key}
 {/snippet}
 {#snippet changeBody()}
 	<ChangeService {date} ondone={() => servicePanel.close()} />
@@ -273,7 +317,7 @@
 		back={data.back}
 		{tab}
 		live={data.live}
-		yours={data.yours}
+		part={partNow}
 		{actions}
 		onpart={openPart}
 	/>
@@ -310,63 +354,58 @@
 	{/if}
 {/snippet}
 
-{#snippet left()}
-	{#if data.people?.services.length}
+{#snippet section(id: ColumnId, title: string, body: Snippet, add?: Add)}
+	{#if lines[id]}
 		<Section
-			id="teams"
-			title="Teams"
-			shown={false}
-			bind:folded={() => !!folded.teams, (v) => (folded.teams = v)}
-			add={adds.people}
+			{id}
+			{title}
+			line={lines[id]}
+			shown={tab === viewOf[id]}
+			folded={isFolded(id)}
+			ontoggle={() => fold(id)}
+			add={add && { label: add.label, onselect: () => (visit[id] = true) && add.onselect() }}
 		>
-			<TeamsList services={data.people.services} ongo={toTeam} />
+			{@render body()}
 		</Section>
 	{/if}
-	{#if data.times}
-		<Section
-			id="times"
-			title="Times"
-			shown={tab === 'times'}
-			bind:folded={() => !!folded.times, (v) => (folded.times = v)}
-			add={adds.times}
-		>
-			<TimesTab bind:this={timesTab} times={data.times} />
-		</Section>
-	{/if}
+{/snippet}
+
+{#snippet teamsBody()}
+	{#if data.people}<TeamsList services={data.people.services} ongo={toTeam} />{/if}
+{/snippet}
+{#snippet timesBody()}
+	{#if data.times}<TimesTab only="services" times={data.times} />{/if}
+{/snippet}
+{#snippet bandBody()}
+	{#if data.times}<TimesTab only="band" times={data.times} />{/if}
+{/snippet}
+{#snippet thereBody()}
+	{#if data.times}<TimesTab bind:this={timesTab} only="there" times={data.times} />{/if}
+{/snippet}
+{#snippet shootsBody()}
 	{#if data.shoots}
-		<Section
-			id="shoots"
-			title="Shoots"
-			count={data.shoots.list.length ? String(data.shoots.list.length) : ''}
-			shown={tab === 'shoots'}
-			bind:folded={() => !!folded.shoots, (v) => (folded.shoots = v)}
-			add={adds.shoots}
-		>
-			<ShootsTab bind:this={shootsTab} shoots={data.shoots} date={data.date} />
-		</Section>
+		<ShootsTab bind:this={shootsTab} shoots={data.shoots} date={data.date} />
 	{/if}
-	{#if data.files}
-		<Section
-			id="files"
-			title="Files"
-			shown={tab === 'files'}
-			bind:folded={() => !!folded.files, (v) => (folded.files = v)}
-			add={adds.files}
-		>
-			<FilesTab files={data.files} date={data.date} />
-		</Section>
-		{#if data.files.notes.length}
-			<Section
-				id="notes"
-				title="Notes"
-				shown={tab === 'notes'}
-				bind:folded={() => !!folded.notes, (v) => (folded.notes = v)}
-				add={adds.notes}
-			>
-				<NotesTab bind:this={notesTab} notes={data.files.notes} />
-			</Section>
-		{/if}
-	{/if}
+{/snippet}
+{#snippet filesBody()}
+	{#if data.files}<FilesTab only="files" files={data.files} date={data.date} />{/if}
+{/snippet}
+{#snippet prepBody()}
+	{#if data.files}<FilesTab only="prep" files={data.files} date={data.date} />{/if}
+{/snippet}
+{#snippet notesBody()}
+	{#if data.files}<NotesTab bind:this={notesTab} notes={data.files.notes} />{/if}
+{/snippet}
+
+{#snippet left()}
+	{@render section('teams', 'Teams', teamsBody, adds.people)}
+	{@render section('times', 'Times', timesBody)}
+	{@render section('band', 'Band', bandBody)}
+	{@render section('there', 'Be there by', thereBody, adds.times)}
+	{@render section('shoots', 'Shoots', shootsBody, adds.shoots)}
+	{@render section('files', 'Files', filesBody, adds.files)}
+	{@render section('prep', 'Sunday prep', prepBody)}
+	{@render section('notes', 'Notes', notesBody, adds.notes)}
 {/snippet}
 
 {#snippet switcher()}
@@ -392,7 +431,7 @@
 				people={data.people}
 				lead={data.lead}
 				date={data.date}
-				onpart={openPart}
+				onpart={() => openPart()}
 				profiles={can(page.data.myRoles, 'rota.read')}
 			/>
 			{#if data.choir}

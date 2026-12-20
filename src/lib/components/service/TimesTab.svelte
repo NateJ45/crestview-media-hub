@@ -10,7 +10,22 @@
 	import type { CallTimeRow, TimesPart } from '#lib/service-times.js';
 	import BandTimes from './BandTimes.svelte';
 
-	let { times }: { times: TimesPart } = $props();
+	let {
+		times,
+		only
+	}: {
+		times: TimesPart;
+		/** Which of its parts to draw: each is a section of the column, and all three are the phone's
+		 *  Times view, where the small headings stand in for the column's own. */
+		only: 'services' | 'band' | 'there';
+	} = $props();
+
+	/** A rehearsal the band planned on its own list, by service: its day and time. */
+	const planned = $derived(
+		Object.fromEntries(
+			times.rehearsals.map((r) => [r.service, [r.day, r.time].filter(Boolean).join(', ')])
+		)
+	);
 
 	let editing = $state<string | null>(null);
 	let saving = $state(false);
@@ -36,9 +51,9 @@
 </script>
 
 <div class="times">
-	{#if times.services.length}
+	{#if only === 'services' && times.services.length}
 		<section aria-labelledby="t-services">
-			<h3 id="t-services">Services</h3>
+			<h3 id="t-services" class="alone">Services</h3>
 			<ul class="rows">
 				{#each times.services as s (s.id)}
 					<li>
@@ -51,7 +66,11 @@
 		</section>
 	{/if}
 
-	{#if times.rehearsals.length}
+	{#if only === 'band' && times.band}
+		<BandTimes band={times.band} {planned} />
+	{/if}
+
+	{#if only === 'band' && times.rehearsals.length}
 		<section aria-labelledby="t-rehearsal">
 			<h3 id="t-rehearsal">Rehearsal</h3>
 			<ul class="rows">
@@ -72,68 +91,64 @@
 		</section>
 	{/if}
 
-	{#if times.band}
-		<BandTimes band={times.band} />
-	{/if}
-
-	<section aria-labelledby="t-there">
-		<h3 id="t-there">Be there by</h3>
-		<ul class="rows">
-			{#each times.callTimes as r (r.key)}
-				<li class="call">
-					<span class="name">{r.label}</span>
-					<span class="val" class:unset={!r.words}>{r.words || 'Not set yet'}</span>
-					{#if r.edit && editing !== r.key}
-						<span class="act">
-							<Button variant="quiet" size="sm" data-edit={r.key} onclick={() => change(r)}>
-								Change<span class="visually-hidden"> {r.label}</span>
-							</Button>
-						</span>
-					{/if}
-					{#if r.edit && editing === r.key}
-						<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-						<form
-							class="edit"
-							method="post"
-							action="?/callTime"
-							onkeydown={(e) => {
-								if (e.key === 'Escape') close(r.key);
-							}}
-							transition:expand
-							use:busyEnhance={{
-								busy: (b) => (saving = b),
-								toast: true,
-								after: (res) => {
-									if (res.type === 'success') close(r.key);
-								}
-							}}
-						>
-							<input type="hidden" name="team" value={r.team} />
-							<input type="hidden" name="version" value={r.edit.version} />
-							{#if r.edit.kind === 'band'}
-								<input type="hidden" name="serviceKey" value={r.edit.serviceKey} />
-							{:else}
-								<input type="hidden" name="serviceId" value={r.edit.serviceId} />
-							{/if}
-							<Field
-								label="Be there by, {r.label}"
-								hideLabel
-								id="call-{r.key}"
-								name="time"
-								type="time"
-								bind:value={draft}
-								hint="Leave it empty to clear the time."
-							/>
-							<div class="buttons">
-								<Button type="submit" size="sm" busy={saving}>Save</Button>
-								<Button variant="quiet" size="sm" onclick={() => close(r.key)}>Cancel</Button>
-							</div>
-						</form>
-					{/if}
-				</li>
-			{/each}
-		</ul>
-	</section>
+	{#if only === 'there'}<section aria-labelledby="t-there">
+			<h3 id="t-there" class="alone">Be there by</h3>
+			<ul class="rows">
+				{#each times.callTimes as r (r.key)}
+					<li class="call">
+						<span class="name">{r.label}</span>
+						<span class="val" class:unset={!r.words}>{r.words || 'Not set yet'}</span>
+						{#if r.edit && editing !== r.key}
+							<span class="act">
+								<Button variant="quiet" size="sm" data-edit={r.key} onclick={() => change(r)}>
+									Change<span class="visually-hidden"> {r.label}</span>
+								</Button>
+							</span>
+						{/if}
+						{#if r.edit && editing === r.key}
+							<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+							<form
+								class="edit"
+								method="post"
+								action="?/callTime"
+								onkeydown={(e) => {
+									if (e.key === 'Escape') close(r.key);
+								}}
+								transition:expand
+								use:busyEnhance={{
+									busy: (b) => (saving = b),
+									toast: true,
+									after: (res) => {
+										if (res.type === 'success') close(r.key);
+									}
+								}}
+							>
+								<input type="hidden" name="team" value={r.team} />
+								<input type="hidden" name="version" value={r.edit.version} />
+								{#if r.edit.kind === 'band'}
+									<input type="hidden" name="serviceKey" value={r.edit.serviceKey} />
+								{:else}
+									<input type="hidden" name="serviceId" value={r.edit.serviceId} />
+								{/if}
+								<Field
+									label="Be there by, {r.label}"
+									hideLabel
+									id="call-{r.key}"
+									name="time"
+									type="time"
+									bind:value={draft}
+									hint="Leave it empty to clear the time."
+								/>
+								<div class="buttons">
+									<Button type="submit" size="sm" busy={saving}>Save</Button>
+									<Button variant="quiet" size="sm" onclick={() => close(r.key)}>Cancel</Button>
+								</div>
+							</form>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</section>{/if}
 </div>
 
 <style>
@@ -147,6 +162,11 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
+	}
+	@media (min-width: 1024px) {
+		.alone {
+			display: none;
+		}
 	}
 	.rows {
 		margin: 0;

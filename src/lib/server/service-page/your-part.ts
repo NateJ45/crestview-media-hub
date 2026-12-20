@@ -14,7 +14,7 @@ import {
 	type OwnSeat,
 	type YourPart
 } from '#lib/your-part.js';
-import { getMeta, listChecklists, sundaysFor } from '../db.js';
+import { addDays, getMeta, listChecklists, sundaysFor } from '../db.js';
 import { confirmationsOfFrom, isConfirmed } from '../confirmations.js';
 import { hereState } from '../arrivals.js';
 import { mySundays } from '../band-member.js';
@@ -30,6 +30,7 @@ import { helpFor } from '../help-links.js';
 import { loadJobGuides } from '../job-guide.js';
 import { ownRecorded } from '../recorded-answers.js';
 import { coverForPerson, type CoverMap } from '../requests.js';
+import { OFFER_WEEKS, openJobsFor, type OpenJob } from '../slot-offers.js';
 import { listPages } from '../wiki.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
 
@@ -180,6 +181,22 @@ async function extrasPart(
 	};
 }
 
+/**
+ * What someone with nothing on this date could take: the same open jobs as My Schedule's "Open to
+ * take" (trained for, free that day, inside the weeks they are offered), for this day only.
+ */
+async function openPart(
+	db: D1Database,
+	viewer: ServiceViewer,
+	day: ServiceDay
+): Promise<OpenJob[]> {
+	const member = viewer.rota && !isGuestKey(viewer.person) && !viewer.acting;
+	const last = addDays(day.today, OFFER_WEEKS * 7 - 1);
+	if (!member || day.date < day.today || day.date > last) return [];
+	const jobs = await openJobsFor(db, viewer.rota, day.date, 1).catch(() => []);
+	return jobs.filter((j) => j.date.slice(0, 10) === day.date);
+}
+
 /** What the sheet shows for the viewer on one date. `arrivals` is the hub's "I'm here" switch. */
 export async function loadYourPart(
 	db: D1Database,
@@ -207,7 +224,12 @@ export async function loadYourPart(
 			? hereState(db, viewer.rota, opts.now)
 			: null
 	]);
-	const recorded = viewer.person ? await ownRecorded(db, viewer.person, day.date) : {};
+	const free = !rota.length && !seats.some((s) => !s.declined) && choir?.answer !== 'yes';
+	const [recorded, extras, open] = await Promise.all([
+		viewer.person ? ownRecorded(db, viewer.person, day.date) : {},
+		extrasPart(db, viewer, day, rota),
+		free ? openPart(db, viewer, day) : []
+	]);
 	return {
 		recorded,
 		date: day.date,
@@ -217,7 +239,8 @@ export async function loadYourPart(
 		rota,
 		seats,
 		choir,
-		extras: await extrasPart(db, viewer, day, rota),
+		extras,
+		open,
 		here:
 			here && here.date === day.date
 				? { checkedInAt: here.checkedInAt, opensWords: here.opensWords }

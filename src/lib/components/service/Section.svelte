@@ -1,28 +1,32 @@
 <script lang="ts">
-	// One section of the service page's left column (Times, Shoots, Files, Notes): a heading that
-	// folds the section from 1024px, its own Add button, and what is in it. Below 1024px the page
+	// One section of the service page's left column (Teams, Times, Band, Files...): a heading that
+	// folds the section from 1024px, its own Add button, and what is in it. Beside the heading, a few
+	// words say where it stands: amber when they are work for this person, else only while it is
+	// folded, so an empty or finished section is one line that says so (service-column.ts). Below 1024px the page
 	// shows one section at a time, always open, and the view menu above carries the same Add button
 	// (`+page.svelte`), so the heading row is not drawn there.
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { IconButton } from '#lib/components/ui/index.js';
+	import type { ColumnLine } from '#lib/service-column.js';
 
 	let {
 		id,
 		title,
-		count = '',
+		line,
 		shown,
-		folded = $bindable(false),
+		folded = false,
+		ontoggle,
 		add,
 		children
 	}: {
 		id: string;
 		title: string;
-		/** A small figure beside the heading ("2"). */
-		count?: string;
+		line: ColumnLine;
 		/** The view a phone or tablet is on. */
 		shown: boolean;
 		folded?: boolean;
+		ontoggle: () => void;
 		/** The section's Add button; left out for someone who may not add here. */
 		add?: { label: string; onselect: () => void } | null;
 		children: Snippet;
@@ -32,15 +36,13 @@
 <section id="sec-{id}" class="sec" class:shown class:folded aria-labelledby="sec-{id}-h">
 	<div class="head">
 		<h2 id="sec-{id}-h">
-			<button
-				type="button"
-				aria-expanded={!folded}
-				aria-controls="sec-{id}-b"
-				onclick={() => (folded = !folded)}
-			>
+			<button type="button" aria-expanded={!folded} aria-controls="sec-{id}-b" onclick={ontoggle}>
 				<span class="chev" class:down={!folded}><Icon name="chevron" size={16} /></span>
 				{title}
-				{#if count}<span class="n">{count}</span>{/if}
+				{#if line.words && (line.need || folded)}
+					<span class="visually-hidden">:</span>
+					<span class="n" class:need={line.need}>{line.words}</span>
+				{/if}
 			</button>
 		</h2>
 		{#if add}<IconButton icon="plus" label={add.label} onclick={add.onselect} />{/if}
@@ -88,8 +90,19 @@
 		border-radius: var(--r-xs);
 	}
 	.n {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
 		color: var(--ink2);
+		font-size: var(--t-sm);
 		font-weight: var(--w-regular);
+		text-align: end;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.n.need {
+		color: var(--warn);
+		font-weight: var(--w-semi);
 	}
 	.chev {
 		display: inline-grid;
@@ -108,13 +121,13 @@
 	@media (min-width: 1024px) {
 		.sec {
 			border-top: 1px solid var(--ln);
-			padding-block: var(--s-1) var(--s-3);
+			padding-block: 0 var(--s-3);
 		}
 		.sec:first-child {
 			border-top: 0;
 		}
 		.folded {
-			padding-bottom: var(--s-1);
+			padding-bottom: 0;
 		}
 		.folded .body {
 			display: none;
