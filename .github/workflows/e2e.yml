@@ -145,6 +145,13 @@ jobs:
           npm run ui:align -- --url "http://127.0.0.1:$PORT" --widths "${{ matrix.widths }}" \
             --coord "$COOKIE_PAT" --volunteer "$COOKIE_SAM" | tee e2e-output/ui-align.txt
 
+      # Before the walk, on a quiet server: reads per page may only go down (docs/PERFORMANCE.md).
+      - name: Database reads per page (ui:queries)
+        if: ${{ matrix.shard == 'walk' && !cancelled() && env.COOKIE_SAM != '' }}
+        run: |
+          npm run ui:queries -- --url "http://127.0.0.1:$PORT" \
+            --coord "$COOKIE_PAT" --volunteer "$COOKIE_SAM" | tee e2e-output/page-queries.txt
+
       # Seven widths, 320 to 1920: fails on sideways scroll, a page with no gutter, a console
       # error or a listed page that does not open.
       - name: Width walk (ui:walk)

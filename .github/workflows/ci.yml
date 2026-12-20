@@ -39,6 +39,9 @@ jobs:
         run: npm run check:realtime
       - name: Build (prerenders the public hub)
         run: npm run build
+      # How much script each page sends on a first open may only go down (docs/PERFORMANCE.md).
+      - name: Page weight
+        run: npm run ui:weight
 
   test:
     runs-on: ubuntu-latest

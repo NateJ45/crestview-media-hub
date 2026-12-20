@@ -1559,5 +1559,18 @@ computers, and Cloudflare's own figures. What had made it slower since the 11 De
   settings took 388 ms, 138 without. Read the one thing you need (`frameSwitches`, `getHubSettings`,
   `listRooms`); the request shares it with the layout anyway.
 - **Never `db.batch` for reads.** Use `Promise.all`.
+- **A component kit's index must not tie the kit together.** Every page imports from
+  `components/ui/index.ts`, so the bundler put every chart, table and board into one 50 KB file that
+  every signed-in page downloaded. `uiKitByPiece` in `vite.config.ts` marks that index as having no
+  effects of its own, so a page takes the pieces it uses. The search window loads just after the page
+  is up (`AppShell.svelte`), not before it.
 - **Getting chat rooms ready is spread out**: still every room (Nathan, 2026-12-05), but one request a
   room instead of three, the first dozen 250 ms apart and the rest 1.2 s apart.
+
+### Checks that keep it this way
+
+- `npm run ui:weight` (CI, after the build): the script each page sends on a first open, against
+  `scripts/page-weight.json`.
+- `npm run ui:queries` (CI, the walk shard): how many database reads a tap on each page makes, against
+  `scripts/page-queries.json`. Lines only go down by themselves (`-- --update`); raising one is an edit
+  by hand, with a reason in the pull request.

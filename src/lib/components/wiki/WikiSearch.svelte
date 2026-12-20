@@ -9,7 +9,7 @@
 	import { singleKeys } from '#lib/single-keys.svelte.js';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { softSwap } from '#lib/motion.js';
 	import Icon from '../Icon.svelte';
 	import { keyContext, shortcutFor } from '#lib/shortcuts.js';
@@ -154,9 +154,15 @@
 		return [];
 	}
 
-	afterNavigate(async () => {
+	afterNavigate(() => {
 		// A link inside the palette was followed: the page changes, so the palette goes.
 		if (searchState.open) closeSearch();
+		void keepRecent();
+	});
+	// The palette arrives just after the page (AppShell), so the page it finds is one too.
+	onMount(() => void keepRecent());
+
+	async function keepRecent() {
 		if (sharedComputer || !recentOwner) return;
 		await tick();
 		const next = pushRecent(readRecent(), {
@@ -169,7 +175,7 @@
 		} catch {
 			// Fine: recent pages are a nicety.
 		}
-	});
+	}
 
 	// ---- What was searched, counts only: a miss after a pause, a find when it is over ----
 	$effect(() => {
