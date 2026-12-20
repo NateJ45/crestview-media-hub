@@ -517,3 +517,31 @@ it(
 	},
 	LONG
 );
+
+it(
+	"put back on after I can't make it, while still away, they are told the job",
+	async () => {
+		const c = await christmasEve('2026-12-19 10:00');
+		await c.at('2026-12-19 11:00');
+		expect(await c.cant('Jordan', LATE)).toMatchObject({ ok: true });
+		c.clock('2026-12-19 11:02');
+		// The leader puts them back and the day stays marked away.
+		await put(c, LATE, { tradStream: 'Jordan' });
+		const from = c.mail.length;
+		await c.at('2026-12-19 11:30');
+		const mail = c.mail.slice(from).filter((m) => m.subject.includes('changed'));
+		expect(subjects(mail)).toEqual(['jordan: Your Thursday, December 24 changed']);
+		const line = `Thu, Dec 24: you are now on Stream, ${ELEVEN}`;
+		expect(mail[0].text).toContain(`${line}. New on your schedule.`);
+		expect(mail[0].text).not.toMatch(/marked away|Was away/);
+		const bell = (await c.bell('Jordan')).filter((i) => i.kind === 'sunday');
+		expect(bell.map((i) => i.title)).toEqual([line]);
+		const phone = (await c.phone('Jordan')).join('\n');
+		expect(phone).toContain(line);
+		expect(phone).not.toContain('marked away');
+		// Nobody else's news names them or their day away.
+		const others = c.mail.slice(from).filter((m) => m.to !== 'jordan@example.com');
+		expect(others.map((m) => m.text).join('\n')).not.toMatch(/Jordan|marked away/);
+	},
+	LONG
+);

@@ -80,6 +80,19 @@ function dayList(dates: string[], max = 4): string {
 	return `${days.slice(0, max).join(', ')} and ${days.length - max} more`;
 }
 
+/** A part without the day away in it: "tradSound+away" is "tradSound", "away" is "". */
+const jobsIn = (part: string) =>
+	part
+		.split('+')
+		.filter((k) => k !== 'away')
+		.join('+');
+
+/** What they had before. A job that moved is named even on a day they are away. */
+function wasWords(was: string, now: string, date: string, place?: string): string {
+	const jobs = jobsIn(was);
+	return partWords(jobs && jobs !== jobsIn(now) ? jobs : was, date, place);
+}
+
 /** Pure: the rows a change from `prev` to `next` deserves. No rows without a previous copy. */
 export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): NoticeRow[] {
 	if (!prev.services.length) return [];
@@ -146,7 +159,7 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 						: !was
 							? `${shortDay(date)}: you are now ${words === 'away' ? 'marked away' : `on ${words}`}`
 							: `${shortDay(date)} changed: now ${words === 'away' ? 'marked away' : words}`,
-					detail: was ? `Was ${partWords(was, date, place)}.` : 'New on your schedule.',
+					detail: was ? `Was ${wasWords(was, now, date, place)}.` : 'New on your schedule.',
 					change: `${was}>${now}`
 				});
 				continue;
@@ -217,13 +230,34 @@ const ON = /(: you are now on |changed: now )(.+)$/;
 const SEVERAL = /^You are on \d+ new Sundays$/;
 
 /**
+ * A stored "now marked away" line, for somebody who holds a job on that service all the same: a
+ * leader put them on it, so the line names the job as any other does. Null when it stands: they
+ * hold nothing, or the day away is the only thing that changed. Only the words change here; which
+ * lines are shown or sent is settled in `stillTrue`, on the stored words.
+ */
+function jobInstead(
+	r: { date: string; title: string; detail: string },
+	row: Service | undefined,
+	person: string
+): { title: string; detail: string } | null {
+	if (!row || !AWAY.test(r.title)) return null;
+	const words = partWords(jobsIn(partOf(row, person)), row.date, placeOn(row));
+	if (!words || r.detail === `Was ${words}.`) return null;
+	const had = r.detail.startsWith('Was ') && r.detail !== 'Was away.';
+	return had
+		? { title: r.title.replace(AWAY, `$1${words}`), detail: r.detail }
+		: { title: `${shortDay(r.date)}: you are now on ${words}`, detail: 'New on your schedule.' };
+}
+
+/**
  * The stored words that still hold, oldest first. A row says how things stood when it was written,
  * and a leader's clear or delete takes a place back without a row of its own (`quietBefore`), so
  * nothing may show or send one before asking the rota again: "you are now on Sound" beside "you
  * have no job" was a real email (2026-12-20). Only the latest word per service counts, and the job
- * it names is the one they hold now. Rows about a start time pass through.
+ * it names is the one they hold now, on a day they are away too (`jobInstead`). Rows about a start
+ * time pass through.
  */
-export function stillTrue<T extends { ref: string; date: string; title: string }>(
+export function stillTrue<T extends { ref: string; date: string; title: string; detail: string }>(
 	rows: readonly T[],
 	services: readonly Service[],
 	person: string
@@ -239,12 +273,13 @@ export function stillTrue<T extends { ref: string; date: string; title: string }
 			});
 			return on ? [r] : [];
 		}
-		if (!says(r.title)) return [r];
 		const row = byId.get(r.ref);
+		if (!says(r.title)) return [{ ...r, ...jobInstead(r, row, person) }];
 		if (!row || last.get(r.ref) !== r) return [];
 		const words = partWords(partOf(row, person), row.date, placeOn(row));
 		if (OFF.test(r.title)) return words ? [] : [r];
-		if (AWAY.test(r.title)) return words === 'away' ? [r] : [];
+		if (AWAY.test(r.title))
+			return words === 'away' ? [{ ...r, ...jobInstead(r, row, person) }] : [];
 		if (!words || words === 'away') return [];
 		return [{ ...r, title: r.title.replace(ON, (_, lead: string) => lead + words) }];
 	});

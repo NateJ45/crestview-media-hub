@@ -15,6 +15,7 @@ import {
 	recordScheduleNotices,
 	RUN_CAP,
 	scheduleNotices,
+	stillTrue,
 	type NoticeRow
 } from './schedule-notices';
 import { refreshMirror } from './sync';
@@ -142,6 +143,58 @@ describe('the diff', () => {
 		const rows = scheduleNotices(side(prev), next, TODAY);
 		expect(rows.length).toBeLessThanOrEqual(RUN_CAP);
 		expect(forPerson(rows, 'Person0').length).toBeLessThanOrEqual(PERSON_CAP);
+	});
+});
+
+describe('a job on a day they are away', () => {
+	const ID = '2026-11-22';
+	/** What Casey reads after one change, as "title | detail". */
+	const reads = (was: [string[], boolean], now: [string[], boolean]) => {
+		const at = ([held, away]: [string[], boolean]) => {
+			const s = base();
+			s.people = [{ ...s.people[0], rota: 'Casey' }];
+			const r = rowIn(s, ID);
+			for (const k of Object.keys(r.slots)) slots(r)[k] = held.includes(k) ? 'Casey' : '';
+			Object.assign(r, { standby: '', learning: '', away: away ? ['Casey'] : [] });
+			return s;
+		};
+		const next = at(now);
+		const rows = scheduleNotices(side(at(was)), next, TODAY);
+		return stillTrue(rows, next.services, 'Casey').map((r) => `${r.title} | ${r.detail}`);
+	};
+
+	it('names the job a leader gave them, as any other does', () => {
+		expect(reads([[], true], [['tradSound'], true])).toEqual([
+			'Sun, Nov 22: you are now on Sound, Traditional | New on your schedule.'
+		]);
+		expect(reads([[], true], [['tradSound'], true])).toEqual(
+			reads([[], false], [['tradSound'], false])
+		);
+		expect(reads([[], false], [['tradSound'], true])).toEqual([
+			'Sun, Nov 22: you are now on Sound, Traditional | New on your schedule.'
+		]);
+	});
+
+	it('names the job they moved to, and the one they had', () => {
+		for (const away of [true, false])
+			expect(reads([['tradSound'], away], [['tradPro'], true])).toEqual([
+				'Sun, Nov 22 changed: now ProPresenter, Traditional | Was Sound, Traditional.'
+			]);
+	});
+
+	it('still says marked away when that is the news', () => {
+		expect(reads([['tradSound'], false], [[], true])).toEqual([
+			'Sun, Nov 22 changed: now marked away | Was Sound, Traditional.'
+		]);
+		// The day was marked and the job did not move.
+		expect(reads([['tradSound'], false], [['tradSound'], true])).toEqual([
+			'Sun, Nov 22 changed: now marked away | Was Sound, Traditional.'
+		]);
+		expect(reads([['tradSound'], true], [['tradSound'], false])).toEqual([
+			'Sun, Nov 22 changed: now Sound, Traditional | Was away.'
+		]);
+		expect(reads([[], false], [[], true])).toEqual([]);
+		expect(reads([[], true], [[], false])).toEqual([]);
 	});
 });
 
