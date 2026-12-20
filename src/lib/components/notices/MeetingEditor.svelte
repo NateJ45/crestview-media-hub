@@ -3,7 +3,7 @@
 	// short note in the shared block editor. Publish puts it in For you and calendar feeds.
 	import { tick, untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { Card, Field, FormLayout } from '#lib/components/ui/index.js';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
@@ -102,7 +102,7 @@
 					{ updatedAt?: string; restored?: boolean; message?: string } | undefined;
 				saveOpen = false;
 				note = '';
-				await invalidateAll();
+				await reloadPage();
 				toast.show({ message: d?.message ?? 'Done.', tone: 'ok' });
 				if (d?.restored) v = fromData();
 				saved = { ...v };

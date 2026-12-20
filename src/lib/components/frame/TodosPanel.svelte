@@ -5,9 +5,10 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { invalidate } from '$app/navigation';
-	import { Button, EmptyState } from '../ui/index.js';
+	import { Button, EmptyState, LoadProblem, Skeleton } from '../ui/index.js';
+	import { readPart } from '#lib/time-limit.js';
 	import { postQuietly } from '../notices/send.js';
-	import { NETWORK_WORDS } from '#lib/forms/enhance.js';
+	import { lostWords } from '#lib/forms/enhance.js';
 	import { listFlip, rise } from '#lib/motion.js';
 	import { toast } from '#lib/toast.svelte.js';
 
@@ -17,16 +18,17 @@
 	let todos = $state<Todos | null>(null);
 	let failed = $state(false);
 	let busy = $state('');
+	let asking = $state(false);
 
 	async function load() {
+		asking = true;
 		try {
-			const res = await fetch('/my/panel/todos', { headers: { accept: 'application/json' } });
-			if (!res.ok) throw new Error(String(res.status));
-			todos = (await res.json()) as Todos;
+			todos = await readPart<Todos>('/my/panel/todos');
 			failed = false;
 		} catch {
 			failed = true;
 		}
+		asking = false;
 	}
 	onMount(load);
 
@@ -57,8 +59,8 @@
 							}
 						: undefined
 			});
-		} catch {
-			toast.show({ message: NETWORK_WORDS, tone: 'error' });
+		} catch (e) {
+			toast.show({ message: lostWords(e), tone: 'error' });
 		} finally {
 			busy = '';
 		}
@@ -91,10 +93,13 @@
 {/snippet}
 
 {#if failed}
-	<p class="quiet" role="status">Your to-dos did not load. Check your connection.</p>
-	<div><Button variant="secondary" onclick={load}>Try again</Button></div>
+	<LoadProblem
+		words="Your to-dos did not load. Check your connection."
+		retry={load}
+		busy={asking}
+	/>
 {:else if !todos}
-	<p class="quiet" role="status">Loading your to-dos.</p>
+	<Skeleton variant="rows" lines={5} delay={0} label="Loading your to-dos" />
 {:else if !todos.mine.length && !todos.open.length}
 	<EmptyState title="Nothing to do" icon="check" compact>
 		To-dos given to you, and ones anyone can take, show here.

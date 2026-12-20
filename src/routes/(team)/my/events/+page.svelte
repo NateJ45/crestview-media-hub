@@ -35,7 +35,8 @@
 	import EventsDesk from '#lib/components/events/EventsDesk.svelte';
 	import MeetingsDesk from '#lib/components/events/MeetingsDesk.svelte';
 	import { toast } from '#lib/toast.svelte.js';
-	import { afterNavigate, invalidateAll } from '$app/navigation';
+	import { afterNavigate } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { page } from '$app/state';
 	import { viewParam } from '#lib/view-param.js';
 	import type { PageProps } from './$types';
@@ -155,7 +156,7 @@
 		const result = deserialize(await res.text());
 		rowBusy = null;
 		if (result.type === 'success') {
-			await invalidateAll();
+			await reloadPage();
 			toast.show({ message: thanks, tone: 'ok' });
 		} else if (result.type === 'failure')
 			toast.show({ message: String(result.data?.message ?? 'That did not work.') });

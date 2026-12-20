@@ -10,7 +10,7 @@ import { deskItems, ledTeams } from './all-needs.js';
 import { creativeDesk, enquiriesFor, eventDesk } from './creative-desk.js';
 import { leadDeskLanding } from '#lib/admin-nav.js';
 import { fmtDay } from '#lib/admin-format.js';
-import { homeNeedRows, type HomeNeedsData } from '#lib/home/home-needs.js';
+import { HOME_NEEDS, homeNeedRows, type HomeNeedsData } from '#lib/home/home-needs.js';
 import { streamedLater } from './stream.js';
 import { leadDeskFor } from './nav-lead.js';
 import type { LeaderTeam } from '#lib/capabilities.js';
@@ -256,12 +256,17 @@ export async function allNeedsCount(
  * minus the ones they put off, and the address of the full queue. Null for anyone who leads no team.
  * The rows stream: Home never waits on them, and a failed read says so in the list.
  */
+/** How many rows a leader's list had last time, so its outline is the right height while the new one
+ *  is read. A number per person in this worker's memory: lost with it, and then the outline is full. */
+const lastRows = new Map<string, number>();
+const LAST_ROWS_MAX = 200;
+
 export async function homeNeeds(
 	owner: object,
 	db: D1Database,
 	who: { key: string; roles: readonly AnyRole[] },
 	today: string
-): Promise<{ all: string; list: Promise<HomeNeedsData> } | null> {
+): Promise<{ all: string; rows: number; list: Promise<HomeNeedsData> } | null> {
 	const { roles } = who;
 	const teams = await ledTeams(db, roles).catch((): QueueTeam[] => []);
 	if (!teams.length) return null;
@@ -289,14 +294,17 @@ export async function homeNeeds(
 				}
 			);
 			const snoozes = rows.length ? await activeSnoozes(db, who.key, today) : {};
-			return homeNeedRows(
+			const got = homeNeedRows(
 				rows.filter((r) => !hiddenNow(r, snoozes[r.id], today)),
 				all
 			);
+			if (lastRows.size >= LAST_ROWS_MAX) lastRows.clear();
+			lastRows.set(who.key, got.rows.length);
+			return got;
 		},
 		{ rows: [], total: 0, failed: true }
 	);
-	return { all, list };
+	return { all, rows: Math.max(1, lastRows.get(who.key) ?? HOME_NEEDS), list };
 }
 
 /** The AV desk's "Needs you" rows. Also the leaders' summary email's counts (later-mail.ts). */

@@ -13,7 +13,7 @@
 	import SignupSteps from './SignupSteps.svelte';
 	import BoardBar from './BoardBar.svelte';
 	import { EmptyState, StageBoard, ViewMenu } from '../ui/index.js';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { postMove } from '#lib/stage-board-client.js';
 	import type { Stage } from '#lib/stage-board.js';
 	import type { SignupBoard } from '#lib/server/enquiries-route.js';
@@ -95,7 +95,7 @@
 		moveProblem = '';
 		try {
 			await save(selected, to);
-			await invalidateAll();
+			await reloadPage();
 		} catch (e) {
 			moveProblem = e instanceof Error ? e.message : 'That did not save.';
 		}

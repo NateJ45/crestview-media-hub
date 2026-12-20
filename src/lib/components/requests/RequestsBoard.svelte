@@ -7,7 +7,7 @@
 	// Everyone else (church staff) sees only their own requests. A due day is a calm line, never
 	// red. Nothing here emails anyone.
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import {
 		Badge,
 		Button,
@@ -103,7 +103,7 @@
 			const s = stepFields(c, { assignee, answer }, to);
 			await postMove(s.action, s.fields);
 			panel = false;
-			await invalidateAll();
+			await reloadPage();
 			toast.show({ message: `${c.title} moved to ${STAGE_WORDS[to]}.`, tone: 'ok' });
 		} catch (e) {
 			toast.show({ message: e instanceof Error ? e.message : 'That did not save.', tone: 'error' });

@@ -4,7 +4,7 @@
 	// page. A row is the leader's words (two lines, then "Read more" in place) and one 13px line
 	// under them, "From Pat, Dec 3". The receiver's list says once, above it, who sees thanks.
 	// No counts, no share. Archive hides a thanks from the person; nothing is deleted.
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import Icon from '../Icon.svelte';
 	import { Button, EmptyState } from '../ui/index.js';
 	import Clamp from '../ui/Clamp.svelte';
@@ -32,7 +32,7 @@
 		}).catch(() => null);
 		if (!r?.ok) return toast.show({ message: 'That could not be archived.', tone: 'error' });
 		toast.show({ message: 'Archived. It no longer shows to them.', tone: 'ok' });
-		await invalidateAll();
+		await reloadPage();
 	}
 </script>
 

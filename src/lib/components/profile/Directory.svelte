@@ -36,6 +36,7 @@
 		IconButton,
 		PageHeader,
 		Sheet,
+		LoadProblem,
 		Skeleton,
 		Tabs
 	} from '#lib/components/ui/index.js';
@@ -57,6 +58,7 @@
 		type PeopleStatus,
 		type PeopleTeam
 	} from '#lib/profiles.js';
+	import { reloadPage } from '#lib/reload.js';
 	import { viewParam } from '#lib/view-param.js';
 	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 
@@ -139,6 +141,12 @@
 		`/my/team/people?team=${picked}${v === 'team' ? '' : `&view=${v}`}`;
 	const tabs = $derived(views.map((v) => ({ href: viewHref(v), label: VIEW_WORDS[v] ?? v })));
 	// The last answer of each streamed read: a save reloads the page and the rows stay until the new ones arrive.
+	let retrying = $state(false);
+	async function retry() {
+		retrying = true;
+		await reloadPage().catch(() => {});
+		retrying = false;
+	}
 	const rosterNow = latest<RosterData>(() => data.roster);
 	const creativeNow = latest<CreativeData>(() => data.creative);
 	const bandNow = latest<BandData>(() => data.bandPeople);
@@ -396,41 +404,33 @@
 		{#if rosterNow.value}
 			<RosterDesk desk={rosterNow.value} />
 		{:else if rosterNow.settled}
-			<EmptyState title="The Roster could not load just now" icon="team">
-				Reload the page to try again.
-			</EmptyState>
+			<LoadProblem words="The Roster could not load." {retry} busy={retrying} />
 		{:else}
-			<Skeleton variant="rows" lines={6} label="Loading the Roster" />
+			<Skeleton variant="rows" lines={6} delay={0} label="Loading the Roster" />
 		{/if}
 	{:else if view === 'roster' && picked === 'creative'}
 		{#if creativeNow.value}
 			<CreativeDesk desk={creativeNow.value} />
 		{:else if creativeNow.settled}
-			<EmptyState title="The Creative team could not load just now" icon="team">
-				Reload the page to try again.
-			</EmptyState>
+			<LoadProblem words="The Creative team could not load." {retry} busy={retrying} />
 		{:else}
-			<Skeleton variant="rows" lines={6} label="Loading the Creative team" />
+			<Skeleton variant="rows" lines={6} delay={0} label="Loading the Creative team" />
 		{/if}
 	{:else if view === 'band' && picked === 'worship'}
 		{#if bandNow.value}
 			<BandPeopleDesk desk={bandNow.value} />
 		{:else if bandNow.settled}
-			<EmptyState title="The band list could not load just now" icon="team">
-				Reload the page to try again.
-			</EmptyState>
+			<LoadProblem words="The band list could not load." {retry} busy={retrying} />
 		{:else}
-			<Skeleton variant="rows" lines={6} label="Loading the band" />
+			<Skeleton variant="rows" lines={6} delay={0} label="Loading the band" />
 		{/if}
 	{:else if view === 'choir' && picked === 'worship'}
 		{#if choirNow.value}
 			<ChoirDesk desk={choirNow.value} form={page.form} />
 		{:else if choirNow.settled}
-			<EmptyState title="The choir list could not load just now" icon="team">
-				Reload the page to try again.
-			</EmptyState>
+			<LoadProblem words="The choir list could not load." {retry} busy={retrying} />
 		{:else}
-			<Skeleton variant="rows" lines={6} label="Loading the choir" />
+			<Skeleton variant="rows" lines={6} delay={0} label="Loading the choir" />
 		{/if}
 	{:else}
 		{#if team}

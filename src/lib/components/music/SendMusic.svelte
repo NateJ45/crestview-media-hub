@@ -4,7 +4,7 @@
 	// email itself. Nothing goes without the press inside it, and while sending is not switched on
 	// the button and the sheet both say so and there is no Send button. The same rules as the order's
 	// own Send (SendOrder): one row for the hub's pull, Cancel until it starts, once for the same music.
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import EmailPreview from '#lib/components/content/EmailPreview.svelte';
 	import { Button, Field, Sheet, Switch } from '#lib/components/ui/index.js';
 	import {
@@ -90,7 +90,7 @@
 			toast.show({ message: words(r), tone: 'ok' });
 			open = false;
 			note = '';
-			await invalidateAll();
+			await reloadPage();
 		} else {
 			if (r.type === 'failure' && r.data?.review) review = r.data.review as MusicReview;
 			problem = words(r);
@@ -102,7 +102,7 @@
 		cancelling = true;
 		const r = await post('musicSendCancel', { id: send.id });
 		toast.show({ message: words(r), tone: r.type === 'success' ? 'ok' : 'error' });
-		await invalidateAll();
+		await reloadPage();
 		cancelling = false;
 	}
 

@@ -3,7 +3,7 @@
 	// button to set one up on this device, and Remove behind a confirm. Never on a shared
 	// computer. Nothing about a face or fingerprint is sent to the hub.
 	import { onMount } from 'svelte';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { Button, ConfirmSheet, SettingRow } from '../ui/index.js';
 	import { authClient, passkeysWork } from '#lib/auth-client.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -37,7 +37,7 @@
 			});
 			return;
 		}
-		await invalidateAll();
+		await reloadPage();
 		toast.show({
 			message: 'All set. Next time, use your face, fingerprint or screen lock.',
 			tone: 'ok'
@@ -52,7 +52,7 @@
 				if (res?.error) throw new Error('remove');
 			}
 			asking = false;
-			await invalidateAll();
+			await reloadPage();
 			toast.show({ message: 'Removed. Sign in with the emailed link from now on.', tone: 'ok' });
 		} catch {
 			toast.show({ message: 'That did not work. Try again.', tone: 'error' });

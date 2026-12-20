@@ -11,7 +11,7 @@
 //       const ok = await afterAction({
 //         result,
 //         update,
-//         refresh: () => invalidateAll(),
+//         refresh: () => reloadPage(),
 //         onSuccess: (d) => { /* reset editable values from the fresh `data`, base = d.updatedAt */ }
 //       });
 //       if (!ok) saveOpen = result.type === 'failure' && !!problem('note');
@@ -25,7 +25,7 @@ export interface AfterActionInput {
 	result: ActionResult;
 	/** The `update` SvelteKit hands the enhance callback. */
 	update: (options?: { reset?: boolean; invalidateAll?: boolean }) => Promise<void>;
-	/** Reload the page data: `() => invalidateAll()`. */
+	/** Reload the page data: `() => reloadPage()`. */
 	refresh: () => Promise<unknown>;
 	/** Runs on a success once the fresh data is in; reset editable values and `base` here. */
 	onSuccess?: (data: Record<string, unknown>) => void;

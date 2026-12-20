@@ -2,7 +2,8 @@
 	// "Say thanks": a button that opens one sheet (reason tiles and an optional short note) and
 	// posts to /admin/thanks. Mount it for one person (`to`) or for everyone who served a
 	// Sunday (`team`, the server works out who). Coordinators only; the route checks again.
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
+	import { SlowError } from '#lib/time-limit.js';
 	import Icon from '../Icon.svelte';
 	import { Button, Field, Sheet } from '../ui/index.js';
 	import { reasonInfo, THANKS_NOTE_MAX, THANKS_REASONS } from '#lib/thanks.js';
@@ -68,10 +69,13 @@
 				reason = '';
 				note = '';
 				toast.show({ message: body.message ?? 'Thanks sent.', tone: 'ok' });
-				await invalidateAll();
+				await reloadPage();
 			}
-		} catch {
-			problem = 'That did not send. Check the connection and try again.';
+		} catch (e) {
+			problem =
+				e instanceof SlowError
+					? e.message
+					: 'That did not send. Check the connection and try again.';
 		}
 		busy = false;
 	}

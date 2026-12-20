@@ -5,7 +5,7 @@
 	// down without losing it; history can bring any version back.
 	import { onMount, tick, untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { Button, Card, Field, FormLayout } from '#lib/components/ui/index.js';
 	import NewsCoverField from '#lib/components/content/NewsCoverField.svelte';
 	import NewsCoverUpload from '#lib/components/content/NewsCoverUpload.svelte';
@@ -164,7 +164,7 @@
 					{ updatedAt?: string; restored?: boolean; message?: string } | undefined;
 				saveOpen = false;
 				note = '';
-				await invalidateAll();
+				await reloadPage();
 				toast.show({ message: d?.message ?? 'Done.', tone: 'ok' });
 				if (d?.restored) {
 					title = data.doc.title;

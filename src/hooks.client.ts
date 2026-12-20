@@ -10,10 +10,12 @@
 import { invalidate, invalidateAll, preloadData } from '$app/navigation';
 import { version } from '$app/env';
 import { navigating } from '$app/state';
+import { reloadPage } from '#lib/reload.js';
 import { createInstantFetch, keepsNoBackCopy, viewerMark } from '#lib/instant.js';
 import { deserialize } from '$app/forms';
 import { loadOutbox, saveOutbox, sendOutbox } from '#lib/forms/outbox.js';
 import { toast } from '#lib/toast.svelte.js';
+import { limitWrites } from '#lib/time-limit.js';
 import { browserCopyStore } from '#lib/instant-store.js';
 import { keepViewOnSubmit } from '#lib/forms/keep-view.js';
 import { oldAddressMove } from '#lib/old-address.js';
@@ -35,7 +37,7 @@ if (typeof window !== 'undefined') {
 	const kept = browserCopyStore(version);
 	const instant = createInstantFetch({
 		kept,
-		fetch: nativeFetch,
+		fetch: limitWrites(nativeFetch, location.origin),
 		now: () => Date.now(),
 		origin: location.origin,
 		onFresh: (path) => refresh(path),
@@ -231,7 +233,7 @@ if (typeof window !== 'undefined') {
 			if (viewerMark()) saveOutbox(localStorage, left);
 			if (sent) {
 				toast.show({ message: 'Sent what was saved on this phone.', tone: 'ok' });
-				await invalidateAll();
+				await reloadPage();
 			}
 			if (refused.length)
 				toast.show({

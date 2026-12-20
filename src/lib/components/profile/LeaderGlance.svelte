@@ -4,7 +4,8 @@
 	// /my/team/leader?who= when the person opens, so the directory's own data never carries it
 	// and a volunteer never sees it. Read only: sign-off is a link to the person's Learning tab
 	// (signOffHref), never a write here. Calm words: "Not yet" is never red.
-	import { Badge, Button } from '#lib/components/ui/index.js';
+	import { Badge, Button, LoadProblem, Skeleton } from '#lib/components/ui/index.js';
+	import { PART_LIMIT_MS, within } from '#lib/time-limit.js';
 	import { shortDate } from '#lib/team.js';
 	import { signOffHref } from '#lib/signoff-pick.js';
 	import type { Glance } from '#lib/people-glance.js';
@@ -15,12 +16,17 @@
 	let signOff = $state(false);
 	let failed = $state(false);
 
+	let again = $state(0);
 	$effect(() => {
+		void again;
 		const who = rota;
 		const ctl = new AbortController();
 		glance = null;
 		failed = false;
-		fetch(`/my/team/leader?who=${encodeURIComponent(who)}`, { signal: ctl.signal })
+		within(
+			fetch(`/my/team/leader?who=${encodeURIComponent(who)}`, { signal: ctl.signal }),
+			PART_LIMIT_MS
+		)
 			.then((r) =>
 				r.ok
 					? (r.json() as Promise<{ glance: Glance; signOff: boolean }>)
@@ -59,9 +65,12 @@
 	</div>
 
 	{#if failed}
-		<p class="sub">The leaders' details did not load. The full profile has them.</p>
+		<LoadProblem
+			words="The leaders' details did not load. The full profile has them."
+			retry={() => again++}
+		/>
 	{:else if !glance}
-		<p class="sub">Getting their training and Sundays…</p>
+		<Skeleton variant="lines" lines={5} delay={0} label="Getting their training and Sundays" />
 	{:else}
 		<div class="block">
 			<h4>Training</h4>

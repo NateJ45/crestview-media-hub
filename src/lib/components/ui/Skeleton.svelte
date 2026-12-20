@@ -1,12 +1,16 @@
 <script lang="ts">
 	// A calm stand-in while a slow load runs (DESIGN.md "Feedback"): grey blocks in the shape
 	// of what is coming, with a slow opacity pulse; under reduced motion they stay still. Never
-	// a shimmer. It appears only after `delay` (300ms), so a quick load never flashes it.
+	// a shimmer. It appears only after `delay` (300ms), so a quick load never flashes it. With
+	// `delay={0}` (a streamed card) the blocks are in the server's own page, so a slow phone never
+	// shows an empty card while the scripts are still on their way.
 	// With `children`, it wraps the real content: the content stays until the delay passes and
 	// comes back the moment `loading` ends. Without `children`, it is just the blocks.
 	// Shapes: `lines` (a few lines of text), `block` (a chart or picture, `height`), `dash` (a
-	// KPI band and a grid of cards) and `profile` (a narrow column of cards beside a wide one).
-	import type { Snippet } from 'svelte';
+	// KPI band and a grid of cards), `profile` (a narrow column of cards beside a wide one), `rows`
+	// (a list whose rows start with a picture or icon) and `words` (a card's list of a title over one
+	// quiet line, the exact height of those rows).
+	import { untrack, type Snippet } from 'svelte';
 
 	let {
 		loading = true,
@@ -18,8 +22,8 @@
 		children
 	}: {
 		loading?: boolean;
-		variant?: 'lines' | 'block' | 'dash' | 'profile' | 'rows';
-		/** Lines of text; for `rows`, the number of rows. */
+		variant?: 'lines' | 'block' | 'dash' | 'profile' | 'rows' | 'words';
+		/** Lines of text; for `rows` and `words`, the number of rows. */
 		lines?: number;
 		height?: number;
 		delay?: number;
@@ -28,7 +32,7 @@
 		children?: Snippet;
 	} = $props();
 
-	let late = $state(false);
+	let late = $state(untrack(() => loading && delay <= 0));
 	/** Set once the blocks have shown, so only content coming back fades in (not the first paint). */
 	let back = $state(false);
 	$effect(() => {
@@ -39,6 +43,7 @@
 			late = false;
 			return;
 		}
+		if (untrack(() => late)) return;
 		const t = setTimeout(() => (late = true), delay);
 		return () => clearTimeout(t);
 	});
@@ -71,6 +76,17 @@
 						<span class="sk line" style:width="{widths[i % widths.length]}%"></span>
 						<span class="sk line" style:width="{widths[(i + 2) % widths.length] * 0.6}%"></span>
 					</div>
+				</div>
+			{/each}
+		{:else if variant === 'words'}
+			{#each { length: lines } as _, i (i)}
+				<div class="wrow">
+					<span class="t">
+						<span class="sk" style:width="{widths[(i + 2) % widths.length] * 0.7}%"></span>
+					</span>
+					<span class="d">
+						<span class="sk" style:width="{widths[(i + 1) % widths.length] * 0.5}%"></span>
+					</span>
 				</div>
 			{/each}
 		{:else if variant === 'block'}
@@ -126,6 +142,31 @@
 		align-items: center;
 		gap: var(--s-3);
 		min-height: calc(var(--row-list) + var(--s-2));
+	}
+	.skel.words {
+		gap: 0;
+	}
+	.wrow {
+		display: grid;
+		gap: var(--s-h);
+		padding: var(--s-3) var(--s-4);
+		min-height: var(--btn-h-lg);
+	}
+	.wrow + .wrow {
+		border-top: var(--ring-w-1) solid var(--ln);
+	}
+	.t,
+	.d {
+		display: grid;
+		align-items: center;
+		height: 1lh;
+		font-size: var(--t-base);
+	}
+	.d {
+		font-size: var(--t-sm);
+	}
+	.wrow .sk {
+		height: 0.7em;
 	}
 	.dot {
 		width: 32px;

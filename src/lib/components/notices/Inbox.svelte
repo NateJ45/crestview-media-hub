@@ -11,7 +11,17 @@
 	import { goto, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
-	import { Badge, Button, Card, Chip, ChipRow, EmptyState, Sheet, Skeleton } from '../ui/index.js';
+	import {
+		Badge,
+		Button,
+		Card,
+		Chip,
+		ChipRow,
+		EmptyState,
+		Sheet,
+		Skeleton,
+		Streamed
+	} from '../ui/index.js';
 	import NoticeDetail from './NoticeDetail.svelte';
 	import NoticeRow from './NoticeRow.svelte';
 	import DayGroups from '../team/DayGroups.svelte';
@@ -36,7 +46,7 @@
 		onreadall
 	}: {
 		items: NoticeItem[];
-		coming: Promise<ComingItem[]>;
+		coming: Promise<ComingItem[] | null>;
 		today: string;
 		onreadall?: () => void;
 	} = $props();
@@ -220,47 +230,51 @@
 		</div>
 
 		<!-- Streams in after the list (docs/PERFORMANCE.md "Streaming"): the card keeps its place. -->
-		{#await coming}
-			<Card tour="coming-up" pad="flush" title="Coming up">
-				<div class="wait">
-					<Skeleton variant="rows" lines={3} delay={0} label="Loading what is coming up" />
-				</div>
-			</Card>
-		{:then list}
-			<Card tour="coming-up" pad="flush" title="Coming up" figure={list.length}>
-				{#if list.length}
-					<DayGroups items={list} {today} label="Coming up, by day">
-						{#snippet row(c)}
-							<li>
-								<a
-									class="meet"
-									href={c.kind === 'meeting' ? href({ g: filter, item: c.key }) : c.href}
-									data-sveltekit-reset="false"
-								>
-									<span class="what">
-										<span class="t">{c.title}</span>
-										{#if c.meta}<span class="m">{c.meta}</span>{/if}
-									</span>
-									{#if c.kind === 'meeting'}
-										<Badge tone={c.answer === 'yes' ? 'ok' : 'neutral'}>
-											{c.answer ? answerWords(c.answer) : 'Not yet'}
-										</Badge>
-									{:else if c.kind === 'sunday' && c.team}
-										<!-- Whose Sunday it is, in the team's colour beside its name (package 5). -->
-										<Badge tone={TEAM_TONE[c.team]}>{SUNDAY_TEAM_WORDS[c.team]}</Badge>
-										{#if c.toAnswer}<Badge tone="warn">To confirm</Badge>{/if}
-									{:else}
-										<Badge tone="info">{c.kind === 'sunday' ? 'Sunday' : 'Shoot'}</Badge>
-									{/if}
-								</a>
-							</li>
-						{/snippet}
-					</DayGroups>
-				{:else}
-					<p class="none">Nothing is planned yet.</p>
-				{/if}
-			</Card>
-		{/await}
+		<Streamed value={coming} words="What is coming up did not load.">
+			{#snippet outline()}
+				<Card tour="coming-up" pad="flush" title="Coming up">
+					<Skeleton variant="words" lines={4} delay={0} label="Loading what is coming up" />
+				</Card>
+			{/snippet}
+			{#snippet problem(said)}
+				<Card tour="coming-up" title="Coming up">{@render said()}</Card>
+			{/snippet}
+			{#snippet children(list)}
+				<Card tour="coming-up" pad="flush" title="Coming up" figure={list.length}>
+					{#if list.length}
+						<DayGroups items={list} {today} label="Coming up, by day">
+							{#snippet row(c)}
+								<li>
+									<a
+										class="meet"
+										href={c.kind === 'meeting' ? href({ g: filter, item: c.key }) : c.href}
+										data-sveltekit-reset="false"
+									>
+										<span class="what">
+											<span class="t">{c.title}</span>
+											{#if c.meta}<span class="m">{c.meta}</span>{/if}
+										</span>
+										{#if c.kind === 'meeting'}
+											<Badge tone={c.answer === 'yes' ? 'ok' : 'neutral'}>
+												{c.answer ? answerWords(c.answer) : 'Not yet'}
+											</Badge>
+										{:else if c.kind === 'sunday' && c.team}
+											<!-- Whose Sunday it is, in the team's colour beside its name (package 5). -->
+											<Badge tone={TEAM_TONE[c.team]}>{SUNDAY_TEAM_WORDS[c.team]}</Badge>
+											{#if c.toAnswer}<Badge tone="warn">To confirm</Badge>{/if}
+										{:else}
+											<Badge tone="info">{c.kind === 'sunday' ? 'Sunday' : 'Shoot'}</Badge>
+										{/if}
+									</a>
+								</li>
+							{/snippet}
+						</DayGroups>
+					{:else}
+						<p class="none">Nothing is planned yet.</p>
+					{/if}
+				</Card>
+			{/snippet}
+		</Streamed>
 	</div>
 </div>
 
@@ -355,9 +369,6 @@
 		font-size: var(--t-sm);
 	}
 	.none {
-		padding: var(--s-3) var(--card-pad) var(--card-pad);
-	}
-	.wait {
 		padding: var(--s-3) var(--card-pad) var(--card-pad);
 	}
 </style>

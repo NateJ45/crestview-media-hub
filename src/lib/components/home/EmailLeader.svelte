@@ -4,7 +4,8 @@
 	// until Send is pressed. What it shows is read when it opens, so My Schedule loads no more than
 	// before. The form's own id goes with it, so two presses send one email.
 	import { tick } from 'svelte';
-	import { Button, Field, Sheet } from '#lib/components/ui/index.js';
+	import { Button, Field, LoadProblem, Sheet, Skeleton } from '#lib/components/ui/index.js';
+	import { readPart } from '#lib/time-limit.js';
 	import { NOTE_MAX, toWords, type NoteForm } from '#lib/leader-note.js';
 	import { shortDate } from '#lib/team.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -29,11 +30,9 @@
 		form = null;
 		problem = error = '';
 		try {
-			const r = await fetch('/my/email-leader', { headers: { accept: 'application/json' } });
-			if (!r.ok) throw new Error();
-			form = (await r.json()) as NoteForm;
+			form = await readPart<NoteForm>('/my/email-leader');
 		} catch {
-			problem = 'That did not load. Check your connection and open it again.';
+			problem = 'That did not load. Check your connection.';
 			return;
 		}
 		about = (form.about.find((a) => a.date === day) ?? form.about[0])?.key ?? '';
@@ -70,10 +69,12 @@
 </script>
 
 <Sheet bind:open title="Email my leader">
-	{#if problem || form?.off}
-		<p class="say" role="status">{problem || form?.off}</p>
+	{#if problem}
+		<LoadProblem words={problem} retry={() => load(date)} />
+	{:else if form?.off}
+		<p class="say" role="status">{form.off}</p>
 	{:else if !form}
-		<p class="say" role="status">Loading</p>
+		<Skeleton variant="block" height={160} delay={0} label="Getting this ready" />
 	{:else if !picked}
 		<p class="say" role="status">There is no date ahead of you with a leader the hub can email.</p>
 	{:else}

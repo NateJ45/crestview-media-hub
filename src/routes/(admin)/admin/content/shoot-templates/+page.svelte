@@ -5,7 +5,7 @@
 	// built-in ones" archives, never deletes. No names, places or dates in a template.
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { FormLayout, Hidden } from '#lib/components/ui/index.js';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import EditorFrame from '#lib/components/content/EditorFrame.svelte';
@@ -95,7 +95,7 @@
 			const ok = await afterAction({
 				result,
 				update,
-				refresh: () => invalidateAll(),
+				refresh: () => reloadPage(),
 				onSuccess: (d) => {
 					saveOpen = false;
 					note = '';
