@@ -1612,6 +1612,44 @@ The signed-in pages move nothing after paint (layout shift 0). The public home's
   only when a part of it was rebuilt.
 - For you reads about 50 separate sources for a leader; it is the slowest weekly page left.
 
+### Live, before and after
+
+The live site from a signed-in leader's browser, a few gentle asks each, 2026-12-19 before and
+2026-12-20 after both parts were out. Server milliseconds for a whole load (frame and page), the middle
+value:
+
+| Page                         | Before | After |
+| ---------------------------- | ------ | ----- |
+| `/my`                        | 444    | 249   |
+| `/my/schedule`               | 251    | 248   |
+| A service date (20 December) | 719    | 501   |
+| A service date (24 December) | 645    | 459   |
+| `/my/team/people`            | 456    | 160   |
+| `/my/learn`                  | 689    | 160   |
+| `/my/learn/library`          | 247    | 91    |
+| `/my/tools`                  | 340    | 79    |
+| `/my/chat`                   | 1,528  | 282   |
+| `/my/for-you`                | 903    | 489   |
+| `/my/todos`                  | 143    | 125   |
+| `/admin` (before is one ask) | 986    | 285   |
+| `/admin/wiki`                | 281    | 234   |
+
+A tap asks for the page without the frame. Live, the time to the answer, with nothing got ready
+beforehand (the middle of five; the server's part in brackets): To-dos 138 ms (47), People 244 (89),
+Services 284 (157), Academy 310 (164), Chat 335 (203), a service date 460 to 618 (233 to 315), My
+Schedule 489 (203), For you 631 (405). There is no "before" for this one.
+
+**What still misses 400 ms of server time**: For you for a leader, and the whole load (not the tap) of a
+service date. Locally also `/worship-team/band`, at 401.
+
+Reading live numbers: the first minutes after a deploy are slower, because every copy of the Worker
+starts empty; wait about ten minutes. And time a tap with `?x-sveltekit-invalidated=001`: a plain
+`__data.json` sends the whole frame, whose last parts are streamed after the page has drawn.
+
+Taps on the simulated phone (CPU 4x, 1.6 Mbit/s): Services 426 > 389 ms, Academy 271 > 273, People
+245 > 249, Back 157 > 170; the slowest press 80 ms both times. They were already quick, because a
+touch starts the load.
+
 ### Every page, before and after
 
 Local build, 30 ms added to each database read, the middle of three, 2026-12-19. Server milliseconds and
