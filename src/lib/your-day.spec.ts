@@ -73,6 +73,7 @@ describe('the day from Your part', () => {
 		expect(a.jobs[0]).toEqual({
 			job: 'Sound',
 			when: 'Contemporary, 9:00 am',
+			time: '9:00',
 			arrive: '8:00 am',
 			room: 'Sanctuary',
 			tone: 'sound'
@@ -103,6 +104,14 @@ describe('the day from Your part', () => {
 			['seat', 'wait'],
 			['choir', 'wait']
 		]);
+	});
+
+	it('puts the earlier service first, whichever team asks', () => {
+		const late = row({ jobs: [{ ...row().jobs[0], service: 'Traditional', time: '11:00' }] });
+		const asks = dayFromPart(part({ rota: [late], seats: [seat()], choir: { answer: '' } }), [
+			chip
+		]);
+		expect(asks.map((a) => a.kind)).toEqual(['seat', 'rota', 'choir']);
 	});
 
 	it('asks nothing on a day gone, or on a child’s hub', () => {

@@ -154,7 +154,8 @@
 	let cant = $state<string | null>(null);
 	const openPart = (key?: string) => {
 		cant = key ?? null;
-		servicePanel.show({ title: 'Your part', subtitle: dayShort(data.date), body: partBody });
+		const title = key ? "I can't make it" : 'Your part';
+		servicePanel.show({ title, subtitle: dayShort(data.date), body: partBody });
 	};
 	const addFile = () =>
 		servicePanel.show({ title: 'Add a file', subtitle: dayShort(data.date), body: fileBody });

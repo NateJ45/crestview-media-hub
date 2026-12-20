@@ -25,15 +25,31 @@
 	} from '#lib/your-part.js';
 
 	let {
-		part,
+		part: all,
 		strip = false,
 		cant = null
 	}: {
 		part: YourPart;
 		strip?: boolean;
-		/** Whose "I can't make it" form starts open: a rota row's id, a band service's key or `choir`. */
+		/** Opened to say "I can't make it" to one thing (a rota row's id, a band service's key or `choir`):
+		 *  only that one is drawn, with its form open, so the form is never under another part. */
 		cant?: string | null;
 	} = $props();
+
+	const part = $derived<YourPart>(
+		cant
+			? {
+					...all,
+					rota: all.rota.filter((r) => r.id === cant),
+					seats: all.seats
+						.filter((s) => s.serviceKey === cant)
+						.map((s) => ({ ...s, rehearsal: null, songs: [] })),
+					choir: cant === 'choir' ? all.choir : null,
+					here: null,
+					extras: null
+				}
+			: all
+	);
 
 	type Answer = '' | 'yes' | 'no';
 	const rotaSaid = new Overlay<boolean>();

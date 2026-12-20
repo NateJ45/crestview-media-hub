@@ -83,7 +83,7 @@
 		{#each band.services as s (s.key)}
 			<li>
 				<span class="name">{s.title}</span>
-				<span class="val" class:unset={!s.needed}>
+				<span class="val" class:unset={!s.needed || !(s.words || planned[s.title])}>
 					{#if !s.needed}No band{:else}{s.words || planned[s.title] || 'Rehearsal not set'}{/if}
 				</span>
 				<span class="act">

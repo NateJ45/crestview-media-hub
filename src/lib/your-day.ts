@@ -2,7 +2,7 @@
 // when do I arrive, and what do I need to do. Pure: the page draws the first three from the header's
 // own chips at once (`dayFromChips`), and the whole of it when "Your part" is in (`dayFromPart`).
 import { slotTeam } from './rota-teams.js';
-import { callTimeValue, callTimeWords, type CallTimeRow } from './service-times.js';
+import { callTimeValue, cleanCallTime, callTimeWords, type CallTimeRow } from './service-times.js';
 import type { YouChip } from './service-page.js';
 import { withAmPm } from './team.js';
 import { mayAnswer, rotaAnswerWords, seatAnswerWords, type YourPart } from './your-part.js';
@@ -11,6 +11,8 @@ import { mayAnswer, rotaAnswerWords, seatAnswerWords, type YourPart } from './yo
 export interface DayJob {
 	job: string;
 	when: string;
+	/** The service's own time, to sort by; null when it has none here. */
+	time: string | null;
 	arrive: string;
 	room: string;
 	tone: string | null;
@@ -61,6 +63,7 @@ export function dayFromChips(chips: readonly YouChip[]): DayAsk[] {
 			jobs: chips.map((c) => ({
 				job: c.job,
 				when: when(c.service, c.time),
+				time: c.time,
 				arrive: '',
 				room: '',
 				tone: c.tone
@@ -78,6 +81,7 @@ export function dayFromPart(part: YourPart, chips: readonly YouChip[] = []): Day
 		jobs: r.jobs.map((j) => ({
 			job: j.job,
 			when: when(j.service, j.time),
+			time: j.time,
 			arrive: j.arrive ?? '',
 			room: j.room,
 			tone: j.tone
@@ -95,6 +99,7 @@ export function dayFromPart(part: YourPart, chips: readonly YouChip[] = []): Day
 				{
 					job: s.position,
 					when: when(s.name, chip?.time ?? null),
+					time: chip?.time ?? null,
 					arrive: s.callTime ? callTimeWords(s.callTime) : '',
 					room: '',
 					tone: chip?.tone ?? null
@@ -109,13 +114,16 @@ export function dayFromPart(part: YourPart, chips: readonly YouChip[] = []): Day
 		out.push({
 			key: 'choir',
 			kind: 'choir',
-			jobs: [{ job: 'Choir', when: '', arrive: '', room: '', tone: null }],
+			jobs: [{ job: 'Choir', when: '', time: null, arrive: '', room: '', tone: null }],
 			state: a || 'wait',
 			words:
 				a === 'yes' ? "You've said you'll sing" : a === 'no' ? "You can't sing" : 'Can you sing?'
 		});
 	}
-	return out;
+	// Earliest first, as the services run; the choir's question has no time and goes last.
+	const at = (a: DayAsk) =>
+		a.jobs.map((j) => (j.time && cleanCallTime(withAmPm(j.time))) || '99:99').sort()[0] ?? '99:99';
+	return out.sort((a, b) => at(a).localeCompare(at(b)));
 }
 
 /** Holding a job or place, or singing: an unanswered choir Sunday is a question, not a part. */

@@ -359,7 +359,7 @@ export async function ensureBandDay(
 	});
 }
 
-/** Everything the People tab and the header's You chip need, read together. */
+/** Everything the People tab and the top of the page need, read together. */
 export async function loadPeople(
 	db: D1Database,
 	viewer: ServiceViewer,

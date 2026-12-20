@@ -1,8 +1,8 @@
 <script lang="ts">
 	// The service page's header (DESIGN.md "Service page"): back to Services, the day and date, then one
 	// line with the arrows to the neighbouring service dates, the date button (a calendar of service
-	// dates), the day's own words and the You chip (job, time, answer in words, the job's colour down
-	// its edge). One Actions menu at the right holds what this person can do to the page. The arrows
+	// dates) and the day's own words, then Your day (`YourDay`: am I on, when, and the answer). One
+	// Actions menu at the right holds what this person can do to the page. The arrows
 	// keep the view you are on; at either end the arrow is disabled and stays where it is, and the
 	// left and right keys work while an arrow has focus. Never a swipe alone.
 	import { goto } from '$app/navigation';

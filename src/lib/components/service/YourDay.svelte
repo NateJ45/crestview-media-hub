@@ -84,7 +84,14 @@
 
 {#if shown}
 	<section class="day" class:off={!asks.length} aria-labelledby="your-day-h" data-tour="your-day">
-		<h2 id="your-day-h">{headline}</h2>
+		<div class="lead">
+			<h2 id="your-day-h">{headline}</h2>
+			{#if !header.you.length && header.nextOn}
+				<p class="next">
+					You are next on <a href={servicePath(header.nextOn)}>{dayShort(header.nextOn)}</a>
+				</p>
+			{/if}
+		</div>
 		{#if asks.length}
 			<ul class="asks">
 				{#each asks as a (a.key)}
@@ -149,11 +156,6 @@
 				{/each}
 			</ul>
 		{/if}
-		{#if !header.you.length && header.nextOn}
-			<p class="next">
-				You are next on <a href={servicePath(header.nextOn)}>{dayShort(header.nextOn)}</a>
-			</p>
-		{/if}
 		{#if open.length}
 			<div class="open" transition:expand>
 				<h3>You could help with</h3>
@@ -196,6 +198,12 @@
 		padding: 0;
 		background: none;
 		box-shadow: none;
+	}
+	.lead {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 var(--s-3);
 	}
 	h2,
 	h3 {

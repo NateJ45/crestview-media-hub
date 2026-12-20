@@ -16,6 +16,8 @@ export function keepOpen(id: ColumnId, open: boolean): void {
 	changed = { ...changed, [id]: open };
 	void fetch('/my/nav/group', {
 		method: 'POST',
+		// Finishes even when the next tap leaves the page.
+		keepalive: true,
 		headers: { 'content-type': 'application/json' },
 		body: JSON.stringify({ group: `service:${id}`, open })
 	}).catch(() => {});
