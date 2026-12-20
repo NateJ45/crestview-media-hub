@@ -33,6 +33,9 @@ import { countNewFeedback } from './feedback.js';
 import { newRequestsForQueue } from './media-requests.js';
 import { needsForQueue } from './prep.js';
 import { shootsForQueue } from './shoot-pipeline.js';
+import { listShoots } from './shoots.js';
+import { coveredByShoot } from '#lib/shoots.js';
+import { timeIn } from '#lib/special-services.js';
 import { countClipsWaiting, oldestClipWeek } from './social-clips.js';
 import { postsDue, reviewsWaiting } from './home-creative.js';
 import { youthQueueFor } from './social-youth.js';
@@ -141,14 +144,16 @@ export async function creativeDesk(
 		can(roles, 'social.manage') ? quiet(postsDue(db, today), 0) : 0,
 		can(roles, 'reviews.approve') ? quiet(reviewsWaiting(db), 0) : 0,
 		// Answers from Creative-only people the Sheet no longer takes (creative-forms.ts).
-		can(roles, 'rota.read', 'creative') ? quiet(creativeFormsForQueue(db), []) : []
+		can(roles, 'rota.read', 'creative') ? quiet(creativeFormsForQueue(db), []) : [],
+		// The same read `shootsForQueue` makes, so it costs nothing more (timing.ts shares it).
+		rota ? quiet(listShoots(db), []) : []
 	]);
 	const [
 		[sched, signOffs, swaps, learn],
 		[waiting, clips, shoots, requests, events, prep, feedback, chatReports, chatAsks, youthQ],
-		[posts, reviews, forms]
+		[posts, reviews, forms, board]
 	] = await Promise.all([coverP, restP, lastP]);
-	const weeks = sched ? creativeWeeks(Object.values(sched.gaps)) : [];
+	const weeks = sched ? creativeWeeks(notOnShoot(Object.values(sched.gaps), sched, board)) : [];
 	const next = sched?.services[0]?.date ?? null;
 	// "Can't make it" on a Photo or Video job the next service day (the Swap Log, as on AV).
 	const cant = creativeCantsOf(sched);
@@ -214,6 +219,25 @@ export async function creativeDesk(
 			emailed: e.notify
 		}))
 	};
+}
+
+/** "17:00" from a special service's own words ("one service at 5:00 pm"), or null. */
+function startIn(note: string): string | null {
+	const m = /^(\d+):(\d+) (am|pm)$/.exec(timeIn(note));
+	if (!m) return null;
+	return `${String((Number(m[1]) % 12) + (m[3] === 'pm' ? 12 : 0)).padStart(2, '0')}:${m[2]}`;
+}
+
+/** The open jobs nobody holds on that service's shoot either. */
+function notOnShoot(
+	gaps: GapSlot[],
+	sched: { services: { id: string; note?: string }[] },
+	shoots: Awaited<ReturnType<typeof listShoots>>
+): GapSlot[] {
+	const note = new Map(sched.services.map((s) => [s.id, s.note ?? '']));
+	return gaps.filter(
+		(g) => !coveredByShoot(shoots, { ...g, at: startIn(note.get(g.id) ?? '') }, g.slot)
+	);
 }
 
 /** Open Photo and Video jobs grouped by Sunday, soonest first (the shape NeedsYou reads). */
