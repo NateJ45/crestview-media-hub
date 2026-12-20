@@ -496,6 +496,21 @@ export const MEMBER_SAMPLES = {
 				path: '/my/schedule/next?tab=people'
 			})
 	],
+	'leader-note': [
+		'Email my leader',
+		'AV leaders',
+		'A note from Sam about March 7',
+		'Could I swap to the later service?',
+		(origin) =>
+			b.leaderNoteBlocks({
+				origin,
+				name: 'Sam',
+				date: DATE,
+				what: 'Sound, Traditional, 11:00 am',
+				words: 'Could I swap to the later service? I have to leave by noon.',
+				guardian: false
+			}).blocks
+	],
 	'year-end': [
 		'Year-end thank you',
 		'Thank you',
@@ -507,7 +522,7 @@ export const MEMBER_SAMPLES = {
 
 export type MemberSampleKind = keyof typeof MEMBER_SAMPLES;
 
-const LEADER_ONLY: MemberSampleKind[] = ['leaders', 'leaders-cant', 'band-alert'];
+const LEADER_ONLY: MemberSampleKind[] = ['leaders', 'leaders-cant', 'band-alert', 'leader-note'];
 
 export function memberSample(
 	kind: MemberSampleKind,

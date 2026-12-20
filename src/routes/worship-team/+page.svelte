@@ -8,6 +8,7 @@
 	import { PageHeader } from '#lib/components/ui/index.js';
 	import AnswerCards from '#lib/components/home/AnswerCards.svelte';
 	import ComingUp from '#lib/components/home/ComingUp.svelte';
+	import EmailLeader from '#lib/components/home/EmailLeader.svelte';
 	import HomeLayout from '#lib/components/home/HomeLayout.svelte';
 	import MonthCalendar from '#lib/components/home/MonthCalendar.svelte';
 	import NextDate from '#lib/components/home/NextDate.svelte';
@@ -54,6 +55,14 @@
 	const leadRow = $derived(coming.find((r) => r.state === 'yes') ?? null);
 	const rest = $derived(leadRow ? coming.filter((r) => r !== leadRow) : coming);
 	const line = $derived(homeLine(cards.length, coming.length));
+
+	// "Email my leader": one form for the page, opened on the date it was pressed on.
+	let mailOpen = $state(false);
+	let mailDate = $state('');
+	const onemail = (date: string) => {
+		mailDate = date;
+		mailOpen = true;
+	};
 </script>
 
 <svelte:head><title>My Schedule · Crestview Media &amp; Worship</title></svelte:head>
@@ -100,6 +109,7 @@
 			music={data.music}
 			{shoots}
 			oncant={() => {}}
+			{onemail}
 			wide={cards.length > 1 && rest.length === 0}
 		/>
 	{/snippet}
@@ -111,12 +121,19 @@
 				row={leadRow}
 				music={data.music[leadRow.date]}
 				shoots={shoots.get(leadRow.date)}
+				{onemail}
 			/>{/if}
 	{/snippet}
 	{#snippet mid()}
 		{#if rest.length}
 			<div data-tour="home-coming">
-				<ComingUp rows={rest} awayLink={!!data.awayMonth} music={data.music} {shoots} />
+				<ComingUp
+					rows={rest}
+					awayLink={!!data.awayMonth}
+					music={data.music}
+					{shoots}
+					onemail={leadRow ? undefined : onemail}
+				/>
 			</div>
 		{/if}
 	{/snippet}
@@ -124,3 +141,5 @@
 		<MonthCalendar today={data.today} {marked} {plans} away={data.awayMonth} />
 	{/snippet}
 </HomeLayout>
+
+<EmailLeader bind:open={mailOpen} date={mailDate} />

@@ -14,6 +14,7 @@
 	import { PageHeader } from '#lib/components/ui/index.js';
 	import AnswerCards from '#lib/components/home/AnswerCards.svelte';
 	import ComingUp from '#lib/components/home/ComingUp.svelte';
+	import EmailLeader from '#lib/components/home/EmailLeader.svelte';
 	import HomeLayout from '#lib/components/home/HomeLayout.svelte';
 	import HomeNeeds from '#lib/components/home/HomeNeeds.svelte';
 	import MonthCalendar from '#lib/components/home/MonthCalendar.svelte';
@@ -95,6 +96,19 @@
 		await then?.(given);
 		await invalidate('rota:data');
 	}
+
+	// "Email my leader": one form for the page, opened on the date it was pressed on. Not for a
+	// guardian acting for a child: the note is from the person themselves.
+	let mailOpen = $state(false);
+	let mailDate = $state('');
+	const onemail = $derived(
+		data.acting
+			? undefined
+			: (date: string) => {
+					mailDate = date;
+					mailOpen = true;
+				}
+	);
 </script>
 
 <svelte:head><title>My Schedule · Crestview Media &amp; Worship</title></svelte:head>
@@ -117,7 +131,14 @@
 		<PageHeader title="{data.hello}, {data.name}" status={line || undefined} />
 	{/snippet}
 	{#snippet answers()}
-		<AnswerCards {cards} {oncant} {shoots} music={data.music} wide={cards.length > 1 && !hasMid} />
+		<AnswerCards
+			{cards}
+			{oncant}
+			{onemail}
+			{shoots}
+			music={data.music}
+			wide={cards.length > 1 && !hasMid}
+		/>
 	{/snippet}
 	{#snippet more()}
 		<QuietCards cards={data.more} nextShoots={data.nextShoots} />
@@ -128,13 +149,20 @@
 				music={data.music?.[leadRow.date]}
 				shoots={shoots.get(leadRow.date)}
 				oncant={oncantLead}
+				{onemail}
 			/>{/if}
 		{#if data.needs}<HomeNeeds needs={data.needs} />{/if}
 	{/snippet}
 	{#snippet mid()}
 		{#if rest.length}
 			<div data-tour="home-coming">
-				<ComingUp rows={rest} awayLink={!!data.awayMonth} music={data.music} {shoots} />
+				<ComingUp
+					rows={rest}
+					awayLink={!!data.awayMonth}
+					music={data.music}
+					{shoots}
+					onemail={leadRow ? undefined : onemail}
+				/>
 			</div>
 		{/if}
 		{#if data.openJobs.length}
@@ -153,6 +181,7 @@
 	{/snippet}
 </HomeLayout>
 
+<EmailLeader bind:open={mailOpen} date={mailDate} />
 <CantMakeItSheet
 	bind:card={sheetFor}
 	coordinators={data.coordinators}
