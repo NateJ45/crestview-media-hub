@@ -7,7 +7,7 @@
 	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import { busyEnhance, postAction } from '#lib/forms/enhance.js';
 	import { dayWords, dueWords, NEED_STATUSES } from '#lib/prep.js';
-	import { filesEmpty, type FilesNeed, type FilesPart } from '#lib/service-files.js';
+	import { type FilesNeed, type FilesPart } from '#lib/service-files.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { filesByService, kindName, receivedLabel } from '#lib/worship.js';
 	import { fileDetail, type ListFile } from '#lib/worship-files.js';
@@ -16,7 +16,16 @@
 	import PrepNeedForm from './PrepNeedForm.svelte';
 	import { servicePanel } from './service-panel.svelte.js';
 
-	let { files, date }: { files: FilesPart; date: string } = $props();
+	let {
+		files,
+		date,
+		only
+	}: {
+		files: FilesPart;
+		date: string;
+		/** The files, or the Sunday prep list: two sections of the column, one view on a phone. */
+		only: 'files' | 'prep';
+	} = $props();
 
 	// A manager's view of each file (how it was read, who looked) by id, and the archived ones.
 	const meta = $derived(new Map((files.manage?.files ?? []).map((f) => [f.id, f])));
@@ -69,8 +78,10 @@
 </script>
 
 <div class="files">
-	{#if files.manage?.alerts.length}<OrderWatch alerts={files.manage.alerts} />{/if}
-	{#if hasFilesBlock}
+	{#if only === 'files' && files.manage?.alerts.length}<OrderWatch
+			alerts={files.manage.alerts}
+		/>{/if}
+	{#if only === 'files' && hasFilesBlock}
 		<div>
 			{#if files.series}
 				<p class="line">
@@ -142,7 +153,7 @@
 		</div>
 	{/if}
 
-	{#if archived.length}
+	{#if only === 'files' && archived.length}
 		<details class="arch">
 			<summary>Archived files ({archived.length})</summary>
 			<ul class="rows plain">
@@ -165,9 +176,9 @@
 		</details>
 	{/if}
 
-	{#if files.prep && !files.prepEdit}
+	{#if only === 'prep' && files.prep && !files.prepEdit}
 		<section aria-labelledby="f-prep">
-			<h3 id="f-prep">Sunday prep</h3>
+			<h3 id="f-prep" class="alone">Sunday prep</h3>
 			<ul class="rows">
 				{#each files.prep as n (n.id)}
 					<li>
@@ -180,10 +191,10 @@
 		</section>
 	{/if}
 
-	{#if files.prepEdit && files.prep}
+	{#if only === 'prep' && files.prepEdit && files.prep}
 		<section aria-labelledby="f-prep">
 			<div class="phead">
-				<h3 id="f-prep">Sunday prep</h3>
+				<h3 id="f-prep" class="alone">Sunday prep</h3>
 				<span class="pacts">
 					{#if files.prep.length < USUAL}
 						<form
@@ -247,7 +258,7 @@
 		</section>
 	{/if}
 
-	{#if files.links.usualOrder || files.links.loop}
+	{#if only === 'files' && (files.links.usualOrder || files.links.loop)}
 		<p class="also">
 			{#if files.links.usualOrder}
 				<Button variant="quiet" size="sm" href="/admin/content/order">Usual order</Button>
@@ -258,7 +269,7 @@
 		</p>
 	{/if}
 
-	{#if filesEmpty(files)}
+	{#if only === 'files' && !hasFilesBlock && !archived.length}
 		<p class="none">Nothing here yet for this date.</p>
 	{/if}
 </div>
@@ -311,6 +322,11 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
+	}
+	@media (min-width: 1024px) {
+		.alone {
+			display: none;
+		}
 	}
 	.rows {
 		margin: 0;

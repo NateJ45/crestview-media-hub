@@ -1547,7 +1547,7 @@ computers, and Cloudflare's own figures. What had made it slower since the 11 De
 ### Rules that came out of it
 
 - **`keptWhile(db, key, tables, load)`** (`timing.ts`) keeps something BUILT from several tables (the
-  list of people chat may draw, everyone's chosen faces) until one of `tables` changes. Every table it
+  list of people chat may draw, everyone's chosen faces, the open places on the Services list) until one of `tables` changes. Every table it
   reads must be in `SHARED_TABLES` or `STAMPED_TABLES`, or it throws. `STAMPED_TABLES` hold people's
   own rows: their counter moves on every write, but a read of them is never kept by itself. The value
   is for everyone, so cut it to what a viewer may see on the way out, never inside `load`.

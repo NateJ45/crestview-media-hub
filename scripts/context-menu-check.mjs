@@ -12,7 +12,9 @@
 //   - Shift+F10 and the menu key open it at the focused row;
 //   - Shift with right-click, and a right-click on selected text, leave the browser's menu alone;
 //   - a right-click on a message opens the message's menu;
-//   - on a 390px touch screen a long press opens the same list as a sheet.
+//   - on a 390px touch screen a long press opens the same list as a sheet;
+//   - leaving the service page after its side panel was used lands on the next page (it crashed
+//     once: the panel's live words read a page that had gone).
 // Playwright is not a dependency of the app: it is taken from the project if installed, else
 // from the global install (as scripts/ui-a11y.mjs does).
 import { createRequire } from 'node:module';
@@ -411,6 +413,35 @@ try {
 			'an editor gets "Edit this page" on a public page'
 		);
 		await page.keyboard.press('Escape');
+
+		// The service page's side panel: opened from the menu or an order row, then the page is left.
+		for (const [what, open] of [
+			[
+				'a panel from Actions',
+				async () => {
+					await page.getByRole('button', { name: 'Actions', exact: true }).click();
+					await page.getByRole('menuitem', { name: 'Edit the title' }).click();
+				}
+			],
+			[
+				'an order item',
+				() =>
+					page
+						.getByRole('button', { name: /^(Music|Spoken): / })
+						.first()
+						.click()
+			]
+		]) {
+			await page.goto(`${base}/my/schedule/2027-01-03`, { waitUntil: 'load' });
+			await page.waitForTimeout(800);
+			await open();
+			await page.locator('aside[aria-labelledby="sp-h"]').waitFor({ timeout: 5000 });
+			await page.getByRole('link', { name: 'Services', exact: true }).first().click();
+			await page.waitForURL((u) => u.pathname === '/my/schedule', { timeout: 10000 });
+			const title = page.locator('main h1, #main h1').first();
+			await title.waitFor({ timeout: 5000 });
+			ok((await title.innerText()).trim() === 'Services', `leaving the service page after ${what}`);
+		}
 		await lead.close();
 
 		const out = await browser.newContext({ viewport: { width: 1440, height: 900 } });

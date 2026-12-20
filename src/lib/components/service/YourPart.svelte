@@ -24,7 +24,32 @@
 		type YourPart
 	} from '#lib/your-part.js';
 
-	let { part, strip = false }: { part: YourPart; strip?: boolean } = $props();
+	let {
+		part: all,
+		strip = false,
+		cant = null
+	}: {
+		part: YourPart;
+		strip?: boolean;
+		/** Opened to say "I can't make it" to one thing (a rota row's id, a band service's key or `choir`):
+		 *  only that one is drawn, with its form open, so the form is never under another part. */
+		cant?: string | null;
+	} = $props();
+
+	const part = $derived<YourPart>(
+		cant
+			? {
+					...all,
+					rota: all.rota.filter((r) => r.id === cant),
+					seats: all.seats
+						.filter((s) => s.serviceKey === cant)
+						.map((s) => ({ ...s, rehearsal: null, songs: [] })),
+					choir: cant === 'choir' ? all.choir : null,
+					here: null,
+					extras: null
+				}
+			: all
+	);
 
 	type Answer = '' | 'yes' | 'no';
 	const rotaSaid = new Overlay<boolean>();
@@ -41,7 +66,8 @@
 		const a = f.get('answer');
 		return a === 'yes' || a === 'no' ? a : '';
 	};
-	let cantOpen = $state<string | null>(null);
+	// svelte-ignore state_referenced_locally (where it starts; the person opens and shuts it after)
+	let cantOpen = $state<string | null>(cant);
 	/** Per row and job: the name the person says has already agreed to cover (`suggest_<slot>`). */
 	let agreed = $state<Record<string, string>>({});
 	let guideOpen = $state(false);

@@ -6,6 +6,7 @@ import type { HelpLink } from './help-links.js';
 import type { SlotKey } from './rota-types.js';
 import type { JobGuide } from './server/job-guide.js';
 import type { CoverName } from './server/requests.js';
+import type { OpenJob } from './server/slot-offers.js';
 
 /** One job on the rota (AV or Creative), with the words the sheet shows. */
 export interface OwnJob {
@@ -94,6 +95,8 @@ export interface YourPart {
 	here: OwnHere | null;
 	/** Null when nothing is held on the date, the day has gone, or a guardian is looking. */
 	extras: OwnExtras | null;
+	/** Not on this date: the open jobs they are trained for and free to take (`openJobsFor`). */
+	open: OpenJob[];
 }
 
 /** May the sheet ask anything: not a gone date, and not on a child's behalf. */

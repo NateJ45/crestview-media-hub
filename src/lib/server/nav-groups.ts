@@ -4,6 +4,7 @@
 // The sidebar tree (DESIGN.md "Sidebar tree") keeps its arrows here too, as `tree:<id>`: one per
 // leader destination (its key) and `learn` for the Academy (the leaders' Training destination is `academy`).
 import { adminGroupsAll } from '#lib/admin-nav.js';
+import { COLUMN_IDS } from '#lib/service-column.js';
 import { NAV_GROUP_IDS } from '#lib/team.js';
 
 const TREE_IDS: readonly string[] = ['learn', ...adminGroupsAll.map((g) => g.key)];
@@ -11,10 +12,13 @@ const TREE_IDS: readonly string[] = ['learn', ...adminGroupsAll.map((g) => g.key
 /**
  * A group id the sidebar may store: a Team group, `tree:` plus a tree id, or (chat parity,
  * package 3) `chat:` plus the key of a folded category in the chat room list ("sunday", a team,
- * "dm", "other"): lowercase letters, digits, dash and underscore only.
+ * "dm", "other"): lowercase letters, digits, dash and underscore only. `service:` plus a section
+ * of the service page's left column (service-column.ts).
  */
 export function isNavGroupId(group: string): boolean {
 	if ((NAV_GROUP_IDS as readonly string[]).includes(group)) return true;
+	if (group.startsWith('service:'))
+		return (COLUMN_IDS as readonly string[]).includes(group.slice(8));
 	if (/^chat:[a-z0-9_-]{1,32}$/.test(group)) return true;
 	return group.startsWith('tree:') && TREE_IDS.includes(group.slice(5));
 }

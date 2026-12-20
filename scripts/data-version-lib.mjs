@@ -44,7 +44,12 @@ export const STAMPED_TABLES = [
 	'away_dates',
 	'newcomer_welcome',
 	'av_people',
-	'user'
+	'user',
+	// The band's places and answers: the Services list counts open places from them.
+	'band_services',
+	'band_slots',
+	'band_confirmations',
+	'band_declines'
 ];
 
 /** One statement per table: raises its data_version counter, creating the row the first time. */

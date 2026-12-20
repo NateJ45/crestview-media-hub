@@ -263,6 +263,7 @@ describe('one writer', () => {
 			'src/lib/server/service-acts.ts',
 			'src/lib/server/service-page/band-day.spec.ts',
 			'src/lib/server/service-page/lead.spec.ts',
+			'src/lib/server/service-page/open-places.spec.ts',
 			'src/lib/server/service-page/own-actions.spec.ts',
 			'src/lib/server/service-page/people.spec.ts',
 			'src/lib/server/service-page/privacy.spec.ts',
