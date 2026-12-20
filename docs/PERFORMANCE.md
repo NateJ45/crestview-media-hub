@@ -1853,6 +1853,15 @@ time to the first byte.
 | `/try`                                          | signed out |            |           | 149 > 172  |            |
 | `/sign-in`                                      | signed out |            |           | 193 > 152  |            |
 
+## Two lists that went to pages with no use for them, 2026-12-20
+
+`/worship-team` sat at 299.7 KB of its 300, and the waiting parts and the drawings together took it over:
+
+- The drawings' addresses go to every page that can be empty. The small cut, which no page draws yet,
+  now has its own list (`sketches-small.ts`).
+- `GapCover` (who could cover) is fetched when a gap is opened in Needs you, inside `ui/Streamed`. Worship
+  home draws that list and never has a gap. `/worship-team`: 302.8 > 296.8 KB.
+
 ## The last three, 2026-12-20
 
 Local build, 30 ms added to each database read, the middle of nine before and seven after, server
