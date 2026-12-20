@@ -1,7 +1,7 @@
 // A service's title, "Clear this service" and "Delete this service" (docs/REFERENCE.md "Title, clear
 // and delete"), over the real migrations: one of a Sunday's two services goes and comes back with its
 // people while the other is never touched, nobody is told, and nothing is lost. Placeholder names.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import { rolesOf, type AnyRole } from '#lib/capabilities.js';
 import { catalog, serviceName, setCatalog } from '#lib/catalog.js';
@@ -20,6 +20,24 @@ import { callAction } from './sheet';
 import { refreshMirror } from './sync';
 
 type Db = ReturnType<typeof memoryD1>;
+// A fixed day: which Sunday is "well ahead" moved with the calendar, onto one where the fixture has
+// people away, and then past the fixture's last date. The clock still runs: the mirror's refresh
+// looks at how long ago the last one was.
+const RealDate = Date;
+const shift = RealDate.parse('2026-12-19T17:00:00.000Z') - RealDate.now();
+vi.stubGlobal(
+	'Date',
+	class extends RealDate {
+		constructor(...a: [] | [string | number | Date]) {
+			super(a.length ? a[0] : RealDate.now() + shift);
+		}
+		static override now() {
+			return RealDate.now() + shift;
+		}
+	}
+);
+afterAll(() => void vi.unstubAllGlobals());
+
 const TODAY = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 const addDays = (d: string, n: number) =>
 	new Date(Date.parse(`${d}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
