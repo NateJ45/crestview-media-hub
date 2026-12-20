@@ -67,15 +67,15 @@ const lead = () =>
 		)
 		.run();
 
-async function decline(id: string, at: Date) {
+async function decline(id: string, at: Date, slot = 'photo') {
 	const s = await db
 		.prepare(`SELECT id FROM services WHERE date >= '2027-03-04' ORDER BY date LIMIT 1`)
 		.first<{ id: string }>();
 	await db
 		.prepare(
-			`INSERT INTO declines (id, service_id, slot, person, suggested, at) VALUES (?, ?, 'photo', 'Sam', '', ?)`
+			`INSERT INTO declines (id, service_id, slot, person, suggested, at) VALUES (?, ?, ?, 'Sam', '', ?)`
 		)
-		.bind(id, s!.id, at.toISOString())
+		.bind(id, s!.id, slot, at.toISOString())
 		.run();
 }
 
@@ -180,6 +180,14 @@ describe('leader alerts', () => {
 		expect(await run(later)).toBe(0);
 		expect(sent()[0].to).toEqual(['jordan@example.org']);
 		expect(sent()[0].text).toContain("Sam can't make Photo");
+	});
+
+	it("never carry an AV job someone can't make: that is the AV leaders' alert", async () => {
+		await lead();
+		expect(await run(THU)).toBe(0);
+		await decline('av', new Date(THU.getTime() + 60_000), 'tradSound');
+		expect(await run(new Date(THU.getTime() + 300_000))).toBe(0);
+		expect(sent()).toEqual([]);
 	});
 
 	it('marks an existing away clash as seen, then tells about a new one', async () => {

@@ -326,7 +326,7 @@ Step 4 of `docs/CREATIVE-SPLIT-PLAN.md` (option B): the hub can send the sign-in
 
 ### Leader alerts (built 2026-12-08)
 
-`src/lib/server/leader-alerts.ts`. The emails the leaders get at once ("I can't make it", a check-in with a clash or a note, training answers, a Sunday problem). The hub only: with the Worker secret `MAIL_ALERTS` exactly `on` and a sender, it emails the AV leaders (`av_leaders`, their Roster addresses) itself. There is no script to fall back to or silence. With `MAIL_TEST_TO` set, the copy goes to the test address. No contacts, away dates or who cannot come. Since 2026-12-20 the one email carries the words typed with "I can't make it" (`cantAlert`, "Their note:", or "The note with it:" when a leader recorded the answer): the same email, never a second one.
+`src/lib/server/leader-alerts.ts`. The emails the leaders get at once ("I can't make it", a check-in with a clash or a note, training answers, a Sunday problem). The hub only: with the Worker secret `MAIL_ALERTS` exactly `on` and a sender, it emails the AV leaders (`av_leaders`, their Roster addresses) itself. There is no script to fall back to or silence. With `MAIL_TEST_TO` set, the copy goes to the test address. No contacts, away dates or who cannot come. Since 2026-12-20 the one email carries the words typed with "I can't make it" (`cantAlert`, "Their note:", or "The note with it:" when a leader recorded the answer): the same email, never a second one. Each team hears about its own jobs only (2026-12-20): a Photo or Video one is never in this email, and an AV one is never in the Creative leaders' (`slotTeam`); someone giving up both at once sends each team its own.
 
 **Month summary extras.** `/admin/emails` (`emails.manage`) holds up to 10 typed addresses (`mail_extra`, ended never deleted, audit counts only). With `MAIL_LEADERS` on they get the month ahead on the 1st (a count, no names), with a stop link. The leaders' own summary now goes on the 1st even when nothing is waiting.
 
@@ -1823,7 +1823,9 @@ has been pressed yet and nothing of the person's is on screen (typed words, an o
 sheet, an exam or lesson check: `pageBusy`); otherwise on the next press on a link, whose page
 then loads in full on the new build (form posts, Back and in-page jumps are left alone).
 Offline it does neither, since a reload would land on the offline page. "New version ready,
-Reload" still shows meanwhile, for someone who stays on one page. A reload by itself happens at
+Reload" still shows meanwhile, for someone who stays on one page. However a reload starts, the
+page goes after 2.5 seconds even if the new worker never says it has taken over (`takeOver`,
+2026-12-20: the button used to wait for that answer with no limit and could spin forever). A reload by itself happens at
 most once a minute (a session storage time stamp, nothing about the person).
 A page that is already the new version (a refresh after a deploy, since pages come from the
 network first) asks the waiting worker its build (`version` message) and switches it in

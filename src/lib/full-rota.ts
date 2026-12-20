@@ -144,7 +144,8 @@ export function fullRota(
 	};
 	for (const d of days) {
 		for (const j of d.jobs) {
-			const where = j.service === 'Both services' ? '' : `${serviceName(j.service)} `;
+			// A special service is one service, named by its own note: its jobs stand alone.
+			const where = j.service === 'Both services' || d.special ? '' : `${serviceName(j.service)} `;
 			const service = j.service === 'Both services' ? '' : j.service;
 			add(j.name, d, `${where}${j.job}`, { tone: j.tone, job: j.job, service });
 		}

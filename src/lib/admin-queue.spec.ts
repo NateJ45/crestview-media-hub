@@ -73,6 +73,35 @@ describe('the overview queue', () => {
 		expect(later[0].when).toBe('later');
 	});
 
+	it('names a special service by its own name, not the seat its places sit on', () => {
+		const slot = {
+			id: 'x',
+			slot: 'tradCamera',
+			place: 'Christmas Eve',
+			decline: { person: 'Pat', at: ago(5) }
+		};
+		const cant = from({ weeks: [{ date: '2026-12-24', slots: [slot] }] });
+		expect(cant.find((i) => i.key === 'cant')?.detail).toContain('Camera, Christmas Eve.');
+		const offers = from({
+			weeks: [{ date: '2026-12-24', slots: [{ ...slot, decline: null }] }],
+			offers: [
+				{
+					status: 'open',
+					id: 'o',
+					serviceId: 'x',
+					slot: 'tradCamera',
+					date: '2026-12-24',
+					person: 'Jordan',
+					job: 'Camera',
+					service: 'Traditional',
+					createdAt: ago(5)
+				}
+			]
+		});
+		expect(offers.find((i) => i.key === 'offers')?.detail).toContain('Christmas Eve');
+		expect(JSON.stringify([cant, offers])).not.toContain('Traditional');
+	});
+
 	it('has no clips row when none wait', () => {
 		expect(adminQueue({ ...quiet, clips: 0 }).some((i) => i.key === 'clips')).toBe(false);
 	});
