@@ -335,6 +335,7 @@
 							? 'No past shoots yet'
 							: 'No shoots posted yet'}
 					icon="camera"
+					art="tray"
 				>
 					{tab === 'mine'
 						? 'When you take a spot on a shoot, it shows here until your pictures are up.'

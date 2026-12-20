@@ -1,0 +1,50 @@
+<script lang="ts">
+	// One of the hub's twelve drawings (docs/DESIGN.md "Sketches"). Decoration beside words that
+	// already say it, so it is hidden from screen readers. Both themes' files are on the page and
+	// the shared theme switch shows one; the other is lazy and never drawn, so it is never fetched.
+	import { sketchUrl, type SketchName } from '#lib/sketches.js';
+
+	let { name, size = 120 }: { name: SketchName; size?: number } = $props();
+</script>
+
+<span class="sketch" aria-hidden="true">
+	{#each ['light', 'dark'] as const as theme (theme)}
+		<img
+			class={theme}
+			src={sketchUrl(name, theme, size)}
+			alt=""
+			width={size}
+			height={size}
+			loading="lazy"
+			decoding="async"
+		/>
+	{/each}
+</span>
+
+<style>
+	.sketch {
+		/* Always in the middle of its card (Nathan, 2026-12-20). */
+		display: block;
+		width: fit-content;
+		margin-inline: auto;
+		flex: none;
+		line-height: 0;
+	}
+	.dark {
+		display: none;
+	}
+	:global(:root[data-theme='dark']) .light {
+		display: none;
+	}
+	:global(:root[data-theme='dark']) .dark {
+		display: inline;
+	}
+	@media (prefers-color-scheme: dark) {
+		:global(:root:not([data-theme='light'])) .light {
+			display: none;
+		}
+		:global(:root:not([data-theme='light'])) .dark {
+			display: inline;
+		}
+	}
+</style>

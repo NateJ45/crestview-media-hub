@@ -37,7 +37,7 @@
 	<div class="measure">
 		<Card pad="lg" label="Booth check-in">
 			{#if !here}
-				<EmptyState title="You're not on today's rota" icon="calendar" kind="nobody">
+				<EmptyState title="You're not on today's rota" icon="calendar" art="rest" kind="nobody">
 					There is nothing to check in to. If that looks wrong, tell a leader.
 				</EmptyState>
 				{#if data.later}<HereLater next={data.later} />{/if}
@@ -46,7 +46,7 @@
 					Come back when you get to the booth.
 				</EmptyState>
 			{:else if over}
-				<EmptyState title="Today's services are over" icon="check" kind="done">
+				<EmptyState title="Today's services are over" icon="check" art="clipboard" kind="done">
 					Thank you for serving.
 				</EmptyState>
 			{:else}

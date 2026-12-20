@@ -8,8 +8,9 @@
 	import { serviceName } from '#lib/catalog.js';
 	import Icon from '../Icon.svelte';
 	import BlockBody from '#lib/editor/BlockBody.svelte';
-	import { Button, JobCell } from '../ui/index.js';
+	import { Button, JobCell, Sketch } from '../ui/index.js';
 	import { expand } from '#lib/motion.js';
+	import { JOB_SKETCH } from '#lib/sketches.js';
 	import type { JobGuide } from '#lib/server/job-guide.js';
 
 	let { guide: g, several = false }: { guide: JobGuide; several?: boolean } = $props();
@@ -30,6 +31,7 @@
 
 <article class="jg" style:--jc="var(--{g.key})" aria-labelledby="jg-{uid}">
 	<header class="jg-h">
+		{#if JOB_SKETCH[g.key]}<Sketch name={JOB_SKETCH[g.key]} size={112} />{/if}
 		<p class="eyebrow">
 			<JobCell job={g.key} name={several ? `${g.name}, ${serviceName(g.service)}` : g.name} />
 		</p>
@@ -109,8 +111,14 @@
 	}
 	.jg > :global(*) {
 		max-width: 42rem; /* raw-ok: the reading measure, the same 42rem the guides read at */
+		margin-inline: auto;
+	}
+	.jg-h {
+		text-align: center;
 	}
 	.eyebrow {
+		display: flex;
+		justify-content: center;
 		margin: 0 0 var(--s-2);
 		font-size: var(--t-sm);
 		line-height: var(--lh-snug);
