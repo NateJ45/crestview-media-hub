@@ -35,7 +35,7 @@ import { needsForQueue } from './prep.js';
 import { shootsForQueue } from './shoot-pipeline.js';
 import { listShoots } from './shoots.js';
 import { coveredByShoot } from '#lib/shoots.js';
-import { timeIn } from '#lib/special-services.js';
+import { startOf } from '#lib/special-services.js';
 import { countClipsWaiting, oldestClipWeek } from './social-clips.js';
 import { postsDue, reviewsWaiting } from './home-creative.js';
 import { youthQueueFor } from './social-youth.js';
@@ -219,13 +219,6 @@ export async function creativeDesk(
 	};
 }
 
-/** "17:00" from a special service's own words ("one service at 5:00 pm"), or null. */
-function startIn(note: string): string | null {
-	const m = /^(\d+):(\d+) (am|pm)$/.exec(timeIn(note));
-	if (!m) return null;
-	return `${String((Number(m[1]) % 12) + (m[3] === 'pm' ? 12 : 0)).padStart(2, '0')}:${m[2]}`;
-}
-
 /** The open jobs nobody holds on that service's shoot either. */
 function notOnShoot(
 	gaps: GapSlot[],
@@ -234,7 +227,7 @@ function notOnShoot(
 ): GapSlot[] {
 	const note = new Map(sched.services.map((s) => [s.id, s.note ?? '']));
 	return gaps.filter(
-		(g) => !coveredByShoot(shoots, { ...g, at: startIn(note.get(g.id) ?? '') }, g.slot)
+		(g) => !coveredByShoot(shoots, { ...g, at: startOf(note.get(g.id) ?? '') }, g.slot)
 	);
 }
 

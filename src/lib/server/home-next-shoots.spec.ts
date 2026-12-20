@@ -1,5 +1,5 @@
-// "Next shoots" on My Schedule: the next three shoots to come, for the Creative team only, left out
-// when the person already holds a spot, and a Creative leader gets "Post a shoot". Placeholder names.
+// "Next shoots" on My Schedule: the next three shoots to come, for the Creative team only, the
+// person's own saying which job is theirs, and a Creative leader gets "Post a shoot". Placeholder names.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { rolesOf, type AnyRole } from '#lib/capabilities.js';
 import { memoryD1 } from './d1-sqlite.testutil';
@@ -64,14 +64,20 @@ describe('Next shoots on My Schedule', () => {
 		expect(r.canPost).toBe(false);
 	});
 
-	it('leaves out a shoot the person already has a spot on', async () => {
+	it('keeps a shoot the person has a spot on, saying which job is theirs', async () => {
 		const mine = await make('Mine', '2026-12-20');
 		await make('Other', '2026-12-27');
 		await claimShoot(env.DB as never, mine, 'Sam', 'photo', TODAY);
 		const r = (await homeNextShoots(env.DB as never, 'Sam', WHO.member, TODAY))!;
-		expect(r.items.map((s) => s.title)).toEqual(['Other']);
+		expect(r.items.map((s) => [s.title, s.spots, s.mine])).toEqual([
+			['Mine', "You're on Photo", true],
+			['Other', '2 spots left', false]
+		]);
 		const other = (await homeNextShoots(env.DB as never, 'Pat', WHO.member, TODAY))!;
-		expect(other.items.map((s) => s.title)).toEqual(['Mine', 'Other']);
+		expect(other.items.map((s) => [s.title, s.spots])).toEqual([
+			['Mine', '1 spot left'],
+			['Other', '2 spots left']
+		]);
 	});
 
 	it('gives a Creative leader the button even with nothing to show, and nobody else', async () => {
