@@ -25,6 +25,7 @@
 		spotsWords,
 		timeWords,
 		type Shoot,
+		type ShootJob,
 		type ShootKind
 	} from '#lib/shoots.js';
 	import { dayWords as fmtDay } from '#lib/prep.js';
@@ -42,6 +43,8 @@
 			under18: ComponentProps<typeof MarkedNames>['under18'];
 			/** "Ask someone": the Creative rota's names, and each upcoming shoot's asks. */
 			askable?: string[];
+			team?: { key: string; name: string }[];
+			on?: Record<string, { key: string; name: string; job: ShootJob; uploaded: boolean }[]>;
 			asks?: Record<string, { id: string; person: string; open: boolean; words: string }[]>;
 		};
 		form?: { message?: string } | null;
@@ -178,8 +181,7 @@
 			{ label: 'Edit', icon: 'edit', onselect: () => onedit(s) },
 			s.status === 'open' &&
 				s.date >= data.today &&
-				s.claims.length < s.needs &&
-				!!data.askable && { label: 'Ask someone', icon: 'user-plus', onselect: () => onedit(s) },
+				!!data.askable && { label: 'Add people', icon: 'user-plus', onselect: () => onedit(s) },
 			!!s.albumUrl && { label: 'Open the album', icon: 'external', href: s.albumUrl, newTab: true },
 			{
 				label: s.status === 'archived' ? 'Bring back' : 'Archive',

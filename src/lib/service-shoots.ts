@@ -16,6 +16,12 @@ export interface CrewMember {
 export interface ShootAskPart {
 	/** The Creative rota's names who hold no spot and have no open ask here. */
 	people: string[];
+	/** Everyone a leader may put straight on, keyed as their spot would be. */
+	team: { key: string; name: string }[];
+	/** Who is on it now, for "Take off". */
+	on: { key: string; name: string; job: ShootJob; uploaded: boolean }[];
+	/** Every spot is taken: nobody can be asked, and putting someone on adds a spot. */
+	full: boolean;
 	asked: { id: string; person: string; open: boolean; words: string }[];
 }
 

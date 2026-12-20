@@ -39,6 +39,7 @@ const day = (over: Partial<ShootDayData> = {}): ShootDayData => ({
 	arriveBy: '15:45',
 	crew: [{ name: 'Pat', job: 'video' }],
 	ticks: {},
+	learning: { sheets: [], guides: [] },
 	at: '16:30',
 	today: '2026-12-24',
 	...over
@@ -57,14 +58,16 @@ describe('which part of the day', () => {
 		expect(shootDayState(open, at('2026-12-24', 19))).toBe('after');
 	});
 
-	it('is the eve from 5pm the evening before, and nothing earlier', () => {
-		expect(shootDayState(row(), at('2026-12-23', 16, 59))).toBeNull();
+	it('is the eve from 5pm the evening before, and coming up until then', () => {
+		expect(shootDayState(row(), at('2026-12-23', 16, 59))).toBe('soon');
 		expect(shootDayState(row(), at('2026-12-23', 17))).toBe('eve');
 		expect(shootDayState(row(), at('2026-12-23', 23, 59))).toBe('eve');
 	});
 
-	it('is nothing two days out or the day after', () => {
-		expect(shootDayState(row(), at('2026-12-22', 20))).toBeNull();
+	it('comes up three days out, and is gone the day after', () => {
+		expect(shootDayState(row(), at('2026-12-20', 20))).toBeNull();
+		expect(shootDayState(row(), at('2026-12-21', 0))).toBe('soon');
+		expect(shootDayState(row(), at('2026-12-22', 20))).toBe('soon');
 		expect(shootDayState(row(), at('2026-12-25', 9))).toBeNull();
 	});
 

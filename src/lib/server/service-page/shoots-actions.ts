@@ -11,10 +11,13 @@ import { listPeople, todayIso } from '../db.js';
 import { ASK_WORDS, askForShoot, withdrawShootAsk } from '../shoot-asks.js';
 import { requireCan } from '../guards.js';
 import { personKey } from '../person-key.js';
+import { shootPeople } from '../shoot-people.js';
 import {
 	CLAIM_WORDS,
+	PUT_ON_WORDS,
 	claimShoot,
 	createShoot,
+	putOnShoot,
 	setShootStatus,
 	unclaimShoot,
 	updateShoot
@@ -84,6 +87,40 @@ export function shootsActionsWith(today: () => string = todayIso): Actions {
 			);
 			if (!r.ok) return fail(400, { message: ASK_WORDS[r.reason] });
 			return { message: 'Asked. They get a Yes or No in For you.' };
+		},
+		/**
+		 * "Put them on": a leader adds someone who has already said yes. No ask and no message; the
+		 * person is checked against the Creative team's own list, never taken as typed.
+		 */
+		shootPutOn: async ({ request, locals, url }: Event) => {
+			const { rota } = requireCan(locals, 'shoots.manage', url);
+			const f = await request.formData();
+			const team = await shootPeople(env.DB, await listPeople(env.DB), env.ADMIN_EMAILS);
+			const r = await putOnShoot(
+				env.DB,
+				String(f.get('id') ?? ''),
+				String(f.get('person') ?? ''),
+				String(f.get('job') ?? '') || null,
+				team.map((p) => p.key),
+				rota || personKey(locals),
+				today()
+			);
+			if (!r.ok) return fail(400, { message: PUT_ON_WORDS[r.reason] });
+			return { message: 'They are on the shoot.' };
+		},
+		/** A leader takes someone off; the spot opens again. Not once their pictures are up. */
+		shootTakeOff: async ({ request, locals, url }: Event) => {
+			const { rota } = requireCan(locals, 'shoots.manage', url);
+			const f = await request.formData();
+			const ok = await unclaimShoot(
+				env.DB,
+				String(f.get('id') ?? ''),
+				String(f.get('person') ?? ''),
+				new Date(),
+				rota || personKey(locals)
+			);
+			if (!ok) return fail(409, { message: 'They have no spot to take back here.' });
+			return { message: 'Taken off. The spot is open again.' };
 		},
 		shootAskWithdraw: async ({ request, locals, url }: Event) => {
 			const { rota } = requireCan(locals, 'shoots.manage', url);

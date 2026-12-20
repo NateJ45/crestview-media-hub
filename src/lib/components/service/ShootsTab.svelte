@@ -111,10 +111,10 @@
 		askPerson = '';
 		askJob = s.kind === 'video' ? 'video' : 'photo';
 		askProblem = '';
-		servicePanel.show({ title: 'Ask someone', subtitle: s.title, body: askBody });
+		servicePanel.show({ title: 'Add people', subtitle: s.title, body: askBody });
 	}
-	async function ask(e: SubmitEvent) {
-		e.preventDefault();
+	const canAsk = $derived(!!askFrom && !askFrom.full && askFrom.people.includes(askPerson));
+	async function ask() {
 		busy = true;
 		askProblem = '';
 		const r = await postLead('shootAsk', {
@@ -126,6 +126,30 @@
 		if (!r.ok) return void (askProblem = r.message);
 		askPerson = '';
 		toast.show({ message: r.message, tone: 'ok' });
+	}
+	// Someone who has already said yes: straight on, with no ask. Undo takes them off again.
+	async function putOn(person: string, job: string) {
+		const id = askingId;
+		busy = true;
+		askProblem = '';
+		const r = await postLead('shootPutOn', { id, person, job });
+		busy = false;
+		if (!r.ok) return void (askProblem = r.message);
+		askPerson = '';
+		toast.show({
+			message: r.message,
+			tone: 'ok',
+			undo: () => must(postLead('shootTakeOff', { id, person }))
+		});
+	}
+	async function takeOffCrew(person: string, job: string) {
+		const id = askingId;
+		const r = await postLead('shootTakeOff', { id, person });
+		toast.show({
+			message: r.message,
+			tone: r.ok ? 'ok' : 'error',
+			undo: r.ok ? () => must(postLead('shootPutOn', { id, person, job })) : undefined
+		});
 	}
 	async function takeBack(id: string) {
 		const r = await postLead('shootAskWithdraw', { ask: id });
@@ -170,8 +194,27 @@
 	{#if askShoot && askFrom}
 		<div class="form">
 			<p class="sub">
-				They get a Yes or No in For you. Yes gives them the spot; No comes back to you.
+				Already said yes? Put them on. Not sure yet? Ask, and they answer Yes or No in For you.
 			</p>
+			{#if askFrom.on.length}
+				<ul class="asked" aria-label="On this shoot">
+					{#each askFrom.on as c (c.key)}
+						<li>
+							<span>{c.name}, {jobName(c.job).toLowerCase()}</span>
+							{#if !c.uploaded}
+								<Button
+									variant="quiet"
+									size="sm"
+									aria-label="Take {c.name} off"
+									onclick={() => takeOffCrew(c.key, c.job)}
+								>
+									Take off
+								</Button>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{/if}
 			{#if askFrom.asked.length}
 				<ul class="asked">
 					{#each askFrom.asked as a (a.id)}
@@ -191,7 +234,13 @@
 					{/each}
 				</ul>
 			{/if}
-			<form class="form" onsubmit={ask}>
+			<form
+				class="form"
+				onsubmit={(e) => {
+					e.preventDefault();
+					putOn(askPerson, askShoot.kind === 'both' ? askJob : '');
+				}}
+			>
 				<Field
 					label="Who"
 					id="sv-ask-person"
@@ -199,7 +248,7 @@
 					type="select"
 					options={[
 						{ value: '', label: 'Pick someone' },
-						...askFrom.people.map((n) => ({ value: n, label: n }))
+						...askFrom.team.map((p) => ({ value: p.key, label: p.name }))
 					]}
 					bind:value={askPerson}
 				/>
@@ -218,13 +267,13 @@
 				{/if}
 				{#if askProblem}<p class="problem" role="alert">{askProblem}</p>{/if}
 				<div class="foot">
-					<Button type="submit" {busy} disabled={!askPerson}>Ask</Button>
-					<Button variant="quiet" onclick={() => servicePanel.close()}>Close</Button>
+					<Button type="submit" {busy} disabled={!askPerson}>Put them on</Button>
+					<Button variant="secondary" disabled={!canAsk || busy} onclick={ask}>Ask first</Button>
 				</div>
 			</form>
 		</div>
 	{:else}
-		<p class="sub">There is no spot left to ask about on this shoot.</p>
+		<p class="sub">This shoot is closed, so nobody can be added.</p>
 	{/if}
 {/snippet}
 
@@ -259,7 +308,7 @@
 						label="{s.title}: change or take off"
 						items={[
 							{ label: 'Change', onselect: () => change(s) },
-							...(s.edit.ask ? [{ label: 'Ask someone', onselect: () => askFor(s) }] : []),
+							...(s.edit.ask ? [{ label: 'Add people', onselect: () => askFor(s) }] : []),
 							{ label: 'Take off the board', danger: true, onselect: () => takeOff(s) }
 						]}
 					/>

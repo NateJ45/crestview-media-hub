@@ -2,24 +2,33 @@
 // samples both draw from here, so a test looks like the real one. Pure: dates, jobs and words come
 // in. Each email gives its detail, one button or two, and one plain line of thanks. Names nobody
 // but the reader (and a first Sunday's buddy, by first name).
-import { serviceName } from '#lib/catalog.js';
+import { jobName, serviceName } from '#lib/catalog.js';
+import type { FieldCardJob } from '#lib/field-cards.js';
+import { EVE_REMINDERS, arriveByOf } from '#lib/home/shoot-day.js';
+import type { ShootLearning } from '#lib/shoot-learning.js';
+import { parseShotList, shotShows } from '#lib/shot-list.js';
 import type { Block, Inline } from '#lib/editor/types.js';
 import { parseWiki } from '#lib/editor/markdown.js';
 import {
 	bullets,
 	button,
+	caption,
+	clock,
 	details,
 	eventCard,
+	linkRows,
 	monthDay,
 	note,
 	para,
 	quote,
 	sectionTitle,
+	shotRows,
 	statTiles,
 	steps,
 	sundayCard,
 	type EventCardInput,
-	type MailBlock
+	type MailBlock,
+	type ShotRowsSection
 } from './email-kit.js';
 import type { MyJob } from './team-sundays.js';
 import { DIGEST_PATH, kitPath, SWAP_PATH, sundayPath, YEAR_PATH } from './hub-paths.js';
@@ -336,6 +345,98 @@ export function placeBlocks(i: {
 					? THANKS.shootOpen
 					: THANKS.eventOpen
 		)
+	];
+}
+
+/** The job's part of a shot list, as the email draws it: capitals, headings as written. */
+export function shotSections(brief: string, job: FieldCardJob): ShotRowsSection[] {
+	const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+	const join = (parts: { text: string }[]) =>
+		parts
+			.map((p) => p.text.trim())
+			.filter(Boolean)
+			.join(' ');
+	return parseShotList(brief).flatMap((s) => {
+		const shots = s.shots.filter((x) => shotShows(x, job));
+		return shots.length
+			? [
+					{
+						heading: s.heading ?? '',
+						shots: shots.map((x) => ({
+							text: cap(join(x.parts.filter((p) => !p.note))),
+							note: cap(join(x.parts.filter((p) => p.note)).replace(/^[([]|[)\]]$/g, '')),
+							must: x.must
+						}))
+					}
+				]
+			: [];
+	});
+}
+
+/**
+ * The day before your own shoot: when and where, your shot list to read or print, the settings
+ * off the cheat sheet, what to do tonight, and the Academy pages that fit. Nobody else is named.
+ */
+export function shootListBlocks(i: {
+	origin: string;
+	id: string;
+	job: FieldCardJob;
+	card: EventCardInput;
+	end: string | null;
+	uploadBy: string | null;
+	brief: string;
+	/** The field card's own settings, camera words filled in. */
+	settings: { set: string; to: string }[];
+	/** What to change for this shoot's tricky parts ("Candlelight"), off the same card. */
+	tricky: { label: string; settings: { set: string; to: string }[] }[];
+	learning: ShootLearning;
+}): MailBlock[] {
+	const word = jobName(i.job).toLowerCase();
+	const sections = shotSections(i.brief, i.job);
+	const count = sections.reduce((n, s) => n + s.shots.length, 0);
+	const links = (xs: ShootLearning['sheets']) =>
+		linkRows(xs.map((x) => ({ ...x, href: hub(i.origin, x.href) })));
+	return [
+		para(`You are on ${word} for this one tomorrow. Here is everything you need.`),
+		eventCard({ ...i.card, mine: true, status: `Arrive by ${clock(arriveByOf(i.card.start))}` }),
+		details([
+			['Your job', jobName(i.job)],
+			...(i.end ? [['Finishes', clock(i.end)] as [string, string]] : []),
+			...(i.uploadBy ? [['Pictures in by', monthDay(i.uploadBy)] as [string, string]] : [])
+		]),
+		button(
+			count ? 'Open the list to tick off' : 'Open the shoot',
+			hub(i.origin, `/my/shoots?open=${encodeURIComponent(i.id)}`)
+		),
+		...(count
+			? [
+					sectionTitle('Your shot list'),
+					caption(`${count} ${count === 1 ? 'shot' : 'shots'} for ${word}.`),
+					shotRows(sections)
+				]
+			: []),
+		sectionTitle('Cheat sheets'),
+		...(i.settings.length
+			? [details(i.settings.map((s) => [s.set, s.to] as [string, string]))]
+			: []),
+		...(i.tricky.length
+			? [
+					caption('When it gets tricky, change to these.'),
+					details(
+						i.tricky.map((t) => [
+							t.label,
+							t.settings.map((s) => [s.set, s.to].filter(Boolean).join(': ')).join('; ')
+						])
+					)
+				]
+			: []),
+		links(i.learning.sheets),
+		sectionTitle('Tonight'),
+		bullets([...EVE_REMINDERS]),
+		...(i.learning.guides.length
+			? [sectionTitle('Brush up in the Academy'), links(i.learning.guides)]
+			: []),
+		thanks(THANKS.shootMine)
 	];
 }
 

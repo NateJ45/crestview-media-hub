@@ -120,6 +120,12 @@ const PAGES: Record<string, { cap: Capability | null; or?: Capability; team?: 'c
 	'/my/for-you': { cap: 'notices.read' },
 	'/my/kit': { cap: 'team.enter' },
 	'/my/shoots': { cap: 'shoots.read' },
+	'/my/shoots/card/[job]': { cap: 'shoots.read' },
+	'/my/shoots/spots': { cap: 'shoots.read' },
+	'/wiki/[...slug]': { cap: 'guides.read' },
+	'/my/learn/c/[slug]': { cap: null },
+	// Left out of the email for someone off the rota (server/shoot-learning.ts).
+	'/my/learn/practice/[drill]': { cap: 'practice.play' },
 	'/my/events': { cap: 'events.read' },
 	'/my/help': { cap: 'gear.read', or: 'shoots.read' },
 	'/my/first-sunday': { cap: 'team.enter' },
@@ -145,7 +151,11 @@ const PAGES: Record<string, { cap: Capability | null; or?: Capability; team?: 'c
 function routes(dir = 'src/routes', prefix = ''): RegExp[] {
 	const out: RegExp[] = [];
 	if (existsSync(join(dir, '+page.server.ts')) || existsSync(join(dir, '+page.svelte')))
-		out.push(new RegExp(`^${prefix.replace(/\[[^\]]+\]/g, '[^/]+') || '/'}$`));
+		out.push(
+			new RegExp(
+				`^${prefix.replace(/\[\.\.\.[^\]]+\]/g, '.+').replace(/\[[^\]]+\]/g, '[^/]+') || '/'}$`
+			)
+		);
 	for (const name of readdirSync(dir)) {
 		const child = join(dir, name);
 		if (statSync(child).isDirectory())
@@ -181,6 +191,10 @@ describe('email links', () => {
 					path
 						.replace(/^\/my\/schedule\/\d{4}-\d{2}-\d{2}$/, '/my/schedule/[date]')
 						.replace(/^\/music-file\/[^/]+$/, '/music-file/[id]')
+						.replace(/^\/my\/shoots\/card\/(photo|video)$/, '/my/shoots/card/[job]')
+						.replace(/^\/wiki\/.+$/, '/wiki/[...slug]')
+						.replace(/^\/my\/learn\/c\/[^/]+$/, '/my/learn/c/[slug]')
+						.replace(/^\/my\/learn\/practice\/[^/]+$/, '/my/learn/practice/[drill]')
 				];
 			expect(page, `${kind}: ${path} is not in PAGES`).toBeDefined();
 			// An anchor is dropped by sign-in: only Settings, whose page is the point either way.

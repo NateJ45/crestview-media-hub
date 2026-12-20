@@ -576,6 +576,57 @@ export function newsList(items: { title: string; href: string }[], allHref?: str
 	};
 }
 
+/** Links with a line under each ("Photo cheat sheet": the settings to copy), in a soft panel. */
+export function linkRows(items: { title: string; note: string; href: string }[]): MailBlock {
+	const rows = items
+		.map(
+			(i, n) =>
+				`<tr><td class="${n ? 'k-hair' : ''}" style="padding:${n ? '12px' : '0'} 0 ${n < items.length - 1 ? '12px' : '0'} 0;${n ? `border-top:1px solid ${C.hair};` : ''}"><a href="${esc(i.href)}" class="k-link" style="display:block;font-family:${FONT};font-size:16px;line-height:22px;font-weight:600;color:${C.blue};text-decoration:underline;">${esc(i.title)}</a><div class="k-ink2" style="${META}padding-top:2px;">${esc(i.note)}</div></td></tr>`
+		)
+		.join('');
+	return {
+		html: panel(`<table ${TABLE} width="100%">${rows}</table>`),
+		text: items.map((i) => `${i.title}: ${i.href}\n${i.note}`).join('\n')
+	};
+}
+
+export interface ShotRowsSection {
+	/** The heading as written ("Fellowship 4:00"), or '' for shots before any heading. */
+	heading: string;
+	/** `note`: how to take it and what it is for, the words in brackets. */
+	shots: { text: string; note: string; must: boolean }[];
+}
+
+/** A shoot's list to print or read on a phone: an empty box to tick, the shot, "Must have". */
+export function shotRows(sections: ShotRowsSection[]): MailBlock {
+	const box = `<div class="k-code" style="width:16px;height:16px;border:2px solid ${C.ink3};border-radius:4px;font-size:1px;line-height:1px;">&nbsp;</div>`;
+	const section = (s: ShotRowsSection) => {
+		const head = s.heading
+			? `<tr><td colspan="2" class="k-head" style="padding:0 0 4px 0;font-family:${FONT};font-size:16px;line-height:22px;font-weight:700;color:${C.ink};">${esc(s.heading)}</td></tr>`
+			: '';
+		const rows = s.shots
+			.map(
+				(x) =>
+					`<tr><td width="32" valign="top" style="width:32px;padding:10px 0 0 0;">${box}</td><td valign="top" class="k-ink" style="padding:8px 0 0 0;font-family:${FONT};font-size:16px;line-height:24px;color:${C.ink};word-break:break-word;">${esc(x.text)}${x.must ? ` <span class="k-link" style="font-size:14px;font-weight:600;color:${C.blue};white-space:nowrap;">Must have</span>` : ''}${x.note ? `<div class="k-ink2" style="${META}padding-top:2px;">${esc(x.note)}</div>` : ''}</td></tr>`
+			)
+			.join('');
+		return panel(`<table ${TABLE} width="100%">${head}${rows}</table>`);
+	};
+	return {
+		html: sections.map(section).join(''),
+		text: sections
+			.map((s) =>
+				[
+					...(s.heading ? [s.heading.toUpperCase()] : []),
+					...s.shots.map(
+						(x) => `[ ] ${x.text}${x.must ? ' (must have)' : ''}${x.note ? `\n    ${x.note}` : ''}`
+					)
+				].join('\n')
+			)
+			.join('\n\n')
+	};
+}
+
 /** Two buttons in a row become one row: side by side, stacked on a phone. */
 function pairButtons(blocks: MailBlock[]): string[] {
 	const out: string[] = [];

@@ -281,12 +281,84 @@ export async function claimShoot(
 	return { ok: true, shoot: (await getShoot(db, shootId))! };
 }
 
-/** "I can't now": gives the spot back (the claim row is archived, not deleted). */
+export type PutOnOutcome =
+	| { ok: true; shoot: Shoot }
+	| { ok: false; reason: 'missing' | 'closed' | 'past' | 'person' | 'holds' | 'job' | 'most' };
+
+export const PUT_ON_WORDS: Record<Exclude<PutOnOutcome, { ok: true }>['reason'], string> = {
+	missing: 'That shoot is not on the board any more.',
+	closed: 'That shoot is closed.',
+	past: 'That shoot has already happened.',
+	person: 'Pick someone from the Creative team list.',
+	holds: 'They already have a spot on this shoot.',
+	job: 'Pick photo or video for this shoot.',
+	most: 'A shoot takes 12 people at most.'
+};
+
+/**
+ * A leader puts someone on who has already said yes ("Put them on"). `person` is one of
+ * `candidates` (`shootPeople`), keyed as their own claim would be. When every spot is taken the shoot
+ * grows by one, in the same batch, so nobody loses theirs. An open ask to them closes. Nobody is
+ * told from here: the usual reminders and the day-before email find the spot.
+ */
+export async function putOnShoot(
+	db: D1Database,
+	shootId: string,
+	person: string,
+	job: string | null,
+	candidates: readonly string[],
+	by: string,
+	today: string,
+	now = new Date()
+): Promise<PutOnOutcome> {
+	if (!person || !candidates.includes(person)) return { ok: false, reason: 'person' };
+	const s = await getShoot(db, shootId);
+	if (!s) return { ok: false, reason: 'missing' };
+	if (s.status !== 'open') return { ok: false, reason: 'closed' };
+	if (s.date < today) return { ok: false, reason: 'past' };
+	if (s.claims.some((c) => c.person === person)) return { ok: false, reason: 'holds' };
+	const chosen = s.kind === 'both' ? job : s.kind;
+	if (!chosen || !jobsFor(s.kind).includes(chosen as ShootJob)) return { ok: false, reason: 'job' };
+	if (s.claims.length >= 12) return { ok: false, reason: 'most' };
+	const at = now.toISOString();
+	try {
+		await db.batch([
+			db
+				.prepare(`INSERT INTO shoot_claims (shoot_id, person, job, claimed_at) VALUES (?, ?, ?, ?)`)
+				.bind(shootId, person, chosen, at),
+			db
+				.prepare(
+					`UPDATE shoots SET updated_at = ?2, needs =
+					   (SELECT COUNT(*) FROM shoot_claims WHERE shoot_id = ?1 AND archived_at IS NULL)
+					 WHERE id = ?1 AND needs <
+					   (SELECT COUNT(*) FROM shoot_claims WHERE shoot_id = ?1 AND archived_at IS NULL)`
+				)
+				.bind(shootId, at),
+			db
+				.prepare(
+					`UPDATE shoot_asks SET status = 'withdrawn', answered_at = ?
+					 WHERE shoot_id = ? AND asked = ? AND status = 'open'`
+				)
+				.bind(at, shootId, person)
+		]);
+	} catch {
+		// The one-live-claim index: they took a spot themselves a moment ago.
+		return { ok: false, reason: 'holds' };
+	}
+	await audit(db, by, 'shoot.puton', { id: shootId, person, job: chosen });
+	return { ok: true, shoot: (await getShoot(db, shootId))! };
+}
+
+/**
+ * "I can't now": gives the spot back (the claim row is archived, not deleted). `by` is set when a
+ * leader takes someone off.
+ */
 export async function unclaimShoot(
 	db: D1Database,
 	shootId: string,
 	person: string,
-	now = new Date()
+	now = new Date(),
+	by = person
 ): Promise<boolean> {
 	const r = await db
 		.prepare(
@@ -296,7 +368,7 @@ export async function unclaimShoot(
 		.bind(now.toISOString(), shootId, person)
 		.run();
 	if (!r.meta.changes) return false;
-	await audit(db, person, 'shoot.unclaim', { id: shootId });
+	await audit(db, by, 'shoot.unclaim', { id: shootId, ...(by === person ? {} : { person }) });
 	return true;
 }
 

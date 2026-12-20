@@ -1,6 +1,7 @@
 // The Shoots part (docs/REFERENCE.md "Service page"): the date's Creative shoots with their crew by
 // first name, shot list, spots, upload link and day. `shoots.read` or nothing at all. What the form
 // needs to change one is in the data only for `shoots.manage`. Read only: `shoots-actions.ts` writes.
+import { env } from 'cloudflare:workers';
 import { can, type AnyRole } from '#lib/capabilities.js';
 import type { ShootsPart } from '#lib/service-shoots.js';
 import { isClosed, spotsLeft } from '#lib/shoots.js';
@@ -9,6 +10,7 @@ import { creativeRotaNames } from '#lib/rota-teams.js';
 import { listPeople } from '../db.js';
 import { guestFirstNames, holderFirst } from '../guest-names.js';
 import { askWords, asksForShoots, type ShootAsk } from '../shoot-asks.js';
+import { shootPeople } from '../shoot-people.js';
 import { readShootTemplates } from '../shoot-templates.js';
 import { listShoots } from '../shoots.js';
 import { spotsForShoots } from '../shot-spots.js';
@@ -29,11 +31,9 @@ export async function shootsPart(
 		canAdd ? readShootTemplates(db) : []
 	]);
 	const onDay = all.filter((s) => s.date === day.date && s.status !== 'archived');
-	// "Ask someone" (a leader only): a shoot still to come with a spot left. The Creative rota and the
+	// "Add people" (a leader only): a shoot still to come, full or not. The Creative team and the
 	// asks come in one read each, never per shoot, and only when some shoot can be asked about.
-	const askable = manage
-		? onDay.filter((s) => s.status === 'open' && s.date >= day.today && spotsLeft(s) > 0)
-		: [];
+	const askable = manage ? onDay.filter((s) => s.status === 'open' && s.date >= day.today) : [];
 	// Who has got which shot (one read), then first names for everyone on a spot or a tick.
 	const ticksP = ticksForShoots(
 		db,
@@ -59,9 +59,8 @@ export async function shootsPart(
 				)
 			: new Map<string, ShootAsk[]>()
 	]);
-	const rota = askable.length
-		? creativeRotaNames(people).toSorted((a, b) => a.localeCompare(b))
-		: [];
+	const rota = creativeRotaNames(people).toSorted((a, b) => a.localeCompare(b));
+	const team = askable.length ? await shootPeople(db, people, env.ADMIN_EMAILS) : [];
 	return {
 		list: onDay.map((s) => ({
 			id: s.id,
@@ -111,6 +110,14 @@ export async function shootsPart(
 											!list.some((a) => a.asked === n && a.status === 'open')
 										);
 									}),
+									team: team.filter((p) => !s.claims.some((c) => c.person === p.key)),
+									on: s.claims.map((c) => ({
+										key: c.person,
+										name: holderFirst(c.person, names),
+										job: c.job,
+										uploaded: !!c.uploadedAt
+									})),
+									full: spotsLeft(s) <= 0,
 									asked: (asks.get(s.id) ?? []).map((a) => ({
 										id: a.id,
 										person: a.asked,

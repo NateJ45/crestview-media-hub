@@ -908,6 +908,10 @@ export function readyCard(card: FieldCard): ReadyCard {
 	};
 }
 
+/** The card's settings for one shoot's tricky parts, in the card's order ("Candlelight"). */
+export const trickyOf = (card: ReadyCard | undefined, keys: readonly SituationKey[]) =>
+	(card?.situations ?? []).filter((s) => keys.includes(s.key) && s.settings.length);
+
 /** The ids a person may tick on this card (before and after lines). */
 export function tickIds(card: FieldCard): Set<string> {
 	return new Set(

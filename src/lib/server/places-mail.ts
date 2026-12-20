@@ -7,6 +7,7 @@ import {
 	firstSundayBlocks,
 	kitBlocks,
 	placeBlocks,
+	shootListBlocks,
 	welcomeBlocks
 } from './member-blocks.js';
 import { clock, monthDay, type MailBlock } from './email-kit.js';
@@ -41,6 +42,9 @@ import type { MailDeps } from './mail.js';
 import { shootRemindersOn } from './shoot-reminders.js';
 import { replyTeamOf, type ReplyTeam } from './reply-to.js';
 import { listShoots } from './shoots.js';
+import { getFieldCard } from './field-cards.js';
+import { shootLearning } from './shoot-learning.js';
+import { readyCard, trickyOf } from '#lib/field-cards.js';
 import { accessByEmail } from './sign-in-access.js';
 import { memberEmail } from './sunday-mail.js';
 
@@ -178,9 +182,23 @@ async function shoots(run: Run, env: PlacesEnv): Promise<number> {
 	);
 	let sent = 0;
 	const tomorrow = addDays(today, 1);
-	for (const s of ahead.filter((x) => x.date === tomorrow))
+	for (const s of ahead.filter((x) => x.date === tomorrow && x.claims.length)) {
+		// One read a job, not one a person: the cheat sheet's settings as published.
+		const cards = new Map(
+			await Promise.all(
+				[...new Set(s.claims.map((c) => c.job))].map(
+					async (job) => [job, readyCard(await getFieldCard(db, job))] as const
+				)
+			)
+		);
 		for (const c of s.claims) {
 			if (!(await shootRemindersOn(db, c.person))) continue;
+			const learning = await shootLearning(db, {
+				shoot: s.id,
+				job: c.job,
+				situations: s.situations,
+				person: c.person
+			});
 			sent += await post(run, {
 				kind: 'shoot-tomorrow',
 				ref: `${s.id}:${s.date}`,
@@ -190,19 +208,26 @@ async function shoots(run: Run, env: PlacesEnv): Promise<number> {
 				now: true,
 				subject: `Tomorrow: ${s.title}`,
 				line: [clock(s.start), s.place].filter(Boolean).join(', '),
-				path: '/my/shoots',
+				path: `/my/shoots?open=${encodeURIComponent(s.id)}`,
 				label: 'Shoot',
 				blocks: (origin) =>
-					placeBlocks({
+					shootListBlocks({
 						origin,
-						type: 'shoot',
-						mine: true,
-						card: { date: s.date, start: s.start, title: s.title, place: s.place }
+						id: s.id,
+						job: c.job,
+						card: { date: s.date, start: s.start, title: s.title, place: s.place },
+						end: s.endTime,
+						uploadBy: s.uploadBy,
+						brief: s.brief,
+						settings: cards.get(c.job)?.settings ?? [],
+						tricky: trickyOf(cards.get(c.job), s.situations),
+						learning
 					}),
 				ics: oneEventCalendar((stamp) => shootEvent(s, c.person, stamp), now),
 				why: 'You get this for shoots you hold a spot on.'
 			});
 		}
+	}
 	const open = ahead.filter((s) => s.claims.length < s.needs);
 	const news = open.flatMap((s) => [
 		...(s.createdAt >= from ? [{ s, kind: 'shoot-new', ref: s.id, word: 'New shoot' }] : []),

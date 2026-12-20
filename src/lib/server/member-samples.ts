@@ -12,6 +12,8 @@ import { factRows } from './suggested-asks.js';
 import { orderBlocks } from './order-mail.js';
 import { musicBlocks } from './music-mail.js';
 import type { ServiceItem } from '#lib/service-order.js';
+import { defaultFieldCard, readyCard, trickyOf } from '#lib/field-cards.js';
+import { cheatSheets, learnHref, learnRefs } from '#lib/shoot-learning.js';
 import type { MyJob } from './team-sundays.js';
 
 const JOB: MyJob = {
@@ -57,6 +59,19 @@ const SHOOT = {
 	start: '18:30',
 	title: 'Youth night',
 	place: 'Fellowship Hall'
+};
+const SHOOT_LIST = `Before people arrive:
+! Photo: the room set up, wide (clear space on one side for words. Use: website banner)
+Photo: the snack table
+During games 6:45:
+! Photo: people laughing together (wait for the laugh. Use: posts all year)
+Photo: hands and details (no faces needed)
+Video: ten seconds of the room`;
+const LEARN_TITLES: Record<string, string> = {
+	'creative/low-light-basics': 'Low light basics',
+	'creative/shot-lists': 'Shot lists',
+	'creative/church-photo-rules': 'Church photo rules',
+	'photo-101': 'Photo 101'
 };
 const EVENT = {
 	date: '2027-03-20',
@@ -309,7 +324,26 @@ export const MEMBER_SAMPLES = {
 		'Shoot',
 		'Tomorrow: Youth night',
 		'6:30 pm, Fellowship Hall',
-		(origin) => b.placeBlocks({ origin, type: 'shoot', mine: true, card: SHOOT })
+		(origin) =>
+			b.shootListBlocks({
+				origin,
+				id: 'sample',
+				job: 'photo',
+				card: SHOOT,
+				end: '20:30',
+				uploadBy: '2027-03-14',
+				brief: SHOOT_LIST,
+				settings: readyCard(defaultFieldCard('photo')).settings,
+				tricky: trickyOf(readyCard(defaultFieldCard('photo')), ['low-light', 'candids']),
+				learning: {
+					sheets: cheatSheets('photo', ['low-light', 'candids'], 'sample'),
+					guides: learnRefs('photo', ['low-light'], true).map((r) => ({
+						title: r.title ?? LEARN_TITLES[r.slug],
+						note: r.note,
+						href: learnHref(r)
+					}))
+				}
+			})
 	],
 	'event-new': [
 		'New event or open place',

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { jobName } from '#lib/catalog.js';
 	// The shoot-day lead (docs/SHOOT-DAY-PLAN.md part 6, DESIGN.md "Shoot day on home"): for someone
-	// holding a spot on a shoot today, or tomorrow after 5pm. One card in three parts of the day:
+	// holding a spot on a shoot today or in the next three days. One card, four times:
+	//   soon   the day, when and where, the cheat sheets and the Academy pages to brush up with
 	//   eve    "Tomorrow: <shoot>", arrive time, kit reminders, the field card
 	//   day    arrive by (start minus 15), where, who is on it (first names), the tricky bits, the
 	//          shot list with the crew's shared ticks and the section the clock is in lit, the
@@ -14,9 +15,8 @@
 	import Facts from '#lib/components/events/Facts.svelte';
 	import ShotChecklist from '#lib/components/shoots/ShotChecklist.svelte';
 	import TrickyBits from '#lib/components/shoots/TrickyBits.svelte';
-	import { fieldCardPath } from '#lib/field-cards.js';
+	import FieldCardLink from '#lib/components/creative/FieldCardLink.svelte';
 	import { EVE_REMINDERS, shootDayWords, type ShootDayData } from '#lib/home/shoot-day.js';
-	import { spotsListHref } from '#lib/shot-spots.js';
 	import { clockWords, uploadByWords } from '#lib/shoots.js';
 	import { fmtDay } from '../../../routes/(admin)/admin/format.js';
 
@@ -24,7 +24,6 @@
 
 	const words = $derived(shootDayWords(day.state));
 	const openHref = $derived(`/my/shoots?open=${encodeURIComponent(day.id)}`);
-	const cardHref = $derived(`${fieldCardPath(day.job)}?shoot=${encodeURIComponent(day.id)}`);
 	const jobWord = $derived(jobName(day.job));
 	const when = $derived(
 		`${clockWords(day.start)}${day.endTime ? ` to ${clockWords(day.endTime)}` : ''}`
@@ -35,11 +34,34 @@
 	const pictures = $derived(uploadByWords(day, day.today, fmtDay));
 </script>
 
+{#snippet sheets()}
+	<section aria-labelledby="sd-sheets">
+		<h3 id="sd-sheets" class="sub">Cheat sheets</h3>
+		<div class="tiles">
+			{#each day.learning.sheets as link, i (link.href)}
+				<FieldCardLink job={day.job} shoot={day.id} {link} icon={i ? 'pin' : undefined} />
+			{/each}
+		</div>
+	</section>
+{/snippet}
+{#snippet guides()}
+	{#if day.learning.guides.length}
+		<section aria-labelledby="sd-guides">
+			<h3 id="sd-guides" class="sub">Brush up in the Academy</h3>
+			<div class="tiles">
+				{#each day.learning.guides as link (link.href)}
+					<FieldCardLink job={day.job} shoot={day.id} {link} icon="book" />
+				{/each}
+			</div>
+		</section>
+	{/if}
+{/snippet}
+
 <Card
 	sem="shoots"
 	job={day.job}
 	title={day.title}
-	figure={words.label}
+	figure={day.state === 'soon' ? fmtDay(day.date) : words.label}
 	elevation="lifted"
 	pad="md"
 	tour="shoot-day"
@@ -67,14 +89,20 @@
 					{/each}
 				</ul>
 			</section>
+			{@render sheets()}
 			<TrickyBits situations={day.situations} shoot={day.id} job={day.job} />
+			{@render guides()}
 			<div class="links">
-				<Button variant="secondary" href={cardHref} icon={day.job === 'photo' ? 'camera' : 'video'}>
-					{jobWord} field card
-				</Button>
-				<Button variant="quiet" href={openHref}>Read the shot list</Button>
+				<Button variant="secondary" href={openHref} icon="check">Read the shot list</Button>
+			</div>
+		{:else if day.state === 'soon'}
+			{@render sheets()}
+			{@render guides()}
+			<div class="links">
+				<Button variant="secondary" href={openHref} icon="check">Read the shot list</Button>
 			</div>
 		{:else if day.state === 'day'}
+			{@render sheets()}
 			<TrickyBits situations={day.situations} shoot={day.id} job={day.job} />
 			<ShotChecklist
 				id={day.id}
@@ -85,11 +113,8 @@
 				canTick
 				label="Shot list for {day.title}"
 			/>
+			{@render guides()}
 			<div class="links">
-				<Button variant="secondary" href={cardHref} icon={day.job === 'photo' ? 'camera' : 'video'}>
-					{jobWord} field card
-				</Button>
-				<Button variant="quiet" href={spotsListHref} icon="pin">Shot spots</Button>
 				<Button variant="quiet" href={openHref}>Open the shoot</Button>
 			</div>
 		{:else}
@@ -142,6 +167,11 @@
 		border-radius: var(--r-pill);
 		background: var(--ink2);
 		transform: translateY(calc(var(--s-1h) * -1));
+	}
+	.tiles {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+		gap: var(--s-2);
 	}
 	.links {
 		display: flex;
