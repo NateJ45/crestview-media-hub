@@ -378,7 +378,7 @@
 	{/snippet}
 	{#snippet empty()}
 		<div class="fill" use:fitFrame data-tour="song-log">
-			<EmptyState icon="list" title="No songs in this range">
+			<EmptyState art="music" icon="list" title="No songs in this range">
 				Log a song, or add one from the orders of worship. The CCLI file is made from what is here.
 				{#snippet action()}
 					<Button type="button" icon="plus" onclick={openLog}>Log a song</Button>

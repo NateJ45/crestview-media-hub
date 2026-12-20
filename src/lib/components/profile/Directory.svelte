@@ -396,7 +396,7 @@
 		{#if rosterNow.value}
 			<RosterDesk desk={rosterNow.value} />
 		{:else if rosterNow.settled}
-			<EmptyState title="The Roster could not load just now" icon="team">
+			<EmptyState art={null} title="The Roster could not load just now" icon="team">
 				Reload the page to try again.
 			</EmptyState>
 		{:else}
@@ -406,7 +406,7 @@
 		{#if creativeNow.value}
 			<CreativeDesk desk={creativeNow.value} />
 		{:else if creativeNow.settled}
-			<EmptyState title="The Creative team could not load just now" icon="team">
+			<EmptyState art={null} title="The Creative team could not load just now" icon="team">
 				Reload the page to try again.
 			</EmptyState>
 		{:else}
@@ -416,7 +416,7 @@
 		{#if bandNow.value}
 			<BandPeopleDesk desk={bandNow.value} />
 		{:else if bandNow.settled}
-			<EmptyState title="The band list could not load just now" icon="team">
+			<EmptyState art={null} title="The band list could not load just now" icon="team">
 				Reload the page to try again.
 			</EmptyState>
 		{:else}
@@ -426,7 +426,7 @@
 		{#if choirNow.value}
 			<ChoirDesk desk={choirNow.value} form={page.form} />
 		{:else if choirNow.settled}
-			<EmptyState title="The choir list could not load just now" icon="team">
+			<EmptyState art={null} title="The choir list could not load just now" icon="team">
 				Reload the page to try again.
 			</EmptyState>
 		{:else}

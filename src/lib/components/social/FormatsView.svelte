@@ -136,7 +136,7 @@
 			{/each}
 		</ul>
 	{:else}
-		<EmptyState title="No formats yet" icon="layers">
+		<EmptyState art="tray" title="No formats yet" icon="layers">
 			{#if editLists}
 				Add one in <a href={editLists}>the social lists</a>.
 			{:else}

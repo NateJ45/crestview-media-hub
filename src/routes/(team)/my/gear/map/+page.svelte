@@ -41,7 +41,12 @@
 			</Card>
 		{:else}
 			<BlankPanel>
-				<EmptyState kind={data.canEdit ? 'first' : 'nobody'} title="No booth map yet" icon="layers">
+				<EmptyState
+					art="map"
+					kind={data.canEdit ? 'first' : 'nobody'}
+					title="No booth map yet"
+					icon="layers"
+				>
 					{data.canEdit
 						? 'Draw one map for each room, then the team can follow a signal from the desk to the stream.'
 						: 'A leader will draw one for each room. The Gear list works in the meantime.'}

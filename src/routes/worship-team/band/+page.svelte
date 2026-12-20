@@ -72,11 +72,11 @@
 	{/if}
 
 	{#if !data.onRota}
-		<EmptyState title="You are not on the band rota" icon="team">
+		<EmptyState art="band" title="You are not on the band rota" icon="team">
 			The worship leader adds band people. Until then you can still read the band rota.
 		</EmptyState>
 	{:else if data.seats.length === 0}
-		<EmptyState title="No band Sundays yet" icon="calendar">
+		<EmptyState art="band" title="No band Sundays yet" icon="calendar">
 			When the worship leader puts you on a Sunday, it shows here.
 		</EmptyState>
 	{:else}

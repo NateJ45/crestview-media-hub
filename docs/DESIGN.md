@@ -2282,12 +2282,11 @@ entries. An icon and its hue always sit beside a word. `state-check` ("To check"
 
 ## Sketches
 
-Twelve drawn objects in the Crestview sketch style (Nathan, 2026-12-20): navy construction lines, light
+28 drawn objects in the Crestview sketch style (Nathan, 2026-12-20): navy construction lines, light
 blue and cream, with no ring round them (Nathan). They give a few moments some character; icons still do the
 work everywhere else.
 
-- **Where:** the top of a job's sheet (`team/JobGuide`: `JOB_SKETCH`), a whole page or card with
-  nothing in it (`EmptyState art`), first steps (`door`) and a finished checklist (`clipboard`).
+- **Where:** the top of a job's sheet (`team/JobGuide`: `JOB_SKETCH`), a whole page or card with nothing in it (`EmptyState` picks the one that goes with its `icon`, or takes `art`; `art={null}` keeps the plain icon where something went wrong), first steps (`door`) and a finished checklist (`clipboard`).
   `rest` (the empty chair) is for "nothing needs you", `tray` for a list that has nothing in it yet.
 - **Never** in a menu, row, button, tab, chart, live screen, filtered list, `compact` empty state or
   error, and at most one on a screen at a time beside a job sheet. A drawing always sits with the words
