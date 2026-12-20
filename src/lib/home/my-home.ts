@@ -547,11 +547,11 @@ export interface MonthCell {
 	today: boolean;
 }
 
-/** One month as Monday-first rows of seven; `ym` is "2026-12". */
+/** One month as Sunday-first rows of seven; `ym` is "2026-12". */
 export function monthGrid(ym: string, marked: Map<string, Mark>, today: string): MonthCell[][] {
 	const [y, mo] = ym.split('-').map(Number);
 	const first = new Date(Date.UTC(y, mo - 1, 1, 12));
-	const lead = (first.getUTCDay() + 6) % 7;
+	const lead = first.getUTCDay();
 	const days = new Date(Date.UTC(y, mo, 0, 12)).getUTCDate();
 	const cells: MonthCell[] = [];
 	for (let n = 0; n < lead; n++) cells.push({ date: null, day: 0, mark: null, today: false });
@@ -590,7 +590,7 @@ export function homeLine(waiting: number, onSoon: number): string {
 	return onSoon ? '' : 'Nothing is waiting for you.';
 }
 
-/** "Thu 24 Dec": the date as a card heads it (weekday, day, month; no commas). */
+/** "Thu, Dec 24": the date as a card heads it, in the order the rest of the hub writes dates. */
 export function cardDate(iso: string): string {
 	const parts = new Intl.DateTimeFormat('en-US', {
 		weekday: 'short',
@@ -599,7 +599,7 @@ export function cardDate(iso: string): string {
 		timeZone: 'UTC'
 	}).formatToParts(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
 	const get = (t: string) => parts.find((x) => x.type === t)?.value ?? '';
-	return `${get('weekday')} ${get('day')} ${get('month')}`;
+	return `${get('weekday')}, ${get('month')} ${get('day')}`;
 }
 
 /**

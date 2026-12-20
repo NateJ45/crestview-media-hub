@@ -61,7 +61,8 @@
 		date = '',
 		onpart,
 		profiles = false,
-		canAdd = $bindable(false)
+		canAdd = $bindable(false),
+		canFill = $bindable(false)
 	}: {
 		people: PeoplePart;
 		/** The streamed leader part: null for anyone who leads nothing here. */
@@ -73,6 +74,8 @@
 		profiles?: boolean;
 		/** There is a job to add (the page's Actions menu reads it). */
 		canAdd?: boolean;
+		/** There is an open place this leader can fill (the page's P key reads it). */
+		canFill?: boolean;
 	} = $props();
 
 	// The leader part lands after the page: until then (and for everyone else) the view is read only.
@@ -269,6 +272,19 @@
 		canAdd = addGroups.length > 0;
 	});
 	/** The page's Actions menu: jobs this date does not have yet. */
+	/** The first job on the day with a place this leader can fill, from the top. */
+	const nextOpen = $derived.by(() => {
+		for (const b of leadData ? people.services : [])
+			for (const c of b.cards)
+				for (const g of groupsOf(c)) if (seatsOf(b, g.open).some((s) => s.pick)) return { b, g };
+		return null;
+	});
+	$effect(() => {
+		canFill = !!nextOpen;
+	});
+	export function fillNext() {
+		if (nextOpen) fill(nextOpen.b, nextOpen.g);
+	}
 	export function addJob() {
 		show({ title: 'Add a job', subtitle: dayTitle(date), body: addBody });
 	}
@@ -858,6 +874,8 @@
 	/* Phones and tablets: one row of cards to swipe, each stopping at the edge. */
 	@media (max-width: 1023.98px) {
 		.cards {
+			/* Holds the chips' screen reader words (absolute), or they widen the whole page. */
+			position: relative;
 			grid-auto-flow: column;
 			grid-auto-columns: min(88%, 22rem);
 			align-items: start;

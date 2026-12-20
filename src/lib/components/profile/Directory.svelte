@@ -9,6 +9,7 @@
 	// "Team | Roster" (?view=roster), the AV Roster and the Creative rota that were /admin/people and
 	// /admin/creative/people. Worship's "Team | Band | Choir" are the same shape (`bandPeople` and
 	// `choir`). A viewer without the directory sees only those views.
+	import { usePageKeys } from '#lib/page-keys.svelte.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
@@ -203,6 +204,19 @@
 					}
 			]
 		);
+
+	let tools = $state<HTMLElement>();
+	usePageKeys(() =>
+		view === 'team'
+			? [
+					{
+						key: 'f',
+						label: 'Find someone by name',
+						run: () => tools?.querySelector<HTMLInputElement>('input[type="search"]')?.focus()
+					}
+				]
+			: []
+	);
 </script>
 
 <div class="page-wrap page-col">
@@ -227,7 +241,7 @@
 		</div>
 	{/if}
 
-	<div class="tools" class:one={view !== 'team'}>
+	<div class="tools" bind:this={tools} class:one={view !== 'team'}>
 		{#if view === 'team'}
 			<FilterBar
 				label="Find someone on the team"

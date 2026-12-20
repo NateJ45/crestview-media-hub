@@ -13,6 +13,7 @@
 	import EmailPreview from '#lib/components/content/EmailPreview.svelte';
 	import { Button, Field, Menu, Sheet, Switch } from '#lib/components/ui/index.js';
 	import { expand } from '#lib/motion.js';
+	import { usePageKeys } from '#lib/page-keys.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import {
 		GROUP_WORDS,
@@ -92,6 +93,16 @@
 		open = true;
 		await load();
 	}
+
+	const stopped = $derived(send?.state === 'stopped');
+	const offered = $derived(!send || stopped || (changed && send.state === 'sent'));
+	const pressWords = $derived(!send ? 'Send' : stopped ? 'Send again' : 'Send an update');
+	// The same review as the button: the key sends nothing.
+	usePageKeys(() =>
+		offered && hasItems
+			? [{ key: 'e', label: `${pressWords}: look at who gets the order`, run: start }]
+			: []
+	);
 
 	const reachable = $derived(review ? review.people.filter((p) => p.reachable) : []);
 	const chosen = $derived(reachable.filter((p) => !off[p.key]));
@@ -183,7 +194,6 @@
 						? `Not sent: ${send.reason ?? 'it could not go out'}.`
 						: `Sent ${sentWords(send.at)} to ${peopleWords(send.recipients)}.`
 	);
-	const stopped = $derived(send?.state === 'stopped');
 	const menuFor = (p: ReviewPerson) => [
 		...(p.group === 'added'
 			? [{ label: 'Back to the usual list', onselect: () => person(p.key, '') }]
@@ -205,10 +215,8 @@
 			</Button>
 		{/if}
 	{/if}
-	{#if !send || stopped || (changed && send.state === 'sent')}
-		<Button icon="mail" disabled={!hasItems} onclick={start}>
-			{!send ? 'Send' : stopped ? 'Send again' : 'Send an update'}
-		</Button>
+	{#if offered}
+		<Button icon="mail" disabled={!hasItems} onclick={start}>{pressWords}</Button>
 	{/if}
 </div>
 

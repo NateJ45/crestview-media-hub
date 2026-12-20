@@ -398,9 +398,9 @@ describe('the month', () => {
 		expect(p.get(shoot.date)?.words).toBe('Baptism');
 	});
 
-	it('draws Monday first, with blanks before the 1st', () => {
+	it('draws Sunday first, with blanks before the 1st', () => {
 		const grid = monthGrid('2027-01', new Map(), '2027-01-05');
-		expect(grid[0].map((c) => c.day)).toEqual([0, 0, 0, 0, 1, 2, 3]);
+		expect(grid[0].map((c) => c.day)).toEqual([0, 0, 0, 0, 0, 1, 2]);
 		expect(grid.flat().find((c) => c.today)?.day).toBe(5);
 		expect(grid.every((r) => r.length === 7)).toBe(true);
 	});

@@ -142,7 +142,7 @@ describe('starting an order', () => {
 		const cont = ed!.services.find((s) => s.service === 'Contemporary')!;
 		const copy = cont.starts.find((s) => s.source === 'copy')!;
 		expect(copy.label).toBe("Copy last week's");
-		expect(copy.detail).toContain('29 November');
+		expect(copy.detail).toContain('November 29');
 		expect(copy.count).toBe(2);
 		const t = await firstTarget(db);
 		const out = await run(db, LEAD, { kind: 'start', ...t, source: 'copy' });
@@ -187,7 +187,7 @@ describe('starting an order', () => {
 		// The file is first: it is what "Plan this order" picks unless the person chooses another.
 		expect(cont.starts[0]).toMatchObject({ source: 'document', count: 2 });
 		expect(cont.starts[0].detail).toBe(
-			'Came on 2 December. 2 lines could not be placed, check them.'
+			'Came on December 2. 2 lines could not be placed, check them.'
 		);
 		const t = await firstTarget(db);
 		const out = await run(db, LEAD, { kind: 'start', ...t, source: 'document' });

@@ -44,8 +44,8 @@ describe('dates and addresses', () => {
 		expect(isServiceDate('2026-12-20x')).toBe(false);
 	});
 	it('words a date and builds the path, keeping the tab it is given', () => {
-		expect(dayTitle('2026-12-20')).toBe('Sunday 20 December');
-		expect(dayShort('2027-01-10')).toBe('10 January');
+		expect(dayTitle('2026-12-20')).toBe('Sunday, December 20');
+		expect(dayShort('2027-01-10')).toBe('January 10');
 		expect(servicePath('2026-12-20')).toBe('/my/schedule/2026-12-20');
 		expect(servicePath('2026-12-20', 'people')).toBe('/my/schedule/2026-12-20?tab=people');
 		expect(servicePath('2026-12-20', 'order')).toBe('/my/schedule/2026-12-20?tab=order');

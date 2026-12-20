@@ -16,6 +16,7 @@
 	import { toursFor, welcomeFor } from '#lib/tours/rules.js';
 	import { findTarget } from '#lib/tours/screen.js';
 	import { tourStore } from '#lib/tours/store.svelte.js';
+	import { pageKeys } from '#lib/page-keys.svelte.js';
 	import type { Tour } from '#lib/tours/types.js';
 
 	const roles = $derived(page.data.myRoles);
@@ -82,6 +83,19 @@
 				</button>
 			</li>
 		{/if}
+		<li class="keys">
+			<button
+				type="button"
+				class="row"
+				onclick={() => {
+					tourStore.helpOpen = false;
+					pageKeys.listOpen = true;
+				}}
+			>
+				<Icon name="keyboard" size={20} />
+				<span>Keyboard shortcuts<small>The keys for this page</small></span>
+			</button>
+		</li>
 		{#if can(roles, 'feedback.send')}
 			<li>
 				<button
@@ -139,6 +153,12 @@
 	.row :global(svg) {
 		flex: none;
 		color: var(--acc);
+	}
+	/* A phone or tablet has no keys to list. */
+	@media (pointer: coarse) and (max-width: 1023.98px) {
+		.keys {
+			display: none;
+		}
 	}
 	.row:hover {
 		background: var(--sf2);

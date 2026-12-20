@@ -46,6 +46,11 @@
 		heading: 'Name of this part'
 	};
 
+	/** From the page's single keys: ready for a song, media, a heading or an item. */
+	export function start(as: TypedKind) {
+		kind = as;
+		focus();
+	}
 	export function focus() {
 		input?.focus();
 		input?.scrollIntoView({ block: 'nearest' });

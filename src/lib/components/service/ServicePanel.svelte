@@ -47,6 +47,7 @@
 			bind:this={aside}
 			class="side"
 			tabindex="-1"
+			data-own-keys
 			aria-labelledby="sp-h"
 			onkeydown={(e) => {
 				if (e.key !== 'Escape' || e.defaultPrevented) return;

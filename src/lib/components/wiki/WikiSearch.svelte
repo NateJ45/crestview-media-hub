@@ -6,12 +6,13 @@
 	// index (/search.json/q). With no signal, or no answer in time, the saved list is searched
 	// instead and the palette says "Showing quick results". A question, or a search that found
 	// nothing, gets "Ask the hub"'s answer once typing pauses (docs/SEARCH.md "Answer first").
+	import { singleKeys } from '#lib/single-keys.svelte.js';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { tick } from 'svelte';
 	import { softSwap } from '#lib/motion.js';
 	import Icon from '../Icon.svelte';
-	import { isTypingTarget, shortcutFor } from '#lib/shortcuts.js';
+	import { keyContext, shortcutFor } from '#lib/shortcuts.js';
 	import { viewGroups, type ViewGroup, type ViewHit } from '#lib/search/view.js';
 	import Results from '../search/Results.svelte';
 	import { landing } from '../search/landing.js';
@@ -125,7 +126,7 @@
 	// "Recent answers": the questions this device kept an answer for. Same gates as keeping
 	// one: a signed-in person, never a shared computer (sw/answers.ts).
 	let recentAns = $state<{ q: string; at: string }[]>([]);
-	const savedDay = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short' });
+	const savedDay = (iso: string) => new Date(iso).toLocaleDateString('en-US', { weekday: 'short' });
 	async function openAnswer(q: string) {
 		if (await recall(q)) recalled = q;
 		ask(q);
@@ -227,11 +228,7 @@
 
 	// The shortcut registry (src/lib/shortcuts.ts) decides what a key press means.
 	function onWindowKey(e: KeyboardEvent) {
-		const id = shortcutFor(e, {
-			typing: isTypingTarget(e.target),
-			inDialog: Boolean((e.target as HTMLElement)?.closest?.('dialog[open]'))
-		});
-		if (id !== 'search') return;
+		if (shortcutFor(e, keyContext(e, singleKeys.on)) !== 'search') return;
 		e.preventDefault();
 		if (e.key === '/') {
 			if (!searchState.open) openSearch();

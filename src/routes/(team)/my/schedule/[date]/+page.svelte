@@ -19,6 +19,7 @@
 		tabsFor,
 		type ServiceTab
 	} from '#lib/service-page.js';
+	import { usePageKeys } from '#lib/page-keys.svelte.js';
 	import { viewParam } from '#lib/view-param.js';
 	import { Button, Segmented, Tabs, ViewMenu } from '#lib/components/ui/index.js';
 	import AddFile from '#lib/components/service/AddFile.svelte';
@@ -74,6 +75,7 @@
 	let notesTab = $state<NotesTab>();
 	let shootsTab = $state<ShootsTab>();
 	let canAddJob = $state(false);
+	let canFill = $state(false);
 	let orderTab = $state<OrderTab>();
 	/** The service the order is open on, for "Print the order". */
 	let orderShown = $state('');
@@ -170,6 +172,18 @@
 			? [{ label: 'Edit the usual order', href: `${editUsual}/${usualOf.toLowerCase()}` }]
 			: []),
 		...(histories.length ? [{ label: 'History', onselect: history }] : [])
+	]);
+
+	// The page's single keys: the same buttons, so a key is there only when its button is.
+	const ADD_KEYS = { people: 'n', times: 't', files: 'f', notes: 'o' } as const;
+	usePageKeys(() => [
+		...(canFill
+			? [{ key: 'p', label: 'Add people to the next open place', run: () => peopleTab?.fillNext() }]
+			: []),
+		...(Object.keys(ADD_KEYS) as (keyof typeof ADD_KEYS)[]).flatMap((id) =>
+			adds[id] ? [{ key: ADD_KEYS[id], label: adds[id].label, run: () => void addFrom(id) }] : []
+		),
+		...(data.live ? [{ key: 'l', label: data.live.words, run: () => goto(data.live!.href) }] : [])
 	]);
 
 	async function toTeam(ids: string[]) {
@@ -350,6 +364,7 @@
 			<PeopleTab
 				bind:this={peopleTab}
 				bind:canAdd={canAddJob}
+				bind:canFill
 				people={data.people}
 				lead={data.lead}
 				date={data.date}

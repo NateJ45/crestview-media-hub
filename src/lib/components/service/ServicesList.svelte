@@ -57,8 +57,9 @@
 			.map((j) => (j.service && !d.special ? `${j.job}, ${serviceName(j.service)}` : j.job));
 		return [...new Set(list)].join('; ');
 	};
+	// The AV jobs only: Creative and the band are counted on the service page itself.
 	const fillWords = (d: RotaDay) =>
-		past || !d.jobs.length ? '' : d.open ? `${plural(d.open, 'place')} open` : 'All filled';
+		past || !d.jobs.length ? '' : d.open ? `${plural(d.open, 'AV place')} open` : 'AV filled';
 
 	async function goTo(id: string) {
 		folded[id] = false;

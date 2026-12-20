@@ -9,6 +9,7 @@
 	// list of channels under category headings the wide rail draws, unread counts at the right, one
 	// tap into a room. The places strip of circles and its area panel are shelved (`PlacesStrip`
 	// stays in the kit, drawn by nothing); an old `?area=` link just opens the list.
+	import { singleKeys } from '#lib/single-keys.svelte.js';
 	import { page } from '$app/state';
 	import { onMount, untrack, type Snippet } from 'svelte';
 	import { goto, invalidate, preloadCode } from '$app/navigation';
@@ -154,6 +155,7 @@
 		}
 		// Type anywhere: a letter with nothing to type into goes to the message bar.
 		if (
+			singleKeys.on &&
 			!typing &&
 			e.key.length === 1 &&
 			e.key !== ' ' &&
@@ -234,7 +236,7 @@
 		// "?" outside a field shows the keys (Settings, Keybinds has the same list).
 		const t = e.target as HTMLElement | null;
 		const typing = !!t?.closest('input, textarea, select, [contenteditable="true"]');
-		if (e.key === '?' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+		if (singleKeys.on && e.key === '?' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
 			e.preventDefault();
 			keysOpen = true;
 		}

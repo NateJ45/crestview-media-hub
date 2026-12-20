@@ -5,6 +5,7 @@
 	// the scrub bar is a range input (arrow keys), each marker is a button that seeks to its comment.
 	// Keys (when the focus is not in a field or on a button): Space or K play, J and L 5 seconds,
 	// Left and Right 1 second, C comment here, [ and ] the previous and next comment.
+	import { singleKeys } from '#lib/single-keys.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { PLAYER_KEYS, markerSpan, timecode, type ReviewComment } from '#lib/video-review.js';
 
@@ -74,6 +75,7 @@
 		const t = e.target as HTMLElement | null;
 		if (t?.closest('input, textarea, select, button, a, [contenteditable="true"], dialog')) return;
 		const k = e.key.toLowerCase();
+		if (!singleKeys.on && k.length === 1 && k !== ' ') return;
 		const run = (fn: () => void) => {
 			e.preventDefault();
 			fn();

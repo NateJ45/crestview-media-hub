@@ -169,7 +169,7 @@ export interface YouChip {
 
 export interface ServiceHeader {
 	date: string;
-	/** "Sunday 20 December". */
+	/** "Sunday, December 20". */
 	title: string;
 	/** The special service's name, else the prep series' title, else ''. */
 	line: string;
@@ -445,17 +445,17 @@ const MONTHS = [
 	'December'
 ];
 
-/** "Sunday 20 December". */
+/** "Sunday, December 20". */
 export function dayTitle(date: string): string {
 	const [y, m, d] = date.split('-').map(Number);
 	const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-	return `${DAYS[dow]} ${d} ${MONTHS[m - 1]}`;
+	return `${DAYS[dow]}, ${MONTHS[m - 1]} ${d}`;
 }
 
-/** "20 December", for "You are next on ...". */
+/** "December 20", for "You are next on ...". */
 export function dayShort(date: string): string {
 	const [, m, d] = date.split('-').map(Number);
-	return `${d} ${MONTHS[m - 1]}`;
+	return `${MONTHS[m - 1]} ${d}`;
 }
 
 /** The answer in words, on the chip and in the sheet. */

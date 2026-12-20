@@ -54,9 +54,9 @@ import type { ServiceDay, ServiceViewer } from './context.js';
 
 export { bandFor, targetsOf, type OrderTarget };
 
-/** A date in words: "12 December". */
+/** A date in words: "December 12". */
 const dateWords = (iso: string) =>
-	new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-GB', {
+	new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', {
 		day: 'numeric',
 		month: 'long',
 		timeZone: 'UTC'
