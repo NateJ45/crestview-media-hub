@@ -9,6 +9,7 @@
 // same batch, so an earlier version can be put back. Archive, never delete. Audit rows carry ids only. Nothing here sends mail.
 //
 // These helpers do not check who is asking: routes call requireCan(locals, 'worship.manage').
+import { offOn, serviceKeyOf } from '#lib/catalog.js';
 import {
 	checkServiceItems,
 	isOrderSource,
@@ -632,7 +633,8 @@ export async function sharedOrdersBetween(
 	try {
 		const { results } = await db
 			.prepare(
-				`SELECT o.service_id, o.service, o.shared_items, o.shared_at, s.date FROM service_orders o
+				`SELECT o.service_id, o.service, o.shared_items, o.shared_at, s.date, s.special
+				 FROM service_orders o
 				 JOIN services s ON s.id = o.service_id
 				 WHERE s.date >= ? AND s.date <= ? AND o.shared_items IS NOT NULL AND o.archived_at IS NULL
 				 ORDER BY s.date, s.sort, o.service`
@@ -644,8 +646,11 @@ export async function sharedOrdersBetween(
 				shared_items: string | null;
 				shared_at: string | null;
 				date: string;
+				special: number;
 			}>();
-		const rows = results ?? [];
+		const rows = (results ?? []).filter(
+			(r) => r.special || !offOn(serviceKeyOf(r.service), r.date)
+		);
 		const shared = await withKeys(db, rows);
 		const dates = new Map(rows.map((r) => [`${r.service_id}|${r.service}`, r.date]));
 		return shared.map((o) => ({ ...o, date: dates.get(`${o.serviceId}|${o.service}`)! }));

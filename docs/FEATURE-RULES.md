@@ -85,6 +85,7 @@ point here by name.
 - **Making or copying a service (2026-12-19)** never brings a person, asks anyone or tells anyone; its order arrives as a draft with no names and is never shown by the copy. Never add a setting that changes this. docs/REFERENCE.md "Making services".
 - **"From now on"** shows every date first and saves only what it showed (`stamp`), never reaches a past date, never takes a person off, and leaves a date set by hand alone unless the leader ticks it. Every such save keeps what it replaced (`service_edits`), so a new field there needs its undo too. docs/REFERENCE.md "Changing a service".
 - **History of people and times** is read only, each team's to its own leaders. Never read `away` rows for it, never say who pressed it when a person took themselves off, and never let it touch `service_order_alerts`.
+- **Title, clear and delete (2026-12-19).** A usual service can be deleted from one date (a Sunday with one service is ordinary), so never assume both are there: `servicesOn(slots, date)` with the date, or `offOn`. Read `assignments` directly only with `seatGone` in mind: a deleted service's places are still stored, so that Undo can bring its people back. Name one date's service with `serviceName(service, date)`, or its title is missed. A clear or a delete never tells anyone, is never a hard delete, and its confirm box says who will not be told. docs/REFERENCE.md "Title, clear and delete".
 - docs/REFERENCE.md "A service added in the hub" lists what still knows only the first two.
 
 ## Rota sync (built 2026-11-21)

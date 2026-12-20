@@ -221,15 +221,22 @@ async function findOn(db: D1Database, date: string, now: Date): Promise<Found[]>
 					c.slots.split(',').includes(slot)
 			);
 		const on = (v: string) => !!v && v !== NOT_NEEDED;
+		const alone = special || parts.filter((p) => p.r.id === r.id).length === 1;
+		// The day's own places (Photo, Video, Standby) go with a Sunday's only service, never with one
+		// of two.
+		const isIts = (k: string) => {
+			const part = parseSlot(k)?.part ?? 'day';
+			return special || part === type || (alone && part === 'day');
+		};
 		const people: ActSeat[] = own
 			.filter((s) => on(s.person) && isSlotKey(s.slot))
-			.filter((s) => special || parseSlot(s.slot)?.part === type)
+			.filter((s) => isIts(s.slot))
 			.map((s) => {
 				const team = slotTeam(s.slot) as string;
 				const { slot, person, at, by } = s;
 				return { slot, person, at, by, team, yes: said(slot, person, team) };
 			});
-		if (special)
+		if (alone)
 			for (const slot of ['standby', 'learning'] as const)
 				if (on(r[slot]))
 					people.push({
@@ -245,7 +252,6 @@ async function findOn(db: D1Database, date: string, now: Date): Promise<Found[]>
 		);
 		const keys = new Set(bandRows.map((b) => b.service_key));
 		const o = orders.results.find((x) => x.id === r.id && x.service === service);
-		const alone = special || parts.filter((p) => p.r.id === r.id).length === 1;
 		const target = targets.find((t) => t.serviceId === r.id && t.service === service);
 		const time = special
 			? splitNote(r.note).time

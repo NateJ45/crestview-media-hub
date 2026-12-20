@@ -141,7 +141,10 @@ export async function teamSeatDays(
 				saidNo,
 				record: rec(r.id, slot, person || saidNo, [team]).record,
 				job: SLOT_INFO[slot].job,
-				when: s.part === 'day' ? 'All day' : serviceName(serviceIdOf(s.part)),
+				when:
+					s.part === 'day'
+						? 'All day'
+						: serviceName(serviceIdOf(s.part), r.special ? undefined : r.date),
 				person,
 				yes: !!person && saidYes(confirms, r.id, person, slot),
 				busy: !!person && isBusy(r, person, slot),
@@ -166,7 +169,7 @@ export async function teamSeatDays(
 						.filter((name) => freeSeat(r.teamSlots ?? {}, serviceKeyOf(name), j.key))
 						.map((name) => ({
 							value: `${serviceKeyOf(name)} ${j.key}`,
-							label: r.special ? j.name : `${j.name}, ${serviceName(name)}`
+							label: r.special ? j.name : `${j.name}, ${serviceName(name, r.date)}`
 						}))
 		);
 		return {

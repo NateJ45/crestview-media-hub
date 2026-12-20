@@ -214,7 +214,7 @@ async function serviceFacts(
 	const times =
 		service === 'Both services' ? [of('Contemporary'), of('Traditional')] : [of(service)];
 	return {
-		service: serviceName(service as ServiceName),
+		service: serviceName(service as ServiceName, row.date),
 		time: times.filter(Boolean).map(withAmPm).join(' and ')
 	};
 }

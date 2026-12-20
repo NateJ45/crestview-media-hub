@@ -277,7 +277,7 @@ export async function handedBackFor(
 			when:
 				s.special && s.note
 					? s.note
-					: `${serviceName(job.service)}${time ? `, ${withAmPm(time)}` : ''}`,
+					: `${serviceName(job.service, s.date)}${time ? `, ${withAmPm(time)}` : ''}`,
 			coveredBy: holder ? firstName(holder) : null
 		});
 	}

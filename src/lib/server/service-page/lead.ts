@@ -193,7 +193,7 @@ export function jobsToAdd(
 				: parts.map((name) => ({
 						part: serviceKeyOf(name) as string,
 						job: j.key,
-						label: row.special ? j.name : `${j.name}, ${serviceName(name)}`
+						label: row.special ? j.name : `${j.name}, ${serviceName(name, row.date)}`
 					}))
 		)
 		.filter((x) => !has(x.part, x.job));

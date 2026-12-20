@@ -372,3 +372,9 @@ export function coverage(slots: SlotsLike, date?: string): Coverage[] {
 }
 
 export type { ServiceSlotKey };
+
+/** Whether a place belongs to a usual service that has been deleted from that date. */
+export const seatGone = (slot: string, row: { date: string; special: unknown }): boolean => {
+	const part = String(row.special) === '1' || row.special === true ? '' : parseSlot(slot)?.part;
+	return !!part && part !== 'day' && offOn(part, row.date);
+};

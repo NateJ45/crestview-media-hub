@@ -54,7 +54,9 @@
 	const mine = (d: RotaDay) => {
 		const list = d.jobs
 			.filter((j) => j.mine)
-			.map((j) => (j.service && !d.special ? `${j.job}, ${serviceName(j.service)}` : j.job));
+			.map((j) =>
+				j.service && !d.special ? `${j.job}, ${serviceName(j.service, d.date)}` : j.job
+			);
 		return [...new Set(list)].join('; ');
 	};
 	// The AV jobs only: Creative and the band are counted on the service page itself.
