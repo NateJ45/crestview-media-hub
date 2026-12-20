@@ -25,6 +25,8 @@ import {
 import { dayCells } from './av-cells.testutil.js';
 
 const TODAY = '2026-11-21';
+// A fixed clock: on the real one the fixture's Sundays pass, and "next Sunday" moves on.
+const NOW = new Date('2026-11-21T15:00:00Z');
 const REFUSED_NOT_FOUND = refusalWords({ ok: false, reason: 'not_found' });
 let db: ReturnType<typeof memoryD1>;
 
@@ -255,18 +257,18 @@ describe('checklist ticks', () => {
 				at: '2026-11-21T10:00:00Z'
 			}
 		]);
-		const next = await loadChecklist(db, 'Sam', TODAY, null);
+		const next = await loadChecklist(db, 'Sam', TODAY, null, NOW);
 		expect(next.card?.id).toBe('2026-12-20');
 		expect(next.lists.map((l) => `${l.service}/${l.role}`)).toEqual(['Traditional/Camera']);
 		expect(next.others.map((o) => o.id)).toEqual(['2027-01-03', '2027-01-10', '2027-01-17']);
 
-		const jan = await loadChecklist(db, 'Sam', TODAY, '2027-01-03');
+		const jan = await loadChecklist(db, 'Sam', TODAY, '2027-01-03', NOW);
 		expect(jan.lists[0]).toMatchObject({ role: 'ProPresenter', tone: 'pp', minutes: 30 });
 		expect(jan.lists[0].steps.map((s) => s.done)).toEqual([false, true]);
 
 		// A row they are only away for is not a checklist.
-		expect((await loadChecklist(db, 'Sam', TODAY, '2026-12-06')).card?.id).toBe('2026-12-20');
-		expect(await loadChecklist(db, 'Drew', TODAY, null)).toEqual({
+		expect((await loadChecklist(db, 'Sam', TODAY, '2026-12-06', NOW)).card?.id).toBe('2026-12-20');
+		expect(await loadChecklist(db, 'Drew', TODAY, null, NOW)).toEqual({
 			card: null,
 			lists: [],
 			others: []

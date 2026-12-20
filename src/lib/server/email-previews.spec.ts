@@ -254,6 +254,11 @@ describe('the email design system (2026-12-08)', () => {
 			'Manage email settings'
 		);
 	});
+	it('fills the inbox preview line, so a short preheader is never followed by the body', () => {
+		const { html } = layout({ subject: 'S', preheader: 'P', origin, blocks: [para('Words')] });
+		const run = html.match(/>P((?:&#847;&zwnj;&nbsp;)+)<\/div>/)![1];
+		expect(run.match(/&[^;]+;/g)!.length).toBeGreaterThanOrEqual(250);
+	});
 	it('a preview inside the hub takes its logo from the page, its links from the hub', () => {
 		const { html } = layout({
 			subject: 'S',

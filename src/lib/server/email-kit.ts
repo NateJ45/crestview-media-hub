@@ -826,8 +826,10 @@ export function layout(m: MailLayout): { html: string; text: string } {
 		? `<div itemscope itemtype="http://schema.org/EmailMessage" style="display:none;max-height:0;overflow:hidden;mso-hide:all;"><div itemprop="potentialAction" itemscope itemtype="http://schema.org/ViewAction"><link itemprop="target" href="${esc(m.action.url)}"><link itemprop="url" href="${esc(m.action.url)}"><meta itemprop="name" content="${esc(m.action.name)}"></div><meta itemprop="description" content="${esc(m.preheader)}"></div>`
 		: '';
 	// A long run of invisible characters after the preheader keeps mail apps from pulling body
-	// words into the preview line.
-	const pad = '&#847;&zwnj;&nbsp;'.repeat(50);
+	// words into the preview line. Gmail's line is about 200 characters and it counts the hidden
+	// ones, so the run alone has to be longer than that: at 150 a short preheader was followed by a
+	// gap and then the top of the email ("Thank you Thank you for", 2026-12-20).
+	const pad = '&#847;&zwnj;&nbsp;'.repeat(100);
 	const html = `<!doctype html>
 <html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
