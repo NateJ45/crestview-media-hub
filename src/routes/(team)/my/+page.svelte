@@ -19,6 +19,7 @@
 	import HomeNeeds from '#lib/components/home/HomeNeeds.svelte';
 	import MonthCalendar from '#lib/components/home/MonthCalendar.svelte';
 	import NextDate from '#lib/components/home/NextDate.svelte';
+	import ShootDayCard from '#lib/components/home/ShootDayCard.svelte';
 	import QuietCards from '#lib/components/home/QuietCards.svelte';
 	import OpenPlaces from '#lib/components/home/OpenPlaces.svelte';
 	import {
@@ -129,6 +130,9 @@
 >
 	{#snippet header()}
 		<PageHeader title="{data.hello}, {data.name}" status={line || undefined} />
+	{/snippet}
+	{#snippet today()}
+		{#if data.shootDay}<ShootDayCard day={data.shootDay} />{/if}
 	{/snippet}
 	{#snippet answers()}
 		<AnswerCards

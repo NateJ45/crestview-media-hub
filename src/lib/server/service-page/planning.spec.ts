@@ -36,6 +36,9 @@ const { leadPart } = await import('./lead');
 const { leadActionsWith } = await import('./lead-actions');
 const { shootsActionsWith } = await import('./shoots-actions');
 const { shootsPart } = await import('./shoots');
+const { claimShoot } = await import('../shoots');
+const { setShotTick } = await import('../shot-ticks');
+const { allShots, parseShotList } = await import('#lib/shot-list.js');
 
 const R: Record<string, AnyRole[]> = {
 	av: rolesOf('coordinator'),
@@ -328,6 +331,20 @@ describe('the Shoots section', () => {
 		expect(await part('worship')).toBeNull();
 		const child = { ...viewer('creative'), acting: true };
 		expect(await shootsPart(env.DB, child, await day())).toBeNull();
+	});
+
+	it('carries the shot list and who got what by first name, to tick off in the panel', async () => {
+		const added = await run('shootSave', 'creative', form);
+		const { id } = added.shoot as { id: string };
+		await claimShoot(env.DB, id, 'Pat Example', 'photo', SUNDAY);
+		const key = allShots(parseShotList(form.brief))[0].key;
+		expect((await part('member'))!.list[0]).toMatchObject({ brief: form.brief, ticks: {} });
+		await setShotTick(env.DB, id, key, true, 'Pat Example');
+		const theirs = (await part('member', 'Pat Example'))!;
+		expect(theirs.list[0].ticks).toEqual({ [key]: { who: 'Pat', mine: true } });
+		const others = (await part('member', 'Jordan Example'))!;
+		expect(others.list[0].ticks).toEqual({ [key]: { who: 'Pat', mine: false } });
+		expect(JSON.stringify(others)).not.toContain('Example');
 	});
 
 	it('lets a Creative leader add, change and take off a shoot, and nobody else', async () => {

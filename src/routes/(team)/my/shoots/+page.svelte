@@ -36,7 +36,7 @@
 		type ShootJob
 	} from '#lib/shoots.js';
 	import TrickyBits from '#lib/components/shoots/TrickyBits.svelte';
-	import ShotList from '#lib/components/shoots/ShotList.svelte';
+	import ShotChecklist from '#lib/components/shoots/ShotChecklist.svelte';
 	import { onMount } from 'svelte';
 
 	import FieldCardLink from '#lib/components/creative/FieldCardLink.svelte';
@@ -137,24 +137,6 @@
 	// one tick (the server needs a live spot on the shoot). Only shoots in Upcoming or Mine carry
 	// them; the progress line and the ticks are not drawn for a past one.
 	const tickable = $derived(new Set([...data.upcoming, ...data.mine].map((s) => s.id)));
-	// A shot tick shows at once (DESIGN.md "Saves that show at once") and goes back with an
-	// error toast if the hub refuses it. Keyed by shoot, so another shoot's list is untouched.
-	const shotMarks = new Overlay<boolean>();
-	function tick(s: Row, key: string, on: boolean) {
-		void shotMarks.run(`${s.id}|${key}`, on, () =>
-			postAction(`?/tick&id=${s.id}`, { key, on: on ? '1' : '0' })
-		);
-	}
-	// The clock, for the section that fits the time (only on the day of the shoot).
-	const hhmm = () => {
-		const d = new Date();
-		return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-	};
-	let clock = $state(hhmm());
-	onMount(() => {
-		const t = setInterval(() => (clock = hhmm()), 60_000);
-		return () => clearInterval(t);
-	});
 
 	const mine = (s: Row) => s.claims.find((c) => c.mine);
 	type Done = {
@@ -410,15 +392,13 @@
 
 			{#if selected.brief.trim()}
 				<h3>Shot list</h3>
-				<ShotList
+				<ShotChecklist
+					id={selected.id}
 					brief={selected.brief}
+					today={selected.date === data.today}
 					job={m?.job ?? null}
-					ticks={tickable.has(selected.id)
-						? shownTicks(data.ticks[selected.id] ?? {}, shotMarks, `${selected.id}|`)
-						: undefined}
+					ticks={tickable.has(selected.id) ? (data.ticks[selected.id] ?? {}) : undefined}
 					canTick={!!m && tickable.has(selected.id)}
-					onTick={(key, on) => tick(selected, key, on)}
-					now={selected.date === data.today ? clock : null}
 				/>
 			{/if}
 

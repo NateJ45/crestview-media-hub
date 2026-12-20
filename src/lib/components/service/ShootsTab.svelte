@@ -1,12 +1,12 @@
 <script lang="ts">
-	// The Shoots section of the service page: each Creative shoot on the date with its crew, shot
-	// list, spots, upload link and day, all read here. A Creative person takes a spot or gives it
+	// The Shoots section of the service page: each Creative shoot on the date with its crew, how far
+	// the shot list has got (it opens in the page's panel, where the crew tick shots off), spots, upload link and day, all read here. A Creative person takes a spot or gives it
 	// back; a Creative leader adds or changes a shoot in the page's panel (`ShootFields`, the same
 	// form as the shoot board) or asks someone to take a spot ("Ask someone", the board's own ask: the
 	// person answers Yes or No in For you). Every button posts to the board's own writes (`shoots-actions.ts`).
-	import Icon from '#lib/components/Icon.svelte';
 	import { jobName } from '#lib/catalog.js';
 	import { Button, Field, Menu } from '#lib/components/ui/index.js';
+	import ShotChecklist from '#lib/components/shoots/ShotChecklist.svelte';
 	import ShootFields from '#lib/components/shoots/ShootFields.svelte';
 	import {
 		emptyShoot,
@@ -20,6 +20,7 @@
 		type ServiceShoot,
 		type ShootsPart
 	} from '#lib/service-shoots.js';
+	import { progressWords, shotProgress } from '#lib/shot-list.js';
 	import { dayShort } from '#lib/service-page.js';
 	import { spotMapHref } from '#lib/shot-spots.js';
 	import { shortDate } from '#lib/team.js';
@@ -130,9 +131,40 @@
 		const r = await postLead('shootAskWithdraw', { ask: id });
 		toast.show({ message: r.message, tone: r.ok ? 'ok' : 'error' });
 	}
+	// The shot list in the page's panel. Found by id, so it stays live as the crew tick.
+	let listId = $state('');
+	const listShoot = $derived(shoots.list.find((x) => x.id === listId) ?? null);
+	function openList(s: ServiceShoot) {
+		listId = s.id;
+		servicePanel.show({ title: 'Shot list', subtitle: `${s.title}, ${when(s)}`, body: listBody });
+	}
 	const mine = (s: ServiceShoot) => s.crew.some((c) => c.mine);
 	const room = (s: ServiceShoot) => s.open && s.crew.length < s.needs;
 </script>
+
+{#snippet listBody()}
+	{#if listShoot}
+		{@const me = listShoot.crew.find((c) => c.mine)}
+		<div class="form">
+			{#if !me && shoots.canClaim}
+				<p class="sub">
+					{room(listShoot)
+						? 'Take a spot on this shoot to tick shots off.'
+						: 'The people with a spot on this shoot tick the shots off.'}
+				</p>
+			{/if}
+			<ShotChecklist
+				id={listShoot.id}
+				brief={listShoot.brief}
+				today={date === shoots.today}
+				job={me?.job ?? null}
+				ticks={listShoot.ticks}
+				canTick={!!me && shoots.canClaim}
+				label="Shot list for {listShoot.title}"
+			/>
+		</div>
+	{/if}
+{/snippet}
 
 {#snippet askBody()}
 	{#if askShoot && askFrom}
@@ -266,16 +298,18 @@
 					</dd>
 				</div>
 			</dl>
-			{#if s.shots.length}
-				<details>
-					<summary>
-						Shot list ({s.shots.length})
-						<span class="chev"><Icon name="chevron" size={16} /></span>
-					</summary>
-					<ul>
-						{#each s.shots as shot, n (n)}<li>{shot}</li>{/each}
-					</ul>
-				</details>
+			{#if s.brief && shotProgress(s.brief, s.ticks).total}
+				<div class="list">
+					<Button
+						variant={mine(s) && date === shoots.today ? 'primary' : 'secondary'}
+						size="sm"
+						icon="check"
+						onclick={() => openList(s)}
+					>
+						Shot list
+					</Button>
+					<span class="sub">{progressWords(shotProgress(s.brief, s.ticks))}</span>
+				</div>
 			{/if}
 			{#if shoots.canClaim && mine(s) && s.open}
 				<span class="out">
@@ -387,20 +421,11 @@
 		color: var(--warn);
 		font-weight: var(--w-semi);
 	}
-	summary {
+	.list {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--s-2);
-		min-height: var(--btn-h);
-		color: var(--ink2);
-		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
-		cursor: pointer;
-	}
-	details ul {
-		margin: 0;
-		padding-inline-start: var(--s-5);
-		font-size: var(--t-sm);
+		gap: var(--s-1) var(--s-3);
 	}
 	/* A quiet button's words line up with the text over it. */
 	.out {
@@ -446,12 +471,5 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--s-2);
-	}
-	.chev {
-		display: inline-grid;
-		color: var(--ink3);
-	}
-	details[open] .chev {
-		transform: rotate(90deg);
 	}
 </style>

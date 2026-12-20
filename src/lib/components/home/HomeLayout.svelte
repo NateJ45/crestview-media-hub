@@ -15,6 +15,7 @@
 
 	let {
 		header,
+		today,
 		answers,
 		lead,
 		mid,
@@ -28,6 +29,8 @@
 		more
 	}: {
 		header: Snippet;
+		/** Something on today that leads the page, the full width (a shoot's checklist). */
+		today?: Snippet;
 		answers: Snippet;
 		/** The next date as a lead card, and a leader's Needs you under it. */
 		lead: Snippet;
@@ -54,6 +57,7 @@
 
 <div class="page-wrap page-col home">
 	{@render header()}
+	{#if today}{@render today()}{/if}
 
 	<div class="grid">
 		<div class="main" class:split class:has-cards={hasCards} class:has-lead={hasLead} class:many>

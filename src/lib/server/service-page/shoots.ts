@@ -12,6 +12,7 @@ import { askWords, asksForShoots, type ShootAsk } from '../shoot-asks.js';
 import { readShootTemplates } from '../shoot-templates.js';
 import { listShoots } from '../shoots.js';
 import { spotsForShoots } from '../shot-spots.js';
+import { tickView, ticksForShoots } from '../shot-ticks.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
 
 export async function shootsPart(
@@ -33,14 +34,22 @@ export async function shootsPart(
 	const askable = manage
 		? onDay.filter((s) => s.status === 'open' && s.date >= day.today && spotsLeft(s) > 0)
 		: [];
-	const [spots, names, people, asks] = await Promise.all([
+	// Who has got which shot (one read), then first names for everyone on a spot or a tick.
+	const ticksP = ticksForShoots(
+		db,
+		onDay.map((s) => s.id)
+	);
+	const [spots, ticks, names, people, asks] = await Promise.all([
 		spotsForShoots(
 			db,
 			onDay.map((s) => s.id)
 		),
-		guestFirstNames(
-			db,
-			onDay.flatMap((s) => s.claims.map((c) => c.person))
+		ticksP,
+		ticksP.then((t) =>
+			guestFirstNames(db, [
+				...onDay.flatMap((s) => s.claims.map((c) => c.person)),
+				...[...t.values()].flat().map((x) => x.person)
+			])
 		),
 		askable.length ? listPeople(db) : [],
 		askable.length
@@ -70,6 +79,8 @@ export async function shootsPart(
 				uploaded: !!c.uploadedAt
 			})),
 			shots: allShots(parseShotList(s.brief)).map((x) => x.text),
+			brief: s.brief,
+			ticks: tickView(ticks.get(s.id), viewer.person, names),
 			spots: spots[s.id]
 				? { mapId: spots[s.id].mapId, names: spots[s.id].spots.map((x) => x.name) }
 				: null,
@@ -111,6 +122,7 @@ export async function shootsPart(
 					}
 				: null
 		})),
+		today: day.today,
 		canAdd,
 		canClaim: can(roles, 'shoots.claim'),
 		templates
