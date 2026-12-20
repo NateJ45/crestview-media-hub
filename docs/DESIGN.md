@@ -1295,8 +1295,11 @@ No wait in the hub is blank, silent or endless.
   an ordinary refusal for every plain `use:enhance` form: what was typed stays, the button comes back,
   and a toast says why if the form does not. `busyEnhance` forms have had their own words all along.
 - **After a save use `reloadPage()`** (`src/lib/reload.ts`), never a bare `await invalidateAll()`: a slow
-  reload must not hold the button of a save that is already in. `reload.spec.ts` checks it. The service
-  page and the schedule still have theirs.
+  reload must not hold the button of a save that is already in. `reload.spec.ts` checks it everywhere.
+- **A panel whose code comes when it is opened** (the service page's leaders' panels) is `Streamed` over
+  the `import(...)`, and its "Try again" reloads the page: an old tab after a new version needs that.
+- **The order's posts say why** with `whyNot` (`service/order/order-post.ts`): a send the hub was slow to
+  answer says it may have gone through, so nobody sends the order twice.
 - **What was deleted stays deleted.** The tab's kept copies are dropped when a write leaves and again
   when it is answered, and a read that set out before then is never kept (docs/REFERENCE.md "Instant
   revisits").

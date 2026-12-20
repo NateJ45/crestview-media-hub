@@ -1,6 +1,8 @@
 <script lang="ts">
-	// "Your part" in the service page's panel: it is streamed, so it says so until it is in.
+	// "Your part" in the service page's panel: it is streamed, so it shows its outline
+	// until it is in, and says so with "Try again" when it did not come.
 	import type { YourPart } from '#lib/your-part.js';
+	import { Streamed } from '#lib/components/ui/index.js';
 	import YourPartView from './YourPart.svelte';
 
 	let {
@@ -13,20 +15,6 @@
 	} = $props();
 </script>
 
-{#await yours}
-	<p>Loading your part.</p>
-{:then part}
-	{#if part}
-		<YourPartView {part} {cant} />
-	{:else}
-		<p>Your part could not be loaded. Try again in a moment.</p>
-	{/if}
-{/await}
-
-<style>
-	p {
-		margin: 0;
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-</style>
+<Streamed value={yours} words="Your part did not load." label="Loading your part">
+	{#snippet children(part)}<YourPartView {part} {cant} />{/snippet}
+</Streamed>

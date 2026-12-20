@@ -24,7 +24,8 @@
 	} from '#lib/catalog.js';
 	import { onMount, tick, type Snippet } from 'svelte';
 	import { deserialize, enhance } from '$app/forms';
-	import { goto, invalidateAll } from '$app/navigation';
+	import { goto } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { page } from '$app/state';
 	import { NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
 	import { orderedServiceIds } from '#lib/service-sort.js';
@@ -343,7 +344,7 @@
 		const key = cellKey.slot(s.id, slot);
 		delete edits.saved[key];
 		edits.keep(key, was, wrote);
-		await invalidateAll();
+		await reloadPage();
 	}
 	function savedSlot(s: Svc, slot: SlotKey, wrote: string, was: string) {
 		if (wrote === was) return;

@@ -3,6 +3,7 @@
 // still works after the page has changed.
 import type { ActData } from '#lib/service-acts.js';
 import type { MakeData } from '#lib/service-make.js';
+import { readPart } from '#lib/time-limit.js';
 import { toast } from '#lib/toast.svelte.js';
 import { postLead, type LeadResult } from './lead-post.js';
 
@@ -12,8 +13,7 @@ export const postMake = (name: string, fields: Record<string, string>) =>
 
 async function read<T>(what: string, date: string): Promise<T | null> {
 	try {
-		const res = await fetch(`${PATH}/${what}${date ? `?date=${date}` : ''}`);
-		return res.ok ? ((await res.json()) as T) : null;
+		return await readPart<T>(`${PATH}/${what}${date ? `?date=${date}` : ''}`);
 	} catch {
 		return null;
 	}

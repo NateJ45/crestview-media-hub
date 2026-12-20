@@ -21,10 +21,11 @@
 	} from '#lib/service-page.js';
 	import { COLUMN_IDS, columnLines, type ColumnId } from '#lib/service-column.js';
 	import { usePageKeys } from '#lib/page-keys.svelte.js';
+	import { PART_LIMIT_MS } from '#lib/time-limit.js';
 	import { viewParam } from '#lib/view-param.js';
 	import { withCallTimes } from '#lib/your-day.js';
 	import type { YourPart } from '#lib/your-part.js';
-	import { Button, Segmented, Tabs, ViewMenu } from '#lib/components/ui/index.js';
+	import { Button, Segmented, Streamed, Tabs, ViewMenu } from '#lib/components/ui/index.js';
 	import AddFile from '#lib/components/service/AddFile.svelte';
 	import DayHistory from '#lib/components/service/DayHistory.svelte';
 	import ServiceHeader from '#lib/components/service/ServiceHeader.svelte';
@@ -140,12 +141,21 @@
 	// the panel and the Times section never disagree. The last one read stays while a save reloads.
 	const yours = $derived(data.yours.then((y) => y && withCallTimes(y, data.times?.callTimes)));
 	let part = $state.raw<YourPart | null>(null);
+	/** It did not come, or not in time: the top of the page says so where the buttons would be. */
+	let lost = $state(false);
 	$effect(() => {
 		let gone = false;
+		const t = setTimeout(() => (lost = true), PART_LIMIT_MS);
 		void yours.then((y) => {
-			if (!gone) part = y;
+			if (gone) return;
+			clearTimeout(t);
+			lost = !y;
+			if (y) part = y;
 		});
-		return () => (gone = true);
+		return () => {
+			gone = true;
+			clearTimeout(t);
+		};
 	});
 	const partNow = $derived(part?.date === date ? part : null);
 	let cant = $state<string | null>(null);
@@ -158,6 +168,9 @@
 		servicePanel.show({ title: 'Add a file', subtitle: dayShort(data.date), body: fileBody });
 
 	const done = () => servicePanel.close();
+	/** A panel whose code did not come: an old tab after a new version needs the page itself again. */
+	const words = 'This did not load.';
+	const reload = () => location.reload();
 	const made = (title: string, body: typeof changeBody) => ({
 		title,
 		get subtitle() {
@@ -262,16 +275,15 @@
 	{#key cant}<PartPanel {yours} {cant} />{/key}
 {/snippet}
 <!-- The leaders' own panels are seldom opened, so their code comes when they are. -->
-{#snippet coming()}<p>Getting this ready.</p>{/snippet}
-{#snippet lost()}<p>This did not load. Reload the page and try again.</p>{/snippet}
 {#snippet changeBody()}
-	{#await import('#lib/components/service/ChangeService.svelte')}
-		{@render coming()}
-	{:then m}
-		<m.default {date} ondone={done} />
-	{:catch}
-		{@render lost()}
-	{/await}
+	<Streamed
+		value={import('#lib/components/service/ChangeService.svelte')}
+		{words}
+		retry={reload}
+		lines={6}
+	>
+		{#snippet children(m)}<m.default {date} ondone={done} />{/snippet}
+	</Streamed>
 {/snippet}
 {#snippet copyBody()}
 	{@render make('copy', data.header.days)}
@@ -280,22 +292,24 @@
 	{@render make('template', [])}
 {/snippet}
 {#snippet make(mode: 'copy' | 'template', days: string[])}
-	{#await import('#lib/components/service/AddService.svelte')}
-		{@render coming()}
-	{:then m}
-		<m.default {mode} {date} {days} ondone={done} />
-	{:catch}
-		{@render lost()}
-	{/await}
+	<Streamed
+		value={import('#lib/components/service/AddService.svelte')}
+		{words}
+		retry={reload}
+		lines={6}
+	>
+		{#snippet children(m)}<m.default {mode} {date} {days} ondone={done} />{/snippet}
+	</Streamed>
 {/snippet}
 {#snippet acts(mode: 'title' | 'clear' | 'delete')}
-	{#await import('#lib/components/service/ServiceActs.svelte')}
-		{@render coming()}
-	{:then m}
-		<m.default {mode} {date} ondone={done} />
-	{:catch}
-		{@render lost()}
-	{/await}
+	<Streamed
+		value={import('#lib/components/service/ServiceActs.svelte')}
+		{words}
+		retry={reload}
+		lines={6}
+	>
+		{#snippet children(m)}<m.default {mode} {date} ondone={done} />{/snippet}
+	</Streamed>
 {/snippet}
 {#snippet titleBody()}
 	{@render acts('title')}
@@ -344,6 +358,7 @@
 		{tab}
 		live={data.live}
 		part={partNow}
+		{lost}
 		{actions}
 		onpart={openPart}
 	/>
@@ -461,9 +476,16 @@
 				profiles={can(page.data.myRoles, 'rota.read')}
 			/>
 			{#if data.choir}
-				{#await data.choir then choir}
-					{#if choir}<ChoirCard {choir} />{/if}
-				{/await}
+				<Streamed
+					value={data.choir}
+					failed={(c) => c === 'lost'}
+					words="The choir's answers did not load."
+				>
+					{#snippet outline()}{/snippet}
+					{#snippet children(choir)}
+						{#if choir && choir !== 'lost'}<ChoirCard {choir} />{/if}
+					{/snippet}
+				</Streamed>
 			{/if}
 		</div>
 	{/if}

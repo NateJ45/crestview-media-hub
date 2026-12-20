@@ -2,15 +2,15 @@
 // 5). The page's own load reruns on success so the rows show what the hub now holds. A refusal comes
 // back in the server's words and changes nothing on the page. Nothing here writes anything itself.
 import { deserialize, type ActionResult } from '$app/forms';
-import { goto, invalidateAll } from '$app/navigation';
+import { goto } from '$app/navigation';
+import { lostWords } from '#lib/forms/enhance.js';
+import { reloadPage } from '#lib/reload.js';
 
 export interface LeadResult {
 	ok: boolean;
 	message: string;
 	data: Record<string, unknown>;
 }
-
-const NETWORK = 'Could not reach the hub, so nothing was saved. Check your connection.';
 
 export async function postLead(
 	name: string,
@@ -30,8 +30,8 @@ export async function postLead(
 			headers: { accept: 'application/json', 'x-sveltekit-action': 'true' }
 		});
 		result = deserialize(await res.text());
-	} catch {
-		return { ok: false, message: NETWORK, data: {} };
+	} catch (e) {
+		return { ok: false, message: lostWords(e), data: {} };
 	}
 	if (result.type === 'redirect') {
 		await goto(result.location);
@@ -40,7 +40,7 @@ export async function postLead(
 	const data = (result.type === 'success' || result.type === 'failure' ? result.data : null) ?? {};
 	const words = typeof data.message === 'string' ? data.message : '';
 	if (result.type === 'success') {
-		if (reload) await invalidateAll();
+		if (reload) await reloadPage();
 		return { ok: true, message: words, data };
 	}
 	return {

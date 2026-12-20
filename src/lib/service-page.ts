@@ -267,8 +267,9 @@ export interface ServicePageData {
 	shoots: ShootsPart | null;
 	/** The leader part (slice 6): null for anyone who leads nothing here, else it streams in. */
 	lead: Promise<LeadPart | null> | null;
-	/** The choir's answers for a Sunday, for `choir.manage` only: absent for everyone else, and in a tab from before. */
-	choir?: Promise<ChoirPart | null> | null;
+	/** The choir's answers for a Sunday, for `choir.manage` only: absent for everyone else, and in a tab
+	 *  from before. `lost` when they could not be read. */
+	choir?: Promise<ChoirPart | null | 'lost'> | null;
 	/** The person's own part for the date (slice 5), streamed: the sheet draws it with {#await}. */
 	yours: Promise<YourPart | null>;
 	/** May add, copy and change services (`services.edit`, every team's). Absent in a tab from before step 7. */

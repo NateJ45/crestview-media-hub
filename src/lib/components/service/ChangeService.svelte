@@ -5,7 +5,14 @@
 	// that second step saves, and only what it showed. Undo is in the toast and in the history.
 	import { onMount, tick } from 'svelte';
 	import { activePlaces, catalog } from '#lib/catalog.js';
-	import { Button, Field, FieldGroup, Segmented } from '#lib/components/ui/index.js';
+	import {
+		Button,
+		Field,
+		FieldGroup,
+		LoadProblem,
+		Segmented,
+		Skeleton
+	} from '#lib/components/ui/index.js';
 	import { plural } from '#lib/format.js';
 	import { clockWords, previewWords, type ChangePreview } from '#lib/service-change.js';
 	import type { ChangeSource, MakeData } from '#lib/service-make.js';
@@ -113,10 +120,9 @@
 </script>
 
 {#if problem}
-	<p role="alert">{problem}</p>
-	<Button variant="secondary" onclick={load}>Try again</Button>
+	<LoadProblem words={problem} retry={load} />
 {:else if !data}
-	<p class="quiet" role="status">Getting this ready</p>
+	<Skeleton lines={6} delay={0} label="Getting this ready" />
 {:else if !s}
 	<p class="quiet">There is no service on this date to change.</p>
 {:else if preview}

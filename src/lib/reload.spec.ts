@@ -21,10 +21,8 @@ describe('reloadPage', () => {
 	});
 });
 
-// A bare `await invalidateAll()` can hold a busy button for as long as the network likes. The
-// service page and the schedule are still to move over (docs/DESIGN.md "Waiting").
-const LATER = [/components\/service\//, /components\/schedule\//, /\(team\)\/my\/schedule\//];
-
+// A bare `await invalidateAll()` can hold a busy button for as long as the network likes
+// (docs/DESIGN.md "Waiting").
 describe('nothing waits on a bare reload', () => {
 	const files = (dir: string): string[] =>
 		readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -35,7 +33,6 @@ describe('nothing waits on a bare reload', () => {
 	it('uses reloadPage', () => {
 		const bare = files('src').filter(
 			(f) =>
-				!LATER.some((r) => r.test(f)) &&
 				f !== 'src/lib/reload.ts' &&
 				/await invalidateAll\(\)/.test(readFileSync(f, 'utf8').replace(/^\s*(\/\/|\*).*$/gm, ''))
 		);

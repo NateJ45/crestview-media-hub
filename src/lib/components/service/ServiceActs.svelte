@@ -4,7 +4,7 @@
 	// nobody is told. Only what was shown is saved: a service that has changed since is read again.
 	// Undo is in the toast and in the history.
 	import { onMount } from 'svelte';
-	import { Button, Field, FieldGroup } from '#lib/components/ui/index.js';
+	import { Button, Field, FieldGroup, LoadProblem, Skeleton } from '#lib/components/ui/index.js';
 	import { plural } from '#lib/format.js';
 	import {
 		TITLE_MAX,
@@ -92,10 +92,9 @@
 {/snippet}
 
 {#if problem}
-	<p role="alert">{problem}</p>
-	<Button variant="secondary" onclick={load}>Try again</Button>
+	<LoadProblem words={problem} retry={load} />
 {:else if !data}
-	<p class="quiet" role="status">Getting this ready</p>
+	<Skeleton lines={6} delay={0} label="Getting this ready" />
 {:else if !s}
 	<p class="quiet">There is no service on this date.</p>
 {:else}

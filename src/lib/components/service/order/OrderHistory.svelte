@@ -3,7 +3,7 @@
 	// "Order history"): who changed what and when, newest first, read when it is opened. "Put this
 	// version back" makes that list the working copy, and is itself the next line here. What the team
 	// sees stays until a leader shows the order again.
-	import { Button, EmptyState } from '#lib/components/ui/index.js';
+	import { Button, EmptyState, LoadProblem, Skeleton } from '#lib/components/ui/index.js';
 	import { historyTitle, type OrderHistory } from '#lib/order-history.js';
 	import { sentWords } from '#lib/order-send.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -65,10 +65,9 @@
 </script>
 
 {#if problem}
-	<p role="alert">{problem}</p>
-	<Button variant="secondary" onclick={load}>Try again</Button>
+	<LoadProblem words={problem} retry={load} />
 {:else if !history}
-	<p class="quiet" role="status">Loading the history</p>
+	<Skeleton variant="words" lines={5} delay={0} label="Loading the history" />
 {:else if !history.entries.length}
 	<EmptyState title="Nothing has been changed yet" icon="clock">
 		This service shows its order as it came. Every change a leader makes will be listed here.

@@ -27,7 +27,7 @@
 		type MusicView
 	} from '#lib/music.js';
 	import { toast } from '#lib/toast.svelte.js';
-	import { postOrder } from '../service/order/order-post.js';
+	import { postOrder, whyNot } from '../service/order/order-post.js';
 	import MusicList from './MusicList.svelte';
 	import { uploadMusic } from './music-upload.js';
 
@@ -64,7 +64,7 @@
 		const data = r.type === 'success' || r.type === 'failure' ? r.data : null;
 		return {
 			ok: r.type === 'success',
-			message: String(data?.message ?? 'That did not work. Try again.'),
+			message: r.type === 'success' ? String(data?.message ?? 'Done.') : whyNot(r),
 			data
 		};
 	}
