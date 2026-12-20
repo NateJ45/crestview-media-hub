@@ -19,6 +19,7 @@ export { default as ListPane, type PaneItem } from './ListPane.svelte';
 export { default as PageHeader } from './PageHeader.svelte';
 export { default as ProgressBar } from './ProgressBar.svelte';
 export { default as PullRefresh } from './PullRefresh.svelte';
+export { default as Sketch } from './Sketch.svelte';
 export { default as SectionHeader } from './SectionHeader.svelte';
 export { default as StatTile } from './StatTile.svelte';
 export { default as Table } from './Table.svelte';

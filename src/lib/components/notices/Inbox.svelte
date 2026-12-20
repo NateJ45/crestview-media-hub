@@ -177,7 +177,7 @@
 		{#if !sections.length}
 			<div in:fade={{ duration: 160 }}>
 				<Card>
-					<EmptyState title="You're all caught up" icon="check">
+					<EmptyState title="You're all caught up" icon="check" art="rest">
 						{filter === 'all'
 							? 'Cover asks, changes to your Sundays, news and meetings land here.'
 							: 'Nothing of this kind right now.'}

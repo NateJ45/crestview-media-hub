@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+<path fill="#a5d2ec" d="M20.3 42.4L102.5 55.9L61.4 9.4L20.3 42.4Z"/>
+<path d="M20.3 42.4Q61.4 48.9 102.5 55.9M102.5 55.9Q82.1 32.5 61.4 9.4M61.4 9.4Q40.9 26 20.3 42.4" stroke="#032868" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path fill="#f3e2d3" d="M31.1 93.2L90.6 103L91.2 102.7L91.2 34.2L31.6 24.4L31.1 24.7L31.1 93.2Z"/>
+<path fill="#ffffff" d="M31.1 93.2L90.6 103L90.6 34.5L31.1 24.7L31.1 93.2Z"/>
+<path fill="#ffffff" d="M90.6 34.5L31.1 24.7L31.6 24.4L91.2 34.2Z"/>
+<path d="M31.1 93.2Q60.9 98 90.6 103M90.6 103Q90.9 102.9 91.2 102.7M90.6 103Q90.5 68.8 90.6 34.5M91.2 102.7Q91.3 68.4 91.2 34.2M90.6 34.5Q91 34.4 91.2 34.2M90.6 34.5Q60.9 29.6 31.1 24.7M91.2 34.2Q61.4 29.2 31.6 24.4M31.1 24.7Q31.4 24.6 31.6 24.4M31.1 24.7Q30.9 59 31.1 93.2" stroke="#032868" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M40.3 37.3Q54.6 39.8 69 42" stroke="#1a95d3" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M40.3 51.7Q60.8 55.2 81.3 58.4" stroke="#032868" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path fill="#cfe7f5" d="M17.6 97.1L99.7 110.6L99.7 57.5L58.7 82.8L17.6 44L17.6 97.1Z"/>
+<path d="M17.6 97.1Q58.7 103.6 99.7 110.6M99.7 110.6Q99.8 84 99.7 57.5M99.7 57.5Q79.2 70.2 58.7 82.8M58.7 82.8Q38.3 63.3 17.6 44M17.6 44Q17.5 70.6 17.6 97.1" stroke="#032868" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path fill="#f3e2d3" d="M17.6 97.1L99.7 110.6L100.1 110.4L64.1 75.7L53.9 74.1L53.5 74.2L17.6 97.1Z"/>
+<path fill="#fdf4ed" d="M17.6 97.1L99.7 110.6L63.8 75.9L53.5 74.2L17.6 97.1Z"/>
+<path fill="#ffffff" d="M99.7 110.6L63.8 75.9L64.1 75.7L100.1 110.4Z"/>
+<path fill="#ffffff" d="M63.8 75.9L53.5 74.2L53.9 74.1L64.1 75.7Z"/>
+<path d="M17.6 97.1Q58.7 103.7 99.7 110.6M99.7 110.6Q81.9 93.1 63.8 75.9M100.1 110.4Q82.2 93 64.1 75.7M63.8 75.9Q58.7 75 53.5 74.2M64.1 75.7Q59 74.9 53.9 74.1M53.5 74.2Q35.5 85.5 17.6 97.1" stroke="#032868" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

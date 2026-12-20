@@ -32,7 +32,7 @@
 	{#if form?.message}<p class="adm-meta" role="status">{form.message}</p>{/if}
 
 	{#if !data.onBand}
-		<EmptyState title="You are not on the band rota" icon="team">
+		<EmptyState art="band" title="You are not on the band rota" icon="team">
 			The worship leader adds band people. These answers open up once you are on.
 		</EmptyState>
 	{:else}

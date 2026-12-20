@@ -5,7 +5,15 @@
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import EditThis from '#lib/components/content/EditThis.svelte';
-	import { Avatar, Button, Card, PageAside, PageHeader, Tabs } from '#lib/components/ui/index.js';
+	import {
+		Avatar,
+		Button,
+		Card,
+		PageAside,
+		PageHeader,
+		Sketch,
+		Tabs
+	} from '#lib/components/ui/index.js';
 	import PackParts from '#lib/components/team/PackParts.svelte';
 	import { TEAM_WORDS } from '#lib/first-sunday.js';
 	import { longDate } from '#lib/team.js';
@@ -41,6 +49,7 @@
 		<PackParts parts={data.pack.parts} body={data.pack.body} />
 		{#snippet aside()}
 			<Card title="Your day" tone="sky">
+				<Sketch name="door" size={112} />
 				{#if data.plan}
 					<p><strong>{longDate(data.plan.date)}</strong>, watching {data.plan.jobLabel}.</p>
 					{#if data.plan.buddy}

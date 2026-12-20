@@ -2319,6 +2319,25 @@ entries. An icon and its hue always sit beside a word. `state-check` ("To check"
   `Badge` with a dot or a bare chip. Content documents map through `CONTENT_STATE` (live, changes,
   draft, archived, sheet).
 
+## Sketches
+
+28 drawn objects in the Crestview sketch style (Nathan, 2026-12-20): navy construction lines, light
+blue and cream, with no ring round them (Nathan). They give a few moments some character; icons still do the
+work everywhere else.
+
+- **Where:** the top of a job's sheet (`team/JobGuide`: `JOB_SKETCH`), a whole page or card with nothing in it (`EmptyState` picks the one that goes with its `icon`, or takes `art`; `art={null}` keeps the plain icon where something went wrong), first steps (`door`) and a finished checklist (`clipboard`).
+  `rest` (the empty chair) is for "nothing needs you", `tray` for a list that has nothing in it yet.
+- **Never** in a menu, row, button, tab, chart, live screen, filtered list, `compact` empty state or
+  error, and at most one on a screen at a time beside a job sheet. A drawing always sits with the words
+  that say the same thing, and is hidden from screen readers.
+- **Always centred on its card** (Nathan, 2026-12-20): `Sketch` centres itself, and the words that belong
+  to it (a job sheet's title, the empty page's line, "You're ready for Sunday") are centred under it.
+- **How:** `ui/Sketch` (`name`, `size`, 120px by default; 96 to 140, or 48 for the small cut). Files are
+  `src/lib/assets/sketch/<name>-<light|dark>[-small].svg`; the shared theme switch picks one and the
+  other is never fetched. `sketches.spec.ts` holds the set complete, plain and under 15 KB a file.
+- **A new one** is drawn with the same source as the rest (the craft studio's hub graphics folder), in
+  both sizes, brought in with `node scripts/sketches.mjs "<folder>"` (it writes the light and dark files) and added to `SKETCHES`. Never mix in stock, generated or other people's artwork.
+
 ## Dashboard grid and card header
 
 `.dash` is a 12-column grid with `--gutter` gaps and rows that stretch, so cards side by side are

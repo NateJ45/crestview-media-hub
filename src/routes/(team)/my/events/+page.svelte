@@ -286,6 +286,7 @@
 								? 'No past events yet'
 								: 'No events coming up'}
 						icon="calendar"
+						art="tray"
 					>
 						{tab === 'mine'
 							? 'When you take a place on an event, or a lead puts you in, it shows here and with your Sundays.'
