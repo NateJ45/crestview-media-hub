@@ -176,6 +176,21 @@ describe('the team directory', () => {
 		expect(av.every((p) => p.teams.includes('av'))).toBe(true);
 		expect(filterPeople(all, 'youth', '').every((p) => p.teams.includes('youth'))).toBe(true);
 	});
+	it('filters by job and by status, and the status is about the picked job', async () => {
+		const all = await directory();
+		const one = all.find((p) => p.jobs.length)!;
+		const { job, level } = one.jobs[0];
+		const other = level === 'trained' ? 'training' : 'trained';
+		const names = (list: typeof all) => list.map((p) => p.rota);
+		const onJob = filterPeople(all, null, '', job);
+		expect(names(onJob)).toContain(one.rota);
+		expect(onJob.every((p) => p.jobs.some((j) => j.job === job))).toBe(true);
+		expect(names(filterPeople(all, null, '', job, level))).toContain(one.rota);
+		expect(names(filterPeople(all, null, '', job, other))).not.toContain(one.rota);
+		expect(filterPeople(all, null, '', '', 'none').every((p) => !p.jobs.length)).toBe(true);
+		// Nothing picked is the list as it was.
+		expect(filterPeople(all, null, '')).toHaveLength(all.length);
+	});
 });
 
 describe('avatars', () => {

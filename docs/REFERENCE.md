@@ -911,7 +911,7 @@ Step 3 of `docs/CREATIVE-SPLIT-PLAN.md`. No data moved, no new table or capabili
 - **Creative Today** also shows "videos waiting for review" (`reviews.approve`) and "posts due this week" (`social.manage`).
 - **For you**: an item may carry `team` (`KIND_TEAM` in `notices.ts`; "I'll be there" and cover asks from their slot). The bell and inbox list the workspace's own first within the same priority. Who gets an item, pushes, quiet hours and caps are unchanged.
 - **My jobs** (`/my/learn/paths`) opens (`firstJob`, flow audit 8) on the soonest job the person is rostered for in the next six weeks that they are not Trained on, then a job they are learning, then one they have begun, then the job they are next on, then a job they hold; with nothing to go on, the workspace's first job, not Sound. In the Creative workspace AV jobs ahead never pull it away from Photo and Video.
-- **Team directory**: one list for everyone, by name; a team menu (`?team=`, read in the page only) and a name box are the whole filter since 2026-12-19 (the job filter and the sort are gone). Roster S (Creative rota) people are listed; sharing switches, hidden profiles, under-18 and photo rules are unchanged.
+- **Team directory**: one list for everyone, by name; a name box with Team, Job and Status (`?team=`, `?job=`, `?status=`, read in the page only; `filterPeople`, `PEOPLE_STATUS`) is the whole filter since 2026-12-19, and "Add person" lists the ways of adding the viewer already has. Roster S (Creative rota) people are listed; sharing switches, hidden profiles, under-18 and photo rules are unchanged.
 - Tests: `server/creative-step3.spec.ts`.
 
 ## Asking to learn a job (2026-12-14)

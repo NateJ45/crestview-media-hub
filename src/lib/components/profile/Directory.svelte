@@ -2,13 +2,15 @@
 	// Team directory (DESIGN.md "Team directory and profiles"): ONE list, a row a person (nobody
 	// twice), then Church staff. From 720px a row is a table line (person, teams, every job, and
 	// from 1024px email and call where they share them) under one quiet column header; below it
-	// the phone list. One team menu and a name box are the whole filter; a picked team shows its
-	// card (TeamCard) over its people. One person's profile opens in a sheet or side panel. The team
+	// the phone list. A name box with Team, Job and Status is the whole filter (a phone has them
+	// behind one "Filter" button); a picked team shows its card (TeamCard) over its people. "Add
+	// person" lists the ways of adding this viewer already has. One person's profile opens in a sheet or side panel. The team
 	// (?team=) and the open person (?who=) are in the address, read here and never by the server.
 	// Leaders' views (step 11): a picked team the viewer leads (or, for the pastor, may read) has Tabs
 	// "Team | Roster" (?view=roster), the AV Roster and the Creative rota that were /admin/people and
 	// /admin/creative/people. Worship's "Team | Band | Choir" are the same shape (`bandPeople` and
 	// `choir`). A viewer without the directory sees only those views.
+	import { catalog } from '#lib/catalog.js';
 	import { usePageKeys } from '#lib/page-keys.svelte.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -21,6 +23,7 @@
 	import { latest } from './latest.svelte.js';
 	import ProfilePanel from './ProfilePanel.svelte';
 	import StaffList from './StaffList.svelte';
+	import AddToTeam from './AddToTeam.svelte';
 	import TeamCard from './TeamCard.svelte';
 	import { filterStaff, type StaffMember } from '#lib/church-staff.js';
 	import {
@@ -28,6 +31,7 @@
 		Button,
 		EmptyState,
 		FilterBar,
+		Menu,
 		ViewMenu,
 		IconButton,
 		PageHeader,
@@ -47,8 +51,10 @@
 		filterPeople,
 		sortPeople,
 		JOB_ICONS,
+		PEOPLE_STATUS,
 		telHref,
 		type DirectoryPerson,
+		type PeopleStatus,
 		type PeopleTeam
 	} from '#lib/profiles.js';
 	import { viewParam } from '#lib/view-param.js';
@@ -116,7 +122,7 @@
 		if (id) url.searchParams.set('team', id);
 		else url.searchParams.delete('team');
 		// Another team starts on its own card; a view, a sheet or a prefill belonged to the last one.
-		for (const k of ['view', 'add', 'from']) url.searchParams.delete(k);
+		for (const k of ['view', 'add', 'from', 'job', 'status']) url.searchParams.delete(k);
 		void goto(url.pathname + url.search, { reset: false, replaceState: true });
 	}
 
@@ -137,10 +143,123 @@
 	const creativeNow = latest<CreativeData>(() => data.creative);
 	const bandNow = latest<BandData>(() => data.bandPeople);
 	const choirNow = latest<ChoirData>(() => data.choir);
-	const shown = $derived(sortPeople(filterPeople(data.people, team?.id ?? null, query), team?.id));
-	// Staff hold no jobs and are on no team, so a picked team hides them; the
+
+	// ----- Job and status (2026-12-19): picked in the page from the jobs it already shows -----
+	// The jobs somebody on the picked team has; with a team picked, only that team's own jobs.
+	const jobOptions = $derived.by(() => {
+		const held = new Map(
+			filterPeople(data.people, team?.id ?? null, '')
+				.flatMap((p) => p.jobs)
+				.map((j) => [j.job as string, j.label])
+		);
+		return catalog()
+			.jobs.filter((j) => held.has(j.key) && (!team || j.team === team.id))
+			.map((j) => ({ value: j.key, label: held.get(j.key) ?? j.name }));
+	});
+	const job = $derived(
+		viewParam(
+			page.url,
+			'job',
+			jobOptions.map((o) => o.value),
+			''
+		)
+	);
+	// "No jobs yet" cannot be true of a picked job, so it is not offered beside one.
+	const statusOptions = $derived(
+		Object.entries(PEOPLE_STATUS)
+			.map(([value, label]) => ({ value, label: label as string }))
+			.filter((o) => !job || o.value !== 'none')
+	);
+	const status = $derived(
+		viewParam(
+			page.url,
+			'status',
+			statusOptions.map((o) => o.value),
+			''
+		) as PeopleStatus | ''
+	);
+	function pick(key: 'job' | 'status', value: string) {
+		const url = new URL(page.url.href);
+		if (value) url.searchParams.set(key, value);
+		else url.searchParams.delete(key);
+		void goto(url.pathname + url.search, { reset: false, replaceState: true });
+	}
+	const filters = $derived([
+		...(options.length > 1
+			? [
+					{
+						key: 'team',
+						label: 'Team',
+						any: 'Everyone',
+						value: picked,
+						options: options.filter((o) => o.value),
+						onpick: pickTeam
+					}
+				]
+			: []),
+		...(jobOptions.length
+			? [
+					{
+						key: 'job',
+						label: 'Job',
+						any: 'Any job',
+						value: job,
+						options: jobOptions,
+						onpick: (v: string) => pick('job', v)
+					},
+					{
+						key: 'status',
+						label: 'Status',
+						any: 'Any status',
+						value: status,
+						options: statusOptions,
+						onpick: (v: string) => pick('status', v)
+					}
+				]
+			: [])
+	]);
+	function clearAll() {
+		query = '';
+		pickTeam('');
+	}
+
+	// ----- Add person (2026-12-19) -----
+	// The ways of adding someone this viewer already has, one line each; each opens the form that
+	// team always had, with its own check. Only the choir's sends anything, and its line says so.
+	let addTeam = $state<PeopleTeam | null>(null);
+	let adding = $state(false);
+	function openAdd(t: PeopleTeam) {
+		addTeam = t;
+		adding = true;
+	}
+	const addItems = $derived<{ label: string; href?: string; onselect?: () => void }[]>([
+		...teams.flatMap((t): { label: string; href?: string; onselect?: () => void }[] => {
+			const label = `${TEAM_LABELS[t.id] ?? t.id} team`;
+			if (t.add) return [{ label, onselect: () => openAdd(t) }];
+			return t.addHref ? [{ label, href: t.addHref }] : [];
+		}),
+		...(data.bandPeople
+			? [{ label: 'Band', href: '/my/team/people?team=worship&view=band&add=1' }]
+			: []),
+		...(data.choir
+			? [
+					{
+						label: 'Choir list (they get a welcome email)',
+						href: '/my/team/people?team=worship&view=choir&add=1'
+					}
+				]
+			: [])
+	]);
+
+	// With a team picked its card has "Add someone", so the header does not say it again.
+	const mayAdd = $derived(directory && view === 'team' && !team && addItems.length > 0);
+
+	const shown = $derived(
+		sortPeople(filterPeople(data.people, team?.id ?? null, query, job, status), team?.id)
+	);
+	// Staff hold no jobs and are on no team, so a picked team, job or status hides them; the
 	// name box finds them by name or job title.
-	const staffShown = $derived(!team ? filterStaff(data.staff ?? [], query) : []);
+	const staffShown = $derived(!team && !job && !status ? filterStaff(data.staff ?? [], query) : []);
 
 	const who = $derived(faceKey(page.url.searchParams.get('who') ?? ''));
 	const selected = $derived(data.people.find((p) => faceKey(p.rota) === who) ?? null);
@@ -228,7 +347,12 @@
 		status={view === 'team'
 			? `${data.people.length} ${data.people.length === 1 ? 'person' : 'people'}`
 			: undefined}
-	></PageHeader>
+		actions={mayAdd ? addMenu : undefined}
+		phoneMenu={mayAdd ? addItems.map((i) => ({ ...i, label: `Add to: ${i.label}` })) : undefined}
+	/>
+	{#snippet addMenu()}
+		<Menu label="Add person" items={addItems} />
+	{/snippet}
 
 	{#if data.mineEmpty && view === 'team'}
 		<div class="prompt" data-tour="my-profile-prompt" transition:rise>
@@ -249,10 +373,11 @@
 				searchLabel="Find by name"
 				placeholder="Find by name"
 				bind:q={query}
+				{filters}
+				tour="directory-filters"
 			/>
-		{/if}
-		{#if options.length > 1}
-			<div data-tour="directory-filters">
+		{:else if options.length > 1}
+			<div>
 				<ViewMenu label="Team" {options} value={picked} onpick={pickTeam} />
 			</div>
 		{/if}
@@ -311,7 +436,11 @@
 		{#if team}
 			<div transition:rise>
 				{#key team.id}
-					<TeamCard {team} people={data.people.filter((p) => p.teams.includes(team.id))} />
+					<TeamCard
+						{team}
+						people={data.people.filter((p) => p.teams.includes(team.id))}
+						onadd={() => openAdd(team)}
+					/>
 				{/key}
 			</div>
 		{/if}
@@ -393,16 +522,13 @@
 			<!-- Only staff match the name box: no empty state above them. -->
 		{:else if data.people.length}
 			<EmptyState
-				title={query.trim() ? 'Nobody matches that' : 'Nobody is on this team yet'}
+				title={query.trim() || job || status ? 'Nobody matches that' : 'Nobody is on this team yet'}
 				icon="search"
 				kind="filtered"
-				onclear={() => {
-					query = '';
-					pickTeam('');
-				}}
+				onclear={clearAll}
 			>
-				{query.trim()
-					? 'Try another team, or clear the name box.'
+				{query.trim() || job || status
+					? 'Try another team or job, or clear the filters.'
 					: 'Pick another team to see its people.'}
 			</EmptyState>
 		{:else}
@@ -418,6 +544,8 @@
 		{/if}
 	{/if}
 </div>
+
+<AddToTeam team={addTeam} bind:open={adding} />
 
 <Sheet bind:open={() => !!selected, setOpen} title={panel?.name ?? 'Profile'} side="right">
 	{#if panel}
@@ -665,10 +793,6 @@
 	}
 	/* From 1024px: email and call at the row's end, where the person shares them. */
 	@media (min-width: 1024px) {
-		.tools {
-			grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
-			align-items: center;
-		}
 		.tools.one {
 			grid-template-columns: minmax(12rem, 16rem);
 		}
