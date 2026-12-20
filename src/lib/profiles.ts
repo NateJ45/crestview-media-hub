@@ -251,16 +251,34 @@ export function sortPeople(
 	return [...people].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'en-US'));
 }
 
+/** The People page's "Status" filter: what a person's jobs already say on the page. */
+export const PEOPLE_STATUS = {
+	trained: 'Trained',
+	training: 'In training',
+	none: 'No jobs yet'
+} as const;
+export type PeopleStatus = keyof typeof PEOPLE_STATUS;
+
+/** With a job picked the status is about that job ("in training on Sound"), else about any job. */
+const hasStatus = (p: DirectoryPerson, status: PeopleStatus, job: string) =>
+	status === 'none'
+		? !p.jobs.length
+		: p.jobs.some((j) => j.level === status && (!job || j.job === job));
+
 /** The directory's one filter: a team (null = everyone) and a name. */
 export function filterPeople(
 	people: readonly DirectoryPerson[],
 	team: TeamId | null,
-	query: string
+	query: string,
+	job = '',
+	status: PeopleStatus | '' = ''
 ): DirectoryPerson[] {
 	const q = query.trim().toLowerCase();
 	return people.filter(
 		(p) =>
 			(!team || p.teams.includes(team)) &&
+			(!job || p.jobs.some((j) => j.job === job)) &&
+			(!status || hasStatus(p, status, job)) &&
 			(!q || p.name.toLowerCase().includes(q) || p.rota.toLowerCase().includes(q))
 	);
 }
