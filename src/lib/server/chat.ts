@@ -2545,7 +2545,7 @@ export async function mentionsAndReplies(
 	const since = opts.since ?? '0000';
 	const limit = Math.min(opts.limit ?? 40, 80);
 	type Row = MessageRow & { room_id: string };
-	const { results: mentions } = await db
+	const mentionsP = db
 		.prepare(
 			`SELECT m.id, m.room_id, m.author, m.body, m.at, m.reply_to, m.taken_down_at, m.hidden_at
 			 FROM chat_mentions x JOIN chat_messages m ON m.id = x.message_id
@@ -2554,22 +2554,25 @@ export async function mentionsAndReplies(
 		)
 		.bind(v.key, since, limit)
 		.all<Row>();
-	const replies = opts.mentionsOnly
-		? []
-		: (
-				await db
-					.prepare(
-						`SELECT r.id, r.room_id, r.author, r.body, r.at, r.reply_to, r.taken_down_at, r.hidden_at
+	const repliesP = opts.mentionsOnly
+		? Promise.resolve({ results: [] as Row[] })
+		: db
+				.prepare(
+					`SELECT r.id, r.room_id, r.author, r.body, r.at, r.reply_to, r.taken_down_at, r.hidden_at
 						 FROM chat_messages r JOIN chat_messages p ON p.id = r.reply_to
 						 WHERE p.author = ?1 AND r.author != ?1 AND r.at >= ?2
 						   AND r.taken_down_at IS NULL AND r.hidden_at IS NULL
 						 ORDER BY r.id DESC LIMIT ?3`
-					)
-					.bind(v.key, since, limit)
-					.all<Row>()
-			).results;
+				)
+				.bind(v.key, since, limit)
+				.all<Row>();
+	const [{ results: mentions }, { results: replies }] = await Promise.all([mentionsP, repliesP]);
 	const seen = new Set<number>();
-	const rooms = new Map<string, RoomAccess>();
+	// Every room's own door, asked at once.
+	const ids = [...new Set([...mentions, ...replies].map((m) => m.room_id))];
+	const rooms = new Map<string, RoomAccess>(
+		await Promise.all(ids.map(async (id) => [id, await accessForRoom(db, v, id)] as const))
+	);
 	const out: (MentionItem & { place: string })[] = [];
 	const rows = [
 		...mentions.map((m) => ({ m, kind: 'mention' as const })),
@@ -2578,7 +2581,6 @@ export async function mentionsAndReplies(
 	for (const { m, kind } of rows) {
 		if (seen.has(m.id)) continue;
 		seen.add(m.id);
-		if (!rooms.has(m.room_id)) rooms.set(m.room_id, await accessForRoom(db, v, m.room_id));
 		const a = rooms.get(m.room_id)!;
 		if (!a.ok) continue;
 		out.push({

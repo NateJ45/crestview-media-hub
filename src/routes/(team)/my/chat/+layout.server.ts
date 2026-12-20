@@ -47,11 +47,39 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'chat.read', url);
 	depends('chat:rooms');
 	const viewer = viewerOf(locals);
-	const list = await listRooms(env.DB, viewer);
-	if (!list) error(404, 'Not found');
 	// Team news is a row of Chat (DESIGN.md "Main places"): the page this person reads, and how many
 	// posts they have not opened.
 	const news = newsHref(locals.roles);
+	// Only the threads count needs the rooms; the rest starts beside the list (docs/PERFORMANCE.md
+	// "Full pass, 2026-12-19"). Each is the viewer's own, and the list still decides: no list, 404.
+	const listP = listRooms(env.DB, viewer);
+	const restP = Promise.all([
+		listShelf(env.DB),
+		recentEmoji(env.DB, viewer),
+		getHubSettings(env.DB),
+		chatPeople(env.DB, viewer, env.BETTER_AUTH_SECRET ?? '').catch(() => new Map()),
+		isInvisible(env.DB, viewer),
+		voiceStatus(env.DB, env, viewer),
+		chatPrefsOf(env.DB, viewer.key),
+		gifFavs(env.DB, viewer),
+		frequentEmoji(env.DB, viewer),
+		mutedKeys(env.DB, viewer).catch(() => new Set<string>()),
+		savedIds(env.DB, viewer).catch(() => [] as number[]),
+		myStatus(env.DB, viewer.key),
+		quietOf(env.DB, viewer.key),
+		listP.then((l) =>
+			l
+				? threadsUnreadCount(env.DB, viewer, [
+						...l.rooms.map((r) => r.id),
+						...(l.dms ?? []).map((d) => d.id)
+					])
+				: 0
+		),
+		news ? unreadNews(env.DB, personKey(locals), locals.roles, todayIso()).catch(() => 0) : 0
+	]);
+	restP.catch(() => {});
+	const list = await listP;
+	if (!list) error(404, 'Not found');
 	const [
 		shelf,
 		recent,
@@ -68,26 +96,7 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 		quiet,
 		threadsUnread,
 		newsUnread
-	] = await Promise.all([
-		listShelf(env.DB),
-		recentEmoji(env.DB, viewer),
-		getHubSettings(env.DB),
-		chatPeople(env.DB, viewer, env.BETTER_AUTH_SECRET ?? '').catch(() => new Map()),
-		isInvisible(env.DB, viewer),
-		voiceStatus(env.DB, env, viewer),
-		chatPrefsOf(env.DB, viewer.key),
-		gifFavs(env.DB, viewer),
-		frequentEmoji(env.DB, viewer),
-		mutedKeys(env.DB, viewer).catch(() => new Set<string>()),
-		savedIds(env.DB, viewer).catch(() => [] as number[]),
-		myStatus(env.DB, viewer.key),
-		quietOf(env.DB, viewer.key),
-		threadsUnreadCount(env.DB, viewer, [
-			...list.rooms.map((r) => r.id),
-			...(list.dms ?? []).map((d) => d.id)
-		]),
-		news ? unreadNews(env.DB, personKey(locals), locals.roles, todayIso()).catch(() => 0) : 0
-	]);
+	] = await restP;
 	// GIF search shows only with the switch on AND the Giphy key set (the endpoint checks both too).
 	const gifSearch = !!env.GIPHY_API_KEY && gifSearchOn(settings);
 	// The AI helpers (server/chat-ai.ts) show their buttons only with the switch on, the key set and

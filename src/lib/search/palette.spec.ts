@@ -139,5 +139,6 @@ describe('recent pages', () => {
 	it('trims the site name from the page title', () => {
 		expect(pageTitle('Schedule | Crestview Media Team')).toBe('Schedule');
 		expect(pageTitle('My Sundays')).toBe('My Sundays');
+		expect(pageTitle('(5) My Schedule · Crestview Media & Worship')).toBe('My Schedule');
 	});
 });
