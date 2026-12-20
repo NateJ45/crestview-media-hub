@@ -1610,7 +1610,8 @@ The signed-in pages move nothing after paint (layout shift 0). The public home's
 - Loading the help tours after the page: the "?" button needs their words at first draw.
 - The five-minute pull (25 jobs) and its schedule: unchanged, except that the search index is compared
   only when a part of it was rebuilt.
-- For you reads about 50 separate sources for a leader; it is the slowest weekly page left.
+- For you reads about 50 separate sources for a leader; it was the slowest weekly page left
+  ("The last three, 2026-12-20" below).
 
 ### Live, before and after
 
@@ -1639,8 +1640,8 @@ beforehand (the middle of five; the server's part in brackets): To-dos 138 ms (4
 Services 284 (157), Academy 310 (164), Chat 335 (203), a service date 460 to 618 (233 to 315), My
 Schedule 489 (203), For you 631 (405). There is no "before" for this one.
 
-**What still misses 400 ms of server time**: For you for a leader, and the whole load (not the tap) of a
-service date. Locally also `/worship-team/band`, at 401.
+**What still missed 400 ms of server time** that day: For you for a leader, and the whole load (not the
+tap) of a service date (what came next: "The last three, 2026-12-20"). Locally also `/worship-team/band`, at 401.
 
 Reading live numbers: the first minutes after a deploy are slower, because every copy of the Worker
 starts empty; wait about ten minutes. And time a tap with `?x-sveltekit-invalidated=001`: a plain
@@ -1851,3 +1852,40 @@ time to the first byte.
 | `/learn`                                        | signed out |            |           | 194 > 154  |            |
 | `/try`                                          | signed out |            |           | 149 > 172  |            |
 | `/sign-in`                                      | signed out |            |           | 193 > 152  |            |
+
+## The last three, 2026-12-20
+
+Local build, 30 ms added to each database read, the middle of nine before and seven after, server
+milliseconds. The fixture rota is small, so read the change, not the figure.
+
+| Page                       | Load before | Load after | Tap before | Tap after |
+| -------------------------- | ----------- | ---------- | ---------- | --------- |
+| `/my/for-you`, a leader    | 629         | 412        | 593        | 423       |
+| `/my/for-you`, a volunteer | 416         | 322        | 443        | 288       |
+
+**For you** waited seven or eight times in a row: what was read before the sources, the sweeps before
+their lists, the leaders' desks one after another, the overview's second round, and the chat rooms,
+their counts and the person's settings in turn. Now:
+
+- `besideSweep` (`sweep.ts`): a list is read beside the sweep that closes what is past its time, and read
+  again only when the sweep wrote. A sweep used this way returns true when it wrote.
+- `coverData` is the part of `overviewData` that For you needs; `nextDayStates` is the part of
+  `scheduleData` the "can't make it" rows need. Use them instead of the whole page's load.
+- `listRooms(..., { counted: false })` gives the same rooms without unread counts, for a reader that only
+  asks which rooms a person may open.
+
+**Home's "Needs you"** (streamed): its rows arrived 473 ms after the first byte, and now 156 ms (841 >
+511 ms from the ask, the cache empty; measured after the For you change, so the gain is this step's
+alone). Its reads went out behind the bell's hundred; `streamedLater(..., { first: true })` puts a card of
+the page itself ahead of the frame's counts. `creativeDesk` reads in one wait, not three. The waiting
+card was a bare bar until the scripts ran; `Skeleton delay={0}` is now in the server's HTML, five rows
+(360 px). Five real rows with a second line are taller (462 px at 390 px wide), so the card still grows.
+
+### Not done
+
+- **A service date** was traced and not changed. The wait is a chain: the people part (added team seats,
+  then settings, then the band's services, then their answers) and the order part (the day's team, then
+  the order, then what each person has read), each step behind the last. The order of service editor
+  then waits on its mail state. Start there.
+- **The public film** was not measured again or changed. On a first look the video is `preload="metadata"`
+  and plays from `onMount`, so it cannot start before the page's scripts have run.

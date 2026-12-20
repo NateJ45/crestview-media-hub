@@ -13,8 +13,8 @@
 <div data-tour="home-needs">
 	{#await needs.list}
 		<HomeSection title="Needs you">
-			<!-- The blocks are in the first paint (no delay) and as many as the list can have, each the
-			     height of a real row, so a full list lands in the same space. -->
+			<!-- The blocks are in the server's own HTML (no delay), as many as the list can have, so a
+			     slow phone sees a list on its way and a full one lands close to the same height. -->
 			<div class="card wait">
 				<Skeleton variant="rows" lines={HOME_NEEDS} delay={0} label="Getting what needs you" />
 			</div>

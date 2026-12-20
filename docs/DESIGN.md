@@ -1262,7 +1262,8 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
   the page shell below, never a layout's own table of slow routes.
   **Streamed cards** (2026-12-04, docs/PERFORMANCE.md "Streaming"): a loader may return a side
   card as a promise (`streamed()`, never rejects) and the page draws it with `{#await}` and
-  `<Skeleton delay={0}>` inside the same `Card`, so the card keeps its place. Never the lead of the
+  `<Skeleton delay={0}>` inside the same `Card`, so the card keeps its place; with no delay the
+  blocks are in the server's HTML, so it is never a bare bar (2026-12-20). Never the lead of the
   page, never anything a `requireCan` has not already allowed.
 
 ### Page shell while a page loads (2026-12-10)
