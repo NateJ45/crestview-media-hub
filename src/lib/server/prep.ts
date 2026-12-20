@@ -6,6 +6,7 @@
 // is ready for the public (release on file) or a leader ticks that nobody is in it, and never
 // when it is held for an under-18 (docs/REFERENCE.md "Under 18s"). The media route serves such a picture
 // to signed-in people through `isPrepMedia`.
+import { byDayThenService } from '#lib/service-sort.js';
 import { audit, addDays, getMeta, servicesInRange } from './db.js';
 import { finishedToday } from '#lib/service-day.js';
 import { getMedia, isPublicReady, isVideo, listMedia, mediaUrl, type Media } from './media.js';
@@ -231,7 +232,7 @@ export async function listNeeds(db: D1Database, from: string, to: string): Promi
 		)
 		.bind(from, to)
 		.all<NeedRow>();
-	return results.map(toNeed);
+	return byDayThenService(results.map(toNeed), (n) => ({ date: n.sunday, service: n.service }));
 }
 
 export async function saveNeed(

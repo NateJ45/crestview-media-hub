@@ -16,8 +16,15 @@ export const SHELVED_SUNDAY: readonly SundayFeature[] = ['live-run', 'problem-re
 
 export const sundayShelved = (f: SundayFeature): boolean => SHELVED_SUNDAY.includes(f);
 
+/**
+ * Leader pages put away because nothing is in them yet (Nathan, 2026-12-19): the page and everything stored
+ * stay, it opens by its address, and nothing points at it. The licence reminder is quiet with it.
+ */
+const PUT_AWAY = ['/admin/stream', '/admin/licences'];
+
 /** Leader pages with no tab while their feature is shelved: they open by address, with a way back. */
 export const SHELVED_ADMIN: readonly string[] = [
 	...(sundayShelved('live-run') ? ['/admin/live'] : []),
-	...(sundayShelved('recap') ? ['/admin/recap'] : [])
+	...(sundayShelved('recap') ? ['/admin/recap'] : []),
+	...PUT_AWAY
 ];

@@ -14,7 +14,7 @@
 <div class="adm-col">
 	<PageHeader
 		title={data.plan.name}
-		back={{ href: '/admin/gear/plans', label: 'Plans' }}
+		back={{ href: '/my/gear/map?view=manage#plans', label: 'Plans' }}
 		lede="{data.room}: {data.mapName}"
 	/>
 	<PlanEditor

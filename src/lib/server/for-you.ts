@@ -11,11 +11,21 @@
 //
 // Read state: for_you_seen.seen_at is a forward-only cursor ("Mark all read");
 // notification_reads marks single items. Unread = neither.
+import { servicePath } from '#lib/service-page.js';
+import { editorKey } from '#lib/service-order-edit.js';
+import { orderNotices } from './order-alerts.js';
+import { musicNotices } from './music-sends.js';
 import { isDesk } from '#lib/team-pick.js';
 import { KIND_TEAM, type NoticeTeam } from '#lib/notices.js';
 import { slotTeam } from '#lib/rota-teams.js';
 import { jobTeam } from '#lib/rota-teams.js';
-import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
+import {
+	ACTING_ROLE,
+	can,
+	type AnyRole,
+	type Capability,
+	type LeaderTeam
+} from '#lib/capabilities.js';
 import { deliveredFor, givenFor } from './media-requests.js';
 import { askAnswersFor, askWords, openAsksFor } from './shoot-asks.js';
 import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
@@ -31,6 +41,7 @@ import {
 	kindMeta
 } from '#lib/notices.js';
 import { jobWords } from '#lib/part-words.js';
+import { jobWordsOn, placeOn } from './mail-words.js';
 import { allSlots, isSlotKey } from '#lib/slots.js';
 import { shortDay } from '#lib/search/dates.js';
 import { answerWords, plainNote, timeRange } from '#lib/meetings.js';
@@ -39,7 +50,7 @@ import { badgeById, TIERS } from '#lib/badges.js';
 import { levelDef } from '#lib/xp.js';
 import { loadXp } from './xp.js';
 import { KIND_WORDS, spotsLeft, spotsWords } from '#lib/shoots.js';
-import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
+import { NOT_NEEDED, type Service as RotaService, type SlotKey } from '#lib/rota-types.js';
 import type { Reader } from '#lib/announcements.js';
 import { addDays, getService, listPeople, listTraining, sundaysFor } from './db.js';
 import { NUDGE_DAYS, recentNudges, unansweredFor } from './service-nudges.js';
@@ -51,7 +62,7 @@ import { seatTeams, teamCants } from './team-part.js';
 import { placeNotes, placeTitle } from './team-place-mail.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
 import { courseVisibleTo, liveCourses } from './courses.js';
-import { ENQUIRY_JOB_WORDS, enquiryTeams, type EnquiryJob } from './enquiries.js';
+import { ENQUIRY_JOB_WORDS, enquiryTeams, jobListWords, type EnquiryJob } from './enquiries.js';
 import { worshipSignups } from './bring-in.js';
 import { meetingsFor, personalReader, rsvpsFor } from './meetings.js';
 import { listShoots } from './shoots.js';
@@ -65,6 +76,7 @@ import { listEvents, placesGivenTo, shortEvents, SHORT_DAYS } from './events.js'
 import { youthAccountOn } from './hub-settings.js';
 import { eventTimeWords, openWords, rolesOf, roleTeam } from '#lib/events.js';
 import { parseTeamRole, type TeamId } from '#lib/teams.js';
+import { SERVICE_GONE } from './service-acts.js';
 import { jobName, offersFor, swapSentence, swapsForAdmin, swapsOf } from './swaps.js';
 import { thanksFor } from './thanks.js';
 import { passkeyOfferFor } from './passkey-offer.js';
@@ -140,6 +152,8 @@ interface Ctx {
 export interface ForYouSource {
 	kind: ForYouKind;
 	cap: Capability;
+	/** The team the capability is asked for, when the source is one team's (no team means AV). */
+	team?: LeaderTeam;
 	load: (db: D1Database, v: ForYouViewer, ctx: Ctx) => Promise<Draft[]>;
 }
 
@@ -166,7 +180,7 @@ const confirmNext: ForYouSource = {
 		const id = row.service.id;
 		const mine = (await confirmationsFor(db, [id])).find((c) => c.person === v.rota);
 		const yes = isConfirmed(row.service, v.rota, mine);
-		const jobs = row.jobs.map(jobWords).join(' and ');
+		const jobs = row.jobs.map((k) => jobWordsOn(k, row.service)).join(' and ');
 		return [
 			{
 				kind: 'confirm',
@@ -201,12 +215,19 @@ const nudged: ForYouSource = {
 		const key = v.key ?? v.rota;
 		const band = bandOn(await getHubSettings(db));
 		const out: Draft[] = [];
-		for (const n of rows) {
-			const me = n.team === 'band' ? key : v.rota;
-			if (!me || (n.team === 'band' && !band)) continue;
-			const row = await getService(db, n.rowId);
-			if (!row) continue;
-			if (!(await unansweredFor(db, row, { band }))[n.team].includes(me)) continue;
+		// Each reminder's date and who has not answered it, all asked at once; null is nothing to say.
+		const open = await Promise.all(
+			rows.map(async (n) => {
+				const me = n.team === 'band' ? key : v.rota;
+				if (!me || (n.team === 'band' && !band)) return null;
+				const row = await getService(db, n.rowId);
+				if (!row || !(await unansweredFor(db, row, { band }))[n.team].includes(me)) return null;
+				return { n, me, row };
+			})
+		);
+		for (const o of open) {
+			if (!o) continue;
+			const { n, me, row } = o;
 			if (n.team === 'band')
 				out.push({
 					kind: 'band-seat',
@@ -218,9 +239,9 @@ const nudged: ForYouSource = {
 					href: '/worship-team/band'
 				});
 			else {
-				const jobs = allSlots(row.slots)
+				const jobs = allSlots(row.slots, row.date)
 					.filter((k) => row.slots[k] === me)
-					.map(jobWords)
+					.map((k) => jobWordsOn(k, row))
 					.join(' and ');
 				out.push({
 					kind: 'confirm',
@@ -237,6 +258,57 @@ const nudged: ForYouSource = {
 			}
 		}
 		return out;
+	}
+};
+
+/**
+ * The order of a service this person is on changed after it was shown (order-alerts.ts): what
+ * changed, once the changes have settled. A late one asks for "Seen it" and goes once pressed.
+ */
+const orderChanges: ForYouSource = {
+	kind: 'order-change',
+	cap: 'service.read',
+	async load(db, v) {
+		const key = v.key ?? v.rota;
+		return (await orderNotices(db, key, v.today, new Date(v.now))).map((n) => ({
+			kind: 'order-change' as const,
+			key: n.key,
+			at: n.at,
+			title: n.title,
+			detail: n.counts ? `${n.counts[0].toUpperCase()}${n.counts.slice(1)}.` : '',
+			href: `${servicePath(n.date, 'order')}&service=${encodeURIComponent(editorKey(n.serviceId, n.service))}`,
+			phone: `${day(n.date)}: ${n.counts}.`,
+			lines: n.lines,
+			...(n.seenId !== null && !v.roles.includes(ACTING_ROLE)
+				? {
+						priority: 'answer' as const,
+						action: {
+							type: 'order-seen' as const,
+							date: n.date,
+							alertId: n.seenId,
+							change: n.change
+						}
+					}
+				: {})
+		}));
+	}
+};
+
+/** The music a worship leader sent this person (music-sends.ts), until the day has passed. */
+const musicSent: ForYouSource = {
+	kind: 'music-sent',
+	cap: 'service.read',
+	async load(db, v) {
+		return (await musicNotices(db, v.key ?? v.rota, v.today)).map((n) => ({
+			kind: 'music-sent' as const,
+			key: n.key,
+			at: n.at,
+			title: `Music for ${day(n.date)}`,
+			detail: `${n.files} ${n.files === 1 ? 'file or link' : 'files and links'} to open.`,
+			href: `${servicePath(n.date, 'order')}&service=${encodeURIComponent(editorKey(n.serviceId, n.service))}`,
+			phone: `${day(n.date)}. Tap to open it.`,
+			lines: n.songs
+		}));
 	}
 };
 
@@ -330,7 +402,7 @@ const asksForMe: ForYouSource = {
 	async load(db, v) {
 		const { results } = await db
 			.prepare(
-				`SELECT id, service_id, slot, asked_by, asked_at, expires_at FROM slot_requests
+				`SELECT id, service_id, slot, asked_by, asked_at, expires_at, suggested_by FROM slot_requests
 				 WHERE asked = ? AND status = 'open' AND expires_at > ?`
 			)
 			.bind(v.rota, v.now)
@@ -341,6 +413,7 @@ const asksForMe: ForYouSource = {
 				asked_by: string;
 				asked_at: string;
 				expires_at: string;
+				suggested_by: string | null;
 			}>();
 		const out: Draft[] = [];
 		for (const r of results) {
@@ -351,8 +424,10 @@ const asksForMe: ForYouSource = {
 				kind: 'ask',
 				key: `ask:${r.id}`,
 				at: r.asked_at,
-				title: `Can you cover ${jobWords(r.slot)} on ${day(r.service_id)}?`,
-				detail: `${r.asked_by} asked you.`,
+				title: `Can you cover ${jobWordsOn(r.slot, s)} on ${day(r.service_id)}?`,
+				// Their one message is the email: in the bell, but never a second one on the phone.
+				detail: r.suggested_by ? `${r.suggested_by} suggested you.` : `${r.asked_by} asked you.`,
+				...(r.suggested_by ? { priority: 'heads' as const } : {}),
 				team: noticeTeam([r.slot]),
 				href: '/my',
 				action: { type: 'cover', requestId: r.id },
@@ -376,7 +451,8 @@ const covered: ForYouSource = {
 		const { results } = await db
 			.prepare(
 				`SELECT id, service_id, slot FROM declines
-				 WHERE person = ? AND substr(service_id, 1, 10) >= ? ORDER BY at DESC LIMIT 20`
+				 WHERE person = ? AND recorded_by IS NULL AND substr(service_id, 1, 10) >= ?
+				 ORDER BY at DESC LIMIT 20`
 			)
 			.bind(v.rota, v.today)
 			.all<{ id: string; service_id: string; slot: string }>();
@@ -403,7 +479,7 @@ const covered: ForYouSource = {
 				kind: 'covered',
 				key: `covered:${r.id}`,
 				at: '',
-				title: `${jobWords(slot)} on ${day(r.service_id)} is covered.`,
+				title: `${jobWordsOn(slot, s)} on ${day(r.service_id)} is covered.`,
 				detail: 'Thank you for telling us.',
 				href: '/my',
 				when: day(r.service_id)
@@ -424,7 +500,7 @@ const askClosed: ForYouSource = {
 	async load(db, v) {
 		const { results } = await db
 			.prepare(
-				`SELECT id, service_id, slot, asked_by, asked_at, answered_at, expires_at, status
+				`SELECT id, service_id, slot, asked_by, asked_at, answered_at, expires_at, status, suggested_by
 				 FROM slot_requests
 				 WHERE asked = ? AND status IN ('taken', 'expired', 'withdrawn') AND asked_at > ?
 				   AND substr(service_id, 1, 10) >= ?
@@ -440,6 +516,7 @@ const askClosed: ForYouSource = {
 				answered_at: string | null;
 				expires_at: string;
 				status: string;
+				suggested_by: string | null;
 			}>();
 		const rows = results.filter((r) => isSlotKey(r.slot));
 		const services = new Map(
@@ -460,8 +537,10 @@ const askClosed: ForYouSource = {
 				kind: 'ask-closed',
 				key: `ask-closed:${r.id}`,
 				at: closed,
-				title: `${possessive(r.asked_by)} ask was covered another way`,
-				detail: `${jobWords(slot)} on ${day(r.service_id)} is sorted. Nothing for you to do.`,
+				title: r.suggested_by
+					? 'The job you were asked about is covered'
+					: `${possessive(r.asked_by)} ask was covered another way`,
+				detail: `${jobWordsOn(slot, s)} on ${day(r.service_id)} is sorted. Nothing for you to do.`,
 				href: '/my',
 				when: day(r.service_id)
 			});
@@ -470,6 +549,16 @@ const askClosed: ForYouSource = {
 	}
 };
 const possessive = (name: string) => (name.endsWith('s') ? `${name}'` : `${name}'s`);
+
+/** Each distinct row once, together: a notice names a special service by its own name, not its seat's. */
+async function rowsOf(
+	db: D1Database,
+	ids: Iterable<string>
+): Promise<Map<string, RotaService | null>> {
+	return new Map(
+		await Promise.all([...new Set(ids)].map(async (id) => [id, await getService(db, id)] as const))
+	);
+}
 
 const myOffers: ForYouSource = {
 	kind: 'offer',
@@ -482,22 +571,28 @@ const myOffers: ForYouSource = {
 			)
 			.bind(v.rota, daysAgo(v.now, RECENT_DAYS))
 			.all<{ id: string; service_id: string; slot: string; status: string; decided_at: string }>();
-		return results
-			.filter((r) => isSlotKey(r.slot) && r.service_id.slice(0, 10) >= v.today)
-			.map((r) => ({
+		const live = results.filter((r) => isSlotKey(r.slot) && r.service_id.slice(0, 10) >= v.today);
+		const rows = await rowsOf(
+			db,
+			live.map((r) => r.service_id)
+		);
+		return live.map((r) => {
+			const words = jobWords(r.slot as SlotKey, placeOn(rows.get(r.service_id)));
+			return {
 				kind: 'offer' as const,
 				key: `offer:${r.id}`,
 				at: r.decided_at,
 				title:
 					r.status === 'accepted'
-						? `You're on ${jobWords(r.slot as SlotKey)}, ${day(r.service_id)}`
-						: `${jobWords(r.slot as SlotKey)} on ${day(r.service_id)} was filled another way`,
+						? `You're on ${words}, ${day(r.service_id)}`
+						: `${words} on ${day(r.service_id)} was filled another way`,
 				detail:
 					r.status === 'accepted'
 						? 'A leader took your offer. Thank you.'
 						: 'Thanks for offering. Nothing more to do.',
 				href: '/my'
-			}));
+			};
+		});
 	}
 };
 
@@ -674,7 +769,7 @@ const eventCrew: ForYouSource = {
 			at: '',
 			title: `${e.title} needs ${e.open} more`,
 			detail: `${day(e.date)}. Put someone in, or ask the team.`,
-			href: `/admin/events?crew=${e.id}`
+			href: `/my/events?tab=manage&crew=${e.id}`
 		}));
 	}
 };
@@ -1003,8 +1098,8 @@ const bandCover: ForYouSource = {
 			at: '',
 			title: `${d.first} can't make ${shortDay(d.date)}`,
 			detail: 'A band seat needs a leader to fill it.',
-			// Lands on that Sunday on the band desk (flow audit package 5).
-			href: `/admin/worship/band?day=${d.date}`
+			// Lands on the band's seats for that day.
+			href: `/my/schedule/${d.date}?tab=people`
 		}));
 	}
 };
@@ -1027,7 +1122,7 @@ const cantMakeIt: ForYouSource = {
 			at: '',
 			title: `${c.person} can't make ${shortDay(c.day)}`,
 			detail: `Still open: ${c.job}.${c.note ? ` They said: ${c.note}` : ''}`,
-			href: '/admin/setup/places'
+			href: `/my/schedule/${c.day}?tab=people`
 		}));
 		const desks = rows
 			.filter((c) => {
@@ -1123,6 +1218,45 @@ const newEnquiries: ForYouSource = {
 	}
 };
 
+/**
+ * Creative leaders hear of Creative sign-ups from this moment on (Nathan, 2026-12-19): whatever was
+ * already waiting on the board when it began is not announced.
+ */
+export const CREATIVE_ENQUIRIES_FROM = '2026-12-19T23:15:00.000Z';
+
+// The same alert for someone who leads Creative and not AV: Photo, Video and "Not sure yet" sign-ups
+// only (decision 12), never an AV-only, band or choir one. Whoever gets the AV alert already hears of
+// every one of these there, so they get nothing from here: one alert per sign-up.
+const newCreativeEnquiries: ForYouSource = {
+	kind: 'enquiry',
+	cap: 'enquiries.read',
+	team: 'creative',
+	async load(db, v) {
+		if (can(v.roles, 'enquiries.read')) return [];
+		const { results } = await db
+			.prepare(
+				`SELECT id, created_at, job, jobs FROM enquiries
+				 WHERE stage = 'new' AND created_at >= ? ORDER BY created_at DESC LIMIT 50`
+			)
+			.bind(CREATIVE_ENQUIRIES_FROM)
+			.all<{ id: number; created_at: string; job: string; jobs: string | null }>();
+		return results
+			.map((r) => ({ ...r, picked: r.jobs ? r.jobs.split(',') : [r.job] }))
+			.filter((r) => enquiryTeams({ job: r.job, jobs: r.picked }).includes('creative'))
+			.map((r) => ({
+				kind: 'enquiry' as const,
+				key: `enquiry:${r.id}`,
+				at: r.created_at,
+				team: 'creative' as const,
+				title: 'Someone wants to try a Sunday',
+				detail: `Interested in: ${jobListWords(
+					r.picked.filter((j) => j === 'photo' || j === 'video' || j === 'any')
+				)}`,
+				href: '/admin/enquiries?team=creative'
+			}));
+	}
+};
+
 // A new worship sign-up (band or choir), for the worship leaders: the board they answer it on.
 // Counts and jobs only, never the name or contact (bring-in.ts worshipSignups).
 const newSignups: ForYouSource = {
@@ -1135,7 +1269,7 @@ const newSignups: ForYouSource = {
 			at: r.at,
 			title: 'Someone would like to join the worship team',
 			detail: `Interested in: ${r.jobs}`,
-			href: '/admin/worship/band/enquiries'
+			href: '/admin/enquiries?view=band'
 		}));
 	}
 };
@@ -1166,16 +1300,19 @@ const openOffers: ForYouSource = {
 			)
 			.bind(v.today)
 			.all<{ id: string; service_id: string; slot: string; person: string; created_at: string }>();
-		return results
-			.filter((r) => isSlotKey(r.slot))
-			.map((r) => ({
-				kind: 'open-offer' as const,
-				key: `open-offer:${r.id}`,
-				at: r.created_at,
-				title: `${r.person} offered to take ${jobWords(r.slot as SlotKey)}`,
-				detail: `${day(r.service_id)}. Put them in from the overview.`,
-				href: '/admin#queue'
-			}));
+		const live = results.filter((r) => isSlotKey(r.slot));
+		const rows = await rowsOf(
+			db,
+			live.map((r) => r.service_id)
+		);
+		return live.map((r) => ({
+			kind: 'open-offer' as const,
+			key: `open-offer:${r.id}`,
+			at: r.created_at,
+			title: `${r.person} offered to take ${jobWords(r.slot as SlotKey, placeOn(rows.get(r.service_id)))}`,
+			detail: `${day(r.service_id)}. Put them in from the overview.`,
+			href: '/admin#queue'
+		}));
 	}
 };
 
@@ -1185,7 +1322,7 @@ const openAsks: ForYouSource = {
 	async load(db, v) {
 		const { results } = await db
 			.prepare(
-				`SELECT id, service_id, slot, asked, asked_by, asked_at FROM slot_requests
+				`SELECT id, service_id, slot, asked, asked_by, asked_at, suggested_by FROM slot_requests
 				 WHERE status = 'open' AND expires_at > ? AND service_id >= ? ORDER BY asked_at DESC LIMIT 30`
 			)
 			.bind(v.now, v.today)
@@ -1196,17 +1333,21 @@ const openAsks: ForYouSource = {
 				asked: string;
 				asked_by: string;
 				asked_at: string;
+				suggested_by: string | null;
 			}>();
-		return results
-			.filter((r) => isSlotKey(r.slot))
-			.map((r) => ({
-				kind: 'open-ask' as const,
-				key: `open-ask:${r.id}`,
-				at: r.asked_at,
-				title: `${r.asked} has not answered yet`,
-				detail: `${jobWords(r.slot as SlotKey)}, ${day(r.service_id)}. Asked by ${r.asked_by}.`,
-				href: '/admin#queue'
-			}));
+		const live = results.filter((r) => isSlotKey(r.slot));
+		const rows = await rowsOf(
+			db,
+			live.map((r) => r.service_id)
+		);
+		return live.map((r) => ({
+			kind: 'open-ask' as const,
+			key: `open-ask:${r.id}`,
+			at: r.asked_at,
+			title: `${r.asked} has not answered yet`,
+			detail: `${jobWords(r.slot as SlotKey, placeOn(rows.get(r.service_id)))}, ${day(r.service_id)}. ${r.suggested_by ? 'Suggested' : 'Asked'} by ${r.asked_by}.`,
+			href: '/admin#queue'
+		}));
 	}
 };
 
@@ -1258,38 +1399,42 @@ const xpMoments: ForYouSource = {
 const swapAsked: ForYouSource = {
 	kind: 'swap-ask',
 	cap: 'swaps.use',
-	async load(_db, _v, ctx) {
-		const list = await ctx.offers();
-		return list
-			.filter((o) => o.swap.asked)
-			.map(({ swap: s }) => ({
-				kind: 'swap-ask' as const,
-				key: `swap-ask:${s.id}`,
-				at: s.createdAt,
-				title: `${s.person} asks to swap: your ${day(s.wantServiceId)} for ${day(s.serviceId)}`,
-				detail: `You would take ${jobName(s.slot)} on ${day(s.serviceId)}; ${s.person} takes your ${jobName(s.wantSlot || s.slot)} on ${day(s.wantServiceId)}.`,
-				href: '/my/swap',
-				action: { type: 'swap' as const, swapId: s.id },
-				lines: ['Nothing changes until a leader approves it.']
-			}));
+	async load(db, _v, ctx) {
+		const list = (await ctx.offers()).filter((o) => o.swap.asked);
+		const rows = await rowsOf(
+			db,
+			list.flatMap((o) => [o.swap.serviceId, o.swap.wantServiceId])
+		);
+		return list.map(({ swap: s }) => ({
+			kind: 'swap-ask' as const,
+			key: `swap-ask:${s.id}`,
+			at: s.createdAt,
+			title: `${s.person} asks to swap: your ${day(s.wantServiceId)} for ${day(s.serviceId)}`,
+			detail: `You would take ${jobName(s.slot, placeOn(rows.get(s.serviceId)))} on ${day(s.serviceId)}; ${s.person} takes your ${jobName(s.wantSlot || s.slot, placeOn(rows.get(s.wantServiceId)))} on ${day(s.wantServiceId)}.`,
+			href: '/my/swap',
+			action: { type: 'swap' as const, swapId: s.id },
+			lines: ['Nothing changes until a leader approves it.']
+		}));
 	}
 };
 
 const swapOpen: ForYouSource = {
 	kind: 'swap-open',
 	cap: 'swaps.use',
-	async load(_db, _v, ctx) {
-		const list = await ctx.offers();
-		return list
-			.filter((o) => !o.swap.asked)
-			.map(({ swap: s }) => ({
-				kind: 'swap-open' as const,
-				key: `swap-open:${s.id}`,
-				at: s.createdAt,
-				title: `${s.person} would like to swap ${jobName(s.slot)}, ${day(s.serviceId)}`,
-				detail: 'Open to everyone trained. Pick one of your Sundays to give in return.',
-				href: '/my/swap'
-			}));
+	async load(db, _v, ctx) {
+		const list = (await ctx.offers()).filter((o) => !o.swap.asked);
+		const rows = await rowsOf(
+			db,
+			list.map((o) => o.swap.serviceId)
+		);
+		return list.map(({ swap: s }) => ({
+			kind: 'swap-open' as const,
+			key: `swap-open:${s.id}`,
+			at: s.createdAt,
+			title: `${s.person} would like to swap ${jobName(s.slot, placeOn(rows.get(s.serviceId)))}, ${day(s.serviceId)}`,
+			detail: 'Open to everyone trained. Pick one of your Sundays to give in return.',
+			href: '/my/swap'
+		}));
 	}
 };
 
@@ -1310,17 +1455,22 @@ const swapNews: ForYouSource = {
 	kind: 'swap-news',
 	cap: 'swaps.use',
 	async load(db, v) {
-		const swaps = await swapsOf(db, v.rota, daysAgo(v.now, 14));
-		return swaps
+		const swaps = (await swapsOf(db, v.rota, daysAgo(v.now, 14)))
 			.filter((s) => s.status !== 'open' && (s.person === v.rota || s.taker === v.rota))
-			.map((s) => ({
-				kind: 'swap-news' as const,
-				key: `swap-news:${s.id}:${s.status}`,
-				at: s.decidedAt ?? s.agreedAt ?? s.createdAt,
-				title: `${SWAP_NEWS[s.status]}: ${day(s.serviceId)}`,
-				detail: `${swapSentence(s)}.`,
-				href: '/my/swap'
-			}));
+			// Closed with its service: the leader tells them (service-acts.ts).
+			.filter((s) => s.outcome !== SERVICE_GONE);
+		const rows = await rowsOf(
+			db,
+			swaps.flatMap((s) => [s.serviceId, s.wantServiceId])
+		);
+		return swaps.map((s) => ({
+			kind: 'swap-news' as const,
+			key: `swap-news:${s.id}:${s.status}`,
+			at: s.decidedAt ?? s.agreedAt ?? s.createdAt,
+			title: `${SWAP_NEWS[s.status]}: ${day(s.serviceId)}`,
+			detail: `${swapSentence(s, { have: placeOn(rows.get(s.serviceId)), want: placeOn(rows.get(s.wantServiceId)) })}.`,
+			href: '/my/swap'
+		}));
 	}
 };
 
@@ -1359,7 +1509,7 @@ const faultsStopping: ForYouSource = {
 			at: r.at,
 			title: `${r.gear || 'A fault'} is stopping someone`,
 			detail: r.what,
-			href: '/admin/faults'
+			href: '/my/gear/faults'
 		}));
 	}
 };
@@ -1505,7 +1655,7 @@ const shootAskNews: ForYouSource = {
 				a.status === 'yes'
 					? 'They have the spot now.'
 					: 'The spot is still open. Ask someone else from the shoot list.',
-			href: '/admin/shoots'
+			href: '/my/shoots'
 		}));
 	}
 };
@@ -1526,7 +1676,7 @@ const orderWatch: ForYouSource = {
 			when: shortDay(a.day),
 			title: a.title,
 			detail: a.detail,
-			href: '/admin/worship'
+			href: `/my/schedule/${a.day}?tab=files`
 		}));
 	}
 };
@@ -1590,7 +1740,7 @@ function chatSource(
 	};
 }
 
-/** A leader's view of reports waiting for a decision (the decision itself is on /admin/chat). */
+/** A leader's view of reports waiting for a decision (the decision itself is on Needs you). */
 const chatReports: ForYouSource = {
 	kind: 'chat-report',
 	cap: 'chat.moderate',
@@ -1603,7 +1753,7 @@ const chatReports: ForYouSource = {
 			at: r.at,
 			title: `A message was reported ${r.place}`,
 			detail: `${r.from} reported it${r.reason ? `: ${r.reason}` : '.'}`,
-			href: '/admin/chat'
+			href: '/admin/feedback?show=chat'
 		}));
 	}
 };
@@ -1612,6 +1762,8 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	asksForMe,
 	confirmNext,
 	nudged,
+	orderChanges,
+	musicSent,
 	teamPlaces,
 	myOffers,
 	covered,
@@ -1641,6 +1793,7 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	openJobs,
 	signOffsDue,
 	newEnquiries,
+	newCreativeEnquiries,
 	newSignups,
 	emailFailed,
 	openOffers,
@@ -1821,7 +1974,7 @@ async function buildForYou(
 	};
 	const lists = await Promise.all(
 		sources
-			.filter((s) => can(v.roles, s.cap))
+			.filter((s) => can(v.roles, s.cap, s.team))
 			.map((s) =>
 				s.load(db, v, ctx).catch((e) => {
 					console.error(`for-you source "${s.kind}" failed`, e);

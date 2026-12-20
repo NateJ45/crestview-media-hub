@@ -2,6 +2,7 @@
 // emailed, nothing is deleted (archived_at). Routes check `songs.manage` / `licences.manage` and
 // pass the rota name as `by`. No lyrics, prices, account numbers, logins or keys are held, and
 // no CCLI or SongSelect service is ever called. Audit rows carry ids and flags, never words.
+import { byDayThenService } from '#lib/service-sort.js';
 import {
 	cleanLicenceInput,
 	cleanSongInput,
@@ -91,7 +92,7 @@ export async function usesBetween(db: D1Database, from: string, to: string): Pro
 		)
 		.bind(from, to)
 		.all<UseRow>();
-	return results.map(toUse);
+	return byDayThenService(results.map(toUse), (u) => u);
 }
 
 export type SongWrite =

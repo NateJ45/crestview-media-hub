@@ -128,7 +128,7 @@ export function supervisionFlags(q: SupervisionInput): SupervisionFlag[] {
 	const out: SupervisionFlag[] = [];
 	for (const s of q.services) {
 		const away = new Set(s.away.map(minorKey));
-		for (const id of servicesOn(s.slots)) {
+		for (const id of servicesOn(s.slots, s.date)) {
 			const group = { label: serviceName(id), part: serviceKeyOf(id) };
 			const there = [
 				...new Set(

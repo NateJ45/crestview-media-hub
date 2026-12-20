@@ -262,7 +262,7 @@ export interface SeatFacts {
 export function slotWarnings(f: SeatFacts): SlotWarning[] {
 	const out: SlotWarning[] = [];
 	if (f.away) out.push({ kind: 'away', word: 'Away that day' });
-	if (f.busy) out.push({ kind: 'busy', word: 'Already on this service' });
+	if (f.busy) out.push({ kind: 'busy', word: 'Also in another position' });
 	if (f.max > 0 && f.monthCount + 1 > f.max)
 		out.push({ kind: 'monthly', word: `Past their ${f.max} a month` });
 	if (f.level === null) out.push({ kind: 'position', word: 'Not marked as playing this' });
@@ -349,15 +349,4 @@ export function serviceWarnings(
 			word: `Short of the minimum band: ${min.missing.map((m) => m.replace(/^Not yet: /, '')).join(', ')}`
 		});
 	return out;
-}
-
-/** The next `count` Sundays on or after `today` (yyyy-MM-dd), for "Sundays I can't make". */
-export function upcomingSundays(today: string, count: number): string[] {
-	const d = new Date(`${today}T00:00:00Z`);
-	d.setUTCDate(d.getUTCDate() + ((7 - d.getUTCDay()) % 7));
-	return Array.from({ length: count }, (_, i) => {
-		const x = new Date(d);
-		x.setUTCDate(d.getUTCDate() + i * 7);
-		return x.toISOString().slice(0, 10);
-	});
 }

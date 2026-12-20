@@ -3,13 +3,19 @@
 // job, and nobody else's. The person sees the seat as theirs; the AV and Creative numbers, gaps and
 // email lists do not move. Made-up team `xyz`, placeholder people.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The Places page reads which emails are on; none are here.
+vi.hoisted(() => {
+	(globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
+		env: {}
+	};
+});
 import fixture from '../../../fixtures/snapshot.json';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import type { AnyRole } from '#lib/capabilities.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
 import { jobName, setCatalog } from '#lib/catalog.js';
 import { crewOf } from '#lib/chat-crew.js';
-import { mayOpenPage, adminPages } from '#lib/admin-nav.js';
 import { NOT_NEEDED, type Action, type Snapshot, type SlotKey } from '#lib/rota-types.js';
 import {
 	boardSlots,
@@ -43,7 +49,15 @@ import { loadPeople } from './service-page/people';
 import { leadTeams } from '#lib/service-lead.js';
 import { answerCards } from '#lib/home/my-home.js';
 import { swapPage } from './swaps';
-import { cantPart, confirmPart, isPartId, myTeamCards, partId, rowOf } from './team-part';
+import {
+	cantPart,
+	confirmPart,
+	isPartId,
+	myTeamCards,
+	partId,
+	rowOf,
+	seatTeams
+} from './team-part';
 import { teamSeatActions, teamSeatDays } from './team-seats';
 import { loadYourPart } from './service-page/your-part';
 import { render } from 'svelte/server';
@@ -225,9 +239,8 @@ describe('nobody else’s', () => {
 		expect(await post('admin', 'slot', { id, slot, value: '', expected: sam })).toBe(200);
 	});
 
-	it('the page is the team’s leader’s and an admin’s, and nobody’s once the team is retired', async () => {
-		const page = adminPages.find((p) => p.href === '/admin/setup/places')!;
-		const open = () => Object.keys(ROLES).filter((who) => mayOpenPage(page, ROLES[who]));
+	it('the places are the team’s leader’s and an admin’s to fill, and nobody’s once the team is retired', async () => {
+		const open = () => Object.keys(ROLES).filter((who) => seatTeams(ROLES[who]).length > 0);
 		expect(open()).toEqual(['xyz', 'admin']);
 		const { id, slot } = await place(sam);
 		await retireTeam(db, 'Pat', ['admin'], 'xyz');
@@ -318,7 +331,7 @@ describe('what the seat changes, and what it does not', () => {
 		expect(await notes('xyz')).toEqual([
 			expect.objectContaining({
 				detail: 'Still open: Door, Traditional. They said: Back next week',
-				href: '/admin/setup/places'
+				href: '/my/schedule/2026-12-20?tab=people'
 			})
 		]);
 		for (const who of OTHERS) expect(await notes(who), who).toEqual([]);
@@ -382,7 +395,7 @@ describe('what the seat changes, and what it does not', () => {
 					jobs: r.jobs.map((j) => ({ slot: j.slot, role: j.job, tone: j.tone as never }))
 				}
 			}).body;
-		expect(shown(part!.rota[0])).toContain('Has someone already said yes?');
+		expect(shown(part!.rota[0])).toContain('Who could do it instead?');
 		expect(shown(part!.rota[1])).not.toContain('Nobody else is free');
 		const { you } = await loadPeople(db, me, await day());
 		expect(you).toHaveLength(slotsHeld(row.slots, sam).length + 1);

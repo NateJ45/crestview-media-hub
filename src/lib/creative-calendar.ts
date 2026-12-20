@@ -56,7 +56,7 @@ export function creativeCalendar(
 	const seen = new Set<string>();
 	for (const s of services) {
 		if (!inRange(s.date) || seen.has(s.date)) continue;
-		const keys = allSlots(s.slots).filter(
+		const keys = allSlots(s.slots, s.date).filter(
 			(k) => slotTeam(k) === 'creative' && s.slots[k] !== undefined
 		);
 		if (!keys.length) continue;
@@ -99,7 +99,7 @@ export function creativeCalendar(
 				.filter(Boolean)
 				.join(', '),
 			open: left > 0,
-			href: `/admin/events?crew=${encodeURIComponent(e.id)}`
+			href: `/my/events?tab=manage&crew=${encodeURIComponent(e.id)}`
 		});
 	}
 	const order: Record<CalendarKind, number> = { sunday: 0, shoot: 1, event: 2 };

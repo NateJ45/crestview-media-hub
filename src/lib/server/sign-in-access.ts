@@ -64,6 +64,26 @@ export async function accessByEmail(
 }
 
 /**
+ * The reads `accessByEmail` is about to make, all started at once for someone this Worker has seen
+ * before. It decides nothing and its answers go nowhere: the real check makes the very same reads
+ * a moment later in the same request, and finds them already on their way (timing.ts shares them).
+ * A wrong or outdated guess only costs the reads it made.
+ */
+export function earlyAccess(db: D1Database, guess: { email: string; rota: string }): void {
+	const email = guess.email.trim().toLowerCase();
+	if (!email || isChildAddress(email)) return;
+	const who = { rota: guess.rota, email };
+	void Promise.allSettled([
+		hubPersonByEmail(db, email, null),
+		personByEmail(db, email),
+		listLeaders(db),
+		grantsFor(db, who),
+		teamInputsFor(db, who, todayIso()),
+		childrenOf(db, who)
+	]);
+}
+
+/**
  * A linked child's access, computed from their own Roster row as if they had signed in (a guardian
  * looking at their hub, viewer.ts). Null when the row is gone or the child is no longer on a rota,
  * and the caller then drops the switch. Never admin, never a Setup C10 leader, no grants.

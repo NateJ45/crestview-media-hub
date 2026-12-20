@@ -2,7 +2,7 @@
 // when it matters, a status; never a second menu. Everything it needs to decide lives here as pure functions so the words
 // and the per-role rules have tests. The server fills `RailData` once per layout load
 // (`#lib/server/rail.ts`).
-import { serviceName } from './catalog.js';
+import { runName } from './run-name.js';
 import { sundayShelved } from '#lib/sunday-shelf.js';
 import { can, type AnyRole } from './capabilities.js';
 import { inAdmin } from './admin-nav.js';
@@ -33,6 +33,8 @@ export interface RailSunday {
 /** A live run right now (live-run.ts), cut down for the rail: the run, not the schedule. */
 export interface RailLive {
 	service: string;
+	/** A special service's own name. */
+	name?: string;
 	/** 1-based item the run is on. */
 	item: number;
 	count: number;
@@ -43,7 +45,7 @@ export function liveRailWords(l: RailLive): { word: string; readout: string; ari
 	return {
 		word: 'Live',
 		readout: `${l.item} of ${l.count}`,
-		aria: `${serviceName(l.service)} is live, item ${l.item} of ${l.count}`
+		aria: `${runName(l)} is live, item ${l.item} of ${l.count}`
 	};
 }
 

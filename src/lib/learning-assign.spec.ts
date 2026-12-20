@@ -88,7 +88,7 @@ describe('the board', () => {
 describe('Assign on a course or a guide', () => {
 	it('opens Assigned learning on the thing, and reads it back', () => {
 		const href = assignHref('course', 'sound-basics');
-		expect(href).toBe('/admin/training/assigned?give=course%3Asound-basics');
+		expect(href).toBe('/my/learn/team?view=assigned&give=course%3Asound-basics');
 		const q = new URL(href, 'https://hub.test').searchParams.get('give');
 		expect(giveParam(q)).toEqual({ kind: 'course', ref: 'sound-basics' });
 		expect(giveParam('guide:team/how-to')).toEqual({ kind: 'guide', ref: 'team/how-to' });

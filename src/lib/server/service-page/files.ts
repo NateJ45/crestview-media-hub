@@ -1,18 +1,17 @@
 // The Notes and files tab's part (slice 4, docs/SERVICE-PAGE-PLAN.md section 2 "Notes and files"):
 // a note per team (yours first), then the planner's files, the readings, the series, the band's
-// playlist; then Creative's shoots; then the prep list. Read only here; a leader's note and "Add a
+// playlist; then the prep list. Creative's shoots are a part of their own (shoots.ts). Read only here; a leader's note and "Add a
 // file" go through `files-actions.ts`. What a viewer may not see is not in the data:
 //  - files and the readings need `worship.read` (a Creative-only guest learns that an order came,
 //    never the file); the playlist needs `band.read` and the band switch;
-//  - shoots need `shoots.read`; the prep list needs `prep.manage`; the series needs `prep.read`.
+//  - the prep list needs `prep.manage`; the series needs `prep.read`.
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { sundayRefs } from '#lib/faith/sunday-refs.js';
 import { seriesFor, type Series } from '#lib/prep.js';
-import { allShots, parseShotList } from '#lib/shot-list.js';
 import type {
+	FilesManage,
 	FilesNeed,
 	FilesPart,
-	FilesShoot,
 	PlaylistLink,
 	TeamNote
 } from '#lib/service-files.js';
@@ -22,9 +21,12 @@ import { playlistsFor } from '../band-setlist.js';
 import { getHubSettings } from '../hub-settings.js';
 import { listNeeds } from '../prep.js';
 import { notesFor } from '../service-notes.js';
-import { spotsForShoots } from '../shot-spots.js';
-import { listShoots } from '../shoots.js';
-import { docsForSunday, weekOf } from '../worship-docs.js';
+import { targetsOf, type OrderTarget } from '#lib/order-targets.js';
+import type { FileTarget } from '#lib/worship.js';
+import { addDays, servicesInRange, todayIso } from '../db.js';
+import { docsOnDate, fileTargets, ownsFiles, weekOf } from '../worship-docs.js';
+import { LIST_DAYS_BACK, listFileOf } from '../worship-list.js';
+import { loadOrderAlerts } from '../worship-watch.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
 
 /** The note column's team for a page team. */
@@ -34,6 +36,14 @@ const NOTE_TEAM = { av: 'av', band: 'worship', creative: 'creative' } as const;
 const bandTitle = (s: { name: string; kind: string }) =>
 	s.name ||
 	(s.kind === 'cont' ? 'Contemporary' : s.kind === 'trad' ? 'Traditional' : 'Special service');
+
+/** What "Service" offers when a file is added here: only the services on the date. */
+const fileServices = (targets: OrderTarget[]): FileTarget[] => [
+	...targets
+		.filter((t) => !ownsFiles(t))
+		.map((t) => ({ key: t.service, title: t.title, date: t.date })),
+	...fileTargets(targets)
+];
 
 /** Whether the viewer may write this team's note. The route checks the same on every write. */
 export function mayEditNote(roles: readonly AnyRole[], team: PageTeam): boolean {
@@ -50,21 +60,27 @@ export async function filesPart(
 	const mine = yourTeams(roles, []);
 	const readDocs = can(roles, 'worship.read');
 	const readBand = can(roles, 'band.read');
-	const readShoots = can(roles, 'shoots.read');
 	const readPrep = can(roles, 'prep.manage');
+	const manage = can(roles, 'worship.manage');
 
 	// Everything the tab needs starts together; the band's playlists chain onto its services.
-	const [settings, notes, docs, series, shootList, needs] = await Promise.all([
+	const [settings, notes, allDocs, series, needs, alerts, range] = await Promise.all([
 		getHubSettings(db),
 		notesFor(
 			db,
 			day.rows.map((r) => r.id)
 		),
-		docsForSunday(db, day.date),
+		// A manager also sees the date's archived files (to bring one back).
+		docsOnDate(db, day.date),
 		can(roles, 'prep.read') ? seriesP : Promise.resolve([] as Series[]),
-		readShoots ? listShoots(db) : Promise.resolve([]),
-		readPrep ? listNeeds(db, day.date, day.date) : Promise.resolve([])
+		readPrep ? listNeeds(db, day.date, day.date) : Promise.resolve([]),
+		// The early warning and the services a file can be moved to: for the people who act on them.
+		manage ? loadOrderAlerts(db) : Promise.resolve([]),
+		manage
+			? servicesInRange(db, addDays(todayIso(), -LIST_DAYS_BACK), addDays(todayIso(), 366))
+			: Promise.resolve([])
 	]);
+	const docs = allDocs.filter((d) => d.status === 'active');
 
 	// Notes: one row per team (and per service row when the date holds several), yours first. A
 	// team with no words is drawn only for its own leader, who gets the form.
@@ -93,7 +109,8 @@ export async function filesPart(
 	notesOut.sort((a, b) => Number(b.yours) - Number(a.yours));
 
 	// Files and readings: one read of the documents serves both.
-	const week = weekOf(docs, day.date);
+	const targets = targetsOf(day.rows);
+	const week = weekOf(docs, day.date, targets);
 	const orderCame = docs.some((d) => d.kind === 'order');
 	const readings: string[] = [];
 	if (readDocs) {
@@ -116,36 +133,32 @@ export async function filesPart(
 		}
 	}
 
-	let shoots: FilesShoot[] | null = null;
-	if (readShoots) {
-		const onDay = shootList.filter((s) => s.date === day.date && s.status !== 'archived');
-		const spots = await spotsForShoots(
-			db,
-			onDay.map((s) => s.id)
-		);
-		shoots = onDay.map((s) => ({
-			id: s.id,
-			title: s.title,
-			start: s.start,
-			place: s.place,
-			shots: allShots(parseShotList(s.brief)).map((x) => x.text),
-			spots: spots[s.id]
-				? { mapId: spots[s.id].mapId, names: spots[s.id].spots.map((x) => x.name) }
-				: null,
-			albumUrl: s.albumUrl,
-			uploadBy: s.uploadBy
-		}));
-	}
-
 	const prep: FilesNeed[] | null = readPrep
 		? needs.map((n) => ({
 				id: n.id,
 				what: n.what,
 				from: n.from,
 				service: n.service,
-				status: n.status
+				status: n.status,
+				dueAt: n.dueAt
 			}))
 		: null;
+
+	// A manager's extras: every file of the date (archived too), the warning for this date, and the
+	// services a file can be moved to. Left out of the data for everyone else.
+	let manageOut: FilesManage | null = null;
+	if (manage) {
+		const all = fileTargets(targetsOf(range));
+		const titleOf = (key: string) =>
+			[...fileTargets(targets), ...all].find((t) => t.key === key)?.title ?? 'A special service';
+		const mine = alerts.filter((a) => a.day === day.date);
+		const alertIds = new Set(mine.flatMap((a) => (a.docId ? [a.docId] : [])));
+		manageOut = {
+			files: allDocs.map((d) => listFileOf(d, titleOf, alertIds)),
+			alerts: mine.map((a) => ({ title: a.title, detail: a.detail, docId: a.docId ?? null })),
+			targets: all
+		};
+	}
 
 	const s = seriesFor(series, day.date);
 	return {
@@ -155,8 +168,15 @@ export async function filesPart(
 		readings,
 		series: s ? { title: s.title, preachers: s.preachers } : null,
 		playlists,
-		shoots,
 		prep,
-		canAddFile: can(roles, 'worship.manage')
+		canAddFile: manage,
+		fileServices: manage ? fileServices(targets) : [],
+		manage: manageOut,
+		prepEdit: readPrep,
+		// The picker the old Sunday prep page had: the Sheet's note, else the row's position.
+		prepServices: readPrep
+			? day.rows.map((r, i) => (r.note || `Service ${i + 1}`).slice(0, 40))
+			: [],
+		links: { usualOrder: can(roles, 'order.edit'), loop: can(roles, 'loop.manage') }
 	};
 }

@@ -1,6 +1,7 @@
-// Slice 8: the Teams page (/admin/content/teams) for real. An admin or an AV leader may load it and
-// add a team; a team's own leader, a member and a volunteer are refused on the load and on every
-// action (a layout guard does not cover form actions). Placeholder names only.
+// Slice 8: the Teams part of Roles and teams (/admin/people/roles?view=teams; it was the page
+// /admin/content/teams, which forwards there and keeps its own actions) for real. An admin or an AV leader may
+// have it and add a team; a team's own leader, a member and a volunteer are refused on every action (a
+// layout guard does not cover form actions), and the part is left out of a lead's page data. Placeholder names only.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import type { AnyRole } from '#lib/capabilities.js';
@@ -19,7 +20,16 @@ const locals = (roles: AnyRole[], rota = 'Sam Lee'): App.Locals => ({
 	shared: false,
 	onRota: true
 });
-const url = new URL('https://hub.example/admin/content/teams');
+const url = new URL('https://hub.example/admin/people/roles?view=teams');
+const ROLES = '../../routes/(admin)/admin/people/roles/+page.server.js';
+const OLD = '../../routes/(admin)/admin/content/teams/+page.server.js';
+/** The names Roles and teams gives the four writes (its Roles part already has an `add`). */
+const NAMED: Record<string, string> = {
+	add: 'manageTeamAdd',
+	rename: 'manageTeamRename',
+	retire: 'manageTeamRetire',
+	bringBack: 'manageTeamBringBack'
+};
 const form = (fields: Record<string, string>) => {
 	const body = new URLSearchParams(fields);
 	return new Request(url, {
@@ -42,21 +52,26 @@ beforeEach(() => {
 	env.DB = memoryD1();
 });
 
-describe('the Teams page', () => {
+describe('the Teams part of Roles and teams', () => {
 	it('loads for an admin and an AV leader, and lists the four teams', async () => {
-		const { load } = await import('../../routes/(admin)/admin/content/teams/+page.server.js');
+		const { load } = await import(ROLES);
 		for (const roles of [['admin'], ['coordinator']] as AnyRole[][]) {
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
-			const data = (await (load as any)({ url, locals: locals(roles) })) as {
-				teams: { key: string }[];
+			const data = (await (load as any)({ url, locals: locals(roles), depends: () => {} })) as {
+				manageTeams: { teams: { key: string }[] };
 			};
-			expect(data.teams.map((t) => t.key)).toEqual(['av', 'creative', 'worship', 'youth']);
+			expect(data.manageTeams.teams.map((t) => t.key)).toEqual([
+				'av',
+				'creative',
+				'worship',
+				'youth'
+			]);
 		}
 	});
 
 	it('refuses a team leader, a member and a volunteer, on the load and on every action', async () => {
-		const { load, actions } =
-			await import('../../routes/(admin)/admin/content/teams/+page.server.js');
+		const { load, actions } = await import(ROLES);
+		const old = await import(OLD);
 		for (const roles of [
 			['creative:lead'],
 			['worship:lead'],
@@ -64,19 +79,35 @@ describe('the Teams page', () => {
 			['creative:member'],
 			['volunteer']
 		] as AnyRole[][]) {
-			// eslint-disable-next-line @typescript-eslint/no-explicit-any
-			const l = await outcome(() => (load as any)({ url, locals: locals(roles) }));
-			expect(l, roles.join()).toMatch(/^(http 40[13]|redirect)/);
+			// A lead may open the page (Your team is theirs) but never gets the Teams part; a member or a
+			// volunteer is refused the page.
+			const l = await outcome(() =>
+				// eslint-disable-next-line @typescript-eslint/no-explicit-any
+				(load as any)({ url, locals: locals(roles), depends: () => {} })
+			);
+			if (l.startsWith('ok')) expect(l, roles.join()).toContain('"manageTeams":null');
+			else expect(l, roles.join()).toMatch(/^(http 40[13]|redirect)/);
+			// The old address refuses the load as before, and its own actions are refused too.
+			const o = await outcome(() =>
+				// eslint-disable-next-line @typescript-eslint/no-explicit-any
+				(old.load as any)({ url, locals: locals(roles) })
+			);
+			expect(o, roles.join()).toMatch(/^(http 40[13]|redirect)/);
 			for (const name of ['add', 'rename', 'retire', 'bringBack']) {
-				const res = await outcome(() =>
-					// eslint-disable-next-line @typescript-eslint/no-explicit-any
-					(actions as any)[name]({
-						url,
-						locals: locals(roles),
-						request: form({ key: 'xyz', name: 'Welcome' })
-					})
-				);
-				expect(res, `${roles.join()} ${name}`).toMatch(/^(http 40[13]|redirect)/);
+				for (const [mod, act] of [
+					[actions, NAMED[name]],
+					[old.actions, name]
+				] as const) {
+					const res = await outcome(() =>
+						// eslint-disable-next-line @typescript-eslint/no-explicit-any
+						(mod as any)[act]({
+							url,
+							locals: locals(roles),
+							request: form({ key: 'xyz', name: 'Welcome' })
+						})
+					);
+					expect(res, `${roles.join()} ${act}`).toMatch(/^(http 40[13]|redirect)/);
+				}
 			}
 			expect(
 				(await env.DB.prepare(`SELECT count(*) AS n FROM teams`).first<{ n: number }>())?.n
@@ -85,10 +116,10 @@ describe('the Teams page', () => {
 	});
 
 	it('adds, renames, retires and brings back through the actions', async () => {
-		const { actions } = await import('../../routes/(admin)/admin/content/teams/+page.server.js');
+		const { actions } = await import(ROLES);
 		const as = (name: string, fields: Record<string, string>) =>
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
-			(actions as any)[name]({
+			(actions as any)[NAMED[name]]({
 				url,
 				locals: locals(['coordinator']),
 				request: form(fields)
@@ -114,10 +145,10 @@ describe('the Teams page', () => {
 	});
 
 	it('switches features through the team sheet, and a refused part changes nothing, name included', async () => {
-		const { actions } = await import('../../routes/(admin)/admin/content/teams/+page.server.js');
+		const { actions } = await import(ROLES);
 		const as = (roles: AnyRole[], name: string, fields: Record<string, string>) =>
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
-			(actions as any)[name]({ url, locals: locals(roles), request: form(fields) });
+			(actions as any)[NAMED[name]]({ url, locals: locals(roles), request: form(fields) });
 		const now = async () => ({
 			name: (await env.DB.prepare(`SELECT name FROM teams WHERE key = 'xyz'`).first<{
 				name: string;

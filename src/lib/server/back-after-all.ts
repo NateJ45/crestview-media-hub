@@ -9,13 +9,16 @@
 // - Nobody is emailed. The leaders see a "Needs you" row (`backForQueue`).
 // - The decline is kept and stamped `returned_at` (migration 0132): nothing is deleted.
 // - It is also "I'll be there" for those jobs (D1 only).
+import { backWords } from '#lib/cant-words.js';
 import { jobName } from '#lib/catalog.js';
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
-import { JOBS, dayDate, jobWords, longDate } from '#lib/team.js';
-import { isSlotKey } from '#lib/slots.js';
+import { JOBS, dayDate, longDate } from '#lib/team.js';
+import { heldWordsOn } from './mail-words.js';
+import { bySlotOn, isSlotKey } from '#lib/slots.js';
 import { storeConfirmation, heldSlots } from './confirmations.js';
 import { audit, getMeta, getService, listPeople } from './db.js';
 import { coordinatorNames } from './newcomer.js';
+import { withdrawSuggested } from './requests.js';
 import { callAction } from './sheet.js';
 import { refusalWords, setAway, type Deps, type Outcome } from './team-actions.js';
 
@@ -123,6 +126,16 @@ export async function backAfterAll(
 	}
 	await audit(d.db, rota, 'backAfterAll', { id, slots: filled, ok: filled.length > 0 });
 	if (!filled.length) return { ok: false, message: refusal || 'Nothing was changed.' };
+	// They have answered for themselves now: the leaders hear they are back, whoever wrote the no down.
+	await d.db
+		.prepare(
+			`UPDATE declines SET recorded_by = NULL WHERE person = ?1 AND service_id = ?2 AND returned_at = ?3`
+		)
+		.bind(rota, id, now)
+		.run();
+
+	// Whoever they suggested is not needed now: an open ask closes, and its link says so.
+	const asked = await withdrawSuggested(d.db, rota, id, filled, now);
 
 	// Coming back is also "I'll be there" for it. The mirror may not show the job until the next
 	// sync, so the slots are put together by hand.
@@ -133,10 +146,13 @@ export async function backAfterAll(
 	} catch (e) {
 		console.error('refresh after back-after-all failed', e);
 	}
-	const jobs = jobWords(filled.map((k) => JOBS[k]));
+	const jobs = heldWordsOn(
+		filled.toSorted(bySlotOn(s.date)).map((k) => JOBS[k]),
+		s
+	);
 	return {
 		ok: true,
-		message: `You're back on ${jobs} on ${longDate(s.date)}. The leaders can see it in the hub. Nobody is emailed.`
+		message: `You're back on ${jobs} on ${longDate(s.date)}. The leaders can see it in the hub. ${backWords(asked) || 'Nobody is emailed.'}`
 	};
 }
 
@@ -162,7 +178,8 @@ export async function backForQueue(
 	const { results } = await db
 		.prepare(
 			`SELECT d.person, d.slot, s.date FROM declines d JOIN services s ON s.id = d.service_id
-			 WHERE d.returned_at IS NOT NULL AND d.returned_at >= ? AND s.date >= ?
+			 WHERE d.returned_at IS NOT NULL AND d.recorded_by IS NULL AND d.returned_at >= ?
+			   AND s.date >= ?
 			 ORDER BY s.date, d.returned_at`
 		)
 		.bind(since, today)

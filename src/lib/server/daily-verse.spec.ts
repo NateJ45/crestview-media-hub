@@ -40,7 +40,7 @@ const act = (name: ActionName, roles: AnyRole[], f = new FormData()): Promise<an
 		params: {}
 	});
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const load = (roles: AnyRole[]): Promise<any> =>
+const load = async (roles: AnyRole[]): Promise<any> =>
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	(route.load as any)({ locals: locals(roles), url, params: {} });
 
@@ -52,11 +52,11 @@ beforeEach(() => {
 });
 
 describe('daily verse editor', () => {
-	it('is closed to a volunteer and a worship leader, open to a leader and an editor', async () => {
+	it('is closed to a volunteer and a worship leader, and forwards a leader and an editor', async () => {
 		for (const roles of [['volunteer'], ['guest', 'worshipLead']] as AnyRole[][])
 			await expect(load(roles)).rejects.toSatisfy((e) => isHttpError(e) && e.status === 403);
-		expect((await load(COORD)).items).toHaveLength(defaultVerseItems().length);
-		expect((await load(['volunteer', 'editor'])).doc).toBeNull();
+		for (const roles of [COORD, ['volunteer', 'editor']] as AnyRole[][])
+			await expect(load(roles)).rejects.toMatchObject({ status: 308, location: '/admin/content' });
 	});
 
 	it('refuses every action for a role without the capability', async () => {
@@ -90,7 +90,6 @@ describe('daily verse editor', () => {
 		await act('publish', COORD, form({ items, version: 'NIV', credit: NIV_CREDIT, note: 'NIV' }));
 		const live = await getVerses(env.DB);
 		expect(live[0]).toMatchObject({ version: 'NIV', credit: NIV_CREDIT });
-		expect((await load(COORD)).settings).toEqual({ version: 'NIV', credit: NIV_CREDIT });
 	});
 
 	it('refuses a verse with no words, and a missing note', async () => {

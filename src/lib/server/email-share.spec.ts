@@ -13,7 +13,8 @@ const NEVER = [
 	'creative-alert',
 	'band-alert',
 	'leaders',
-	'leaders-cant'
+	'leaders-cant',
+	'leader-note'
 ];
 
 describe('the invite band', () => {

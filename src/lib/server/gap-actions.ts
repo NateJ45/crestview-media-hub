@@ -23,7 +23,7 @@ interface ActionEvent {
 const field = (f: FormData, k: string) => String(f.get(k) ?? '');
 
 /** The slot an ask or an "Ask in turn" is about, to check it is this desk's (or null). */
-async function slotOf(table: 'slot_requests' | 'cover_cascades', id: string) {
+export async function slotOf(table: 'slot_requests' | 'cover_cascades', id: string) {
 	const row = await env.DB.prepare(`SELECT slot FROM ${table} WHERE id = ?`)
 		.bind(id)
 		.first<{ slot: string }>()

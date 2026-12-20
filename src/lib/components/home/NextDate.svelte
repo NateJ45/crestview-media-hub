@@ -2,48 +2,87 @@
 	// The next date the person is on, as the lead card of home (docs/REFERENCE.md "Home"): the date,
 	// the job, the service and time, when to be there, who else is on, and the two things they may
 	// want next: open that service's page, or say they can't make it (the leaders' form that already
-	// exists, never a new write). Only drawn for a date they said yes to.
-	import { Button } from '#lib/components/ui/index.js';
-	import { cardDate, dateHref, type ComingRow } from '#lib/home/my-home.js';
+	// exists, never a new write). Only drawn for a date they said yes to. The one card that
+	// wears the branded band (DESIGN.md "The branded band").
+	import { BrandBand, Button } from '#lib/components/ui/index.js';
+	import {
+		cardDate,
+		dateHref,
+		musicAt,
+		shootsAt,
+		type ComingRow,
+		type HomeShoot
+	} from '#lib/home/my-home.js';
 	import { dayDate } from '#lib/team.js';
-	import HomeSection from './HomeSection.svelte';
 
-	let { row, oncant }: { row: ComingRow; oncant?: (cardId: string) => void } = $props();
+	let {
+		row,
+		music = 0,
+		shoots = [],
+		oncant,
+		onemail
+	}: {
+		row: ComingRow;
+		/** How many charts, recordings and links are on it, when they sing or play that day. */
+		music?: number;
+		/** The shoots they have a spot on that day. */
+		shoots?: HomeShoot[];
+		oncant?: (cardId: string) => void;
+		/** Opens "Email my leader" on this date. */
+		onemail?: (date: string) => void;
+	} = $props();
+	const uid = $props.id();
 </script>
 
-<HomeSection title="Next on">
-	<article class="lead">
+<BrandBand>
+	<section class="lead" aria-labelledby="next-{uid}">
+		<h2 id="next-{uid}" class="label">You are next on</h2>
 		<h3 class="date">
 			{cardDate(row.date)}<span class="visually-hidden"> ({dayDate(row.date)})</span>
 		</h3>
 		<p class="job">{row.title}</p>
 		{#if row.sub}<p class="sub">{row.sub}</p>{/if}
 		{#if row.arrive}<p class="sub">Be there by {row.arrive}</p>{/if}
+		{#each shoots as s (s.id)}
+			<p class="sub">
+				<a class="shoot" href={shootsAt(row.date)}>Shoot: {s.title}{s.sub ? `, ${s.sub}` : ''}</a>
+			</p>
+		{/each}
 		{#if row.others.length}
 			<p class="others"><span class="k">On with you</span> {row.others.join(', ')}</p>
 		{/if}
 		<div class="btns">
+			<Button href={dateHref(row.date)}>Open this service</Button>
+			{#if music}
+				<Button variant="secondary" href={musicAt(row.date)}>
+					Music, {music === 1 ? '1 file' : `${music} files`}
+				</Button>
+			{/if}
 			{#if row.cardId && oncant}
 				<Button variant="quiet" onclick={() => oncant(row.cardId!)}>I can't make it</Button>
 			{/if}
-			<Button variant="secondary" href={dateHref(row.date)}>Open this service</Button>
+			{#if onemail}
+				<Button variant="quiet" onclick={() => onemail(row.date)}>Email my leader</Button>
+			{/if}
 		</div>
-	</article>
-</HomeSection>
+	</section>
+</BrandBand>
 
 <style>
 	.lead {
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-1);
-		padding: var(--s-4);
-		background: var(--sf);
-		border-radius: var(--r-lg);
-		box-shadow: var(--ring);
+	}
+	.label {
+		margin: 0;
+		font-size: var(--t-sm);
+		font-weight: var(--w-regular);
+		color: var(--ink2);
 	}
 	.date {
 		margin: 0;
-		font-size: var(--t-lg);
+		font-size: var(--t-xl);
 		font-weight: var(--w-semi);
 		line-height: var(--lh-head);
 		color: var(--ink);
@@ -61,19 +100,24 @@
 		font-size: var(--t-sm);
 		color: var(--ink2);
 	}
+	.shoot {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+		color: inherit;
+	}
 	.others {
 		margin-top: var(--s-2);
 	}
 	.k {
-		color: var(--ink3);
+		color: var(--ink2);
 		margin-inline-end: var(--s-1);
 	}
 	.btns {
 		display: flex;
 		flex-wrap: wrap;
-		justify-content: flex-end;
 		align-items: center;
-		gap: var(--s-2);
-		margin-top: var(--s-3);
+		gap: var(--s-1);
+		margin-top: var(--s-4);
 	}
 </style>

@@ -141,7 +141,7 @@ async function gear(run: Run): Promise<number> {
 			setting: 'gear',
 			essential: true,
 			subject: `${l.name} is due back ${l.due_on === today ? 'today' : 'tomorrow'}`,
-			line: 'When it is back, mark it returned in the hub.',
+			line: 'When it is back, mark it returned.',
 			path: kitPath(l.gear_id),
 			label: 'Kit',
 			blocks: (origin) => kitBlocks({ origin, item: l.name, itemId: l.gear_id, due: l.due_on }),
@@ -189,7 +189,7 @@ async function shoots(run: Run, env: PlacesEnv): Promise<number> {
 				essential: true,
 				now: true,
 				subject: `Tomorrow: ${s.title}`,
-				line: [s.start, s.place].filter(Boolean).join(', '),
+				line: [clock(s.start), s.place].filter(Boolean).join(', '),
 				path: '/my/shoots',
 				label: 'Shoot',
 				blocks: (origin) =>
@@ -260,7 +260,7 @@ async function events(run: Run, env: PlacesEnv): Promise<number> {
 					essential: true,
 					now: true,
 					subject: `Tomorrow: ${role.name} at ${e.title}`,
-					line: [e.start, e.place].filter(Boolean).join(', '),
+					line: [clock(e.start), e.place].filter(Boolean).join(', '),
 					path: '/my/events',
 					label: 'Event',
 					ics: oneEventCalendar(

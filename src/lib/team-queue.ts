@@ -31,7 +31,10 @@ export interface WorshipQueueInput {
 	now?: number;
 }
 
-const DESK_HREF = '/admin/worship/band';
+/** A band seat is filled on its own service; with no one date, in Many weeks. */
+const seatHref = (date: string) => `/my/schedule/${date}?tab=people`;
+const SWAPS_HREF = '/worship-team/band';
+const SIGNUPS_HREF = '/admin/enquiries?view=band';
 
 /** The Worship workspace's Needs you, most urgent first, people waiting before checks. */
 export function worshipQueue(q: WorshipQueueInput): QueueItem[] {
@@ -50,7 +53,7 @@ export function worshipQueue(q: WorshipQueueInput): QueueItem[] {
 			date: d.date,
 			title: `${d.first} can't make ${d.day}`,
 			detail: `${d.position}. Their seat counts as open until someone takes it.`,
-			href: `${DESK_HREF}?day=${d.date}`,
+			href: seatHref(d.date),
 			icon: 'user'
 		});
 	}
@@ -64,8 +67,8 @@ export function worshipQueue(q: WorshipQueueInput): QueueItem[] {
 			decide: null,
 			date: o.date,
 			title: `${o.first} offered to play ${o.day}`,
-			detail: `${o.position}, an open seat. Say yes on the band desk.`,
-			href: `${DESK_HREF}?day=${o.date}`,
+			detail: `${o.position}, an open seat. Say yes on the service.`,
+			href: seatHref(o.date),
 			icon: 'plus'
 		});
 	}
@@ -80,7 +83,7 @@ export function worshipQueue(q: WorshipQueueInput): QueueItem[] {
 			decide: null,
 			title: `${w.first} and ${w.withFirst} want to swap`,
 			detail: `${w.day} for ${w.withDay}.`,
-			href: DESK_HREF,
+			href: SWAPS_HREF,
 			icon: 'route'
 		});
 	}
@@ -102,7 +105,7 @@ export function worshipQueue(q: WorshipQueueInput): QueueItem[] {
 				.filter(Boolean)
 				.join('. ')
 				.concat('.'),
-			href: `${DESK_HREF}/enquiries`,
+			href: SIGNUPS_HREF,
 			icon: 'mail'
 		});
 	}
@@ -117,7 +120,7 @@ export function worshipQueue(q: WorshipQueueInput): QueueItem[] {
 			date: r.date,
 			title: `The ${r.label} band for ${r.day} is not complete`,
 			detail: r.needs.length ? `Needs ${r.needs.join(', ')}.` : r.words.join('. '),
-			href: `${DESK_HREF}?day=${r.date}`,
+			href: seatHref(r.date),
 			icon: 'calendar'
 		});
 	}
@@ -136,16 +139,19 @@ export function teamWords(teams: readonly QueueTeam[]): string {
 }
 
 /**
- * The All teams view: every desk's rows, each once. `here` is the page's own desk: its rows keep
- * their in-place decisions; other desks' rows open their page. A row id both desks carry (shared
+ * The All teams view: every desk's rows, each once. `here` is the desk, or desks, the page can settle
+ * (Needs you holds both AV and Creative): their rows keep their in-place decisions; other desks' rows
+ * open their page. A row id both desks carry (shared
  * work) is kept from the first desk that has it (the page's own, listed first) and wears every team
  * that carries it. Then the usual order: groups, people waiting before checks.
  */
 export function mergeDesks(
-	here: QueueTeam,
+	here: QueueTeam | readonly QueueTeam[],
 	desks: { team: QueueTeam; items: QueueItem[] }[]
 ): TeamQueueItem[] {
-	const ordered = [...desks].sort((a, b) => Number(b.team === here) - Number(a.team === here));
+	const own = typeof here === 'string' ? [here] : here;
+	const place = (t: QueueTeam) => (own.includes(t) ? own.indexOf(t) : own.length);
+	const ordered = [...desks].sort((a, b) => place(a.team) - place(b.team));
 	const byId = new Map<string, TeamQueueItem>();
 	// With the Worship desk in the list, its own band rows (one a service) stand in for the AV
 	// desk's single "band services are not complete" summary row, so the band is not said twice.
@@ -160,7 +166,7 @@ export function mergeDesks(
 			}
 			byId.set(
 				i.id,
-				d.team === here ? { ...i, teams: [d.team] } : { ...i, teams: [d.team], decide: null }
+				own.includes(d.team) ? { ...i, teams: [d.team] } : { ...i, teams: [d.team], decide: null }
 			);
 		}
 	}

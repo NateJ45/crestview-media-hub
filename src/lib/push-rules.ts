@@ -64,6 +64,10 @@ export function pushable(item: Pick<NoticeItem, 'kind' | 'priority' | 'unread'>)
 		(item.kind === 'sunday' && item.priority === 'heads') ||
 		// A step of the lead-up to your own shoot (shoot-reminders.ts): a heads-up that may go.
 		(item.kind === 'shoot-reminder' && item.priority === 'heads') ||
+		// The order of a service you are on changed after it was shown (order-alerts.ts).
+		(item.kind === 'order-change' && item.priority === 'heads') ||
+		// The music a worship leader sent you (music-sends.ts).
+		(item.kind === 'music-sent' && item.priority === 'heads') ||
 		// A news post a leader sent to the team with the phone tick (news-send.ts).
 		(item.kind === 'news-push' && item.priority === 'heads')
 	);
@@ -165,10 +169,31 @@ function words(item: NoticeItem): PushMessage {
 				body: /^\d{4}-\d{2}-\d{2}$/.test(day)
 					? `Can you help find cover for ${shortDay(day)}?`
 					: 'Can you help find cover?',
-				url: '/admin/worship/band',
+				url: /^\d{4}-\d{2}-\d{2}$/.test(day)
+					? `/my/schedule/${day}?tab=people`
+					: '/my/schedule?view=weeks',
 				action: 'Find cover'
 			};
 		}
+		case 'order-change':
+			// The day and how many of each change: never an item's name, a note or who leads it.
+			return {
+				title:
+					item.priority === 'answer'
+						? 'The order of service changed late'
+						: 'The order of service changed',
+				body: item.phone ?? 'Tap to see what changed.',
+				url: ownPage(item),
+				action: 'See the order'
+			};
+		case 'music-sent':
+			// The day only: never a song, a file or who sent it.
+			return {
+				title: 'Music for a service you are on',
+				body: item.phone ?? 'Tap to open it.',
+				url: ownPage(item),
+				action: 'Open the music'
+			};
 		case 'news-push':
 			// Fixed words and the post's title: the leader wrote that title for the whole team. Never
 			// who sent it or any of the post's words.
@@ -201,14 +226,18 @@ function words(item: NoticeItem): PushMessage {
 			};
 		case 'cant': {
 			// The key is "cant:<day>:<person>", or "cant:<day>:#<place>:<person>" for a team added in
-			// the hub, whose leaders fill it on "Who's on": only the day leaves the hub.
+			// the hub, whose leaders fill it on that service: only the day leaves the hub.
 			const [, day = '', who = ''] = item.key.split(':');
 			return {
 				title: "Someone can't make a Sunday",
 				body: /^\d{4}-\d{2}-\d{2}$/.test(day)
 					? `Can you help find cover for ${shortDay(day)}?`
 					: 'Can you help find cover?',
-				url: who.startsWith('#') ? '/admin/setup/places' : '/admin#cover',
+				url: !who.startsWith('#')
+					? '/admin#cover'
+					: /^\d{4}-\d{2}-\d{2}$/.test(day)
+						? `/my/schedule/${day}?tab=people`
+						: '/my/schedule?view=weeks',
 				action: 'Find cover'
 			};
 		}
@@ -349,7 +378,7 @@ export function sampleMessages(): { kind: ForYouKind; message: PushMessage }[] {
 				: kind === 'email-failed'
 					? '/admin/enquiries'
 					: kind === 'fault'
-						? '/admin/faults'
+						? '/my/gear/faults'
 						: m.url;
 			return { kind, message: { ...m, url, title: clip(`Test: ${m.title}`, 80) } };
 		});

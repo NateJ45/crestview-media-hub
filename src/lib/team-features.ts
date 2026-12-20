@@ -105,8 +105,8 @@ const GRANTS: Record<Exclude<Feature, 'base' | 'seats'>, Grant> = {
 	},
 	live: { member: ['live.follow'], lead: ['live.follow'] },
 	worshiphome: {
-		member: ['worship.enter', 'worship.read', 'feedback.send', 'library.read'],
-		lead: ['worship.enter', 'worship.read', 'feedback.send', 'library.read']
+		member: ['worship.enter', 'worship.read', 'music.read', 'feedback.send', 'library.read'],
+		lead: ['worship.enter', 'worship.read', 'music.read', 'feedback.send', 'library.read']
 	},
 	band: {
 		member: ['band.read'],

@@ -1,15 +1,21 @@
 <script lang="ts">
 	// The two folds under the caption: hooks to start with and caption formulas.
+	import EditThis from '#lib/components/content/EditThis.svelte';
 	import { Button } from '#lib/components/ui/index.js';
 
 	let {
 		hooks,
 		captions,
-		onuse
+		onuse,
+		editHooks = null,
+		editCaptions = null
 	}: {
 		hooks: { id: string; text: string }[];
 		captions: { id: string; title: string; shape: string; example?: string | null }[];
 		onuse: (text: string) => void;
+		/** Where to change the hooks and the caption formulas, for whoever may (else null). */
+		editHooks?: string | null;
+		editCaptions?: string | null;
 	} = $props();
 </script>
 
@@ -26,6 +32,7 @@
 				</li>
 			{/each}
 		</ul>
+		{#if editHooks}<EditThis href={editHooks} label="Edit the hooks" />{/if}
 	</details>
 {/if}
 {#if captions.length}
@@ -40,6 +47,7 @@
 				</dd>
 			{/each}
 		</dl>
+		{#if editCaptions}<EditThis href={editCaptions} label="Edit the formulas" />{/if}
 	</details>
 {/if}
 

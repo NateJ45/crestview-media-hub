@@ -1,60 +1,23 @@
-// Daily verses: edit the working copy, Save, Publish, bring an old version back.
-// Layout guards do not cover form actions, so the load and every action check 'verses.edit'.
-// Archive, never delete: verses are archived inside the list; no route deletes a document.
+// The daily verse: no page shows these words since Home was redesigned, so the editor went (Nathan,
+// 2026-12-19, docs/LEADER-PAGES-PLAN.md step 11). What was written is still stored (`documents`, kind `verses`).
+// The address forwards to Website and words; the actions stay for a tab left open on the old build.
 import { env } from 'cloudflare:workers';
-import { fail } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';
-import { DOC_LIMITS, DOC_PROBLEM_WORDS, listRevisions } from '#lib/server/documents.js';
+import { DOC_LIMITS, DOC_PROBLEM_WORDS } from '#lib/server/documents.js';
 import {
 	archiveVerses,
-	getVersesDoc,
-	versesEditorItems,
-	versesEditorSettings,
 	publishVerses,
 	restoreVerses,
 	saveVerses,
 	unarchiveVerses
 } from '#lib/server/daily-verse.js';
-import {
-	DEFAULT_SETTINGS,
-	defaultVerseItems,
-	readVerseItems,
-	readVerseSettings,
-	validateVerseItems,
-	validateVerseSettings
-} from '#lib/daily-verse.js';
+import { validateVerseItems, validateVerseSettings } from '#lib/daily-verse.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, url }) => {
+export const load: PageServerLoad = ({ locals, url }) => {
 	requireCan(locals, 'verses.edit', url);
-	const doc = await getVersesDoc(env.DB);
-	return {
-		items: versesEditorItems(doc),
-		settings: versesEditorSettings(doc),
-		builtIn: defaultVerseItems(),
-		builtInSettings: DEFAULT_SETTINGS,
-		/** The published list readers see, or null before a publish. */
-		live: (doc?.published && readVerseItems(doc.published.meta)) || null,
-		liveSettings: doc?.published ? readVerseSettings(doc.published.meta) : null,
-		doc: doc
-			? {
-					status: doc.status,
-					updatedAt: doc.updatedAt,
-					updatedBy: doc.updatedBy,
-					hasChanges: doc.hasChanges,
-					published: doc.published ? { at: doc.published.at, by: doc.published.by } : null
-				}
-			: null,
-		revisions: doc
-			? (await listRevisions(env.DB, doc.id)).slice(0, 30).map((r) => ({
-					id: r.id,
-					action: r.action,
-					note: r.note,
-					editedBy: r.editedBy,
-					editedAt: r.editedAt
-				}))
-			: []
-	};
+	redirect(308, '/admin/content');
 };
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? '');

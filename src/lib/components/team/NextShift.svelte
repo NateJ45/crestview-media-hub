@@ -91,7 +91,7 @@
 		daysTo !== null && daysTo > 1 ? `In ${daysTo} days` : daysTo === 0 ? 'Today' : 'Tomorrow'
 	);
 	const jobLine = (j: MyJob) =>
-		`${serviceName(j.service)}${j.time ? ` ${nbTime(j.time)}` : ''}${j.also ? ` and ${nbTime(j.also)}` : ''}, ${j.room}`;
+		`${serviceName(j.service, next.special ? undefined : next.date)}${j.time ? ` ${nbTime(j.time)}` : ''}${j.also ? ` and ${nbTime(j.also)}` : ''}, ${j.room}`;
 
 	// The answer swaps one button for another, so focus would fall to the top of the page: it
 	// moves to the replacement, and the toast's live region says what happened. Only when focus
@@ -263,7 +263,7 @@
 						{#each beside as m, i (m.role + i)}
 							<li>
 								<Avatar name={m.name} size={40} />
-								<a href="/my/team?who={encodeURIComponent(m.name)}">{m.name}</a>
+								<a href="/my/team/people?who={encodeURIComponent(m.name)}">{m.name}</a>
 								<span class="sub">{jobName(m.role)}</span>
 							</li>
 						{/each}

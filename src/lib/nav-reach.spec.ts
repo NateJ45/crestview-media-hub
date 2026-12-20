@@ -3,67 +3,127 @@
 // tabs, All leader pages); `nav-reach.old.json` is that list, written from the code of origin/main
 // 4960f311, before the menu step, for six people. This spec proves every one of them is still at
 // most TWO steps away from the new places for the same person:
-//   step 0  the places (Home, Schedule, Team, Learn, Needs you), the sidebar foot, and the corner
-//           icons of the top rail (chat, alerts, search): one click from anywhere;
-//   step 1  a link on a place's page: a Team row, a "Leading this team" row, News, an Academy
-//           tab, a link in the person menu;
-//   step 2  one more: a leader destination's own tabs (and its "More" views), a page of All leader
-//           pages, a tab of Hub settings.
+//   step 0  the places (My Schedule, Services, Academy, People, Chat) and the tools (alerts, to-dos,
+//           search): one click from anywhere;
+//   step 1  a link on one of those pages (an Academy tab, Chat's Team news) or in the person menu
+//           (Tools and settings, and a leader's four lines);
+//   step 2  one more: a Tools row (the team's, "Leading this team", you) or a page of Hub settings.
 // A sub-page (an `also` page: no tab, a way back to its parent) was never a menu destination, so
 // it is reported but not required. Placeholder people only.
 import { describe, expect, it } from 'vitest';
 import old from './nav-reach.old.json';
 import { can, type AnyRole } from './capabilities';
-import { adminGroupsFor, adminIndex, tabHrefs, type AdminGroup } from './admin-nav';
-import { hubGroups, hubSettingsHref } from './lead-nav';
-import { footLinks, mainPlaces } from './main-nav';
+import { settingsPages } from './admin-nav';
+import { hasTools, HUB_SETTINGS, leaderMenu, mainPlaces, newsHref, TOOLS } from './main-nav';
 import { academyTabs } from './team';
-import { buildTeamPage, NO_COUNTS } from './team-page';
+import { buildToolsPage, NO_COUNTS } from './tools-page';
 
 const flags = { chatOn: true, youthOn: false, bandOn: true };
 const adminFlags = { chat: true };
 
-const tabsOf = (g: AdminGroup) => [...g.tabs, ...g.overflow].flatMap((t) => tabHrefs(t));
 // Where the new menu says the same thing at another address (a worship person's News is the
-// band's own news page, not the AV one): the old address counts as reached through its new one.
-const SAME_PLACE: Record<string, string> = { '/my/news': '/worship-team/news' };
+// band's own news page, or the other way round; the Team page is now Tools and settings, and its
+// people are a place): the old address counts as reached through its new one.
+const SAME_PLACE: Record<string, string[]> = {
+	'/my/news': ['/worship-team/news'],
+	'/worship-team/news': ['/my/news'],
+	'/my/team': ['/my/tools'],
+	// Leader pages that moved onto the page they are about (2026-12-19; each old address forwards
+	// there, leader-forwards.ts).
+	'/admin/creative': ['/admin'],
+	'/admin/schedule': ['/my/schedule'],
+	// The Edit button on that page.
+	'/my/schedule?edit=1': ['/my/schedule'],
+	'/admin/creative/schedule': ['/my/schedule'],
+	'/admin/draft': ['/my/schedule'],
+	'/admin/worship/band': ['/my/schedule'],
+	'/admin/worship': ['/my/schedule/next', '/admin/staff'],
+	'/admin/prep': ['/my/schedule/next'],
+	'/admin/prep/series': ['/my/series'],
+	'/admin/requests': ['/my/requests'],
+	'/admin/events': ['/my/events'],
+	'/admin/meetings': ['/my/events'],
+	'/admin/shoots': ['/my/shoots'],
+	'/admin/news': ['/my/news', '/worship-team/news'],
+	'/admin/people': ['/my/team/people'],
+	'/admin/creative/people': ['/my/team/people'],
+	'/admin/worship/band/people': ['/my/team/people'],
+	'/admin/worship/band/choir': ['/my/team/people'],
+	'/admin/worship/band/enquiries': ['/admin/enquiries'],
+	'/admin/new-people': ['/admin/enquiries'],
+	'/admin/people/team': ['/admin/people/roles'],
+	'/admin/content/teams': ['/admin/people/roles'],
+	'/admin/people/under-18': ['/admin/people/safeguarding'],
+	'/admin/people/children': ['/admin/people/safeguarding'],
+	'/admin/training': ['/my/learn/team'],
+	'/admin/training/assigned': ['/my/learn/team'],
+	'/admin/courses': ['/admin/wiki'],
+	'/admin/courses/review': ['/admin/wiki'],
+	'/admin/paths': ['/admin/wiki'],
+	'/admin/checklists': ['/admin/wiki'],
+	'/admin/content/links': ['/admin/wiki'],
+	'/admin/gear': ['/my/gear'],
+	'/admin/faults': ['/my/gear/faults'],
+	'/admin/panic': ['/my/help'],
+	'/admin/pages': ['/admin/content'],
+	'/admin/content/jobs': ['/admin/content'],
+	'/admin/content/social': ['/admin/content'],
+	'/admin/creative/emails': ['/admin/emails'],
+	// Words no page shows: the editors went, the address forwards to the list.
+	'/admin/content/verses': ['/admin/content'],
+	'/admin/content/note': ['/admin/content'],
+	'/admin/content/invites': ['/admin/content'],
+	'/admin/health': ['/admin/report'],
+	'/admin/creative/health': ['/admin/report'],
+	'/admin/songs': ['/admin/report'],
+	'/admin/search': ['/admin/feedback'],
+	'/admin/speed': ['/admin/feedback'],
+	'/admin/chat': ['/admin/feedback'],
+	'/admin/logs': ['/admin/feedback'],
+	'/admin/setup/jobs': ['/admin/setup'],
+	'/admin/setup/integrations': ['/admin/switches'],
+	'/admin/content/settings': ['/admin/switches'],
+	// A leader finds it with the search on Hub settings; church staff have it in their menu.
+	'/admin/staff': ['/admin/all'],
+	// Put away because they are empty (Nathan, 2026-12-19): they open by address, from no menu.
+	'/admin/stream': ['/admin/report'],
+	'/admin/licences': ['/admin/all']
+};
 
 /** href to the fewest steps it can be reached in, for these roles. */
 export function reach(roles: AnyRole[]): Map<string, number> {
 	const at = new Map<string, number>();
-	const put = (href: string, step: number) => {
+	const put = (to: string, step: number) => {
+		// A view of a page is that page: `?manage=1` is the same place with the leaders' list open.
+		const href = to.split(/[?#]/)[0];
 		if (!at.has(href) || at.get(href)! > step) at.set(href, step);
 	};
-	// Step 0: the places, the foot, the corner icons.
-	for (const p of mainPlaces(roles, adminFlags)) put(p.href, 0);
-	for (const f of footLinks(roles)) put(f.href, 0);
-	if (can(roles, 'chat.read')) put('/my/chat', 0);
+	// Step 0: the places and the tools.
+	for (const p of mainPlaces(roles)) put(p.href, 0);
 	if (can(roles, 'notices.read')) put('/my/for-you', 0);
-	// Step 1: Learn's tabs; the person menu.
+	if (can(roles, 'todos.read')) put('/my/todos', 0);
+	// Step 1: the tabs of the Academy; Team news in Chat; the full queue; the person menu.
+	if (hasTools(roles)) put(TOOLS.href, 1);
+	// The next service is the first date on the Services list.
+	if (can(roles, 'service.read')) put('/my/schedule/next', 1);
 	for (const t of academyTabs(roles)) put(t.href, 1);
+	const news = newsHref(roles);
+	if (news) put(news, 1);
+	// The leaders' lines of the person menu, then the pages Hub settings lists.
+	const lines = leaderMenu(roles, adminFlags);
+	for (const l of lines) put(l.href, 1);
+	if (lines.some((l) => l.href === HUB_SETTINGS.href))
+		for (const p of settingsPages(roles, adminFlags)) put(p.href, 2);
 	if (can(roles, 'team.directory')) put('/my/details', 1);
-	const hub = hubSettingsHref(roles, adminFlags);
-	if (hub) {
-		put(hub, 1);
-		for (const g of hubGroups(roles, adminFlags)) for (const h of tabsOf(g)) put(h, 2);
-	}
-	// Step 1 and 2: the Team page, each tab of it.
-	const page = buildTeamPage({ roles, flags, counts: NO_COUNTS, news: [] });
-	const groups = adminGroupsFor(roles, adminFlags);
-	for (const v of page.views) {
-		for (const r of v.rows) put(r.href, 1);
-		if (v.newsHref) put(v.newsHref, 1);
-		for (const r of v.lead ?? []) {
-			put(r.href, 1);
-			// A row opens its destination; the destination's own tabs are one step further.
-		}
-	}
-	// A page's own strip (its tabs and their views) is one click on that page, so it counts as the
-	// page's own step: every group's strip is two steps away for anyone who can open All leader pages.
-	if (can(roles, 'admin.enter')) for (const g of groups) tabsOf(g).forEach((h) => put(h, 2));
-	// Step 2: every leader page, through All leader pages (a Team row and a person menu link).
-	if (can(roles, 'admin.enter'))
-		for (const g of adminIndex(roles, adminFlags)) for (const r of g.rows) put(r.href, 2);
+	// Step 2: the Tools page, every row of every tab.
+	const page = buildToolsPage({ roles, flags, counts: NO_COUNTS });
+	if (hasTools(roles))
+		for (const r of [
+			...page.views.flatMap((v) => [...v.rows, ...(v.lead ?? [])]),
+			...page.hub,
+			...page.you
+		])
+			put(r.href, 2);
 	return at;
 }
 
@@ -79,7 +139,7 @@ describe('nobody loses reach', () => {
 			const at = reach(roles);
 			const required = who.dest.filter((d) => !d.src.endsWith(':also'));
 			const reached = (h: string) =>
-				(at.get(h) ?? 9) <= 2 || (at.get(SAME_PLACE[h] ?? '') ?? 9) <= 2;
+				[h, ...(SAME_PLACE[h] ?? [])].some((x) => (at.get(x) ?? 9) <= 2);
 			const lost = required.filter((d) => !reached(d.href));
 			expect(
 				lost.map((d) => `${d.label} (${d.href}) from ${d.src}`),
@@ -87,6 +147,24 @@ describe('nobody loses reach', () => {
 			).toEqual([]);
 		});
 	}
+
+	for (const [name, who] of Object.entries(fixture)) {
+		it(`${name}: the menu is their first page first and never more than the five places`, () => {
+			const ids = mainPlaces(who.roles as AnyRole[]).map((p) => p.id);
+			expect(ids[0]).toBe('schedule');
+			expect(
+				['schedule', 'services', 'academy', 'people', 'chat'].filter((i) =>
+					ids.includes(i as never)
+				)
+			).toEqual(ids);
+		});
+	}
+
+	it('church staff still reach what their leader tabs held', () => {
+		const at = reach(['guest', 'viewer']);
+		for (const h of ['/admin/staff', '/my/requests', '/admin/report'])
+			expect(at.get(h) ?? 9, h).toBeLessThanOrEqual(2);
+	});
 
 	it('the old list is not empty (the fixture was read)', () => {
 		for (const who of Object.values(fixture)) expect(who.dest.length).toBeGreaterThan(10);

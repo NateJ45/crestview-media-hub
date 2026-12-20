@@ -21,7 +21,7 @@
 		today: string;
 		/** Whether the sheet is open (the header's "Give learning" opens it). */
 		open?: boolean;
-		/** The page whose action answers (Team training posts to /admin/training/assigned). */
+		/** The page whose action answers (Team training posts to its own page, so the default is the page itself). */
 		base?: string;
 		/** A thing to start on, from a course's or guide's "Assign" button (?give=kind:ref). */
 		start?: { kind: AssignKind; ref: string } | null;

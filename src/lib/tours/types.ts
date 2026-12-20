@@ -32,6 +32,8 @@ export interface Tour {
 	name: string;
 	/** Who it is for: a capability, never a role name. */
 	cap: Capability;
+	/** Teams whose own leaders see the page too. Left out, a leaders' capability means a lead of AV. */
+	teams?: readonly string[];
 	/** A welcome tour belongs to a workspace. */
 	workspace?: Workspace;
 	/** Pathname patterns ("/admin/people/[name]"). A welcome tour's first is its home. */

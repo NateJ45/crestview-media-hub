@@ -19,7 +19,7 @@ const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
 	env
 };
 const editor = await import('../../routes/(admin)/admin/pages/[slug]/+page.server.js');
-const list = await import('../../routes/(admin)/admin/pages/+page.server.js');
+const list = await import('../../routes/(admin)/admin/content/+page.server.js');
 const preview = await import('../../routes/(public)/preview/[slug]/+page.server.js');
 
 const who = (roles: AnyRole[], name = 'Pat'): App.Locals => ({
@@ -292,7 +292,7 @@ describe('/admin/pages/[slug]', () => {
 		const d = await call(editor.load, { params: { slug: 'learn' }, locals: editorPat });
 		expect(d.schedule.when).toMatch(/December 6/);
 		const rows = await call(list.load, { locals: editorPat });
-		expect(rows.pages.find((p: { slug: string }) => p.slug === 'learn').scheduledWhen).toMatch(
+		expect(rows.wordRows.find((p: { id: string }) => p.id === 'page-learn').planned).toMatch(
 			/December 6/
 		);
 		const c = await call(editor.actions.cancelSchedule, ev({}));
@@ -333,17 +333,17 @@ describe('/preview/[slug]', () => {
 	});
 });
 
-describe('/admin/pages', () => {
-	it('shows draft changes and hides the copy card once all eight are in', async () => {
+describe('Website and words, public pages', () => {
+	it('shows draft changes as a row, and the editor offers no copy once all pages are in', async () => {
 		await save('learn', editorPat, changed('learn', 'Draft'));
 		const d = await call(list.load, { locals: editorPat });
-		expect(d.allHere).toBe(true);
-		expect(d.canSeed).toBe(false);
-		expect(d.pages.find((p: { slug: string }) => p.slug === 'learn')).toMatchObject({
-			status: 'published',
-			hasChanges: true,
-			scheduledWhen: null
+		expect(d.wordRows.find((p: { id: string }) => p.id === 'page-learn')).toMatchObject({
+			chip: { label: 'Changes not live' },
+			rowState: 'changes',
+			planned: null
 		});
+		const e = await call(editor.load, { params: { slug: 'learn' }, locals: editorPat });
+		expect(e.seed).toBeNull();
 	});
 });
 

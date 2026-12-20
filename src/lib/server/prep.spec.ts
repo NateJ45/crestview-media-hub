@@ -145,7 +145,7 @@ describe('what we need', () => {
 		);
 		expect(lines.find((l) => l.key === 'prep')).toMatchObject({
 			kind: 'Prep',
-			href: '/admin/prep'
+			href: expect.stringMatching(/^\/my\/schedule\/[\w-]+\?tab=files$/)
 		});
 		expect(await needsForQueue(db, new Date('2026-12-01T10:00:00Z'), '2026-12-01')).toHaveLength(0);
 		await setNeedStatus(db, r.value.id, 'in', 'Pat');

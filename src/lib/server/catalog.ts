@@ -43,7 +43,8 @@ import { bandNumbersOf, isPositionKind, usualBandNeed } from '#lib/band.js';
 import { isDay, isRule, ruleHas } from '#lib/repeat-rule.js';
 import { avSeats, rotaSeats } from './av-seats-sql.js';
 import { bandSeatHeld, syncBandSeats } from './band-rota.js';
-import { NOT_NEEDED, type Action, type ActionResult } from '#lib/rota-types.js';
+import { NOT_NEEDED, type Action, type ActionResult, type Setup } from '#lib/rota-types.js';
+import type { FirstTimes } from '#lib/service-sort.js';
 import { parseSlot, slotKeyFor } from '#lib/slots.js';
 
 export const CATALOG_LIMITS = {
@@ -107,17 +108,35 @@ async function readBandTypeJobs(db: D1Database) {
 	}));
 }
 
+/** When the first two services start, from the rota's Setup: the times and nothing else of it. */
+function firstTimesOf(setup: string | undefined): FirstTimes | null {
+	const s = setup ? (JSON.parse(setup) as Setup) : null;
+	return (
+		s && {
+			swapDate: s.swapDate,
+			services: (s.services ?? []).map(({ key, name, before, after }) => ({
+				key,
+				name,
+				before,
+				after
+			}))
+		}
+	);
+}
+
 export async function readCatalog(db: D1Database): Promise<Catalog> {
-	const [places, types, jobs, typeJobs, changes, dated, bandTypeJobs] = await Promise.all([
+	const [places, types, jobs, typeJobs, changes, dated, bandTypeJobs, setup] = await Promise.all([
 		db.prepare(`SELECT * FROM places ORDER BY sort, name`).all<Row>(),
 		db.prepare(`SELECT * FROM service_types ORDER BY sort, key`).all<Row>(),
 		db.prepare(`SELECT * FROM jobs ORDER BY team, sort, name`).all<Row>(),
 		readTypeJobs(db),
 		db.prepare(`SELECT * FROM service_changes ORDER BY type, field, from_date`).all<Row>(),
 		db.prepare(`SELECT * FROM date_changes ORDER BY on_date, type, field`).all<Row>(),
-		readBandTypeJobs(db)
+		readBandTypeJobs(db),
+		db.prepare(`SELECT value FROM meta WHERE key = 'setup'`).first<{ value: string }>()
 	]);
 	return {
+		firstTimes: firstTimesOf(setup?.value),
 		typeJobs,
 		changes: changes.results.map((r): TypeChange => ({
 			type: text(r.type) as ServiceKey,
@@ -313,7 +332,7 @@ const ACTIONS = new Set([
 ]);
 const isCatalogAction = (a: Action): a is CatalogAction => ACTIONS.has(a.action);
 
-interface Ctx {
+export interface Ctx {
 	db: D1Database;
 	at: string;
 	by: string;
@@ -324,7 +343,7 @@ const invalid = (message: string): ActionResult => ({ ok: false, reason: 'invali
 const gone = (message: string): ActionResult => ({ ok: false, reason: 'not_found', message });
 const stale = (current: unknown): ActionResult => ({ ok: false, reason: 'stale', current });
 
-function history(
+export function history(
 	c: Ctx,
 	area: 'places' | 'types',
 	key: string,
@@ -513,14 +532,14 @@ async function setServiceType(
 }
 
 /** The message when a service cannot be given this place ('' is "no place set"). */
-function placeProblemFor(cat: Catalog, id: string): string | null {
+export function placeProblemFor(cat: Catalog, id: string): string | null {
 	const place = cat.places.find((p) => p.id === id);
 	if (id && !place) return 'Pick a place from the list.';
 	return place?.retired ? 'That place is no longer used.' : null;
 }
 
 /** A coming Sunday, or null. */
-const comingSunday = (c: Ctx, day: string | undefined): string | null =>
+export const comingSunday = (c: Ctx, day: string | undefined): string | null =>
 	day && isDay(day) && day >= churchDay(c.at) && sundayFrom(day) === day ? day : null;
 
 const NOT_A_SUNDAY = 'Pick a Sunday that is not past.';
@@ -549,7 +568,7 @@ export async function readComingRows(
 }
 
 /** Which dates each seat opens and closes on, written together. */
-class SeatChanges {
+export class SeatChanges {
 	open = new Map<string, string[]>();
 	close = new Map<string, string[]>();
 	add(id: string, r: Reshape) {
@@ -578,7 +597,7 @@ class SeatChanges {
 }
 
 /** A value from a date on: that date's change is set, and any change after it takes it too. */
-function changeFrom(c: Ctx, type: string, field: string, from: string, value: string) {
+export function changeFrom(c: Ctx, type: string, field: string, from: string, value: string) {
 	return [
 		c.db
 			.prepare(
@@ -1059,6 +1078,10 @@ async function setBandTypeJobs(
 	const numbers = bandNumbersOf(cat);
 	const usual = (job: string, on: string) => usualBandNeed(numbers, a.type, job, on);
 	const now = (job: string) => cat.bandTypeJobs?.find((x) => x.type === a.type && x.job === job);
+	// A date may already have a number of its own: going back to the usual one is a change to it.
+	const onDate = (job: string) =>
+		numbers.dated.find((d) => d.type === a.type && d.date === date && d.positionId === job)
+			?.needed ?? usual(job, date!);
 	const changes: { job: string; was: number; is: number }[] = [];
 	for (const [key, need] of Object.entries(a.counts ?? {})) {
 		const j = (cat.bandJobs ?? []).find((x) => x.key === key);
@@ -1068,7 +1091,8 @@ async function setBandTypeJobs(
 			return invalid(`${j.name} needs 0 to ${TYPE_JOB_MAX} people.`);
 		const was = scope ? usual(key, shown) : (now(key)?.need ?? 0);
 		if (a.expected?.[key] !== was) return stale(`${j.name} ${was}`);
-		if (need !== was) changes.push({ job: key, was, is: need });
+		const here = scope === 'date' ? onDate(key) : was;
+		if (need !== was || need !== here) changes.push({ job: key, was: here, is: need });
 	}
 	const optional = Object.entries(a.optional ?? {}).filter(
 		([job, is]) => (now(job)?.optional ?? false) !== is

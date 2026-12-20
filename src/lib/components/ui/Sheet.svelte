@@ -49,8 +49,9 @@
 		/** Pinned under the title, above the scrolling body (a `ChipRow`). */
 		chips?: Snippet;
 		side?: 'center' | 'right';
-		/** Phones: `auto` grows with its content up to 92dvh; `tall` is always 92dvh (long forms). */
-		size?: 'auto' | 'tall';
+		/** Phones: `auto` grows with its content up to 92dvh; `tall` is always 92dvh (long forms);
+		 * `full` fills the screen, with its Close button (a tool of the frame). */
+		size?: 'auto' | 'tall' | 'full';
 		/** The centred dialog from 1024px: 36rem, or `narrow` 26rem (a confirm). */
 		width?: 'default' | 'narrow';
 		/** `light`: the page stays readable behind a right drawer. */
@@ -159,6 +160,7 @@
 	class="sheet"
 	class:right={side === 'right'}
 	class:tall={size === 'tall'}
+	class:full={size === 'full'}
 	class:narrow={width === 'narrow'}
 	class:light={veil === 'light'}
 	class:dragging={dragY > 0}
@@ -239,6 +241,20 @@
 	}
 	.sheet.tall {
 		height: calc(92dvh - var(--kb, 0px));
+	}
+	@media (max-width: 1023.98px) {
+		.sheet.full {
+			height: calc(100dvh - var(--kb, 0px));
+			max-height: none;
+			border-radius: 0;
+		}
+		.sheet.full .in {
+			max-height: none;
+			padding-top: env(safe-area-inset-top);
+		}
+		.sheet.full .grab {
+			display: none;
+		}
 	}
 	.sheet.dragging,
 	/* Set from script during a morph (`from`): global, so Svelte keeps the selector. */

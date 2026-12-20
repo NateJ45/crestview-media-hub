@@ -221,7 +221,7 @@ describe('a Creative-only lead and the AV desk', () => {
 	);
 
 	it('every AV leader page refuses them exactly as it refuses a volunteer', async () => {
-		expect(avPages.length).toBeGreaterThan(20);
+		expect(avPages.length).toBeGreaterThan(10);
 		for (const p of avPages) {
 			expect(mayOpenPage(p, creativeLead, 'creative'), p.href).toBe(false);
 			expect(can(creativeLead, p.cap), p.href).toBe(can(volunteer, p.cap));
@@ -231,10 +231,11 @@ describe('a Creative-only lead and the AV desk', () => {
 		}
 	});
 
-	it('the AV Today sends them to their own Today before reading anything', async () => {
-		expect(await outcome(() => call(avToday.load, locals(creativeLead), '/admin'))).toBe(
-			'redirect /admin/creative'
-		);
+	it('the one queue opens for them, and the old Creative address forwards to it', async () => {
+		expect(await outcome(() => call(avToday.load, locals(creativeLead), '/admin'))).toBe('ok');
+		expect(
+			await outcome(() => call(creativeToday.load, locals(creativeLead), '/admin/creative'))
+		).toBe('redirect /admin');
 	});
 
 	it('cannot write the Sheet for AV things (offers, gaps, swaps on the AV Today)', async () => {
@@ -251,23 +252,21 @@ describe('a Creative-only lead and the AV desk', () => {
 
 	it('their Today opens, with Creative rows only', async () => {
 		await saveHubSettings(env.DB, { ...HUB_SETTINGS_DEFAULTS }, 'test', 'Pat');
-		const data = await call(
-			creativeToday.load,
-			locals(creativeLead, 'Robin Ash'),
-			'/admin/creative'
-		);
-		expect(Array.isArray(data.items)).toBe(true);
-		for (const i of data.items as { key: QueueKey }[]) {
+		const data = await call(avToday.load, locals(creativeLead, 'Robin Ash'), '/admin');
+		// The AV half holds nothing of AV's; the Creative half holds Creative rows alone.
+		expect([data.weeks, data.enquiries]).toEqual([[], []]);
+		expect(Array.isArray(data.creative.items)).toBe(true);
+		for (const i of data.creative.items as { key: QueueKey }[]) {
 			const desk = QUEUE_DESK[i.key];
-			expect(!desk || desk.includes('creative'), i.key).toBe(true);
+			expect(!desk || desk.includes('creative'), `${i.key}`).toBe(true);
 		}
 	});
 });
 
 describe('an AV-only lead and the Creative desk', () => {
-	it('the Creative Today and its actions are a plain 404', async () => {
+	it('the old Creative address forwards, and its actions are a plain 404', async () => {
 		expect(await outcome(() => call(creativeToday.load, locals(avLead), '/admin/creative'))).toBe(
-			404
+			'redirect /admin'
 		);
 		const request = new Request(url('/admin/creative'), { method: 'POST', body: new FormData() });
 		expect(
@@ -297,24 +296,23 @@ describe('Leaders desks', () => {
 		const creative = adminGroupsFor(admin, { team: 'creative' }).flatMap((g) =>
 			g.tabs.map((t) => t.href)
 		);
-		expect(creative).toContain('/admin/creative');
+		expect(creative).toContain('/admin');
 		expect(creative).toContain('/admin/content');
-		for (const h of ['/admin', '/admin/schedule', '/admin/roster', '/admin/training'])
-			expect(creative, h).not.toContain(h);
+		for (const h of ['/admin/roster', '/admin/training']) expect(creative, h).not.toContain(h);
 		const av = adminGroupsFor(admin, { team: 'av' }).flatMap((g) => g.tabs.map((t) => t.href));
 		expect(av).toContain('/admin/content');
 	});
 
 	it('the desk follows a page of one team, else the stored choice, else the first team led', () => {
-		expect(currentLeadTeam('/admin/schedule', ['av', 'creative'], 'creative')).toBe('av');
-		expect(currentLeadTeam('/admin/creative', ['av', 'creative'], 'av')).toBe('creative');
+		expect(currentLeadTeam('/admin/checklists/sound', ['av', 'creative'], 'creative')).toBe('av');
+		expect(currentLeadTeam('/admin/gear', ['av', 'creative'], 'creative')).toBe('av');
 		expect(currentLeadTeam('/admin/content', ['av', 'creative'], 'creative')).toBe('creative');
 		expect(currentLeadTeam('/admin/content', ['av', 'creative'], null)).toBe('av');
 		expect(currentLeadTeam('/admin/content', ['creative'], 'av')).toBe('creative');
 		expect(currentLeadTeam('/admin/content', [], null)).toBeUndefined();
 		expect(flagsWithDesk(creativeLead, '/admin/content', {}).team).toBe('creative');
 		expect(leadDeskLanding('av')).toBe('/admin');
-		expect(leadDeskLanding('creative')).toBe('/admin/creative');
+		expect(leadDeskLanding('creative')).toBe('/admin');
 	});
 
 	it('the choice is stored per person in D1, only for a team they lead', async () => {

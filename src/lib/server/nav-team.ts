@@ -6,7 +6,7 @@
 // page alone. Such a team has no workspace, so `getNavTeam` still answers only the workspaces and a
 // page that differs by team falls to the first one, as it does with no choice stored.
 import type { AnyRole } from '#lib/capabilities.js';
-import { dataTeamsOf } from '#lib/team-page.js';
+import { dataTeamsOf } from '#lib/tools-page.js';
 import {
 	currentTeam,
 	isWorkspaceTeam,

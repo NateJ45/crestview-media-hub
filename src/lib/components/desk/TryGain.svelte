@@ -218,7 +218,7 @@
 		place-items: center;
 		font-size: var(--t-xs);
 		font-weight: var(--w-bold);
-		color: var(--ink3);
+		color: var(--ink2);
 		border-left: 1px solid var(--ctl);
 	}
 	.top.on {

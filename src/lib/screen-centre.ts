@@ -1,5 +1,5 @@
 // "Centred" in the signed-in areas means the middle of the window, not of the panel: the panel
-// sits right of the sidebar (and a guide's tree), so its own middle is off to the right. This
+// sits left of the right rail (and right of a guide's tree), so its own middle is off to the right. This
 // action measures how far an element's middle is from the window's and keeps it in
 // `--screen-shift` on the node, for the CSS to take off. With `'margins'` it measures the node's
 // margin box instead (the room it is centred in by its margins, for a `page-col narrow` column;

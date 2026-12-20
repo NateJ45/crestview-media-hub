@@ -36,8 +36,11 @@ import {
 	isTeamSeat,
 	parseSlot,
 	partSeats,
+	seatGone,
 	serviceSlots,
-	trainingJobOf
+	slotKeyFor,
+	trainingJobOf,
+	type SeatPart
 } from '#lib/slots.js';
 import { CATALOG_LIMITS, readCatalog, readTypeJobs, retiredJob } from './catalog.js';
 import { isDesk } from '#lib/team-pick.js';
@@ -45,7 +48,7 @@ import { addedJobTeams } from '#lib/team-reach.js';
 import { addedTeamPeople, seatPool } from './added-team-people.js';
 import { rotaSeats } from './av-seats-sql.js';
 import { HELD_SQL, readRepeats, type RepeatRow } from './repeats.js';
-import { isDay, isRule, namedDay, planRepeat, ruleDates } from '#lib/repeat-rule.js';
+import { isDay, isRule, namedDay, planRepeat, repeatNotes, ruleDates } from '#lib/repeat-rule.js';
 import {
 	NOT_NEEDED,
 	SERVICE_SLOT_KEYS,
@@ -663,7 +666,7 @@ export function overlayAv(snap: Snapshot, state: AvState, today: string): Snapsh
 // ---------- step A2: the one edit path (switch on) ----------
 
 const HUB_VERSION = 'hub';
-const ok = (extra: { rota?: string } = {}): ActionResult => ({
+const ok = (extra: { rota?: string; ids?: string[] } = {}): ActionResult => ({
 	ok: true,
 	version: HUB_VERSION,
 	...extra
@@ -733,6 +736,7 @@ export function isAvAction(a: Action): boolean {
 		case 'addRosterPerson':
 		case 'setSetupValue':
 		case 'addSpecialService':
+		case 'addServiceDates':
 		case 'addRepeat':
 		case 'stopRepeat':
 		case 'setSpecialOff':
@@ -748,7 +752,7 @@ export function isAvAction(a: Action): boolean {
 	}
 }
 
-interface Ctx {
+export interface Ctx {
 	db: D1Database;
 	at: string;
 	by: string;
@@ -758,7 +762,7 @@ interface Ctx {
 }
 
 /** A history row. Email and guardian values are never kept. */
-function historyRow(
+export function historyRow(
 	c: Ctx,
 	area: AvArea,
 	rowKey: string,
@@ -955,6 +959,9 @@ async function retryRow(
 const sundayWrite = (c: Ctx, id: string) => (row: Row, v: number, ch: Row) =>
 	guardedUpdate(c, 'sundays', { service_id: id }, v, row, ch);
 
+/** Said to a press from a page opened before the service was deleted. */
+const SERVICE_GONE_WORDS = 'That service has been deleted from this date. Open the page again.';
+
 /** One Schedule cell (a job, the note, Standby or Learning), guarded by `expected` and the row version. */
 async function setCell(
 	c: Ctx,
@@ -976,6 +983,7 @@ async function setCell(
 		(row) => {
 			// Only a seat the date has can be filled; `addSeat` makes one.
 			if (row[col] === undefined) return notFound('That job is not on that date.');
+			if (isAvSlot(cell) && seatGone(cell, row as never)) return notFound(SERVICE_GONE_WORDS);
 			if (retired && value !== NOT_NEEDED && row.date > retired.on)
 				return invalid(`${retired.name} is no longer used. Bring it back in Rota setup first.`);
 			return expected !== undefined && expected.trim() !== row[col]
@@ -993,9 +1001,17 @@ async function addSeatHub(
 ): Promise<ActionResult> {
 	const job = jobRecord(a.job);
 	const known = await c.db
-		.prepare(`SELECT team, day_wide, retired_at FROM jobs WHERE key = ?`)
+		.prepare(
+			`SELECT j.team, j.day_wide, j.retired_at, t.each_service FROM jobs j
+			 LEFT JOIN teams t ON t.key = j.team WHERE j.key = ?`
+		)
 		.bind(a.job)
-		.first<{ team: string; day_wide: number; retired_at: string | null }>();
+		.first<{
+			team: string;
+			day_wide: number;
+			retired_at: string | null;
+			each_service: number | null;
+		}>();
 	if (!known || known.retired_at || !(isDesk(known.team) || addedJobTeams().includes(known.team)))
 		return invalid('Pick a job from the list.');
 	const part = a.part;
@@ -1007,7 +1023,10 @@ async function addSeatHub(
 				.prepare(`SELECT 1 FROM service_types WHERE key = ? AND retired_at IS NULL`)
 				.bind(part)
 				.first()));
-	if ((!service && part !== 'day') || (part === 'day') !== Boolean(known.day_wide))
+	// Photo and Video can be for one service while Creative has different people at each.
+	const perService = known.each_service === 1 && (a.job === 'photo' || a.job === 'video');
+	const fits = part === 'day' ? !!known.day_wide : service && (!known.day_wide || perService);
+	if (!fits)
 		return invalid(
 			known.day_wide
 				? `${job?.name ?? 'That job'} is for the whole day.`
@@ -1017,6 +1036,8 @@ async function addSeatHub(
 		() => sundayRow(c, a.id),
 		'That Sunday is not on the rota.',
 		(row) => {
+			if (part !== 'day' && seatGone(slotKeyFor(part as SeatPart, a.job), row as never))
+				return notFound(SERVICE_GONE_WORDS);
 			const has = Object.fromEntries(
 				[...SERVICE_SLOT_KEYS, ...Object.keys(row).filter(isExtraSlot)].map((k) => [
 					k,
@@ -1068,8 +1089,9 @@ async function cantMakeItHub(c: Ctx, a: Extract<Action, { action: 'cantMakeIt' }
 			const holds = [...SERVICE_SLOT_KEYS, ...(Object.keys(row).filter(isExtraSlot) as SlotKey[])]
 				.sort(bySlot)
 				// A team added in the hub has its own "I can't make it" (team-part.ts).
-				.filter((k) => !isTeamSeat(k) && row[colOf(k)] === a.by);
-			if (a.expected !== undefined && holds.join(',') !== jobs.join(','))
+				.filter((k) => !isTeamSeat(k) && !seatGone(k, row as never) && row[colOf(k)] === a.by);
+			const asked = jobs.filter((k) => !seatGone(k, row as never));
+			if (a.expected !== undefined && holds.join(',') !== asked.join(','))
 				return stale(holds.join(','));
 			const out: Row = { away: awayText([...awayList(row.away), a.by]) };
 			for (const k of holds) out[colOf(k)] = '';
@@ -1269,7 +1291,7 @@ async function addRosterPersonHub(c: Ctx, a: Extract<Action, { action: 'addRoste
 	return ok({ rota });
 }
 
-const TIME = /^\d{1,2}(:\d{2})?\s*(am|pm)?$/i;
+export const TIME = /^\d{1,2}(:\d{2})?\s*(am|pm)?$/i;
 const setupRow = (c: Ctx, key: string) =>
 	readOne(c, `SELECT * FROM av_setup WHERE key = ? AND archived_at IS NULL`, key);
 
@@ -1329,7 +1351,7 @@ function borrowedSeats(list: Parameters<typeof openSeats>[0], type?: ServiceKey)
 }
 
 /** A special's own numbers laid over the type it starts from; a string says what is wrong. */
-async function specialList(
+export async function specialList(
 	db: D1Database,
 	type: 'trad' | 'cont',
 	counts: Record<string, number>,
@@ -1361,7 +1383,7 @@ async function specialSeats(
 }
 
 /** A special's own place: a saved one, or words typed once; a string says what is wrong. */
-async function specialPlace(
+export async function specialPlace(
 	db: D1Database,
 	a: { place?: string; placeOther?: string }
 ): Promise<{ id: string; other: string } | string> {
@@ -1378,7 +1400,7 @@ async function specialPlace(
 	return place;
 }
 
-const timesOf = (times: string | undefined) =>
+export const timesOf = (times: string | undefined) =>
 	(times ?? '')
 		.split(',')
 		.map((t) => t.trim())
@@ -1425,6 +1447,71 @@ async function addSpecialServiceHub(c: Ctx, a: Extract<Action, { action: 'addSpe
 		notes.add(note);
 	}
 	return ok();
+}
+
+/** How many dates and times one "Add a service" may make. */
+const DATES_MAX = 30;
+
+/**
+ * One special service on several dates, written together or not at all: a row for each date and
+ * time with its places open and nobody on them. A date that already has the same name and time is
+ * left alone. Answers with the rows it made, in date order.
+ */
+async function addServiceDatesHub(c: Ctx, a: Extract<Action, { action: 'addServiceDates' }>) {
+	const name = String(a.name ?? '').trim();
+	if (!name || name.length > 40 || name.includes(','))
+		return invalid('A name with no comma, please.');
+	if (a.type !== 'trad' && a.type !== 'cont') return invalid('Pick a service type from the list.');
+	const dates = [...new Set(a.dates ?? [])].sort();
+	if (!dates.length) return invalid('Pick at least one date.');
+	if (dates.length > DATES_MAX) return invalid(`Pick ${DATES_MAX} dates or fewer at a time.`);
+	if (dates.some((d) => !isDay(d) || d < c.today)) return invalid('Pick dates that are not past.');
+	if (dates.at(-1)! > endOfNextYear(c.today))
+		return invalid('Pick dates no later than the end of next year.');
+	const times = [...new Set(timesOf(a.times))];
+	if (times.length > 4 || times.some((t) => !TIME.test(t)))
+		return invalid('A time reads like 7 pm or 8:30 pm.');
+	if (!times.length && dates.some((d) => new Date(`${d}T12:00:00Z`).getUTCDay() === 0))
+		return invalid('A Sunday special needs a time.');
+	const place = await specialPlace(c.db, a);
+	if (typeof place === 'string') return invalid(place);
+	const list = await specialList(c.db, a.type, a.counts ?? {}, dates[0]);
+	if (typeof list === 'string') return invalid(list);
+	const open = openSeats(list, a.type);
+	const { results } = await c.db
+		.prepare(
+			`SELECT service_id, date, note, archived_at FROM av_sundays
+			 WHERE date IN (SELECT value FROM json_each(?1))`
+		)
+		.bind(JSON.stringify(dates))
+		.all<{ service_id: string; date: string; note: string; archived_at: string | null }>();
+	const ids = new Set(results.map((r) => r.service_id));
+	// One taken off earlier does not stand in the way of adding it again.
+	const there = new Set(
+		results.filter((r) => !r.archived_at).map((r) => `${r.date}|${r.note.toLowerCase()}`)
+	);
+	const made: string[] = [];
+	const statements: D1PreparedStatement[] = [];
+	const inserts: number[] = [];
+	for (const date of dates)
+		for (const note of repeatNotes(name, times.join(', '))) {
+			if (there.has(`${date}|${note.toLowerCase()}`)) continue;
+			let n = 1;
+			let id = date;
+			while (ids.has(id)) id = `${date}#${++n}`;
+			ids.add(id);
+			made.push(id);
+			inserts.push(statements.length);
+			statements.push(
+				...rowStatements(c, 'sundays', newSunday(id, date, note, open, place), ['service_id']),
+				historyRow(c, 'sundays', id, 'added', null, 'yes')
+			);
+		}
+	if (!made.length) return invalid('Those dates already have this service.');
+	const done = await c.db.batch(statements);
+	// Someone else took one of the ids a moment before.
+	if (inserts.some((i) => !done[i].meta.changes)) return busy();
+	return ok({ ids: made });
 }
 
 /** How many repeating specials may run at once. */
@@ -1672,7 +1759,7 @@ async function applyDraftHub(c: Ctx, a: Extract<Action, { action: 'applyDraft' }
 				const out: Row = {};
 				for (const col of DRAFT_COLS) {
 					const v = d[col] ?? '';
-					if (row[col] || !v) continue;
+					if (row[col] || !v || seatGone(col, row as never)) continue;
 					if (v !== NOT_NEEDED && (away.has(v) || !onRota.has(v) || on.has(v))) continue;
 					out[col] = v;
 					if (v !== NOT_NEEDED) on.add(v);
@@ -2002,6 +2089,8 @@ export async function hubAvAction(
 				return await setSetupValueHub(c, a);
 			case 'addSpecialService':
 				return await addSpecialServiceHub(c, a);
+			case 'addServiceDates':
+				return await addServiceDatesHub(c, a);
 			case 'addRepeat':
 				return await addRepeatHub(c, a);
 			case 'stopRepeat':

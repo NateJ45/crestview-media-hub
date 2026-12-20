@@ -17,7 +17,9 @@ const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
 	env
 };
 
-const list = await import('../../routes/(admin)/admin/checklists/+page.server.js');
+// The list is a kind of Academy editing now; its load and actions live in academy-editing-route.ts.
+const academy = await import('./academy-editing-route.js');
+const list = { load: academy.checklistsLoad };
 const editor = await import('../../routes/(admin)/admin/checklists/[slug]/+page.server.js');
 
 const locals = (roles: AnyRole[]): App.Locals => ({

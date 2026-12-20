@@ -7,10 +7,11 @@
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button, Field, FormLayout } from '#lib/components/ui/index.js';
-	import NoteFold from '#lib/components/team/NoteFold.svelte';
 	import SundayEcho from '#lib/components/team/SundayEcho.svelte';
 	import type { SlotKey } from '#lib/rota-types.js';
 	import type { CoverName } from '#lib/server/requests.js';
+	import WorshipCant from '#lib/components/worship/WorshipCant.svelte';
+	import type { CantState, WorshipAsk } from '#lib/cant-words.js';
 	import CoverPicker from '#lib/components/CoverPicker.svelte';
 	import { rise } from '#lib/motion.js';
 	import { slotTeam } from '#lib/slots.js';
@@ -23,6 +24,7 @@
 		coordinators,
 		cover = {},
 		result = null,
+		worship = [],
 		onclose,
 		onsent
 	}: {
@@ -34,6 +36,8 @@
 		result?: {
 			sent?: boolean;
 			suggested?: boolean;
+			/** What became of the person picked: asked, or the leaders follow it up. */
+			asked?: string;
 			message?: string;
 			current?: string | null;
 			note?: string;
@@ -41,19 +45,24 @@
 		/** Close the sheet; on the page this is a link back instead. */
 		onclose?: () => void;
 		/** Told once the coordinators have it, so the Sheet can change its title. */
-		onsent?: () => void;
+		onsent?: (given: CantState) => void;
+		/** Band seats and choir Sundays the same answer is for, with the worship leaders' own part. */
+		worship?: { ask: WorshipAsk; what: string }[];
 	} = $props();
 
+	let given = $state<CantState>({ picks: {}, reason: '' });
 	let note = $state('');
-	/** Per job: a name the volunteer says has already agreed, or '' for "not yet". */
+	/** Per job: who they think could cover, or '' for nobody. */
 	let agreed = $state<Record<string, string>>({});
 	let busy = $state(false);
 	let sent = $state(false);
 	let problem = $state('');
 	let current = $state<string | null>(null);
+	let asked = $state('');
 
 	$effect(() => {
 		if (result?.sent) sent = true;
+		if (result?.asked) asked = result.asked;
 		if (result?.message) problem = result.message;
 		if (result?.current) current = result.current;
 		if (result?.note) note = result.note;
@@ -63,7 +72,10 @@
 		card.special && card.note
 			? card.note
 			: card.jobs
-					.map((j) => `${serviceName(j.service)}${j.time ? `, ${withAmPm(j.time)}` : ''}`)
+					.map(
+						(j) =>
+							`${serviceName(j.service, card.special ? undefined : card.date)}${j.time ? `, ${withAmPm(j.time)}` : ''}`
+					)
 					.filter((v, i, a) => a.indexOf(v) === i)
 					.join('; ')
 	);
@@ -80,16 +92,13 @@
 		{#if !onclose}<h2 class="lead">Thanks for telling us</h2>{/if}
 		<p class="p">
 			{who}
-			{has} it{own
-				? ''
-				: ', with who could cover'}{#if Object.values(agreed).some(Boolean) || result?.suggested}{' '}
-				and who said yes{/if}. Your job that day now shows as needed, and the rota will show who
-			takes it.
+			{has} it{own ? '' : ', with who could cover'}. {asked} Your job that day now shows as needed, and
+			the rota will show who takes it.
 		</p>
 		{#if onclose}
-			<Button variant="secondary" full onclick={onclose}>Back to Home</Button>
+			<Button variant="secondary" full onclick={onclose}>Back to My Schedule</Button>
 		{:else}
-			<Button variant="secondary" full href="/my">Back to Home</Button>
+			<Button variant="secondary" full href="/my">Back to My Schedule</Button>
 		{/if}
 	</div>
 {:else}
@@ -106,7 +115,8 @@
 			after: (r) => {
 				if (r.type === 'success') {
 					sent = true;
-					onsent?.();
+					asked = String(r.data?.asked ?? '');
+					onsent?.(given);
 				} else if (r.type === 'failure') {
 					problem = String(r.data?.message ?? 'Something went wrong. Nothing was changed.');
 					current = (r.data?.current as string | null) ?? null;
@@ -132,18 +142,25 @@
 			<CoverPicker id={card.id} jobs={card.jobs} {cover} bind:agreed />
 
 			<input type="hidden" name="id" value={card.id} />
-			<NoteFold open={!!result?.note}>
-				<Field
-					label="Anything we should know?"
-					id="cmi-note-{card.id}"
-					name="note"
-					type="textarea"
-					rows={3}
-					maxlength={500}
-					hint="For example: I could do the 9:00 instead"
-					bind:value={note}
+			<Field
+				label="Reason (optional)"
+				id="cmi-note-{card.id}"
+				name="note"
+				type="textarea"
+				rows={3}
+				maxlength={500}
+				hint="The leaders see this. For example: I could do the 9:00 instead"
+				bind:value={note}
+			/>
+
+			{#if worship.length}
+				<WorshipCant
+					id="cmi-{card.id}"
+					heading="Your {worship.every((w) => w.ask.kind === 'choir') ? 'choir' : 'band'} place too"
+					items={worship}
+					bind:given
 				/>
-			</NoteFold>
+			{/if}
 
 			<!-- The foot of the sheet (sticky there) or of the page's form: what sending does, then
 			     the send and the gentler way out, which only closes. -->

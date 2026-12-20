@@ -163,6 +163,14 @@ export function busyEnhance(node: HTMLFormElement, initial: BusyEnhanceOptions =
  * reached, which the toast shows as an error.
  */
 export async function postAction(action: string, fields: Record<string, string>): Promise<void> {
+	await postSaid(action, fields);
+}
+
+/** The same, with the action's own message, and what it said became of the people suggested (`picks`). */
+export async function postSaid(
+	action: string,
+	fields: Record<string, string>
+): Promise<{ message: string; picks: string }> {
 	const body = new FormData();
 	for (const [k, v] of Object.entries(fields)) body.set(k, v);
 	let result: ActionResult;
@@ -178,7 +186,11 @@ export async function postAction(action: string, fields: Record<string, string>)
 	}
 	if (result.type === 'success' || result.type === 'redirect') {
 		await invalidateAll();
-		return;
+		const picks = result.type === 'success' ? result.data?.picks : '';
+		return {
+			message: toastFor(result)?.message ?? '',
+			picks: typeof picks === 'string' ? picks : ''
+		};
 	}
 	const t = toastFor(result);
 	throw new Error(t?.message ?? 'That could not be undone. Please try again.');

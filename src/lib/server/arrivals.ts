@@ -21,9 +21,9 @@ import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
 import { allSlots } from '#lib/slots.js';
 import { CHURCH_TZ, churchClock, churchTimeToUtc } from '#lib/service-status.js';
 import { servicesOn } from '#lib/slots.js';
-import { serviceTime, timeMinutes, withAmPm, type ServiceName } from '#lib/team.js';
+import { serviceTime, timeMinutes, withAmPm } from '#lib/team.js';
 import { audit, getMeta, listChecklists, servicesInRange } from './db.js';
-import { setPreflight, type PreflightStep } from './live.js';
+import { markKey, setPreflight, type PreflightStep } from './live.js';
 import { loadThisSunday, toCard } from './team-sundays.js';
 
 /** The route guard: with the switch off these routes do not exist (a plain 404). */
@@ -93,7 +93,7 @@ export async function windowFor(
 		}
 		if (s.standby === rota) {
 			found = true;
-			const times = servicesOn(s.slots)
+			const times = servicesOn(s.slots, s.date)
 				.map((n) => serviceTime(setup, n, s.date, s.special))
 				.map((t) => (t ? timeMinutes(t) : null))
 				.filter((n): n is number => n !== null);
@@ -228,12 +228,11 @@ export async function imHere(
 	if (!mine) return r;
 	const team = await loadThisSunday(db, person, date);
 	if (team.date !== date) return r;
-	const services = new Set<ServiceName>();
+	const marks = new Set<string>();
 	for (const row of team.rows)
 		for (const g of row.groups)
-			if (g.members.some((m) => m.you && !m.needed)) services.add(g.service);
-	for (const service of services)
-		await setPreflight(db, person, date, service, 'here', new Date(mine.at));
+			if (g.members.some((m) => m.you && !m.needed)) marks.add(markKey(row, g.service));
+	for (const mark of marks) await setPreflight(db, person, date, mark, 'here', new Date(mine.at));
 	return r;
 }
 
@@ -247,12 +246,13 @@ export async function stationTap(
 	db: D1Database,
 	person: string,
 	date: string,
-	service: ServiceName,
+	/** Which service the mark is for (`markKey`). */
+	mark: string,
 	step: PreflightStep,
 	now: Date,
 	arrivals: boolean
 ): Promise<void> {
-	await setPreflight(db, person, date, service, step, now);
+	await setPreflight(db, person, date, mark, step, now);
 	if (arrivals && step !== 'not-ready') await checkIn(db, person, now, 'button');
 }
 
@@ -317,7 +317,7 @@ export async function arrivalBoard(db: D1Database, date: string): Promise<Arriva
 	const held = new Map<string, SlotKey[]>();
 	const standby = new Set<string>();
 	for (const s of rows) {
-		for (const k of allSlots(s.slots)) {
+		for (const k of allSlots(s.slots, s.date)) {
 			const who = s.slots[k];
 			if (!who || who === NOT_NEEDED || s.away.includes(who)) continue;
 			held.set(who, [...(held.get(who) ?? []), k]);

@@ -14,6 +14,7 @@ export const SERVICE_ORDER_LIMITS = {
 	title: 80,
 	section: 40,
 	who: 60,
+	where: 60,
 	note: 200,
 	cue: 100,
 	/** Seconds: two hours. The editor types minutes. */
@@ -31,7 +32,7 @@ export const isOrderSource = (v: unknown): v is OrderSource =>
 	ORDER_SOURCES.includes(v as OrderSource);
 
 /** The catalogue id of a service, or this word for a one-off with no type of its own. */
-export const SPECIAL_SERVICE = 'special';
+export { SPECIAL_SERVICE } from './catalog.js';
 
 const CUE_JOBS: JobTone[] = ['sound', 'pp', 'stream', 'cam', 'photo', 'video'];
 
@@ -49,6 +50,8 @@ export interface ServiceItem {
 	kind: ItemKind;
 	/** Who leads it: free text, 60 characters. */
 	who: string;
+	/** Where they stand or it happens ("Pulpit"); left out when nothing says. */
+	where?: string;
 	/** Seconds, 0 when not given. */
 	length: number;
 	/** One line per team. Empty teams are left out. */
@@ -61,6 +64,10 @@ export interface ServiceItem {
 	songKey: string;
 	/** The `band_setlist` row this song is, when it is on the band's setlist: the key is read from it. */
 	setlistId: number | null;
+	/** The same item in another service of the day carries the same `twin` ("9:00, 11:00 or both"). */
+	twin?: string;
+	/** The line of the document it was placed from (order-from-doc.ts), so the line stops waiting. */
+	from?: string;
 	archived?: boolean;
 }
 
@@ -131,6 +138,8 @@ export function checkServiceItems(
 		if (!isKind(o.kind)) bad('kind', 'Pick what kind of item this is.');
 		const who = oneLine(o.who);
 		short('who', who, L.who);
+		const where = oneLine(o.where);
+		short('where', where, L.where);
 		const length = wholeNumber(o.length);
 		if (length === null || length > L.length)
 			bad('length', 'Give the length in minutes, up to 120.');
@@ -163,12 +172,15 @@ export function checkServiceItems(
 			title,
 			kind: isKind(o.kind) ? o.kind : 'talk',
 			who,
+			...(where ? { where } : {}),
 			length: length ?? 0,
 			notes,
 			cues,
 			songId,
 			songKey: key ?? '',
 			setlistId,
+			...(isItemId(o.twin) ? { twin: o.twin } : {}),
+			...(isItemId(o.from) ? { from: o.from } : {}),
 			...(o.archived === true ? { archived: true } : {})
 		});
 	}
@@ -233,6 +245,7 @@ export function orderFromItems(
 			kind: i.kind,
 			cues: { ...i.cues },
 			...(i.who ? { who: i.who } : {}),
+			...(i.where ? { where: i.where } : {}),
 			...(i.length ? { length: i.length } : {}),
 			...(key ? { key } : {}),
 			...(Object.keys(i.notes).length ? { notes: { ...i.notes } } : {})
@@ -258,12 +271,14 @@ export function itemsFromOrder(
 			let id = isItemId(i.id) ? i.id : '';
 			if (!id || used.has(id)) id = make();
 			used.add(id);
+			const where = oneLine(i.where).slice(0, SERVICE_ORDER_LIMITS.where);
 			return {
 				id,
 				section: s.title.slice(0, SERVICE_ORDER_LIMITS.section),
 				title: i.title.slice(0, SERVICE_ORDER_LIMITS.title),
 				kind: isKind(i.kind) ? i.kind : 'talk',
 				who: (i.who ?? '').replace(/\s+/g, ' ').trim().slice(0, SERVICE_ORDER_LIMITS.who),
+				...(where ? { where } : {}),
 				length: i.length && i.length <= SERVICE_ORDER_LIMITS.length ? Math.round(i.length) : 0,
 				notes: {},
 				cues: { ...i.cues },

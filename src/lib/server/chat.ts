@@ -841,11 +841,18 @@ export async function listRooms(
 	// The rail's marks (parity package 3): the person's own mutes and drafts. Both are theirs alone.
 	const prefsP = roomPrefsFor(db, v).catch(() => ({}) as Record<string, RoomPref>);
 	const draftsP = draftRooms(db, v).catch(() => new Set<string>());
+	// What the rooms that appear by themselves are made from, each only when that kind is listed.
+	const today = todayIso(now);
+	const made = gate.hub && !shelf.includes('made');
+	const crewsP = shelf.includes('sunday') ? [] : crewRoomsNow(db, now);
+	const madeP = made ? Promise.all([jobWordsOf(db, v.rota), firstRooms(db, today)]) : null;
+	const eventsP = gate.hub && !shelf.includes('event') ? upcomingEvents(db, today) : null;
 	// A promise nobody awaits (an earlier step threw) must not be an unhandled rejection.
-	for (const p of [customP, asksP, dmsP, placesP, prefsP, draftsP]) p.catch(() => {});
+	for (const p of [customP, asksP, dmsP, placesP, prefsP, draftsP, crewsP, madeP, eventsP])
+		if (p instanceof Promise) p.catch(() => {});
 	// This Sunday's crew rooms first: each one's own door decides (crew or leader, its phase).
 	const crews: OkAccess[] = [];
-	for (const f of shelf.includes('sunday') ? [] : await crewRoomsNow(db, now)) {
+	for (const f of await crewsP) {
 		const a = sundayRoom(v, f);
 		if (a.ok) crews.push(a);
 	}
@@ -869,24 +876,24 @@ export async function listRooms(
 	}
 	shown.unshift(...crews);
 	const labels = new Map<string, string>();
-	if (gate.hub && !shelf.includes('made')) {
+	if (madeP) {
+		const [words, firsts] = await madeP;
 		for (const d of HUB_ROOMS) {
 			const a = hubRoom(v, hubRoomId(d.slug), gate);
 			if (a.ok) shown.push(a);
 		}
-		const words = await jobWordsOf(db, v.rota);
 		for (const j of JOB_ROOMS) {
 			const a = jobRoom(v, jobRoomId(j.key), gate, words);
 			if (a.ok) shown.push(a);
 		}
-		for (const f of await firstRooms(db, todayIso(now))) {
+		for (const f of firsts) {
 			const a = firstRoom(v, f, gate);
 			if (a.ok) shown.push(a);
 		}
 	}
-	if (gate.hub && !shelf.includes('event')) {
+	if (eventsP) {
 		// One room per published event the person may read (its thread), never a draft.
-		const coming = await upcomingEvents(db, todayIso(now));
+		const coming = await eventsP;
 		const jobs = await eventRoleJobs(
 			db,
 			coming.map((e) => e.id)
@@ -2538,7 +2545,7 @@ export async function mentionsAndReplies(
 	const since = opts.since ?? '0000';
 	const limit = Math.min(opts.limit ?? 40, 80);
 	type Row = MessageRow & { room_id: string };
-	const { results: mentions } = await db
+	const mentionsP = db
 		.prepare(
 			`SELECT m.id, m.room_id, m.author, m.body, m.at, m.reply_to, m.taken_down_at, m.hidden_at
 			 FROM chat_mentions x JOIN chat_messages m ON m.id = x.message_id
@@ -2547,22 +2554,25 @@ export async function mentionsAndReplies(
 		)
 		.bind(v.key, since, limit)
 		.all<Row>();
-	const replies = opts.mentionsOnly
-		? []
-		: (
-				await db
-					.prepare(
-						`SELECT r.id, r.room_id, r.author, r.body, r.at, r.reply_to, r.taken_down_at, r.hidden_at
+	const repliesP = opts.mentionsOnly
+		? Promise.resolve({ results: [] as Row[] })
+		: db
+				.prepare(
+					`SELECT r.id, r.room_id, r.author, r.body, r.at, r.reply_to, r.taken_down_at, r.hidden_at
 						 FROM chat_messages r JOIN chat_messages p ON p.id = r.reply_to
 						 WHERE p.author = ?1 AND r.author != ?1 AND r.at >= ?2
 						   AND r.taken_down_at IS NULL AND r.hidden_at IS NULL
 						 ORDER BY r.id DESC LIMIT ?3`
-					)
-					.bind(v.key, since, limit)
-					.all<Row>()
-			).results;
+				)
+				.bind(v.key, since, limit)
+				.all<Row>();
+	const [{ results: mentions }, { results: replies }] = await Promise.all([mentionsP, repliesP]);
 	const seen = new Set<number>();
-	const rooms = new Map<string, RoomAccess>();
+	// Every room's own door, asked at once.
+	const ids = [...new Set([...mentions, ...replies].map((m) => m.room_id))];
+	const rooms = new Map<string, RoomAccess>(
+		await Promise.all(ids.map(async (id) => [id, await accessForRoom(db, v, id)] as const))
+	);
 	const out: (MentionItem & { place: string })[] = [];
 	const rows = [
 		...mentions.map((m) => ({ m, kind: 'mention' as const })),
@@ -2571,7 +2581,6 @@ export async function mentionsAndReplies(
 	for (const { m, kind } of rows) {
 		if (seen.has(m.id)) continue;
 		seen.add(m.id);
-		if (!rooms.has(m.room_id)) rooms.set(m.room_id, await accessForRoom(db, v, m.room_id));
 		const a = rooms.get(m.room_id)!;
 		if (!a.ok) continue;
 		out.push({

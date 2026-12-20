@@ -4,6 +4,7 @@
 	// value=). The answers sit in three groups; the choices are aligned tiles and the days a
 	// small calendar (DESIGN.md "Volunteer forms"). Beside the form: the picks so far, then what
 	// sending does.
+	import { servicesInOrder } from '#lib/roster-edit.js';
 	import { serviceName } from '#lib/catalog.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { untrack } from 'svelte';
@@ -94,7 +95,7 @@
 
 <div class="page-wrap page-col">
 	<div class="head-col by-form-aside" style:--head-m="40rem">
-		<PageHeader title="Check in" back={{ href: '/my', label: 'Home' }} />
+		<PageHeader title="Check in" back={{ href: '/my', label: 'My Schedule' }} />
 	</div>
 	<div class="split-wrap">
 		<div class="split form-aside">
@@ -106,7 +107,7 @@
 								? 'The Creative leaders will see your answers in the hub.'
 								: 'The leaders will see your answers on the Roster.'}
 							{#snippet action()}
-								<Button variant="secondary" href="/my">Back to Home</Button>
+								<Button variant="secondary" href="/my">Back to My Schedule</Button>
 							{/snippet}
 						</EmptyState>
 					{:else}
@@ -118,7 +119,7 @@
 							<FormLayout>
 								<FieldGroup label="Your Sundays">
 									<ChoiceGroup legend="Which service can you help at?" cols={1}>
-										{#each data.servicesChoices as o (o)}
+										{#each servicesInOrder(data.servicesChoices) as o (o)}
 											<ChoiceChip
 												type="radio"
 												name="services"

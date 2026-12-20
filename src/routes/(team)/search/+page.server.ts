@@ -5,6 +5,7 @@ import { env } from 'cloudflare:workers';
 import { hasChatFilters, parseFilters } from '#lib/chat-hub.js';
 import { requireCan } from '#lib/server/guards.js';
 import { facets } from '#lib/server/search/query.js';
+import { refreshIndex } from '#lib/server/search/refresh.js';
 import { runSearch } from '#lib/server/search/run.js';
 import { liveProviders, viewerOf } from '#lib/server/search/request.js';
 import { scopeFor } from '#lib/server/search/viewer.js';
@@ -22,27 +23,39 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		job: p.get('job') ?? '',
 		status: p.get('status') ?? ''
 	};
-	const providers = await liveProviders();
 	const viewer = viewerOf(locals);
-	const result = q
-		? await runSearch(env.DB, viewer, q, {
-				filters,
-				perGroup: filters.kind ? 50 : 8,
-				card: !Object.values(filters).some(Boolean),
-				explain: dev && p.has('explain'),
-				embedder: providers.embed
-			})
-		: null;
+	// The index check and what this person may see start beside the settings, and the results and the
+	// filter counts then read together.
+	const ready = q ? refreshIndex(env.DB, { today: viewer.today }) : Promise.resolve();
+	const scope = q ? scopeFor(env.DB, viewer) : null;
+	const voiceP = voiceOn(env.DB).catch(() => false);
+	ready.catch(() => {});
+	scope?.catch(() => {});
+	const providers = await liveProviders();
+	const [result, counted, voice] = await Promise.all([
+		q && scope
+			? runSearch(env.DB, viewer, q, {
+					filters,
+					perGroup: filters.kind ? 50 : 8,
+					card: !Object.values(filters).some(Boolean),
+					explain: dev && p.has('explain'),
+					embedder: providers.embed,
+					ready,
+					scope
+				})
+			: null,
+		q && scope && !hasChatFilters(parseFilters(q).f)
+			? ready.then(async () => facets(env.DB, await scope, q))
+			: null,
+		voiceP
+	]);
 	return {
 		q,
 		filters,
 		result,
-		facets:
-			q && !hasChatFilters(parseFilters(q).f)
-				? await facets(env.DB, await scopeFor(env.DB, viewer), q)
-				: null,
+		facets: counted,
 		/** Whether "Ask the hub" can be used here, and whether to say how to turn it on. */
 		ask: { on: !!providers.answer, canTurnOn: locals.roles.includes('admin') },
-		voice: await voiceOn(env.DB).catch(() => false)
+		voice
 	};
 };

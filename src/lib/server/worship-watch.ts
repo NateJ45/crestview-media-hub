@@ -3,6 +3,7 @@
 // loads (the overview, the rail's count, the bell, /admin/worship), from the rota mirror and
 // worship_docs. It writes nothing, sends nothing, and never throws: a problem reading it means
 // no warning, never a broken page. Callers check `worship.manage` first.
+import { offOn, serviceKeyOf } from '#lib/catalog.js';
 import { servicesOn } from '#lib/service-day.js';
 import type { ServiceName } from '#lib/team.js';
 import { orderAlerts, type OrderAlert, type WatchDoc } from '#lib/worship-watch.js';
@@ -66,7 +67,7 @@ export async function loadOrderAlerts(db: D1Database, now = new Date()): Promise
 			db
 				.prepare(
 					`SELECT id, service, received_at, parsed, checked_at FROM worship_docs
-					 WHERE sunday = ? AND status = 'active' AND kind = 'order'`
+					 WHERE sunday = ? AND status = 'active' AND kind = 'order' AND target = ''`
 				)
 				.bind(day)
 				.all<Row>(),
@@ -88,6 +89,9 @@ export async function loadOrderAlerts(db: D1Database, now = new Date()): Promise
 		);
 		// An order a leader shared in the hub counts as arrived: nothing about its file needs a leader.
 		for (const o of shared) planned.add(o.service);
+		// Nor does a service leaders deleted from that date.
+		for (const s of ['Traditional', 'Contemporary'] as const)
+			if (offOn(serviceKeyOf(s), day)) planned.add(s);
 		return orderAlerts({
 			now,
 			day,

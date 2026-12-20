@@ -23,6 +23,9 @@ import { loadDirectory, loadFaces } from './profiles.js';
 import { guestLeaders, type GuestLeader } from './chat-leaders.js';
 import { statusesFor } from './chat-notify.js';
 import { personKeyOf, shortLabel } from './teams-screen.js';
+import { todayIso } from './db.js';
+import { GUARDIAN_TABLE } from './guardians.js';
+import { keptWhile } from './timing.js';
 import type { OkAccess } from './chat.js';
 
 import type { ChatCard } from '#lib/chat.js';
@@ -50,26 +53,51 @@ export interface ChatPerson {
 	card: ChatCard | null;
 }
 
-/** The directory, faces and young people, kept for a minute in the Worker (they change rarely). */
+/**
+ * The directory, faces and young people. Kept in the Worker until one of the tables they come from
+ * changes (`keptWhile`, timing.ts), so a hidden picture, a new role or a guardian link counts at the
+ * next request anywhere. It was kept for a minute before, and the "who is here" ping comes every
+ * minute, so nearly every ping built it again (docs/PERFORMANCE.md "Full pass, 2026-12-19").
+ */
 interface Base {
-	at: number;
 	dir: DirectoryPerson[];
 	faces: Faces;
 	minors: Set<string>;
 	pids: Map<string, string>;
 	/** Chat leaders off the Roster (a Worship leader), keyed `guest:<id>`. */
 	guests: (GuestLeader & { pid: string })[];
-	/** Newcomers inside their first weeks (`newcomer_welcome`), by Roster name. */
-	fresh: Set<string>;
-	/** Statuses people wrote for themselves, by person key. */
-	statuses: Map<string, string>;
+	/** When each newcomer was first seen (`newcomer_welcome`); the clock is read per request. */
+	firsts: { person: string; first_seen: string }[];
 }
-let cached: { key: string; base: Base } | null = null;
-const TTL_MS = 60_000;
 
-async function base(db: D1Database, salt: string, now: Date): Promise<Base> {
-	const key = salt.length.toString(36);
-	if (cached && cached.key === key && now.getTime() - cached.base.at < TTL_MS) return cached.base;
+/** Every table `build` reads; chat-people.spec.ts fails when one is missing. */
+export const CHAT_PEOPLE_TABLES = [
+	'people',
+	'training',
+	'job_marks',
+	'meta',
+	'services',
+	'away',
+	'away_dates',
+	'documents',
+	'av_leaders',
+	'profiles',
+	'role_grants',
+	'team_members',
+	'minors',
+	GUARDIAN_TABLE,
+	'newcomer_welcome',
+	'av_people',
+	'user'
+] as const;
+
+// The day is part of the key: who is under 18 and who is on a team by a past job depend on it.
+const base = (db: D1Database, salt: string): Promise<Base> =>
+	keptWhile(db, `chat-people:${todayIso()}:${salt.length.toString(36)}`, CHAT_PEOPLE_TABLES, () =>
+		build(db, salt)
+	);
+
+async function build(db: D1Database, salt: string): Promise<Base> {
 	const [dir, faces, minors, guestList, firsts] = await Promise.all([
 		// moderate false: the hidden flags are for coordinators on /my/team, never for chat.
 		loadDirectory(db, { person: '', moderate: false }),
@@ -82,33 +110,12 @@ async function base(db: D1Database, salt: string, now: Date): Promise<Base> {
 			.then((r) => r.results)
 			.catch(() => [] as { person: string; first_seen: string }[])
 	]);
-	const fresh = new Set(firsts.filter((f) => isNewcomer(f.first_seen, now)).map((f) => f.person));
-	const statuses = await statusesFor(
-		db,
-		dir.map((d) => d.rota)
-	).catch(() => new Map<string, string>());
 	const pids = new Map<string, string>();
 	await Promise.all(dir.map(async (d) => pids.set(d.rota, await personKeyOf(salt, d.rota))));
 	const guests = await Promise.all(
 		guestList.map(async (g) => ({ ...g, pid: await personKeyOf(salt, g.key) }))
 	);
-	const b = {
-		at: now.getTime(),
-		dir,
-		faces,
-		minors: new Set(minors.keys()),
-		pids,
-		guests,
-		fresh,
-		statuses
-	};
-	cached = { key, base: b };
-	return b;
-}
-
-/** For tests: forget the minute's copy. */
-export function forgetChatPeople(): void {
-	cached = null;
+	return { dir, faces, minors: new Set(minors.keys()), pids, guests, firsts };
 }
 
 /**
@@ -138,21 +145,38 @@ export async function chatPeople(
 	salt: string,
 	now = new Date()
 ): Promise<Map<string, ChatPerson>> {
-	const [b, s] = await Promise.all([base(db, salt, now), getHubSettings(db)]);
+	const bP = base(db, salt);
+	const [b, s, statuses] = await Promise.all([
+		bP,
+		getHubSettings(db),
+		// Read every time: people change these often, and they end by the clock.
+		bP
+			.then((x) =>
+				statusesFor(
+					db,
+					x.dir.map((d) => d.rota)
+				)
+			)
+			.catch(() => new Map<string, string>())
+	]);
+	const fresh = new Set(b.firsts.filter((f) => isNewcomer(f.first_seen, now)).map((f) => f.person));
 	const directory = can(viewer.roles, 'team.directory');
 	const out = new Map<string, ChatPerson>();
 	// A leader off the Roster is drawn once, under their own sign-in key (below), never also under the
 	// directory's shown name, which no presence, mention or message could ever reach.
 	const guestNames = new Set(b.guests.map((g) => shortLabel(g.name)));
 	for (const d of b.dir) {
-		if (!s.chatMinors && b.minors.has(minorKey(d.rota))) continue;
+		// Off the Roster `rota` may carry a number, so the shown name is checked too: it may be the same
+		// young person under a second address.
+		if (!s.chatMinors && (b.minors.has(minorKey(d.rota)) || b.minors.has(minorKey(d.name))))
+			continue;
 		if (d.offRoster && guestNames.has(shortLabel(d.name))) continue;
 		const name = shortLabel(d.name);
 		const all = chipsFor({
 			leaderTags: isLeader(d) ? (d.tags.length ? d.tags : ['Leader']) : [],
 			teams: d.teams.filter((t) => t !== 'youth'),
 			jobs: d.jobs,
-			isNew: b.fresh.has(d.rota)
+			isNew: fresh.has(d.rota)
 		});
 		const top = topChip(all);
 		out.set(d.rota, {
@@ -169,7 +193,7 @@ export async function chatPeople(
 				? all
 				: [...(top ? [top] : []), ...all.filter((c) => c.kind === 'team' && c !== top)],
 			tone: nameTone(all),
-			status: b.statuses.get(d.rota) ?? '',
+			status: statuses.get(d.rota) ?? '',
 			face: directory ? (b.faces[faceKey(d.rota)] ?? null) : null,
 			card: directory
 				? {
@@ -181,7 +205,7 @@ export async function chatPeople(
 						fact: d.fact,
 						email: d.email,
 						phone: d.phone,
-						href: `/my/team?who=${encodeURIComponent(d.rota)}`
+						href: `/my/team/people?who=${encodeURIComponent(d.rota)}`
 					}
 				: null
 		});
@@ -220,7 +244,7 @@ export async function dmCandidates(
 	salt: string,
 	now = new Date()
 ): Promise<{ pid: string; name: string; chip: string; face: Face | null }[]> {
-	const [b, people] = await Promise.all([base(db, salt, now), chatPeople(db, viewer, salt, now)]);
+	const [b, people] = await Promise.all([base(db, salt), chatPeople(db, viewer, salt, now)]);
 	return [...people]
 		.filter(([k]) => k !== viewer.key && !b.minors.has(minorKey(k)))
 		.map(([, p]) => ({ pid: p.pid, name: p.name, chip: p.chip, face: p.face }))

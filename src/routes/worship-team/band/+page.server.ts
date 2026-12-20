@@ -24,6 +24,8 @@ import {
 	withdrawBandSwap
 } from '#lib/server/band-member.js';
 import { bandBy, requireBand, bandWho } from '#lib/server/band-route.js';
+import { saidSo, sayAll } from '#lib/cant-words.js';
+import { askedBefore, pickNote, pickedCover } from '#lib/server/worship-cover.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const WEEKS = 8;
@@ -83,9 +85,14 @@ export const actions: Actions = {
 		const key = text(f, 'serviceKey');
 		if (!parseServiceKey(key)) return fail(400, { message: 'That service is not there.' });
 		const on = text(f, 'on') !== 'no';
+		const ask = { kind: 'band', serviceKey: key } as const;
+		const asked = on ? await askedBefore(env.DB, bandWho(locals), ask) : '';
 		const r = await setBandConfirm(env.DB, { rota: bandWho(locals), serviceKey: key, on });
 		if (!r.ok) return fail(409, { message: GONE });
-		return { message: on ? 'Thanks, you are down as there.' : 'Taken back.' };
+		return {
+			message: sayAll(on ? 'Thanks, you are down as there.' : 'Taken back.', asked),
+			...(asked ? { picks: asked } : {})
+		};
 	},
 	decline: async ({ request, locals, url }) => {
 		await requireBand(locals, url, 'band.read');
@@ -94,12 +101,23 @@ export const actions: Actions = {
 		const key = text(f, 'serviceKey');
 		if (!parseServiceKey(key)) return fail(400, { message: 'That service is not there.' });
 		const on = text(f, 'on') !== 'no';
-		const r = await setBandDecline(env.DB, { rota: bandWho(locals), serviceKey: key, on });
+		const ask = { kind: 'band', serviceKey: key } as const;
+		const picked = on ? await pickedCover(env.DB, bandWho(locals), ask, text(f, 'suggest')) : null;
+		const asked = on ? '' : await askedBefore(env.DB, bandWho(locals), ask);
+		const r = await setBandDecline(env.DB, {
+			rota: bandWho(locals),
+			serviceKey: key,
+			on,
+			reason: text(f, 'reason'),
+			suggested: picked && picked !== 'gone' ? picked.person : undefined,
+			told: saidSo(f)
+		});
 		if (!r.ok) return fail(409, { message: GONE });
+		if (!on) return { message: sayAll('Good, you are back on.', asked), picks: asked };
+		const picks = await pickNote(env.DB, bandWho(locals), ask, picked, saidSo(f));
 		return {
-			message: on
-				? 'Thanks for telling us. The worship leader will find cover.'
-				: 'Good, you are back on.'
+			message: sayAll('Thanks for telling us. The worship leaders will find cover.', picks),
+			picks
 		};
 	},
 	offer: async ({ request, locals, url }) => {

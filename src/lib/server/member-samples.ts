@@ -6,8 +6,11 @@ import { SHARE_DEFAULTS } from '#lib/email-share.js';
 import { fineprint, type MailBlock } from './email-kit.js';
 import type { Mail } from './mail.js';
 import * as b from './member-blocks.js';
+import { alertBlocks, cantAlert } from './leader-alerts.js';
 import { memberEmail } from './sunday-mail.js';
+import { factRows } from './suggested-asks.js';
 import { orderBlocks } from './order-mail.js';
+import { musicBlocks } from './music-mail.js';
 import type { ServiceItem } from '#lib/service-order.js';
 import type { MyJob } from './team-sundays.js';
 
@@ -16,16 +19,31 @@ const JOB: MyJob = {
 	role: 'Sound',
 	service: 'Traditional',
 	tone: 'sound',
-	time: '9:30',
-	arrive: '8:45',
+	time: '11:00',
+	arrive: '10:00',
 	room: 'Main Sanctuary'
 };
 const DATE = '2027-03-07';
+const suggestedAsk = (part: string, service: string) => (origin: string) => [
+	...b.suggestedAskBlocks({
+		by: 'Bailey',
+		rows: factRows({
+			part,
+			service,
+			date: DATE,
+			time: service === 'Contemporary' ? '9:00 am' : '11:00 am',
+			by: 'Bailey'
+		}),
+		yes: `${origin}/my/schedule/${DATE}`,
+		no: `${origin}/my/schedule/${DATE}`
+	}),
+	fineprint('Nothing is saved until you press the button on the page that opens.')
+];
 const BAND_SEAT: b.BandSeatMail = {
 	date: DATE,
 	service: 'Contemporary',
 	position: 'Keys',
-	callTime: '9:15',
+	callTime: '8:15',
 	rehearsal: 'Thursday 7 pm',
 	songs: [
 		{ title: 'Song one', key: 'G' },
@@ -83,6 +101,12 @@ const ORDER_ITEMS: ServiceItem[] = [
 	})
 ];
 
+const CANT = cantAlert(
+	{ date: DATE, special: false, note: '' },
+	[{ role: 'Sound', service: 'Traditional' }],
+	'Away that weekend. I can do the week after.'
+);
+
 type Sample = [
 	what: string,
 	label: string,
@@ -95,8 +119,8 @@ export const MEMBER_SAMPLES = {
 	'rota-change': [
 		'Rota change',
 		'Rota',
-		'Your Sunday March 7 changed',
-		'You are on Sound.',
+		'Your Sunday, March 7 changed',
+		'You are on: Sound, Traditional.',
 		(origin) =>
 			b.rotaChangeBlocks({
 				origin,
@@ -108,14 +132,14 @@ export const MEMBER_SAMPLES = {
 	'team-place': [
 		'Added team: put on a date',
 		'Rota',
-		'You are on March 7',
-		'Your job and when to arrive.',
+		'You are on Sunday, March 7',
+		'Sound, Traditional.',
 		(origin) => b.teamPlaceBlocks({ origin, date: DATE, jobs: [JOB], soon: false, answered: false })
 	],
 	'cover-ask': [
 		'Cover ask',
 		'Cover',
-		'Can you cover Sound on March 7?',
+		'Can you cover Sound on Sunday, March 7?',
 		'Tap Yes or No. No sign-in needed.',
 		(origin) => [
 			...b.coverAskBlocks({
@@ -128,18 +152,25 @@ export const MEMBER_SAMPLES = {
 			fineprint('Nothing is saved until you press the button on the page that opens.')
 		]
 	],
+	'av-cover': [
+		'Can you cover an AV job?',
+		'Cover',
+		'Can you do Sound on March 7?',
+		'Bailey suggested you. Tap Yes or No. No sign-in needed.',
+		suggestedAsk('Sound', 'Traditional')
+	],
 	covered: [
 		'Cover found',
 		'Cover',
-		'March 7 is covered',
-		'Nothing more to do.',
-		(origin) => b.coveredBlocks({ origin, date: DATE, job: 'Sound' })
+		'Sunday, March 7: your job is covered',
+		'Sound, Traditional is taken care of. Nothing to do.',
+		(origin) => b.coveredBlocks({ origin, date: DATE, job: 'Sound', service: 'Traditional' })
 	],
 	swap: [
 		'Swap',
 		'Swap',
-		'A swap request for March 7',
-		'Either answer is fine.',
+		'A swap request for Sunday, March 7',
+		'Someone asked to swap with you. Either answer is fine.',
 		(origin) =>
 			b.swapBlocks({
 				origin,
@@ -159,8 +190,8 @@ export const MEMBER_SAMPLES = {
 	standby: [
 		'Friday standby note',
 		'This Sunday',
-		'On standby, March 7',
-		'Nothing to do unless asked.',
+		'On standby, Sunday, March 7',
+		'You are free that day and could step in if someone cannot come. Nothing to do unless asked.',
 		(origin) =>
 			b.extraBlocks({
 				origin,
@@ -187,21 +218,47 @@ export const MEMBER_SAMPLES = {
 		'Order of service, sent by a worship leader',
 		'Order of service',
 		'Order of service: Contemporary, March 7',
-		'The order for Contemporary, March 7, 11:00 am.',
+		'The order for Contemporary, March 7, 9:00 am.',
 		(origin) =>
 			orderBlocks({
-				about: { title: 'Contemporary', date: DATE, time: '11:00 am' },
+				about: { title: 'Contemporary', date: DATE, time: '9:00 am' },
 				items: ORDER_ITEMS,
 				note: 'Two new songs this week. Thanks for being there.',
 				senderFirst: 'Pat',
 				printHref: `${origin}/go/order/sample`
 			})
 	],
+	music: [
+		'Music for a service, sent by a worship leader',
+		'Music',
+		'Music: Contemporary, March 7',
+		'The songs, keys and files for Contemporary, March 7, 9:00 am.',
+		(origin) =>
+			musicBlocks({
+				origin,
+				date: DATE,
+				note: 'The recordings are only to learn your part.',
+				senderFirst: 'Pat',
+				songs: [
+					{
+						title: 'Song one',
+						key: 'G',
+						who: 'Jordan',
+						note: 'Last chorus twice',
+						files: [
+							{ id: 'sample-1', words: 'Chord chart, key of G', url: '' },
+							{ id: 'sample-2', words: 'Recording, Alto', url: '' }
+						]
+					},
+					{ title: 'Song two', key: 'D', who: '', note: '', files: [] }
+				]
+			})
+	],
 	academy: [
 		'Learning given to you',
 		'Learning',
 		'Something to learn: Sound basics',
-		'Take it whenever you have time.',
+		'A leader added this to your list. Take it whenever you have time.',
 		(origin) =>
 			b.academyBlocks({
 				origin,
@@ -213,7 +270,7 @@ export const MEMBER_SAMPLES = {
 		'Meeting',
 		'Meeting',
 		'Meeting: Team huddle, March 10',
-		'Say if you can come.',
+		'March 10, 7:00 pm to 8:00 pm, Fellowship Hall',
 		(origin) =>
 			b.meetingBlocks({
 				origin,
@@ -230,21 +287,21 @@ export const MEMBER_SAMPLES = {
 		'Fault fixed',
 		'Gear',
 		'Fixed: Camera 2',
-		'What you reported is marked fixed.',
+		'What you reported is marked fixed. Thank you for saying.',
 		(origin) => b.faultBlocks({ origin })
 	],
 	'kit-due': [
 		'Kit due back',
 		'Kit',
 		'Camera bag is due back tomorrow',
-		'Mark it returned when it is back.',
+		'When it is back, mark it returned.',
 		(origin) => b.kitBlocks({ origin, item: 'Camera bag', due: DATE })
 	],
 	'shoot-new': [
 		'New shoot or open spot',
 		'Shoots',
 		'New shoot: Youth night, March 11',
-		'There is a spot free.',
+		'March 11, 6:30 pm, Fellowship Hall',
 		(origin) => b.placeBlocks({ origin, type: 'shoot', mine: false, card: SHOOT })
 	],
 	'shoot-tomorrow': [
@@ -258,7 +315,7 @@ export const MEMBER_SAMPLES = {
 		'New event or open place',
 		'Events',
 		'New event: Spring concert, March 20',
-		'There is a place free.',
+		'March 20, 5:00 pm, Main Sanctuary',
 		(origin) => b.placeBlocks({ origin, type: 'event', mine: false, card: EVENT })
 	],
 	'event-tomorrow': [
@@ -286,7 +343,7 @@ export const MEMBER_SAMPLES = {
 		'Monday summary',
 		'Monday summary',
 		'Your Monday summary',
-		'Everything from last week.',
+		'New in-ear packs in the booth',
 		(origin) =>
 			b.digestBlocks({
 				origin,
@@ -300,21 +357,21 @@ export const MEMBER_SAMPLES = {
 	'leaders-cant': [
 		"Leaders: can't make it",
 		'Leaders',
-		'Sound is open on March 7',
-		'This job needs a person.',
-		(origin) => b.cantBlocks({ origin, date: DATE, job: 'Sound' })
+		CANT.subject,
+		CANT.lines[0],
+		(origin) => alertBlocks(origin, CANT)
 	],
 	leaders: [
 		"Leaders' morning summary",
 		'Leaders',
 		'3 waiting on you',
-		'Jobs with nobody and a fault.',
+		'What needs a leader, as counts.',
 		(origin) =>
 			b.leadersBlocks({
 				origin,
 				counts: [
-					['gap', 2],
-					['fault', 1]
+					['Gap', 2],
+					['Fault', 1]
 				]
 			})
 	],
@@ -328,8 +385,8 @@ export const MEMBER_SAMPLES = {
 				origin,
 				month: '2027-03',
 				dates: [
-					{ date: DATE, jobs: 'Sound' },
-					{ date: '2027-04-04', jobs: 'Sound' }
+					{ date: DATE, jobs: 'Sound, Traditional' },
+					{ date: '2027-04-04', jobs: 'ProPresenter, Contemporary' }
 				],
 				subscribe: true
 			})
@@ -338,21 +395,21 @@ export const MEMBER_SAMPLES = {
 		'Away dates ask',
 		'Rota',
 		'Any dates you will be away?',
-		'Add them before the next draft.',
+		'Press the days on the month on My Schedule.',
 		(origin) => b.awayBlocks({ origin })
 	],
 	'band-week': [
 		'Worship band week',
 		'Worship band',
 		'Your band seat this week: March 7',
-		'Call time, rehearsal and the set.',
+		'Your seat, the call, the rehearsal and the set.',
 		(origin) => b.bandWeekBlocks({ origin, seats: [BAND_SEAT] })
 	],
 	'band-friday': [
 		'Worship band Friday reminder',
 		'Worship band',
 		'Will you be there on March 7?',
-		'A quick answer helps the leaders.',
+		'A quick answer helps the leaders plan.',
 		(origin) => b.bandFridayBlocks({ origin, seats: [{ ...BAND_SEAT, confirmed: false }] })
 	],
 	'band-welcome': [
@@ -377,6 +434,20 @@ export const MEMBER_SAMPLES = {
 				covered: 2
 			})
 	],
+	'band-cover': [
+		'Can you cover a band seat?',
+		'Worship band',
+		'Can you do Keys on March 7?',
+		'Bailey suggested you. Tap Yes or No. No sign-in needed.',
+		suggestedAsk('Keys', 'Contemporary')
+	],
+	'choir-cover': [
+		'Can you sing that Sunday?',
+		'Choir',
+		'Can you sing on March 7?',
+		'Bailey suggested you. Tap Yes or No. No sign-in needed.',
+		suggestedAsk('Choir', 'Traditional')
+	],
 	'choir-welcome': [
 		'Choir welcome',
 		'Choir',
@@ -394,8 +465,8 @@ export const MEMBER_SAMPLES = {
 				origin,
 				date: DATE,
 				services: [
-					{ name: 'Traditional', time: '9:30 am' },
-					{ name: 'Contemporary', time: '11:00 am' }
+					{ name: 'Contemporary', time: '9:00 am' },
+					{ name: 'Traditional', time: '11:00 am' }
 				],
 				orders: [
 					{
@@ -418,8 +489,8 @@ export const MEMBER_SAMPLES = {
 					{
 						date: DATE,
 						services: [
-							{ name: 'Traditional', time: '9:30 am' },
-							{ name: 'Contemporary', time: '11:00 am' }
+							{ name: 'Contemporary', time: '9:00 am' },
+							{ name: 'Traditional', time: '11:00 am' }
 						]
 					}
 				],
@@ -430,13 +501,33 @@ export const MEMBER_SAMPLES = {
 		'Worship band leader alert',
 		'Worship band',
 		"Sam can't make Keys on March 7",
-		'A band seat needs a decision.',
+		"Sam can't make Keys on March 7. The seat is open until someone has it.",
 		(origin) =>
 			b.bandAlertBlocks({
 				origin,
-				line: "Sam can't make Keys on March 7.",
-				path: '/admin/worship/band'
+				line: "Sam can't make Keys on March 7. The seat is open until someone has it.",
+				path: `/my/schedule/${DATE}?tab=people`,
+				button: 'Open the service',
+				rows: [
+					['Reason', 'Away that weekend'],
+					['They suggested', 'Jordan']
+				]
 			})
+	],
+	'leader-note': [
+		'Email my leader',
+		'AV leaders',
+		'A note from Sam about March 7',
+		'Could I swap to the later service?',
+		(origin) =>
+			b.leaderNoteBlocks({
+				origin,
+				name: 'Sam',
+				date: DATE,
+				what: 'Sound, Traditional, 11:00 am',
+				words: 'Could I swap to the later service? I have to leave by noon.',
+				guardian: false
+			}).blocks
 	],
 	'year-end': [
 		'Year-end thank you',
@@ -449,7 +540,7 @@ export const MEMBER_SAMPLES = {
 
 export type MemberSampleKind = keyof typeof MEMBER_SAMPLES;
 
-const LEADER_ONLY: MemberSampleKind[] = ['leaders', 'leaders-cant', 'band-alert'];
+const LEADER_ONLY: MemberSampleKind[] = ['leaders', 'leaders-cant', 'band-alert', 'leader-note'];
 
 export function memberSample(
 	kind: MemberSampleKind,

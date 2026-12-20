@@ -58,7 +58,7 @@
 	{#if data.services.length === 0}
 		<EmptyState title="No band Sundays yet" icon="calendar">
 			{#if data.manage}
-				Set up the band Sundays on the band desk and their setlists show here.
+				Add the band to a Sunday on its service page and their setlists show here.
 			{:else}
 				The worship leader sets these up. Setlists show here once they do.
 			{/if}

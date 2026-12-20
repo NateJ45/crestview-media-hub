@@ -4,6 +4,8 @@
 // service's time is read from its note ("Late carol service, 10:30 pm"), and it is named by the
 // words before the comma, never "Traditional" or "Contemporary".
 import { churchClock, LIVE_MINUTES, serviceMinutes } from './service-status.js';
+import { SPECIAL_SERVICE } from './catalog.js';
+import { editorKey } from './service-order-edit.js';
 import { servicesOn } from './slots.js';
 import { timeIn } from './special-services.js';
 import { serviceTime } from './team.js';
@@ -15,6 +17,8 @@ export interface DayService {
 	/** "9:30" (the Sheet's clock) or "10:30 pm"; null when no time is set. */
 	time: string | null;
 	special: boolean;
+	/** The row and the service (`editorKey`), when the rows say which they are. */
+	key?: string;
 }
 
 /** "Late carol service" from "Late carol service, 10:30 pm". */
@@ -24,18 +28,29 @@ export function specialName(note: string): string {
 
 /** The day's services, earliest first. A special row is one service of its own. */
 export function dayServices(
-	rows: { date: string; special: boolean; note: string; slots?: Slots }[],
+	rows: { id?: string; date: string; special: boolean; note: string; slots?: Slots }[],
 	setup: Setup | null | undefined
 ): DayService[] {
 	const out: DayService[] = [];
 	for (const r of rows) {
+		const key = (service: string) => (r.id ? { key: editorKey(r.id, service) } : {});
 		if (r.special) {
-			out.push({ name: specialName(r.note), time: timeIn(r.note) || null, special: true });
+			out.push({
+				name: specialName(r.note),
+				time: timeIn(r.note) || null,
+				special: true,
+				...key(SPECIAL_SERVICE)
+			});
 			continue;
 		}
-		for (const name of servicesOn(r.slots ?? {})) {
+		for (const name of servicesOn(r.slots ?? {}, r.date)) {
 			if (!out.some((s) => s.name === name && !s.special))
-				out.push({ name, time: serviceTime(setup, name, r.date), special: false });
+				out.push({
+					name,
+					time: serviceTime(setup, name, r.date),
+					special: false,
+					...key(name)
+				});
 		}
 	}
 	const at = (s: DayService) => (s.time ? serviceMinutes(s.time) : 24 * 60);

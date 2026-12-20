@@ -10,7 +10,7 @@ import {
 } from './capability-words';
 import { adminGroupsAll } from './admin-nav';
 
-const GROUPS = new Set<string>([...adminGroupsAll.map((g) => g.key), 'team']);
+const GROUPS = new Set<string>([...adminGroupsAll.map((g) => g.key), 'team', 'schedule']);
 const has = (role: AnyRole, c: Capability) =>
 	(CAPABILITIES[c] as readonly AnyRole[]).includes(role);
 

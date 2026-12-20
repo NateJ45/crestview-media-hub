@@ -11,8 +11,9 @@ export const TOKENS = {
 	rooms:
 		'The rooms the services are in, e.g. "Main Sanctuary" (they come from Rota setup, never typed here)',
 	coordinators: 'The leaders, e.g. "Nathan, Josh or Leslie" (names come from the AV leaders list)',
-	creativeLeads: 'The Creative team leads, e.g. "Jess or Nathan" (names come from Hub settings)',
-	worshipLeads: 'The worship leaders, e.g. "Leslie" (names come from Hub settings)',
+	creativeLeads:
+		'The Creative team leads, e.g. "Jess or Nathan" (names come from Links and checks)',
+	worshipLeads: 'The worship leaders, e.g. "Leslie" (names come from Links and checks)',
 	job: 'A job name: the one that needs the most help, or the open tab'
 } as const;
 

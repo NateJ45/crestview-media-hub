@@ -14,6 +14,7 @@ import {
 	parseSlot,
 	personIn,
 	servicesOn,
+	storedServices,
 	slotTeam,
 	teamSeats
 } from '#lib/slots.js';
@@ -26,6 +27,9 @@ import { confirmationsFor } from './confirmations.js';
 import { addDays, listPeople, servicesInRange, withTeamSeats } from './db.js';
 import { requireCan } from './guards.js';
 import { personKey } from './person-key.js';
+import { recording } from './recorded-answers.js';
+import { declinesFor } from './requests.js';
+import type { RecordInfo } from '#lib/recorded.js';
 import { partId, saidYes, seatTeams } from './team-part.js';
 
 export interface SeatRow {
@@ -39,6 +43,10 @@ export interface SeatRow {
 	/** They have something else that day, and have not handed the place back. */
 	busy: boolean;
 	options: { value: string; label: string }[];
+	/** Who said they can't, while the place is open ('' nobody). */
+	saidNo: string;
+	/** Writing down the answer of who is on it, or who said no (recorded-answers.ts). */
+	record?: RecordInfo;
 }
 export interface SeatDay {
 	id: string;
@@ -71,7 +79,39 @@ const allMarks = (db: D1Database) =>
 const marksOf = (marks: readonly Mark[], job: string): Map<string, string> =>
 	new Map(marks.filter((m) => m.job === job).map((m) => [m.name.trim(), m.value]));
 
-export async function teamSeatDays(db: D1Database, team: TeamId, today: string) {
+/**
+ * People marked for a job of each team who are in no pick list, because the Roster has no email for
+ * them and a seat would never reach them. Named on the team's job list.
+ */
+export async function unseenByTeam(
+	db: D1Database,
+	teams: readonly TeamId[],
+	today: string
+): Promise<Record<string, string[]>> {
+	if (!teams.length) return {};
+	const [people, members, marks] = await Promise.all([
+		listPeople(db),
+		addedTeamPeople(db, teams),
+		allMarks(db)
+	]);
+	return Object.fromEntries(
+		teams.map((team) => {
+			const jobs = catalog().jobs.filter((j) => j.team === team && !j.retired);
+			const names = jobs.flatMap((j) =>
+				seatPool(people, members[team], marksOf(marks, j.key), today).unseen.map((p) => p.rota)
+			);
+			return [team, [...new Set(names)]];
+		})
+	);
+}
+
+export async function teamSeatDays(
+	db: D1Database,
+	team: TeamId,
+	today: string,
+	/** Who is looking (`personKey`): their own place is never one to record. */
+	viewer = ''
+) {
 	const jobs = catalog().jobs.filter((j) => j.team === team && !j.retired);
 	const [rows, people, members, marks] = await Promise.all([
 		servicesInRange(db, today, addDays(today, ADMIN_WEEKS * 7 - 1)).then((r) =>
@@ -81,22 +121,30 @@ export async function teamSeatDays(db: D1Database, team: TeamId, today: string) 
 		addedTeamPeople(db, [team]),
 		allMarks(db)
 	]);
-	const confirms = await confirmationsFor(
-		db,
-		rows.map((r) => partId(r.id))
-	);
+	const ids = rows.map((r) => r.id);
+	const [confirms, declines, rec] = await Promise.all([
+		confirmationsFor(db, ids.map(partId)),
+		declinesFor(db, ids),
+		recording(db, ids, viewer)
+	]);
 	const pools = jobs.map((j) => {
 		return [j.key, seatPool(people, members[team], marksOf(marks, j.key), today)] as const;
 	});
 	const pool = new Map(pools.map(([key, p]) => [key, p.can]));
 	const days = rows.map((r): SeatDay => {
-		const seats = teamSeats(r, team).map((slot): SeatRow => {
+		const seats = teamSeats(r, team, r.date).map((slot): SeatRow => {
 			const s = parseSlot(slot)!;
 			const person = personIn(r, slot) ?? '';
+			const saidNo = person ? '' : (declines.get(`${r.id}:${slot}`)?.person ?? '');
 			return {
 				slot,
+				saidNo,
+				record: rec(r.id, slot, person || saidNo, [team]).record,
 				job: SLOT_INFO[slot].job,
-				when: s.part === 'day' ? 'All day' : serviceName(serviceIdOf(s.part)),
+				when:
+					s.part === 'day'
+						? 'All day'
+						: serviceName(serviceIdOf(s.part), r.special ? undefined : r.date),
 				person,
 				yes: !!person && saidYes(confirms, r.id, person, slot),
 				busy: !!person && isBusy(r, person, slot),
@@ -111,7 +159,7 @@ export async function teamSeatDays(db: D1Database, team: TeamId, today: string) 
 				]
 			};
 		});
-		const parts = r.special ? servicesOn(r.slots).slice(0, 1) : servicesOn(r.slots);
+		const parts = r.special ? storedServices(r.slots).slice(0, 1) : servicesOn(r.slots, r.date);
 		const add = jobs.flatMap((j) =>
 			j.dayWide
 				? freeSeat(r.teamSlots ?? {}, 'day', j.key)
@@ -121,7 +169,7 @@ export async function teamSeatDays(db: D1Database, team: TeamId, today: string) 
 						.filter((name) => freeSeat(r.teamSlots ?? {}, serviceKeyOf(name), j.key))
 						.map((name) => ({
 							value: `${serviceKeyOf(name)} ${j.key}`,
-							label: r.special ? j.name : `${j.name}, ${serviceName(name)}`
+							label: r.special ? j.name : `${j.name}, ${serviceName(name, r.date)}`
 						}))
 		);
 		return {
@@ -159,7 +207,7 @@ export async function teamLeadSeats(
 	if (!teams.length) return [];
 	const rows = await withTeamSeats(db, plain);
 	const places = rows.flatMap((r) =>
-		teamSeats(r).flatMap((slot) => {
+		teamSeats(r, undefined, r.date).flatMap((slot) => {
 			const team = slotTeam(slot);
 			return teams.includes(team) ? [{ r, slot, team }] : [];
 		})
@@ -198,7 +246,8 @@ export async function teamLeadSeats(
 				.filter((p) => !free.includes(p))
 				.map((p) => ({ name: p.rota, label: p.rota, why: 'Busy that day' })),
 			ask: null,
-			pick: ''
+			pick: '',
+			saidNo: ''
 		};
 	});
 }

@@ -18,7 +18,7 @@
 // The email carries the whole order in its body (start, title and key, who leads, length, each
 // team's note), the sender's own line, and one button, "Print version" (/go/order/<token>). Only
 // what was typed into the order: never the file's words, never lyrics, never cues.
-import { serviceName } from '#lib/catalog.js';
+import { offOn, serviceKeyOf, serviceName } from '#lib/catalog.js';
 import { churchTime } from '#lib/push-rules.js';
 import { minutesOf } from '#lib/service-order-edit.js';
 import { sentRows, totalLine, type OrderMail, type StopReason } from '#lib/order-send.js';
@@ -47,6 +47,7 @@ import {
 	type OrderSend
 } from './order-sends.js';
 import { getServiceOrder, type ServiceOrderRow } from './service-orders.js';
+import { specialWords } from './mail-words.js';
 import { memberEmail } from './sunday-mail.js';
 import { readControls } from './email-controls.js';
 
@@ -60,14 +61,19 @@ export const orderMailOn = (env: OrderMailEnv): boolean =>
  * What the editor and the review sheet say about email: on only with a sender, MAIL_ORDER exactly
  * "on" and the leaders' switch for this email on (Emails; no stored row reads as off). `off` says
  * why not: no sender at all, or not switched on. Test mode when MAIL_TEST_TO is set (every email
- * then goes to the test address only). Never throws: unsure reads as off.
+ * then goes to the test address only). Never throws: unsure reads as off. "Send the music" asks the
+ * same with its own switch (`music`).
  */
-export async function orderMailState(db: D1Database, env: OrderMailEnv): Promise<OrderMail> {
+export async function orderMailState(
+	db: D1Database,
+	env: OrderMailEnv,
+	key: 'order' | 'music' = 'order'
+): Promise<OrderMail> {
 	const test = !!env.MAIL_TEST_TO?.trim();
 	if (mailTransport(env) === null) return { on: false, test, off: 'sender' };
 	if (!orderMailOn(env)) return { on: false, test, off: 'switch' };
 	try {
-		return (await readControls(db)).order.enabled
+		return (await readControls(db))[key].enabled
 			? { on: true, test, off: null }
 			: { on: false, test, off: 'switch' };
 	} catch {
@@ -119,10 +125,16 @@ export async function aboutOf(
 	const [row, meta] = await Promise.all([getService(db, serviceId), getMeta(db)]);
 	if (!row) return null;
 	const date = row.date.slice(0, 10);
-	if (service === SPECIAL_SERVICE)
-		return { title: row.note || 'Special service', date, time: null };
+	// Deleted from that date (docs/REFERENCE.md "Title, clear and delete"): nothing is sent about it.
+	if (!row.special && offOn(serviceKeyOf(service), date)) return null;
+	// A special's time is in its note ("Christmas Eve, 5:00 pm"): without it the start times are only
+	// minutes from the start.
+	if (service === SPECIAL_SERVICE) {
+		const { name, time } = specialWords(row.note);
+		return { title: name, date, time: time || null };
+	}
 	const t = serviceTime(meta?.setup ?? null, service as ServiceName, date, false);
-	return { title: serviceName(service), date, time: t ? withAmPm(t) : null };
+	return { title: serviceName(service, date), date, time: t ? withAmPm(t) : null };
 }
 
 export const orderSubject = (a: OrderAbout) => `Order of service: ${a.title}, ${monthDay(a.date)}`;

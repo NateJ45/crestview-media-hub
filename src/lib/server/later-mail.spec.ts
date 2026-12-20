@@ -67,6 +67,43 @@ describe('later mail', () => {
 		expect(await run({ MAIL_DATES: 'on' }, at('2027-03-25'))).toBe(0);
 	});
 
+	it('names the service with each job, and the first of the month counts services', async () => {
+		await run({ MAIL_DATES: 'on' }, at('2027-03-25'));
+		expect(sent()[0].text).toMatch(/April 4.*, (Traditional|Contemporary)/);
+	});
+
+	it('thanks people with the number "Your year" shows: today is not served yet', async () => {
+		const service = (date: string, o: Partial<Service> = {}) => ({
+			...structuredClone((fixture as unknown as Snapshot).services[0]),
+			id: date,
+			date,
+			special: false,
+			note: '',
+			standby: '',
+			learning: '',
+			...o
+		});
+		const snap = structuredClone(fixture) as unknown as Snapshot;
+		snap.people = [person('Sam'), person('Pat')];
+		const on = (date: string, who: string, o: Partial<Service> = {}) => {
+			const row = service(date, o);
+			for (const k of SERVICE_SLOT_KEYS) row.slots[k] = '';
+			row.slots[SERVICE_SLOT_KEYS[0]] = who;
+			return row;
+		};
+		snap.services = [on('2026-11-29', 'Sam'), on('2026-12-13', 'Sam'), on('2026-12-20', 'Sam')];
+		const pat = snap.services[2];
+		pat.slots[SERVICE_SLOT_KEYS[1]] = 'Pat';
+		await upsertSnapshot(db, snap);
+		// 10 am on the day itself, a Sunday both are on.
+		expect(await run({ MAIL_YEAR: 'on' }, at('2026-12-20'))).toBe(2);
+		const to = (who: string) => sent().find((m) => m.to[0].startsWith(who))!.text;
+		expect(to('sam')).toContain('Sundays served: 2');
+		expect(to('pat')).toContain('You are serving today.');
+		expect(to('pat')).not.toContain('served');
+		expect(to('sam')).toContain('/my/story?range=year');
+	});
+
 	it('asks for away dates only on the quarter days', async () => {
 		expect(await run({ MAIL_AWAY: 'on' }, at('2027-06-02'))).toBe(0);
 		expect(await run({ MAIL_AWAY: 'on' }, at('2027-06-01'))).toBe(2);

@@ -104,6 +104,45 @@ describe('classify', () => {
 		).toBe('2027-01-03');
 	});
 
+	it('files Christmas Eve on its own day when one email carries two services', () => {
+		const at = '2026-12-16T18:27:43Z';
+		const of = (fileName: string) =>
+			classify({ subject: 'Worship Documents - Dec 20 & Eve', fileName, receivedAt: at });
+		expect(of('12-24-26 THURSDAY, 5PM Christmas Eve OOW.pdf')).toEqual({
+			sunday: '2026-12-24',
+			service: 'Traditional',
+			kind: 'order'
+		});
+		expect(of('Blocking Chart CHRISTMAS EVE 2026.docx')).toEqual({
+			sunday: '2026-12-24',
+			service: 'Traditional',
+			kind: 'blocking'
+		});
+		// The Sunday files in the same email stay on Sunday.
+		expect(of('26-12-20 CONTEMPORARY 9AM Worship Order (1).pdf')).toEqual({
+			sunday: '2026-12-20',
+			service: 'Contemporary',
+			kind: 'order'
+		});
+		expect(of('Blocking Chart for Traditional Worship Dec 20.docx').sunday).toBe('2026-12-20');
+		expect(of('Blocking Chart.docx').sunday).toBe('2026-12-20');
+	});
+
+	it('reads a date written either way round, by which one is near the email', () => {
+		const of = (fileName: string, receivedAt: string) =>
+			classify({ subject: 'Worship', fileName, receivedAt }).sunday;
+		expect(of('12-10-26 order.pdf', '2026-12-08T17:00:00Z')).toBe('2026-12-10');
+		expect(of('26-12-06 order.pdf', '2026-12-02T17:00:00Z')).toBe('2026-12-06');
+		expect(of('27-01-03 order.pdf', '2026-12-30T17:00:00Z')).toBe('2027-01-03');
+	});
+
+	it('knows the Holy Week days by name', () => {
+		const of = (fileName: string) =>
+			classify({ subject: 'Worship', fileName, receivedAt: '2027-03-17T17:00:00Z' }).sunday;
+		expect(of('Good Friday order.pdf')).toBe('2027-03-26');
+		expect(of('Maundy Thursday order.pdf')).toBe('2027-03-25');
+	});
+
 	it('falls back to the Sunday after the email', () => {
 		expect(classify({ subject: 'Worship', fileName: 'notes.docx', receivedAt: WED })).toEqual({
 			sunday: '2026-11-22',

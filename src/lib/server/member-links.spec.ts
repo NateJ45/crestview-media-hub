@@ -63,12 +63,14 @@ const READERS: Record<SampleKind, Reader[]> = {
 	'rota-change': ROTA,
 	'team-place': [ADDED],
 	'cover-ask': ROTA,
+	'av-cover': ROTA,
 	covered: ROTA,
 	swap: ROTA,
 	standby: ROTA,
 	news: ROTA,
 	// No sign-in needed: its one button is the print page (/go/order), which opens for anyone with the link.
 	order: [WORSHIP_LEAD, AV],
+	music: [WORSHIP_LEAD],
 	academy: ROTA,
 	meeting: ROTA,
 	'fault-fixed': ROTA,
@@ -87,10 +89,13 @@ const READERS: Record<SampleKind, Reader[]> = {
 	'creative-alert': [CREATIVE_LEAD],
 	'leaders-cant': [LEADER],
 	leaders: [LEADER],
+	'leader-note': [LEADER],
 	'band-week': [BAND],
 	'band-friday': [BAND],
 	'band-welcome': [BAND],
 	'band-monthly': [BAND],
+	'band-cover': [BAND],
+	'choir-cover': [BAND],
 	'choir-welcome': [BAND],
 	'choir-week': [BAND],
 	'choir-monthly': [BAND],
@@ -107,6 +112,8 @@ const PAGES: Record<string, { cap: Capability | null; or?: Capability; team?: 'c
 	// The service page of a date, and the redirect that finds today's date (one hop).
 	'/my/schedule/next': { cap: 'service.read' },
 	'/my/schedule/[date]': { cap: 'service.read' },
+	// Also opens for someone who sings or plays that day without it (mayOpenMusic).
+	'/music-file/[id]': { cap: 'music.read' },
 	'/my/swap': { cap: 'swaps.use' },
 	'/my/open-jobs': { cap: null },
 	'/my/story': { cap: null },
@@ -123,9 +130,9 @@ const PAGES: Record<string, { cap: Capability | null; or?: Capability; team?: 'c
 	// Many weeks and its month (the old full rota addresses forward here).
 	'/my/schedule': { cap: 'service.read' },
 	'/my/schedule/month': { cap: 'service.read' },
-	'/my/availability': { cap: 'team.enter' },
 	'/my/settings': { cap: null },
 	'/admin': { cap: 'rota.read' },
+	'/my/team/people': { cap: 'team.directory' },
 	'/admin/enquiries': { cap: 'enquiries.read' },
 	// Public pages: each one gates its own private parts.
 	'/worship-team': { cap: null },
@@ -148,7 +155,8 @@ function routes(dir = 'src/routes', prefix = ''): RegExp[] {
 }
 // `/my/schedule/next` is a redirect (a +server.ts), not a page, and the one address an email may use
 // without a date.
-const ROUTES = [...routes(), /^\/my\/schedule\/next$/];
+// A file of the music is a +server.ts too, and opens itself (routes/music-file).
+const ROUTES = [...routes(), /^\/my\/schedule\/next$/, /^\/music-file\/[^/]+$/];
 
 /** The hub addresses an email's buttons and tiles go to (not pictures, not the one-tap links). */
 function links(kind: SampleKind): string[] {
@@ -169,7 +177,11 @@ describe('email links', () => {
 				`${kind}: ${path} is not a page`
 			).toBe(true);
 			const page =
-				PAGES[path.replace(/^\/my\/schedule\/\d{4}-\d{2}-\d{2}$/, '/my/schedule/[date]')];
+				PAGES[
+					path
+						.replace(/^\/my\/schedule\/\d{4}-\d{2}-\d{2}$/, '/my/schedule/[date]')
+						.replace(/^\/music-file\/[^/]+$/, '/music-file/[id]')
+				];
 			expect(page, `${kind}: ${path} is not in PAGES`).toBeDefined();
 			// An anchor is dropped by sign-in: only Settings, whose page is the point either way.
 			if (path !== '/my/settings') expect(url.hash, `${kind}: ${link}`).toBe('');
@@ -196,6 +208,22 @@ describe('email links', () => {
 	});
 
 	// PAGES is a copy of the loads' checks: this keeps it honest.
+	it('the alerts to leaders open a page that leader may open', () => {
+		const opens = (reader: Reader, path: string) => {
+			const p = new URL(path, ORIGIN).pathname;
+			expect(
+				ROUTES.some((r) => r.test(p)),
+				p
+			).toBe(true);
+			expect(can(reader.roles, PAGES[p].cap!), `${reader.who}: ${p}`).toBe(true);
+			expect(reader.role !== 'guest' || guestMayOpen(p, reader.roles, false), p).toBe(true);
+		};
+		opens(WORSHIP_LEAD, '/my/team/people?team=worship&view=band');
+		opens(CREATIVE_LEAD, '/my/team/people?team=creative&view=roster');
+		opens(CREATIVE_LEAD, '/my/schedule?edit=1');
+		opens(LEADER, '/admin');
+	});
+
 	it('asks what each load asks', () => {
 		const files = (p: string) =>
 			['(team)', '(admin)']
@@ -205,7 +233,9 @@ describe('email links', () => {
 			const file = files(path);
 			// Guarded by the group's layout, or public.
 			if (!cap || !file || path === '/my/help' || path === '/admin/worship/band') continue;
-			expect(readFileSync(file, 'utf8'), path).toContain(`'${cap}'`);
+			// Sign-ups checks each of its parts in the route's own module.
+			const at = path === '/admin/enquiries' ? 'src/lib/server/enquiries-route.ts' : file;
+			expect(readFileSync(at, 'utf8'), path).toContain(`'${cap}'`);
 		}
 	});
 });

@@ -51,12 +51,12 @@ export function historySentence(
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-/** "2026-12-14" as "Sun 13 Dec"; anything else is returned as it came. */
+/** "2026-12-14" as "Sun, Dec 13"; anything else is returned as it came. */
 export function sundayWords(raw: string): string {
 	const m = /^(\d{4})-(\d{2})-(\d{2})/.exec((raw ?? '').trim());
 	if (!m) return (raw ?? '').trim();
 	const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
-	return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+	return `${DAYS[d.getUTCDay()]}, ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
 }
 
 const NOBODY = /^(|-|none|nobody|\(?blank\)?|\(?empty\)?)$/i;

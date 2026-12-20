@@ -6,6 +6,8 @@
 // - Seats and numbers: Worship jobs and service types (the catalogue writes them; read here).
 // - Writes are one guarded statement naming what they leave (`expected`), archive never delete, and
 //   an audit row of ids only, never a name or an email. Never a phone or any contact here.
+import { byDayThenService } from '#lib/service-sort.js';
+import { serviceHistoryRow } from './service-history-row.js';
 import { error } from '@sveltejs/kit';
 import {
 	DEFAULT_POSITIONS,
@@ -352,6 +354,17 @@ interface ServiceRow {
 	version: number;
 }
 
+/** The dates in a span that already have a band service. */
+export async function bandDates(db: D1Database, from: string, to: string): Promise<Set<string>> {
+	const { results } = await db
+		.prepare(
+			`SELECT DISTINCT date FROM band_services WHERE date >= ? AND date <= ? AND archived_at IS NULL`
+		)
+		.bind(from, to)
+		.all<{ date: string }>();
+	return new Set(results.map((r) => r.date));
+}
+
 /**
  * Make the band services for a span, lazily: one Contemporary and one Traditional service for each
  * AV Sunday, one for each special row, copied from the kind defaults, then the seats each one's
@@ -374,31 +387,58 @@ export async function ensureBandServices(
 		readBandNumbers(db),
 		db
 			.prepare(
-				`SELECT service_key, date, archived_at FROM band_services WHERE date >= ?1 AND date <= ?2`
+				`SELECT service_key, service_id, kind, name, date, archived_at FROM band_services
+				 WHERE date >= ?1 AND date <= ?2`
 			)
 			.bind(from, to)
-			.all<{ service_key: string; date: string; archived_at: string | null }>()
+			.all<{
+				service_key: string;
+				service_id: string;
+				kind: string;
+				name: string;
+				date: string;
+				archived_at: string | null;
+			}>()
 	]);
 	const have = new Set((stored.results ?? []).map((s) => s.service_key));
+	// A special service has one band service. Its key was made from its words, so once there it is
+	// kept whatever the words say now (a changed time must never lose who is playing).
+	const ofSpecial = new Map<string, { key: string; name: string; live: boolean }>();
+	for (const s of stored.results ?? []) {
+		if (s.kind !== 'special' || /:special-svc[0-9a-f]{6}$/.test(s.service_key)) continue;
+		const had = ofSpecial.get(s.service_id);
+		if (!had || (!had.live && !s.archived_at))
+			ofSpecial.set(s.service_id, { key: s.service_key, name: s.name, live: !s.archived_at });
+	}
 	const wanted = new Set<string>();
 	const make: D1PreparedStatement[] = [];
 	for (const r of rows) {
 		const kinds: { kind: ServiceKind; name: string; slug?: string }[] = r.special
 			? [{ kind: 'special', name: clip(r.note || 'Special service', 60) }]
 			: [
-					{ kind: 'cont', name: '' },
-					{ kind: 'trad', name: '' },
 					// An added service: a special row keyed by its type, so a rename keeps it.
-					...servicesOn(r.slots)
-						.filter((s) => !isFirstService(s))
-						.map((s) => ({
-							kind: 'special' as const,
-							name: clip(serviceName(s), 60),
-							slug: serviceKeyOf(s)
-						}))
+					...servicesOn(r.slots, r.date).map((s) =>
+						isFirstService(s)
+							? { kind: serviceKeyOf(s) as 'cont' | 'trad', name: '' }
+							: {
+									kind: 'special' as const,
+									name: clip(serviceName(s), 60),
+									slug: serviceKeyOf(s)
+								}
+					)
 				];
 		for (const k of kinds) {
-			const key = serviceKey(r.id, k.kind, k.slug ?? k.name);
+			const kept = r.special ? ofSpecial.get(r.id) : undefined;
+			const key = kept?.key ?? serviceKey(r.id, k.kind, k.slug ?? k.name);
+			if (kept && kept.name !== k.name)
+				make.push(
+					db
+						.prepare(
+							`UPDATE band_services SET name = ?2, version = version + 1, updated_at = ?3,
+							   updated_by = ?4 WHERE service_key = ?1`
+						)
+						.bind(key, k.name, at, by)
+				);
 			wanted.add(key);
 			if (have.has(key)) continue;
 			have.add(key);
@@ -569,21 +609,23 @@ export async function bandSeatStates(
 ): Promise<Record<string, BandSeatState>> {
 	const keys = services.map((s) => s.key);
 	if (!keys.length) return {};
-	const marks = keys.map(() => '?').join(',');
+	// One bound list, not a `?` each: D1 takes at most 100, and Many weeks asks about many dates.
+	const list = JSON.stringify(keys);
 	const [conf, dec] = await Promise.all([
 		db
 			.prepare(
 				`SELECT service_key, rota FROM band_confirmations
-				 WHERE archived_at IS NULL AND service_key IN (${marks})`
+				 WHERE archived_at IS NULL AND service_key IN (SELECT value FROM json_each(?))`
 			)
-			.bind(...keys)
+			.bind(list)
 			.all<{ service_key: string; rota: string }>(),
 		db
 			.prepare(
 				`SELECT service_key, rota, position_id, seat FROM band_declines
-				 WHERE archived_at IS NULL AND returned_at IS NULL AND service_key IN (${marks})`
+				 WHERE archived_at IS NULL AND returned_at IS NULL
+				   AND service_key IN (SELECT value FROM json_each(?))`
 			)
-			.bind(...keys)
+			.bind(list)
 			.all<{ service_key: string; rota: string; position_id: string; seat: number }>()
 	]);
 	const yes = new Set((conf.results ?? []).map((r) => `${r.service_key}|${r.rota}`));
@@ -653,6 +695,12 @@ export async function listBandServices(
 			.all<{ id: string; place_id: string | null; place_other: string | null }>()
 	]);
 	const dayOf = new Map((days.results ?? []).map((d) => [d.id, d]));
+	/** The service a row is of, to put a day's in time order; a special has none. */
+	const serviceOf = (s: ServiceRow): string => {
+		if (s.kind !== 'special') return s.kind === 'cont' ? 'Contemporary' : 'Traditional';
+		const slug = parseServiceKey(s.service_key)?.slug ?? '';
+		return ADDED_SERVICE_KEY.test(slug) ? serviceIdOf(slug as ServiceKey) : '';
+	};
 	const placeFor = (s: ServiceRow) => {
 		if (s.kind !== 'special')
 			return roomOf(s.kind === 'cont' ? 'Contemporary' : 'Traditional', s.date);
@@ -677,7 +725,7 @@ export async function listBandServices(
 		});
 		byKey.set(s.service_key, list);
 	}
-	return (svc.results ?? [])
+	return byDayThenService(svc.results ?? [], (s) => ({ date: s.date, service: serviceOf(s) }))
 		.filter((s) => isServiceKind(s.kind))
 		.map((s) => {
 			const kind = s.kind as ServiceKind;
@@ -807,6 +855,13 @@ export async function setBandService(
 	}
 ): Promise<ServiceResult> {
 	const at = (i.now ?? new Date()).toISOString();
+	const was =
+		i.callTime === undefined
+			? null
+			: await db
+					.prepare(`SELECT service_id, call_time FROM band_services WHERE service_key = ?1`)
+					.bind(i.serviceKey)
+					.first<{ service_id: string; call_time: string }>();
 	const res = await db
 		.prepare(
 			`UPDATE band_services SET
@@ -843,8 +898,53 @@ export async function setBandService(
 			i.by
 		)
 		.run();
+	const callTime = clip(i.callTime ?? '', 60);
+	if (was && was.call_time !== callTime)
+		await serviceHistoryRow(db, {
+			at,
+			who: i.by,
+			serviceId: was.service_id,
+			team: 'band',
+			field: 'callTime',
+			was: was.call_time,
+			is: callTime
+		}).run();
 	await audit(db, i.by, 'band-service', { service: i.serviceKey });
 	return { ok: true, version: now?.version ?? i.version + 1 };
+}
+
+/** One change to a band service or seat of a date. No name of who was on it: the table has none. */
+export interface BandChange {
+	id: number;
+	at: string;
+	who: string;
+	kind: string;
+	was: string;
+	now: string;
+	position: string | null;
+	service: string;
+}
+
+/** What changed on a date's band services, newest first (service-page/history.ts). */
+export async function bandHistoryOn(
+	db: D1Database,
+	date: string,
+	limit: number
+): Promise<BandChange[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT h.id, h.at, h.changed_by AS who, h.kind, h.was_value AS was, h.now_value AS now,
+			   p.name AS position,
+			   CASE s.kind WHEN 'cont' THEN 'Contemporary' WHEN 'trad' THEN 'Traditional'
+			     ELSE s.name END AS service
+			 FROM band_history h JOIN band_services s ON s.service_key = h.service_key
+			 LEFT JOIN band_slots b ON b.id = h.slot_id
+			 LEFT JOIN band_positions p ON p.id = b.position_id
+			 WHERE s.date = ?1 ORDER BY h.id DESC LIMIT ?2`
+		)
+		.bind(date, limit)
+		.all<BandChange>();
+	return results;
 }
 
 // ---------- people and skills ----------
@@ -944,12 +1044,98 @@ export interface BandGuestPick {
 /** Worship people off the Roster a leader may add to the band: opaque keys, whole names. */
 export async function bandGuestPicks(db: D1Database, salt: string): Promise<BandGuestPick[]> {
 	const [people, state] = await Promise.all([listPeople(db), readBand(db)]);
-	const guests = (await worshipGuests(db, people)).filter((g) => !state.members.has(g.key));
+	// A signed-in worship person whose address is a Roster person already on the band (added there
+	// by name) is that member, not someone new: left out, or they showed twice.
+	const onBand = new Set(
+		people.filter((p) => state.members.has(p.rota)).map((p) => p.email.toLowerCase().trim())
+	);
+	const all = (await worshipGuests(db, people)).filter((g) => !state.members.has(g.key));
+	const emails = await guestEmails(
+		db,
+		all.map((g) => g.key)
+	);
+	const guests = all.filter((g) => !onBand.has((emails.get(g.key) ?? '').toLowerCase().trim()));
 	return Promise.all(
 		guests.map(async (g) => ({
 			key: await personKeyOf(salt, g.key),
 			label: g.full ?? g.name
 		}))
+	);
+}
+
+/**
+ * The worship team who are not on the band yet, for the seat pick: Roster people with a live
+ * worship team place (by rota name) and signed-in worship people off the Roster (opaque keys, as
+ * `bandGuestPicks`). Picking one for a seat puts them on the band first (`addToBandForSeat`).
+ */
+export interface BandNewcomer extends BandGuestPick {
+	name: string;
+	email: string;
+}
+
+/**
+ * Worship team people a leader named by email who have never signed in and are not on the Roster:
+ * nothing keys them yet, so picking one adds them to the Roster as "Not on rota" first (the same
+ * add People's "Someone new" makes). Opaque keys; the address stays on the server.
+ */
+export async function bandNewcomers(db: D1Database, salt: string): Promise<BandNewcomer[]> {
+	const [rows, people] = await Promise.all([
+		db
+			.prepare(
+				`SELECT x.subject AS email, x.name AS name FROM (
+				   SELECT subject, name FROM team_members
+				     WHERE kind = 'email' AND team = 'worship' AND revoked_at IS NULL
+				   UNION ALL
+				   SELECT subject, name FROM role_grants
+				     WHERE kind = 'email' AND role IN ('worship', 'worshipLead') AND revoked_at IS NULL
+				 ) x WHERE NOT EXISTS (SELECT 1 FROM "user" u WHERE lower(u.email) = x.subject)`
+			)
+			.all<{ email: string; name: string | null }>()
+			.then((r) => r.results ?? [])
+			.catch(() => []),
+		listPeople(db)
+	]);
+	const known = new Set(people.map((p) => p.email.toLowerCase().trim()));
+	const seen = new Set<string>();
+	const out: BandNewcomer[] = [];
+	for (const r of rows) {
+		const email = r.email.toLowerCase().trim();
+		if (!email || known.has(email) || seen.has(email)) continue;
+		seen.add(email);
+		const name = (r.name ?? '').trim();
+		out.push({
+			key: await personKeyOf(salt, `email:${email}`),
+			label: name || email.split('@')[0],
+			name,
+			email
+		});
+	}
+	return out;
+}
+
+export async function bandAddable(db: D1Database, salt: string): Promise<BandGuestPick[]> {
+	const [rows, state, guests, newcomers] = await Promise.all([
+		db
+			.prepare(
+				`SELECT DISTINCT subject FROM team_members
+				 WHERE kind = 'rota' AND team = 'worship' AND revoked_at IS NULL`
+			)
+			.all<{ subject: string }>()
+			.then((r) => r.results ?? [])
+			.catch(() => []),
+		readBand(db),
+		bandGuestPicks(db, salt),
+		bandNewcomers(db, salt)
+	]);
+	const people = await listPeople(db);
+	const byLower = new Map(people.map((p) => [p.rota.toLowerCase().trim(), p.rota]));
+	const memberLower = new Set([...state.members].map((m) => m.toLowerCase().trim()));
+	const named = rows
+		.map((r) => byLower.get(r.subject.toLowerCase().trim()))
+		.filter((n): n is string => !!n && !memberLower.has(n.toLowerCase().trim()))
+		.map((n) => ({ key: n, label: n }));
+	return [...named, ...guests, ...newcomers.map(({ key, label }) => ({ key, label }))].sort(
+		(a, b) => a.label.localeCompare(b.label)
 	);
 }
 

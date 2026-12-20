@@ -9,7 +9,7 @@
 	// Clicking a Sunday (the date button is the keyboard route) opens a side panel with that
 	// Sunday's six jobs, standby, learning, away and note, so the grid stays on screen. Every
 	// save still goes through EditCell and the Sheet's `expected` check. Below 720px each Sunday
-	// is a card. From 720px a service switch (Both, Traditional, Contemporary; ?service=) narrows
+	// is a card. From 720px a service switch (Both, then each service, earliest first; ?service=) narrows
 	// the grid to one service's jobs, so it fits a 1280 screen unscrolled.
 	// One page, two Leaders desks (docs/CREATIVE-SPLIT-PLAN.md step 2): `data.desk` 'av' is the six
 	// service jobs with Standby, Learning, Away and the note; 'creative' (/admin/creative/schedule)
@@ -17,7 +17,6 @@
 	import {
 		addedServices,
 		isFirstService,
-		orderedServiceIds,
 		serviceIdOf,
 		serviceKeyOf,
 		serviceName
@@ -27,6 +26,7 @@
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
+	import { orderedServiceIds } from '#lib/service-sort.js';
 	import { boardSlots, coverage, isExtraSlot } from '#lib/slots.js';
 	import { catalog, jobName, placeName } from '#lib/catalog.js';
 	import { changedOn, isChanged } from '#lib/date-changes.js';
@@ -66,6 +66,7 @@
 	import SupervisionCard from '#lib/components/minors/SupervisionCard.svelte';
 	import EditCell from '#lib/components/admin/EditCell.svelte';
 	import GapCover from '#lib/components/admin/GapCover.svelte';
+	import RecordAnswer from '#lib/components/service/RecordAnswer.svelte';
 	import ScheduleBoard from './ScheduleBoard.svelte';
 	import WhosAway from './WhosAway.svelte';
 	import type { ScheduleDeskData } from '#lib/server/schedule-desk.js';
@@ -118,9 +119,11 @@
 	const creativeDesk = $derived(data.desk === 'creative');
 	const slotKeys = $derived<SlotKey[]>([
 		...(creativeDesk ? data.creativeSlots : []),
-		...boardSlots(showEarlier ? [...data.earlier, ...data.services] : data.services).filter(
-			(k) => slotTeam(k) === (creativeDesk ? 'creative' : 'av')
-		)
+		...boardSlots(
+			showEarlier ? [...data.earlier, ...data.services] : data.services,
+			// One order for the whole grid: the next Sunday's service times.
+			data.services[0]?.date
+		).filter((k) => slotTeam(k) === (creativeDesk ? 'creative' : 'av'))
 	]);
 	/** A date only has the extra seats it was given. */
 	const hasSeat = (s: Svc, k: SlotKey) => !isExtraSlot(k) || s.slots[k] !== undefined;
@@ -258,7 +261,7 @@
 	/** Jobs the picked date needs more than one of, with how many are filled. */
 	const counted = $derived(
 		sel
-			? coverage(sel.slots).filter(
+			? coverage(sel.slots, sel.date).filter(
 					(c) => c.needed > 1 && slotTeam(`${c.part}:${c.job}:1`) === data.desk
 				)
 			: []
@@ -488,10 +491,11 @@
 				</EmptyState>
 			</Card>
 		{:else if layout === 'away'}
-			<WhosAway services={all} />
+			<WhosAway services={all} why={data.awayWhy} />
 		{:else if layout === 'board'}
 			<ScheduleBoard
 				services={shownServices}
+				why={data.awayWhy}
 				states={data.states}
 				today={data.services[0]?.id ?? ''}
 				creative={creativeDesk ? data.creativeSlots : []}
@@ -640,6 +644,7 @@
 				{#each slotKeys.filter((k) => hasSeat(sel, k)) as k (k)}
 					{@const st = data.states[sel.id]?.[k]}
 					{@const gap = data.gaps[`${sel.id}:${k}`]}
+					{@const said = data.records?.[`${sel.id}:${k}`]}
 					{@const pick = edits.value(cellKey.slot(sel.id, k), sel.slots[k] ?? '')}
 					<div class="slot" id="job-{k}" style:scroll-margin-block="var(--s-6)">
 						<span class="slot-head">
@@ -671,6 +676,17 @@
 							onsaved={(wrote, was) => savedSlot(sel, k, wrote, was)}
 							autosave={creativeDesk}
 						/>
+						{#if said && st && !unsavedCell(cellKey.slot(sel.id, k), sel.slots[k] ?? '')}
+							<RecordAnswer
+								fold
+								name={said.person.split(/\s+/)[0]}
+								answer={st.status === 'confirmed' ? 'yes' : st.status === 'cant' ? 'no' : ''}
+								kind="rota"
+								fields={{ id: sel.id, slot: k, person: said.person }}
+								info={said.record}
+								path="/my/schedule/{sel.date}"
+							/>
+						{/if}
 						{#if isCreativeSlot(k) && data.canEdit}
 							<Field
 								type="checkbox"
@@ -757,6 +773,9 @@
 											{edits.saved[k] ? 'Removed' : edits.pending[k] ? 'Removing' : 'Remove'}
 										</Button>
 									</form>
+									{#if data.awayWhy?.[sel.id]?.[p]}
+										<p class="adm-meta">{data.awayWhy[sel.id][p]}</p>
+									{/if}
 									{#if edits.problems[k]}<p class="adm-problem" role="alert" in:rise>
 											{edits.problems[k].message}
 										</p>{/if}

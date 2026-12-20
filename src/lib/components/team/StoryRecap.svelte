@@ -29,7 +29,7 @@
 	<PageHeader
 		title="Your {story.range}"
 		lede="Only your own Sundays. Nobody else sees this."
-		back={{ href: '/my', label: 'Home' }}
+		back={{ href: '/my', label: 'My Schedule' }}
 	/>
 	<Tabs items={tabs} {current} label="Month or year" stay />
 

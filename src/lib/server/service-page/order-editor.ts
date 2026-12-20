@@ -6,6 +6,7 @@
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { serviceName } from '#lib/catalog.js';
 import type { Service } from '#lib/rota-types.js';
+import { versionSig } from '#lib/order-history.js';
 import { planToOrder } from '#lib/planning-center.js';
 import { orderJobs } from '#lib/order-doc.js';
 import {
@@ -44,46 +45,18 @@ import {
 	type EditorSend,
 	type OrderMail
 } from '#lib/order-send.js';
-import { docsForSunday, weekDocs } from '../worship-docs.js';
+import { docsForSunday, type WorshipDoc } from '../worship-docs.js';
+import { bandFor } from '../order-alerts.js';
+import { docFor, editorFile, readAsOrder } from '../order-fill.js';
+import type { DocLine } from '#lib/order-from-doc.js';
+import { targetsOf, type OrderTarget } from '#lib/order-targets.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
 
-/** One order a date can hold: a service on a row, or the row's special. */
-export interface OrderTarget {
-	serviceId: string;
-	/** The catalogue id, or `special`. */
-	service: string;
-	title: string;
-	/** The row's date (yyyy-MM-dd). */
-	date: string;
-	special: boolean;
-}
+export { bandFor, targetsOf, type OrderTarget };
 
-/** Every order the date's rows can hold, in rota order: a special row holds one, a usual row one per service. */
-export function targetsOf(rows: readonly Service[]): OrderTarget[] {
-	return rows.flatMap((r): OrderTarget[] =>
-		r.special
-			? [
-					{
-						serviceId: r.id,
-						service: SPECIAL_SERVICE,
-						title: r.note || 'Special service',
-						date: r.date.slice(0, 10),
-						special: true
-					}
-				]
-			: servicesOn(r.slots).map((name) => ({
-					serviceId: r.id,
-					service: name,
-					title: serviceName(name),
-					date: r.date.slice(0, 10),
-					special: false
-				}))
-	);
-}
-
-/** A date in words: "12 December". */
+/** A date in words: "December 12". */
 const dateWords = (iso: string) =>
-	new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-GB', {
+	new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', {
 		day: 'numeric',
 		month: 'long',
 		timeZone: 'UTC'
@@ -97,20 +70,28 @@ export interface StartOption extends StartChoice {
 	/** `service_orders.source` (`blank` is stored as `usual` with no items). */
 	stored: OrderSource;
 	ref: string;
+	/** What the document said, for an order taken from one (order-fill.ts). */
+	lines?: DocLine[];
 }
 
 /** What a date's files and plans hold, read once for every service on it. */
 export interface DateSources {
-	docs: ReturnType<typeof weekDocs>;
+	docs: WorshipDoc[];
+	/** Every order the date can hold: which one a special service's document is for depends on them. */
+	targets: OrderTarget[];
 	plans: Awaited<ReturnType<typeof pcoPlansFor>>;
 }
 
-export async function dateSources(db: D1Database, date: string): Promise<DateSources> {
+export async function dateSources(
+	db: D1Database,
+	date: string,
+	targets: OrderTarget[]
+): Promise<DateSources> {
 	const [all, plans] = await Promise.all([
 		docsForSunday(db, date).catch(() => []),
 		pcoPlansFor(db, date).catch(() => ({}))
 	]);
-	return { docs: weekDocs(all), plans };
+	return { docs: all, targets, plans };
 }
 
 /**
@@ -135,7 +116,8 @@ export async function startOptions(
 		label: string,
 		detail: string,
 		items: ServiceItem[],
-		ref = ''
+		ref = '',
+		lines?: DocLine[]
 	) =>
 		out.push({
 			source,
@@ -145,30 +127,25 @@ export async function startOptions(
 			count: items.length,
 			peek: items.slice(0, 4).map((i) => i.title),
 			stored: source === 'blank' ? 'usual' : source,
-			ref
+			ref,
+			...(lines ? { lines } : {})
 		});
+	const found = docFor(t, src.docs, src.targets);
+	const doc = found?.doc;
+	const read = doc ? await readAsOrder(db, doc, found.chart) : null;
+	if (doc && read) {
+		const missed = read.left.length || (doc.parsed?.type === 'order' && doc.parsed.unplaced) || 0;
+		add(
+			'document',
+			'The file that came in',
+			`Came on ${dateWords(doc.receivedAt)}.` +
+				(missed ? ` ${plural(missed, 'line')} could not be placed, check them.` : ''),
+			read.items,
+			doc.id,
+			read.lines
+		);
+	}
 	if (first) {
-		const doc = src.docs.order[s];
-		if (doc?.parsed?.type === 'order') {
-			const parsed: ParsedOrder = doc.parsed;
-			const order = weekOrder(
-				s,
-				parsed,
-				null,
-				usual ?? { service: s, jobs: orderJobs(s), sections: [] },
-				doc.text
-			);
-			const items = itemsFromLines(order, parsed);
-			const missed = parsed.unplaced ?? 0;
-			add(
-				'document',
-				'The file that came in',
-				`Came on ${dateWords(doc.receivedAt)}.` +
-					(missed ? ` ${plural(missed, 'line')} could not be placed, check them.` : ''),
-				items,
-				doc.id
-			);
-		}
 		const plan = src.plans[s];
 		const fromPlan = plan ? planToOrder(plan) : null;
 		if (plan && fromPlan) {
@@ -195,7 +172,7 @@ export async function startOptions(
 	if (last && last.items.length) {
 		const items = last.items
 			.filter((i) => !i.archived)
-			.map((i) => ({ ...i, setlistId: null, songKey: i.songKey }));
+			.map(({ from: _from, ...i }) => ({ ...i, setlistId: null }));
 		add(
 			'copy',
 			last.date === addDays(t.date, -7) ? "Copy last week's" : 'Copy the last one planned',
@@ -209,7 +186,7 @@ export async function startOptions(
 }
 
 /**
- * A file's (or plan's) lines as starting items: the item's printed name ("Amber Hills") rather
+ * A plan's lines as starting items (a file's are order-from-doc.ts): the item's printed name ("Amber Hills") rather
  * than only its heading ("Song of praise"), so a song can be matched to the song list. One
  * section, renamed from the reader's "This Sunday". The cues the reader matched are kept.
  */
@@ -234,17 +211,6 @@ function firstNames(bands: readonly BandServiceView[]): string[] {
 			if (first) names.add(first);
 		}
 	return [...names].sort((a, b) => a.localeCompare(b));
-}
-
-/** The band service an order sits beside: the same row, Contemporary or Traditional, or its special. */
-export function bandFor(t: OrderTarget, bands: readonly BandServiceView[]): BandServiceView | null {
-	const live = bands.filter((b) => b.needed && b.serviceId === t.serviceId);
-	if (t.special) return live.find((b) => b.kind === 'special') ?? null;
-	if (t.service === 'Contemporary')
-		return live.find((b) => b.key === serviceKey(t.serviceId, 'cont')) ?? null;
-	if (t.service === 'Traditional')
-		return live.find((b) => b.key === serviceKey(t.serviceId, 'trad')) ?? null;
-	return null;
 }
 
 /** The latest send as the editor shows it: never the people's keys, only the count. */
@@ -291,7 +257,7 @@ export async function orderEditor(
 			day.rows.map((r) => r.id)
 		),
 		listSongs(db).catch(() => []),
-		dateSources(db, day.date),
+		dateSources(db, day.date, targets),
 		latestSendsFor(
 			db,
 			day.rows.map((r) => r.id)
@@ -336,14 +302,16 @@ export async function orderEditor(
 							items: row.items,
 							version: row.version,
 							sharedAt: row.sharedAt,
-							changedSinceShared:
-								!!row.shared && JSON.stringify(row.shared) !== JSON.stringify(row.items),
+							changedSinceShared: !!row.shared && versionSig(row.shared) !== versionSig(row.items),
 							source: row.source,
 							updatedAt: row.updatedAt,
 							updatedBy: row.updatedBy.trim().split(/\s+/)[0] ?? ''
 						}
 					: null,
-				starts: starts.map(({ items: _i, stored: _s, ref: _r, ...c }) => c),
+				starts: starts.map(({ items: _i, stored: _s, ref: _r, lines: _l, ...c }) => c),
+				file: row
+					? await editorFile(db, row, docFor(t, src.docs, targets), src.docs).catch(() => null)
+					: null,
 				send: row ? sendState(sends.get(editorKey(t.serviceId, t.service)), row.items) : null
 			};
 		})

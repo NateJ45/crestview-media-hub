@@ -48,7 +48,9 @@ const teamLayout = await import('../../routes/(team)/+layout.server.js');
 const adminHome = await import('../../routes/(admin)/admin/+page.server.js');
 const newsList = await import('../../routes/(admin)/admin/news/+page.server.js');
 const newsEditor = await import('../../routes/(admin)/admin/news/[slug]/+page.server.js');
-const guideList = await import('../../routes/(admin)/admin/wiki/+page.server.js');
+// The list is a kind of Academy editing now; its load and actions live in academy-editing-route.ts.
+const academy = await import('./academy-editing-route.js');
+const guideList = { load: academy.guidesLoad, actions: academy.guideActions };
 const guideEditor = await import('../../routes/(admin)/admin/wiki/[id]/+page.server.js');
 const guideHistory = await import('../../routes/(admin)/admin/wiki/[id]/history/+page.server.js');
 const guideRead = await import('../../routes/(team)/wiki/[...slug]/+page.server.js');
@@ -255,16 +257,11 @@ describe('/worship-team', () => {
 			expect(await status(call(worshipLayout.load, { locals: l }))).toBe('ok');
 	});
 
-	it('shows both services with first names only, and never contact, away or Roster data', async () => {
+	it("the home reads the person's own dates and never contact, away or Roster data", async () => {
 		const data = await call(worshipHome.load, { locals: band() });
-		const names = data.week.services.flatMap((s: { members: { first: string }[] }) =>
-			s.members.map((m) => m.first)
-		);
-		expect(names).toContain('Pat');
-		expect(data.week.services.map((s: { title: string }) => s.title).sort()).toEqual([
-			'Contemporary',
-			'Traditional'
-		]);
+		expect(data.week.date).toBeTruthy();
+		expect(data.orderHref).toBe('/my/schedule/next?tab=order');
+		expect(Array.isArray(data.more)).toBe(true);
 		const everything = JSON.stringify(data);
 		for (const leak of ['example.com', 'Example', 'Riley', '@', 'Text message', 'maxPerMonth'])
 			expect(everything, leak).not.toContain(leak);
@@ -326,8 +323,13 @@ describe('worship news', () => {
 	});
 
 	it('the news editors are closed to the band and open to the worship leader', async () => {
-		expect(await status(call(newsList.load, { locals: band() }))).toBe(403);
-		expect(await status(call(newsList.load, { locals: lead() }))).toBe('ok');
+		expect(await status((async () => call(newsList.load, { locals: band() }))())).toBe(403);
+		// The old address only forwards now (after the same check): the list is on the worship page.
+		expect(await status((async () => call(newsList.load, { locals: lead() }))())).toBe('redirect');
+		const worshipLead = await call(worshipNews.load, { locals: lead() });
+		expect(worshipLead.manage).toBeDefined();
+		// The band and everyone who may not write news get no list in their data at all.
+		expect('manage' in (await call(worshipNews.load, { locals: band() }))).toBe(false);
 		expect(
 			await status(call(newsList.actions.start, { locals: band(), request: form({ title: 'x' }) }))
 		).toBe(403);
@@ -369,7 +371,7 @@ describe('worship news', () => {
 		expect((untouched!.meta as { audience: string }).audience).toBe('all');
 		expect(untouched!.status).toBe('published');
 		// The list shows only worship items.
-		const list = await call(newsList.load, { locals: lead() });
+		const list = (await call(worshipNews.load, { locals: lead() })).manage;
 		const slugs = list.items.map((i: { slug: string }) => i.slug);
 		expect(slugs).toContain(mine);
 		expect(slugs).not.toContain(other);

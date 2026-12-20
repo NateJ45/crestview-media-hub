@@ -71,11 +71,11 @@ describe('nothing unasked', () => {
 	it('uses the narrow words below 1024px', () => {
 		const t = tourById('welcome-team')!;
 		expect(stepsFor(t, false).at(-1)?.target).toBe('profile-menu');
-		// The phone bar holds the same five places as the sidebar, so a step keeps its target and
-		// only moves its popover to the top.
+		// The phone bar holds the same places as the top bar, so a step keeps its target and only
+		// moves its popover to the other side.
 		expect(stepsFor(t, true)[0]?.target).toBe('nav-my');
 		expect(stepsFor(t, true)[0]?.place).toBe('top');
-		expect(stepsFor(t, false)[0]?.place).toBe('right');
+		expect(stepsFor(t, false)[0]?.place).toBe('bottom');
 	});
 });
 
@@ -127,5 +127,22 @@ describe('placing the popover', () => {
 		expect(scrollNeeded({ x: 0, y: 200, w: 100, h: 40 }, pop, desk, false)).toBe(0);
 		expect(scrollNeeded({ x: 0, y: 1500, w: 100, h: 40 }, pop, desk, false)).toBeGreaterThan(0);
 		expect(scrollNeeded({ x: 0, y: -300, w: 100, h: 40 }, pop, desk, false)).toBeLessThan(0);
+	});
+});
+
+describe('the Sign-ups tour', () => {
+	const ids = (...roles: NonNullable<Parameters<typeof toursFor>[1]>[number][]) =>
+		toursFor('/admin/enquiries', roles).map((t) => t.id);
+
+	it('is for AV and Creative leaders, and a Creative leader gets only that one', () => {
+		expect(ids('volunteer', 'av:lead').sort()).toEqual(['enquiries', 'new-people']);
+		expect(ids('volunteer', 'creative:lead')).toEqual(['enquiries']);
+		expect(ids('guest', 'worship:lead')).not.toContain('enquiries');
+		expect(ids('volunteer')).toEqual([]);
+	});
+
+	it('never names a part a Creative leader cannot see', () => {
+		const words = tourById('enquiries')!.steps.map((s) => `${s.title} ${s.body}`);
+		expect(words.join(' ')).not.toMatch(/band|choir|eight weeks|new people/i);
 	});
 });

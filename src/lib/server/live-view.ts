@@ -4,6 +4,7 @@
 // person who raised one.
 import { sundayShelved } from '#lib/sunday-shelf.js';
 import { can, type AnyRole } from '#lib/capabilities.js';
+import { onRun } from '#lib/run-name.js';
 import { runItems, type LiveState, type LiveStation } from '#lib/live-run.js';
 import { JOBS, type JobTone, type ServiceName } from '#lib/team.js';
 import { NOT_NEEDED } from '#lib/rota-types.js';
@@ -27,7 +28,10 @@ export interface LiveViewer {
 	roles: readonly AnyRole[];
 }
 
-/** The jobs this person holds on one service of one rota row (none for the worship team). */
+/**
+ * The jobs this person holds on one service of one rota row (none for the worship team). For a
+ * special service, every job they hold on its row.
+ */
 export async function jobsOnService(
 	db: D1Database,
 	viewer: LiveViewer,
@@ -38,7 +42,7 @@ export async function jobsOnService(
 	const row = await getService(db, serviceId);
 	if (!row) return [];
 	return allSlots(row.slots)
-		.filter((k) => row.slots[k] === viewer.rota && JOBS[k].service === service)
+		.filter((k) => row.slots[k] === viewer.rota && onRun(service, JOBS[k].service))
 		.map((k) => ({ tone: JOBS[k].tone, role: JOBS[k].role }));
 }
 
@@ -96,6 +100,8 @@ export async function liveState(
 			rev: run.rev,
 			date: run.date,
 			service: run.service,
+			serviceId: run.serviceId,
+			name: run.name,
 			state: run.state,
 			order: run.order,
 			current: Math.min(run.current, count - 1),
@@ -132,7 +138,7 @@ async function stationsOf(
 	]);
 	if (!row) return [];
 	return allSlots(row.slots)
-		.filter((k) => JOBS[k].service === run.service && row.slots[k] !== NOT_NEEDED)
+		.filter((k) => onRun(run.service, JOBS[k].service) && row.slots[k] !== NOT_NEEDED)
 		.map((k) => {
 			const name = row.slots[k] ?? '';
 			return {

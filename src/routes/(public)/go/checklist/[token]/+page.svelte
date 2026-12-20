@@ -63,9 +63,14 @@
 		</header>
 
 		{#each c.lists as l (l.role + l.service)}
-			<Card pad="flush" job={l.tone} label="{jobName(l.role)} checklist, {serviceName(l.service)}">
+			<Card
+				pad="flush"
+				job={l.tone}
+				label="{jobName(l.role)} checklist, {serviceName(l.service, card.date)}"
+			>
 				<h2 class="list-h">
-					<Badge tone={l.tone}>{jobName(l.role)}</Badge> <span>{serviceName(l.service)}</span>
+					<Badge tone={l.tone}>{jobName(l.role)}</Badge>
+					<span>{serviceName(l.service, card.date)}</span>
 				</h2>
 				<ul class="steps">
 					{#each l.steps as s (s.key)}

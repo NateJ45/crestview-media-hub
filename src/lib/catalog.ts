@@ -9,6 +9,7 @@
 // own rows), so a module variable is safe.
 import { ruleHas, type RepeatRule } from './repeat-rule.js';
 import type { ServiceSlotKey } from './rota-types.js';
+import { inTimeOrder, type FirstTimes } from './service-sort.js';
 import type { ServiceName } from './team.js';
 
 export type ServiceKey = string;
@@ -250,11 +251,15 @@ export interface TypeChange {
 	value: string;
 }
 
-/** One date's own time or place ("this date only"). */
+/**
+ * What one date has of its own: a service's time or place ("this date only"), its title, or `off`,
+ * a service deleted from that date alone (service-acts.ts). A special service's title is kept under
+ * its row's id instead of a service type's key.
+ */
 export interface DateChange {
 	date: string;
 	type: ServiceKey;
-	field: 'time' | 'place';
+	field: 'time' | 'place' | 'off' | 'title';
 	value: string;
 }
 
@@ -278,6 +283,9 @@ export interface Catalog {
 	/** Changes that start on a date, and the dates with a time or place of their own. */
 	changes?: TypeChange[];
 	dated?: DateChange[];
+	/** When the first two services start, around the swap date (Setup), so any list can put a
+	 *  day's services in time order (service-sort.ts). Null before the first pull. */
+	firstTimes?: FirstTimes | null;
 }
 
 /** What a field has been changed to by a date; null when no change covers it. */
@@ -317,7 +325,7 @@ export const typeJobsOn = (cat: Catalog, list: readonly TypeJob[], date: string)
 	list.map((x) => ({ ...x, need: needOn(cat, x.type, x.job, date) }));
 
 /** Today on the church's clock. */
-const churchToday = (): string =>
+export const churchToday = (): string =>
 	new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 
 /** The code default: what migration 0219 seeds, and what a failed read falls back to. */
@@ -381,27 +389,38 @@ export function serviceType(service: ServiceName): ServiceType {
 	return findService(service) ?? DEFAULT_CATALOG.types[0];
 }
 
-/** The words people see for a service: its name in Rota setup. Anything else comes back as is. */
-export function serviceName(service: string): string {
-	return findService(service)?.name ?? service;
+/**
+ * The words people see for a service: its name in Rota setup. Anything else comes back as is. Give
+ * the date wherever one date's service is named: then its title, if it has one, is said too.
+ */
+export function serviceName(service: string, date?: string): string {
+	const type = findService(service);
+	if (!type) return service;
+	const title = date ? titleOn(type.key, date) : '';
+	return title ? `${type.name}: ${title}` : type.name;
 }
+
+/** The title leaders gave a service on one date, '' when none. `key`: its type, or a special's row. */
+export const titleOn = (key: string, date: string, dated = current.dated): string =>
+	dated?.find((x) => x.field === 'title' && x.date === date.slice(0, 10) && x.type === key)
+		?.value ?? '';
+
+/** Whether a service that is usually on has been deleted from one date (`servicesOn`, slots.ts). */
+export const offOn = (key: string, date: string, dated = current.dated): boolean =>
+	!!dated?.some((x) => x.field === 'off' && x.date === date.slice(0, 10) && x.type === key);
 
 /** Every service id in the leaders' order; retired ones only when asked for. */
 export const serviceIds = (retired = false): ServiceName[] =>
 	current.types.filter((t) => retired || !t.retired).map((t) => serviceIdOf(t.key));
+
+/** What a special service's order, run and files are kept under, beside its row's id. */
+export const SPECIAL_SERVICE = 'special';
 
 /** Whether a service id is one of the two that have always been here. */
 export const isFirstService = (id: string): boolean => Object.hasOwn(SERVICE_KEYS, id);
 
 /** The services added in the hub that are still running. */
 export const addedServices = (): ServiceName[] => serviceIds().filter((id) => !isFirstService(id));
-
-/** The two first services, then the added ones: the order lists show them in. */
-export const orderedServiceIds = (retired = false): ServiceName[] => [
-	'Traditional',
-	'Contemporary',
-	...serviceIds(retired).filter((id) => !isFirstService(id))
-];
 
 /** The service a piece of typed or imported words means, by its current name or its old one. */
 export function serviceNamed(words: string): ServiceName | null {
@@ -443,7 +462,7 @@ export function roomFor(service: ServiceName, row?: PlacedRow | null): string {
 /** The room of a job: one service's, or both services' rooms for a whole-Sunday job. */
 export function jobRoom(service: ServiceName | 'Both services', row?: PlacedRow | null): string {
 	if (service !== 'Both services') return roomFor(service, row);
-	const all = serviceIds().map((s) => roomFor(s, row));
+	const all = inTimeOrder(serviceIds(), row?.date).map((s) => roomFor(s, row));
 	return [...new Set(all.filter(Boolean))].join(' and ');
 }
 

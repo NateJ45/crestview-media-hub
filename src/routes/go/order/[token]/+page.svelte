@@ -13,7 +13,9 @@
 </svelte:head>
 
 {#if data.state === 'ok'}
-	<OrderPrint about={data.about} rows={data.rows} total={data.total} note={data.note} />
+	<main>
+		<OrderPrint about={data.about} rows={data.rows} total={data.total} note={data.note} />
+	</main>
 {:else}
 	<OrderPrintGone />
 {/if}

@@ -42,8 +42,24 @@ const loadBoard = async (e: unknown) =>
 	(await boardPage.load(e as never)) as Loaded<typeof boardPage.load>;
 const loadPost = async (e: unknown) =>
 	(await postPage.load(e as never)) as Loaded<typeof postPage.load>;
-const loadClips = async (e: unknown) =>
-	(await clipsPage.load(e as never)) as Loaded<typeof clipsPage.load>;
+const staffPage = await import('../../routes/(admin)/admin/staff/+page.server.js');
+const { loadClipsOk } = await import('./clips-ok-route.js');
+// The clips list the staff page and the old /admin/clips address share (the old address now forwards).
+const loadClips = async (_e: unknown) => loadClipsOk(env.DB as never);
+/** Where the old address sends a person, or the status it refuses with. */
+const forwardOf = async (roles: AnyRole[], path = '/admin/clips') => {
+	try {
+		await clipsPage.load({
+			locals: locals(roles),
+			url: new URL(`https://hub.example${path}`)
+		} as never);
+		return 'no redirect';
+	} catch (e) {
+		if (isRedirect(e)) return `${e.status} ${e.location}`;
+		if (isHttpError(e)) return e.status;
+		throw e;
+	}
+};
 
 const NOW = new Date('2026-12-02T12:00:00Z');
 const WEEK = '2026-11-30';
@@ -557,38 +573,42 @@ describe('who may do what with clips', () => {
 	});
 });
 
-describe('the approve screen (/admin/clips)', () => {
-	it('opens for clips.approve and no one else (403)', async () => {
-		await mark();
+describe('Clips to OK (was /admin/clips, now Church overview)', () => {
+	it('forwards the old address: Church overview for whoever may open it, the Social desk for the Creative leader, 403 for the rest', async () => {
+		expect(await forwardOf(['guest', 'viewer'])).toBe('308 /admin/staff#clips');
+		expect(await forwardOf(['volunteer', 'coordinator'])).toBe('308 /admin/staff#clips');
+		expect(await forwardOf(['guest', 'pastor'])).toBe('308 /admin/staff#clips');
+		expect(await forwardOf(['volunteer', 'creativeLead'])).toBe('307 /my/social');
+		expect(await forwardOf(['volunteer', 'coordinator'], '/admin/clips?week=2026-11-30')).toBe(
+			'308 /admin/staff?week=2026-11-30#clips'
+		);
 		for (const roles of [
-			['guest', 'viewer'],
-			['volunteer', 'coordinator'],
-			['volunteer', 'creativeLead']
-		] as AnyRole[][]) {
-			const data = await loadClips(ev({ locals: locals(roles), url, depends() {} }));
-			expect(data.waiting, roles.join()).toHaveLength(1);
-		}
+			['volunteer', 'creative:member'],
+			['guest', 'worship'],
+			['guest', 'editor']
+		] as AnyRole[][])
+			expect(await forwardOf(roles), roles.join()).toBe(403);
+	});
+
+	it('the staff page holds the same two actions and gives them to clips.approve and no one else (403)', async () => {
+		expect(Object.keys(staffPage.actions).sort()).toEqual(['giveOk', 'takeBackOk']);
 		for (const roles of [
 			['volunteer', 'creative:member'],
 			['guest', 'worship'],
 			['guest', 'editor']
 		] as AnyRole[][]) {
-			expect(
-				await status(() => loadClips(ev({ locals: locals(roles), url, depends() {} }))),
-				roles.join()
-			).toBe(403);
-			expect(
-				await status(() =>
-					clipsPage.actions.giveOk(ev({ locals: locals(roles), url, request: form({ id: 'x' }) }))
-				)
-			).toBe(403);
-			expect(
-				await status(() =>
-					clipsPage.actions.takeBackOk(
-						ev({ locals: locals(roles), url, request: form({ id: 'x' }) })
+			for (const page of [staffPage, clipsPage]) {
+				expect(
+					await status(() =>
+						page.actions.giveOk(ev({ locals: locals(roles), url, request: form({ id: 'x' }) }))
 					)
-				)
-			).toBe(403);
+				).toBe(403);
+				expect(
+					await status(() =>
+						page.actions.takeBackOk(ev({ locals: locals(roles), url, request: form({ id: 'x' }) }))
+					)
+				).toBe(403);
+			}
 		}
 	});
 
@@ -596,20 +616,31 @@ describe('the approve screen (/admin/clips)', () => {
 		const c = await mark('Sam Placeholder');
 		await setSermon(db, WEEK, { link: LINK, title: 'Placeholder sermon' }, 'Sam');
 		const staff = locals(['guest', 'viewer'], 'Pastor Placeholder');
-		const before = await loadClips(ev({ locals: staff, url, depends() {} }));
+		const before = await loadClips(null);
 		expect(before.waiting[0].link).toBe(`${LINK}&t=754`);
 		expect(JSON.stringify(before)).not.toContain('Placeholder"');
 		expect(
-			await clipsPage.actions.giveOk(ev({ locals: staff, url, request: form({ id: c.id }) }))
+			await staffPage.actions.giveOk(ev({ locals: staff, url, request: form({ id: c.id }) }))
 		).toEqual({ ok: true });
-		const after = await loadClips(ev({ locals: staff, url, depends() {} }));
+		const after = await loadClips(null);
 		expect(after.waiting).toEqual([]);
 		expect(after.given).toMatchObject([{ id: c.id, okBy: 'Pastor' }]);
 		expect(
-			await clipsPage.actions.takeBackOk(ev({ locals: staff, url, request: form({ id: c.id }) }))
+			await staffPage.actions.takeBackOk(ev({ locals: staff, url, request: form({ id: c.id }) }))
 		).toEqual({ ok: true });
 		expect(
-			await clipsPage.actions.takeBackOk(ev({ locals: staff, url, request: form({ id: c.id }) }))
+			await staffPage.actions.takeBackOk(ev({ locals: staff, url, request: form({ id: c.id }) }))
 		).toMatchObject({ status: 400 });
+		// A tab left open on the old build still posts to the old address.
+		expect(
+			await clipsPage.actions.giveOk(ev({ locals: staff, url, request: form({ id: c.id }) }))
+		).toEqual({ ok: true });
+	});
+
+	it("the pastor's hook lets /admin/staff through, and only that path beside /admin/clips", async () => {
+		const { pastorMayWrite } = await import('../capabilities.js');
+		expect(pastorMayWrite('/admin/staff')).toBe(true);
+		expect(pastorMayWrite('/admin/staffing')).toBe(false);
+		expect(pastorMayWrite('/admin/switches')).toBe(false);
 	});
 });

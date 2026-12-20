@@ -58,8 +58,8 @@
 		</div>
 	{/if}
 	{#snippet footer()}
-		<Button variant="secondary" href="/admin/people">Someone else</Button>
-		<Button variant="quiet" href="/admin/training?view=board">Training board</Button>
+		<Button variant="secondary" href="/my/team/people?team=av&view=roster">Someone else</Button>
+		<Button variant="quiet" href="/my/learn/team?view=board">Training board</Button>
 	{/snippet}
 </Sheet>
 

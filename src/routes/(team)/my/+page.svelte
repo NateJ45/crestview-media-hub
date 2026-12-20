@@ -1,8 +1,9 @@
 <script lang="ts">
-	// Home (calmer hub step 2, docs/CALMER-HUB-TAKE.md): one calm page for a person across all their
-	// teams, in this order: Needs your answer (a card per date, whichever team asked), Coming up (the
-	// dates they are on), Open to take (only when trained for some), then one quiet row each for away
-	// dates and for anything new. The next date they are on is lifted out as a lead card ("Next on").
+	// My Schedule, the first page (calmer hub step 2, docs/CALMER-HUB-TAKE.md): one calm page for a person across all their
+	// teams, in this order: Pending (a card per date, whichever team asked), Confirmed (the dates they
+	// are on), Open to take (only when trained for some), the month, where days away are pressed, then
+	// one quiet row for anything new. The next date they are on is lifted out as a lead card on the branded
+	// band ("You are next on"), and a leader has "Needs you" under it (HomeNeeds, streamed).
 	// From 1024px two tracks, the page and a month with their dates; from 1280px the page splits into
 	// equal columns (answers; the lead card, then coming up and open places); from 1600px two months.
 	// Under the dates, up to four quiet cards (learning, team news, this week, links), only with
@@ -13,7 +14,9 @@
 	import { PageHeader } from '#lib/components/ui/index.js';
 	import AnswerCards from '#lib/components/home/AnswerCards.svelte';
 	import ComingUp from '#lib/components/home/ComingUp.svelte';
+	import EmailLeader from '#lib/components/home/EmailLeader.svelte';
 	import HomeLayout from '#lib/components/home/HomeLayout.svelte';
+	import HomeNeeds from '#lib/components/home/HomeNeeds.svelte';
 	import MonthCalendar from '#lib/components/home/MonthCalendar.svelte';
 	import NextDate from '#lib/components/home/NextDate.svelte';
 	import QuietCards from '#lib/components/home/QuietCards.svelte';
@@ -21,12 +24,15 @@
 	import {
 		answerCards,
 		comingUp,
+		dayPlans,
 		homeLine,
 		marks,
+		shootsOn,
 		type AnswerCard,
 		type HomeIn
 	} from '#lib/home/my-home.js';
 	import { dashBuild } from '#lib/dash-build.js';
+	import type { CantState, WorshipAsk } from '#lib/cant-words.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
 	import CantMakeItSheet from './CantMakeItSheet.svelte';
 	import type { PageProps } from './$types';
@@ -35,8 +41,6 @@
 	// Builds in on the first visit this session (DESIGN.md "Dashboards build in").
 	dashBuild();
 
-	// '' for someone on no rota: away dates are the rota's.
-	const away = $derived(data.awayHref);
 	const input = $derived<HomeIn>({
 		from: data.from,
 		cards: data.cards,
@@ -44,11 +48,19 @@
 		band: data.band,
 		choir: data.choir,
 		requests: data.requests,
-		events: data.events
+		events: data.events,
+		shoots: data.shoots ?? []
 	});
 	const cards = $derived(answerCards(input));
 	const coming = $derived(comingUp(input));
-	const marked = $derived(marks(cards, coming, data.away));
+	const shoots = $derived(shootsOn(data.shoots ?? []));
+	const plans = $derived(dayPlans(data.awayMonth?.busy ?? [], cards, coming, data.shoots ?? []));
+	const held = $derived(
+		new Set((data.awayMonth?.busy ?? []).filter((b) => b.rowId).map((b) => b.date))
+	);
+	const marked = $derived(
+		marks(cards, coming, data.awayMonth?.items.flatMap((a) => a.days) ?? [], held)
+	);
 	const empty = $derived(!cards.length && !coming.length && !data.openJobs.length);
 	// The next date they said yes to is the lead card; the rest of the dates are rows. A lead is
 	// only a date they are on (never a request or a handed-back job).
@@ -61,30 +73,45 @@
 	// "I can't" for an AV or Creative job opens the leaders' form; the other teams' answers go out
 	// once it has been sent.
 	let sheetFor = $state<SundayCard | null>(null);
-	let after: (() => Promise<void>) | null = null;
-	function oncant(c: AnswerCard, then: () => Promise<void>) {
+	let after: ((given: CantState) => Promise<void>) | null = null;
+	/** The band seats and choir Sundays on that card: their part of the same form. */
+	let worship = $state<{ ask: WorshipAsk; what: string }[]>([]);
+	function oncant(
+		c: AnswerCard,
+		then: (given: CantState) => Promise<void>,
+		asks: { ask: WorshipAsk; what: string }[]
+	) {
 		after = then;
+		worship = asks;
 		sheetFor = c.av;
 	}
 	function oncantLead(id: string) {
 		after = null;
+		worship = [];
 		sheetFor = data.cards.find((c) => c.id === id) ?? null;
 	}
-	async function sent() {
+	async function sent(given: CantState) {
 		const then = after;
 		after = null;
-		await then?.();
+		await then?.(given);
 		await invalidate('rota:data');
 	}
 
-	const awayWords = $derived(
-		data.awayItems.length > 2
-			? `${data.awayItems.slice(0, 2).join(', ')} and ${data.awayItems.length - 2} more`
-			: data.awayItems.join(', ')
+	// "Email my leader": one form for the page, opened on the date it was pressed on. Not for a
+	// guardian acting for a child: the note is from the person themselves.
+	let mailOpen = $state(false);
+	let mailDate = $state('');
+	const onemail = $derived(
+		data.acting
+			? undefined
+			: (date: string) => {
+					mailDate = date;
+					mailOpen = true;
+				}
 	);
 </script>
 
-<svelte:head><title>Home · Crestview Media &amp; Worship</title></svelte:head>
+<svelte:head><title>My Schedule · Crestview Media &amp; Worship</title></svelte:head>
 
 <HomeLayout
 	hasCards={cards.length > 0}
@@ -92,10 +119,9 @@
 		? 'Nothing is on for you yet. When the leaders put you on the rota, it shows here.'
 		: ''}
 	{hasMid}
-	hasLead={!!leadRow}
+	hasLead={!!leadRow || !!data.needs}
 	many={cards.length >= 3}
 	quiet={[
-		...(data.awayItems.length ? [{ title: 'Away', meta: awayWords, href: away }] : []),
 		...(data.fresh
 			? [{ title: data.fresh.title, meta: data.fresh.meta, href: data.fresh.href }]
 			: [])
@@ -105,18 +131,38 @@
 		<PageHeader title="{data.hello}, {data.name}" status={line || undefined} />
 	{/snippet}
 	{#snippet answers()}
-		<AnswerCards {cards} {oncant} wide={cards.length > 1 && !hasMid} />
+		<AnswerCards
+			{cards}
+			{oncant}
+			{onemail}
+			{shoots}
+			music={data.music}
+			wide={cards.length > 1 && !hasMid}
+		/>
 	{/snippet}
 	{#snippet more()}
-		<QuietCards cards={data.more} />
+		<QuietCards cards={data.more} nextShoots={data.nextShoots} />
 	{/snippet}
 	{#snippet lead()}
-		{#if leadRow}<NextDate row={leadRow} oncant={oncantLead} />{/if}
+		{#if leadRow}<NextDate
+				row={leadRow}
+				music={data.music?.[leadRow.date]}
+				shoots={shoots.get(leadRow.date)}
+				oncant={oncantLead}
+				{onemail}
+			/>{/if}
+		{#if data.needs}<HomeNeeds needs={data.needs} />{/if}
 	{/snippet}
 	{#snippet mid()}
 		{#if rest.length}
 			<div data-tour="home-coming">
-				<ComingUp rows={rest} awayHref={away} />
+				<ComingUp
+					rows={rest}
+					awayLink={!!data.awayMonth}
+					music={data.music}
+					{shoots}
+					onemail={leadRow ? undefined : onemail}
+				/>
 			</div>
 		{/if}
 		{#if data.openJobs.length}
@@ -124,13 +170,22 @@
 		{/if}
 	{/snippet}
 	{#snippet calendar()}
-		<MonthCalendar today={data.today} {marked} awayHref={away} />
+		<MonthCalendar
+			today={data.today}
+			{marked}
+			{plans}
+			away={data.awayMonth}
+			cantHere={(id) => data.cards.some((c) => c.id === id)}
+			oncant={oncantLead}
+		/>
 	{/snippet}
 </HomeLayout>
 
+<EmailLeader bind:open={mailOpen} date={mailDate} />
 <CantMakeItSheet
 	bind:card={sheetFor}
 	coordinators={data.coordinators}
 	cover={data.cover}
+	{worship}
 	onsent={sent}
 />

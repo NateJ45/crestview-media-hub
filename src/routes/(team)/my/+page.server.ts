@@ -1,22 +1,22 @@
 // The volunteer home (calmer hub step 2, docs/CALMER-HUB-TAKE.md): one calm page for a person
-// across every team they are on. Needs your answer (one card per date, whichever team asked), the
-// dates they are on, open places they could take, a month, and one quiet row each for away dates
-// and anything new. The page's logic is `src/lib/home/my-home.ts`; this file only reads.
+// across every team they are on. Pending (one card per date, whichever team asked), Confirmed (the
+// dates they are on), open places they could take, the month (where days away are pressed) and one
+// quiet row for anything new. The page's logic is `src/lib/home/my-home.ts`; this file only reads.
 //
 // One load: the reads that need nothing from each other start together (docs/PERFORMANCE.md), and
 // nothing here is a D1 call per item. Every ANSWER goes through an action that already existed:
 // the ones below (confirm, answer, take, giveBack, backAfterAll), the band page's confirm and
 // decline and the choir's `sing`, so the person is always the signed-in one and no new write path
-// was added. The "I can't make it" form still posts to /my/cant-make-it.
+// was added. Days away are `away` below (away-month.ts). The "I can't make it" form still posts to /my/cant-make-it.
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { confirm, unconfirm } from '#lib/server/confirmations.js';
 import { cantPart, confirmPart, isPartId, myTeamCards } from '#lib/server/team-part.js';
-import { requireRole } from '#lib/server/guards.js';
+import { requireCan, requireRole } from '#lib/server/guards.js';
 import { answerer } from '#lib/server/own-place.js';
 import { placesHome } from '#lib/server/places-home.js';
 import { hasPlacesHome } from '#lib/landing.js';
-import { addDays, getMeta, todayIso } from '#lib/server/db.js';
+import { getMeta, todayIso } from '#lib/server/db.js';
 import { answerRequest, coverForPerson, myRequests } from '#lib/server/requests.js';
 import { backAfterAll } from '#lib/server/back-after-all.js';
 import { advanceAfterAnswer } from '#lib/server/cover-cascade.js';
@@ -34,32 +34,22 @@ import { firstRunFor } from '#lib/server/first-run.js';
 import { newcomerFor } from '#lib/server/newcomer.js';
 import { myUpcomingEvents } from '#lib/server/events.js';
 import { personKey } from '#lib/server/person-key.js';
-import { mySundays } from '#lib/server/band-member.js';
-import { bandOn, listPositions } from '#lib/server/band-rota.js';
-import { getHubSettings } from '#lib/server/hub-settings.js';
+import { homeBandSeats, type BandSeat } from '#lib/server/home-band.js';
+import { homeMusic } from '#lib/server/home-music.js';
 import { isOnChoir, myChoirAnswers } from '#lib/server/choir.js';
-import { myAway } from '#lib/server/away-dates.js';
-import { myAwayItems } from '#lib/server/availability.js';
+import { awayDaysInput, loadAwayMonth, saveAwayDays } from '#lib/server/away-month.js';
+import { homeShoots } from '#lib/server/home-shoots.js';
+import { homeNextShoots } from '#lib/server/home-next-shoots.js';
 import { newsCard } from '#lib/server/announcements.js';
 import { loadHomeCards } from '#lib/server/home-cards.js';
 import type { HomeCard } from '#lib/home/home-cards.js';
+import { homeNeeds } from '#lib/server/rail.js';
 import { can } from '#lib/capabilities.js';
-import { isWish } from '#lib/away-dates.js';
 import { helloFor } from '#lib/home/greeting.js';
 import { serviceTime } from '#lib/team.js';
 import { firstRunSteps, showFirstRun } from '#lib/first-run.js';
 import type { FirstRunState } from '#lib/first-run.js';
 import type { Actions, PageServerLoad } from './$types';
-
-type BandSeat = {
-	date: string;
-	serviceKey: string;
-	name: string;
-	position: string;
-	confirmed: boolean;
-	declined: boolean;
-	rehearsal: string;
-};
 
 export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	// Off the rota, in a team added in the hub: that team's dates and nothing else (place-home.ts).
@@ -94,23 +84,7 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	);
 	// The person's band seats (flow audit package 5) with the service's rehearsal: dark while the band
 	// rota is off or the person may not read it (the same gate as `myBandSeats`).
-	const bandP = (async () => {
-		const who = key || rota;
-		if (!who || !can(locals.roles, 'band.read')) return [];
-		if (!bandOn(await getHubSettings(env.DB))) return [];
-		const seats = await mySundays(env.DB, who, today, addDays(today, 55));
-		if (!seats.length) return [];
-		const names = new Map((await listPositions(env.DB)).map((p) => [p.id, p.name]));
-		return seats.map((b) => ({
-			date: b.date,
-			serviceKey: b.serviceKey,
-			name: b.name,
-			position: names.get(b.positionId) ?? b.positionId,
-			confirmed: b.confirmed,
-			declined: b.declined,
-			rehearsal: b.rehearsalAt
-		}));
-	})().catch((): BandSeat[] => []);
+	const bandP = homeBandSeats(env.DB, key || rota, locals.roles, today).catch((): BandSeat[] => []);
 	// The choir sings in one service: the member's own answer for that Sunday (flow audit 8).
 	const choirP = can(locals.roles, 'worship.enter')
 		? isOnChoir(env.DB, key)
@@ -130,13 +104,17 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		choir,
 		meta,
 		eventRows,
-		awayRows,
+		away,
 		firstRun,
 		newcomer,
 		calendar,
 		from,
 		teamDates,
-		more
+		more,
+		needs,
+		music,
+		shoots,
+		nextShoots
 	] = await Promise.all([
 		rotaP,
 		bandP,
@@ -144,7 +122,18 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		getMeta(env.DB),
 		// Your places on events off the Sunday grid (docs/REFERENCE.md "Events rota"): your own roles only.
 		myUpcomingEvents(env.DB, rota, today).catch(() => []),
-		myAway(env.DB, rota, today).catch(() => []),
+		// Their own days away and what they are already on, for the month (null: the month only shows).
+		loadAwayMonth(env.DB, {
+			person: rota,
+			onRota: true,
+			band: can(locals.roles, 'band.read'),
+			today,
+			action: '/my?/away',
+			now
+		}).catch((e) => {
+			console.error('away month failed', (e as Error).message);
+			return null;
+		}),
 		// "Get set up": remembered per person in D1 (first-run.ts).
 		firstRunFor(env.DB, rota).catch((): FirstRunState => ({ done: [], dismissed: true })),
 		// The newcomer path: the planned first Sunday shows as a date they will watch.
@@ -158,14 +147,18 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		feedLinks(env, env.DB, rota, url).catch(() => null),
 		fromP,
 		teamP,
-		moreP
+		moreP,
+		// A leader's "Needs you" (rail.ts): its rows stream, so this only asks which teams they lead.
+		homeNeeds(locals, env.DB, { key, roles: locals.roles }, today),
+		homeMusic(env.DB, key, today).catch((): Record<string, number> => ({})),
+		homeShoots(env.DB, key, locals.roles, today).catch(() => []),
+		// "Next shoots": the next three to come, for the Creative team only (home/next-shoots.ts).
+		homeNextShoots(env.DB, key, locals.roles, today, !!locals.actor).catch(() => null)
 	]);
 	const withFirst = withFirstSunday(sundays, newcomer.plan, today);
 	const setup = meta?.setup ?? null;
 	const left = firstRunSteps(!!calendar).filter((s) => !firstRun.done.includes(s.id)).length;
-	const live = awayRows.filter((r) => !isWish(r));
 	return {
-		awayHref: '/my/availability',
 		today,
 		from,
 		hello: helloFor(now),
@@ -189,11 +182,19 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 			roles: m.roles
 		})),
 		coordinators: setup?.coordinators ?? '',
-		// Away dates: the rows (for the calendar's struck-through days) and the words (for the quiet row).
-		away: live.map((r) => ({ kind: r.kind, from: r.from, to: r.to, week: r.week })),
-		awayItems: myAwayItems(awayRows).map((a) => a.what),
+		awayMonth: away,
+		shoots,
+		...(nextShoots ? { nextShoots } : {}),
+		// What a tab still on the build before 2026-12-19 reads, so a deploy under an open tab never breaks
+		// it. Goes with the next change here.
+		awayHref: '/my#away',
+		awayItems: [] as string[],
+		away: [] as never[],
 		// The quiet cards under the dates (learning, news, this week, links): `src/lib/home/home-cards.ts`.
 		more,
+		needs,
+		// How many charts and recordings are on each date they sing or play.
+		music,
 		// One quiet row while "Get set up" is open; unread team news is a card now.
 		fresh: showFirstRun(firstRun, !!calendar)
 			? {
@@ -228,6 +229,19 @@ export const actions: Actions = {
 		const rota = await answerer(env.DB, locals, url, id);
 		const r = await cantPart(teamDeps(), rota, id, todayIso());
 		if (r.ok) queuePush(); // its leaders have a place to fill
+		return r.ok ? { message: r.message } : fail(409, { message: r.message });
+	},
+	// Days pressed on the month: marked away or taken back. Nobody is emailed, taken off a job or
+	// declined (away-month.ts).
+	away: async ({ locals, request, url }) => {
+		const { rota } = requireCan(locals, 'team.enter', url);
+		const d = teamDeps();
+		const r = await saveAwayDays(
+			{ db: d.db, sheet: d.sheet, refresh: d.refresh },
+			rota!,
+			awayDaysInput(await request.formData()),
+			{ today: todayIso() }
+		);
 		return r.ok ? { message: r.message } : fail(409, { message: r.message });
 	},
 	answer: async ({ locals, request, url }) => {

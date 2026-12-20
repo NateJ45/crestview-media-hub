@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The three states of one fault as one segmented control: New, Looking into it, Fixed. Each
 	// segment is an icon and a word (state is never colour alone, never red or green: GearState).
-	// It posts the existing `?/state` action on /admin/faults; `action` is absolute so the /admin
+	// It posts the existing `?/state` action on /my/gear/faults; `action` is absolute so the
 	// Today sheet can use it too. A success toasts "Marked Fixed." with an Undo that sets the
 	// state it had before. Works without script as a plain form post.
 	import { busyEnhance, postAction } from '#lib/forms/enhance.js';
@@ -12,7 +12,7 @@
 	let {
 		id,
 		state: current,
-		action = '/admin/faults?/state'
+		action = '/my/gear/faults?/state'
 	}: {
 		id: string;
 		state: string;

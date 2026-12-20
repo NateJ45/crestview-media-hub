@@ -32,7 +32,7 @@ describe('Friday standby and learning words', () => {
 	});
 	it('does not pair two learners', () => {
 		const both = new Set(['sam|Sound', 'pat q|Sound']);
-		expect(learningLine(row({}), 'Sam', both, null)).toContain('learning with the team');
+		expect(learningLine(row({}), 'Sam', both, null)).toMatch(/^Learning with the team/);
 	});
 	it('adds the three lines for someone who has a job', () => {
 		const lines = jobHolderLines(

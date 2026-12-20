@@ -41,8 +41,8 @@ describe('the registry', () => {
 		for (const p of HUB_PLACES) {
 			expect(ids.has(p.id), p.id).toBe(false);
 			ids.add(p.id);
-			expect(p.path, p.id).toMatch(/^\/(my|wiki|admin)(\/|$)/);
-			expect(routeExists(p.path), p.path).toBe(true);
+			expect(p.path, p.id).toMatch(/^\/(my|wiki|admin)(\/|#|$)/);
+			expect(routeExists(p.path.split(/[?#]/)[0]), p.path).toBe(true);
 			expect(p.caps.length, p.id).toBeGreaterThan(0);
 			for (const c of p.caps) expect(CAPABILITIES[c as Capability], `${p.id} ${c}`).toBeDefined();
 		}
@@ -81,6 +81,18 @@ describe('placesFor', () => {
 		const paths = placesFor(volunteer).map((p) => p.path);
 		expect(paths).toContain('/my/learn/desk');
 		expect(paths.some((p) => p.startsWith('/admin'))).toBe(false);
+	});
+
+	it('Sign-ups is linked for the leaders whose cards it holds, and Creative leaders gain nothing else', () => {
+		const admin = (...roles: Parameters<typeof placesFor>[0] & object) =>
+			placesFor(roles)
+				.map((p) => p.path)
+				.filter((p) => p.startsWith('/admin'));
+		expect(admin('volunteer', 'av:lead')).toContain('/admin/enquiries');
+		// Pictures was theirs already.
+		expect(admin('volunteer', 'creative:lead')).toEqual(['/admin/media', '/admin/enquiries']);
+		expect(admin('guest', 'worship:lead')).not.toContain('/admin/enquiries');
+		expect(admin('volunteer', 'editor')).not.toContain('/admin/enquiries');
 	});
 
 	it('the worship team gets the Academy but not the trainers or the help page', () => {

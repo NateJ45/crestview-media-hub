@@ -1,6 +1,6 @@
 // The quiet cards on home: at most four, each only with something real to say.
 import { describe, expect, it } from 'vitest';
-import { dueWords, homeCards, shortDay, type HomeCardsInput } from './home-cards';
+import { dueWords, homeCards, shortDay, type HomeCardsInput, worshipCards } from './home-cards';
 
 const none: HomeCardsInput = {
 	step: null,
@@ -70,5 +70,33 @@ describe('words', () => {
 		expect(dueWords(null, '2026-12-15')).toBe('');
 		expect(dueWords('2026-12-15', '2026-12-15')).toBe('Due today');
 		expect(dueWords('2026-12-20', '2026-12-15')).toBe('Due 20 Dec');
+	});
+});
+
+describe('worshipCards', () => {
+	const none = {
+		news: null,
+		course: null,
+		playlists: [],
+		orderHref: '/o',
+		hasOrder: false,
+		links: [{ label: 'Guides', href: '/wiki' }]
+	};
+	it('is links only when there is nothing else to say', () => {
+		expect(worshipCards(none).map((c) => c.id)).toEqual(['links']);
+	});
+	it('draws news, the course and this week, and then no links card', () => {
+		const out = worshipCards({
+			...none,
+			news: { slug: 'a', title: 'Advent songs', by: 'Pat', publishedAt: '2026-12-10T10:00:00Z' },
+			course: { slug: 'band', title: 'Band and booth', lessons: 5 },
+			hasOrder: true,
+			playlists: [{ label: 'Contemporary', url: 'https://example.com/p' }]
+		});
+		expect(out.map((c) => c.id)).toEqual(['learn', 'news', 'week']);
+		expect(out[2].lines).toHaveLength(2);
+	});
+	it('says nothing at all with nothing to link to', () => {
+		expect(worshipCards({ ...none, links: [] })).toEqual([]);
 	});
 });

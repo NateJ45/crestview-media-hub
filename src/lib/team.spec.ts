@@ -104,11 +104,11 @@ describe('the three areas', () => {
 	const area = (section: string) =>
 		teamWorkspace.filter((i) => i.section === section).map((i) => i.href);
 
-	it('groups the sidebar into Schedule, Academy and Team', () => {
+	it('groups the areas into Services, Academy and Tools', () => {
 		expect(area('schedule')).toEqual(['/my', '/my/schedule/next', '/my/events', '/my/for-you']);
 		expect(area('academy')).toEqual(['/my/learn']);
 		expect(area('team')).toEqual([
-			'/my/team',
+			'/my/team/people',
 			'/my/insights',
 			'/my/news',
 			'/my/series',
@@ -239,7 +239,7 @@ describe('the Team groups', () => {
 			['/my/requests', '/my/shoots', '/my/social', '/my/todos'].sort()
 		);
 		expect(inGroup('kit').sort()).toEqual(['/my/brand', '/my/galleries', '/my/gear']);
-		expect(inGroup('people').sort()).toEqual(['/my/insights', '/my/series', '/my/team']);
+		expect(inGroup('people').sort()).toEqual(['/my/insights', '/my/series', '/my/team/people']);
 		expect(guestWorkspace.find((i) => i.href === '/my/social?account=youth')?.group).toBe('work');
 	});
 });

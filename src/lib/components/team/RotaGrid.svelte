@@ -5,8 +5,9 @@
 	// readers hear the full words). Standby and learning are quiet outlined chips. The first
 	// column stays put while the dates scroll sideways in their own box (right edge fades,
 	// "More columns" from 720px). Read only. Each name has its avatar and, with `profiles`
-	// (team.directory), opens the person's profile. docs/DESIGN.md "Full rota grid".
-	import { orderedServiceIds, serviceName } from '#lib/catalog.js';
+	// (team.directory), opens the person's profile. docs/DESIGN.md "Services by person".
+	import { serviceName } from '#lib/catalog.js';
+	import { orderedServiceIds } from '#lib/service-sort.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { MoreColumns, PersonLink, StatusMark } from '#lib/components/ui/index.js';
 	import { edgeFade } from '#lib/edge-fade.js';
@@ -168,8 +169,8 @@
 									<span class="dn" aria-hidden="true">{dayNum(d.date)}</span>
 								{/snippet}
 								{#if dateHref}
-									<a class="dlink" href={dateHref(d.date)} aria-label={longWords(d.date)}>
-										{@render head()}
+									<a class="dlink" href={dateHref(d.date)}>
+										{@render head()}<span class="visually-hidden">{longWords(d.date)}</span>
 									</a>
 								{:else}
 									{@render head()}
@@ -177,7 +178,9 @@
 								{#if d.special}<span class="sp" aria-hidden="true">{d.note || 'Special'}</span>{/if}
 								{#if d.changed}<span class="sp" aria-hidden="true">Changed</span>{/if}
 								<span class="visually-hidden">
-									{longWords(d.date)}{d.note ? `, ${d.note}` : ''}{d.changed ? ', changed' : ''}
+									{dateHref ? '' : longWords(d.date)}{d.note ? `, ${d.note}` : ''}{d.changed
+										? ', changed'
+										: ''}
 								</span>
 							</th>
 						{/each}
@@ -195,7 +198,7 @@
 										href={profiles
 											? p.mine
 												? '/my/details#profile'
-												: `/my/team?who=${encodeURIComponent(p.name)}`
+												: `/my/team/people?who=${encodeURIComponent(p.name)}`
 											: undefined}
 									/>
 									{#if p.mine}<StatusMark tone="neutral">You</StatusMark>{/if}

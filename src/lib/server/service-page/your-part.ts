@@ -28,6 +28,7 @@ import { isPartId, teamCards } from '../team-part.js';
 import { loadMySundays, toCard, type SundayCard } from '../team-sundays.js';
 import { helpFor } from '../help-links.js';
 import { loadJobGuides } from '../job-guide.js';
+import { ownRecorded } from '../recorded-answers.js';
 import { coverForPerson, type CoverMap } from '../requests.js';
 import { listPages } from '../wiki.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
@@ -108,7 +109,7 @@ async function seatsPart(
 		// A band service with no name of its own is the service its kind stands for.
 		name:
 			bandServiceName(s.serviceKey, s.name) ||
-			(s.kind === 'trad' ? serviceName('Traditional') : serviceName('Contemporary')),
+			serviceName(s.kind === 'trad' ? 'Traditional' : 'Contemporary', day.date),
 		position: name.get(s.positionId) ?? s.positionId,
 		callTime: s.callTime,
 		confirmed: s.confirmed,
@@ -206,7 +207,9 @@ export async function loadYourPart(
 			? hereState(db, viewer.rota, opts.now)
 			: null
 	]);
+	const recorded = viewer.person ? await ownRecorded(db, viewer.person, day.date) : {};
 	return {
+		recorded,
 		date: day.date,
 		today: onDay,
 		past: day.date < day.today,

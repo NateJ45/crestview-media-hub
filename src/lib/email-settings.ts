@@ -14,7 +14,7 @@ export const EMAIL_SETTINGS = {
 	},
 	rota: {
 		label: 'Rota changes',
-		hint: 'When your own job moves, or a day you could not make is covered.',
+		hint: 'When your own job moves, when a day you could not make is covered, and a question when someone who cannot make it suggests you.',
 		stop: 'rota change emails',
 		choices: ['instant', 'weekly', 'off'],
 		fallback: 'instant'
@@ -70,22 +70,22 @@ export const EMAIL_SETTINGS = {
 	},
 	band: {
 		label: 'Worship band',
-		hint: 'The week ahead for your band seat, and a Friday nudge if you have not said yet.',
+		hint: 'The week ahead for your band seat, a Friday nudge if you have not said yet, and a question when someone who cannot make it suggests you.',
 		stop: 'worship band emails',
 		choices: ['instant', 'off'],
 		fallback: 'instant'
 	},
 	choir: {
 		label: 'Choir',
-		hint: 'A note each week about the coming Sunday, and one each month.',
+		hint: 'A note each week about the coming Sunday, one each month, and a question when someone who cannot sing suggests you.',
 		stop: 'choir emails',
 		choices: ['instant', 'off'],
 		fallback: 'instant'
 	},
 	order: {
-		label: 'Order of service',
-		hint: 'The order of worship when a worship leader sends it to the people on that service.',
-		stop: 'order of service emails',
+		label: 'Order of service and music',
+		hint: 'The order of worship, and the music for it, when a worship leader sends them to the people on that service.',
+		stop: 'order of service and music emails',
 		choices: ['instant', 'off'],
 		fallback: 'instant'
 	},

@@ -112,7 +112,7 @@ describe('bandDays', () => {
 			{
 				key: 'band:2026-12-13',
 				date: '2026-12-13',
-				services: 'Traditional and Contemporary',
+				services: 'Contemporary and Traditional',
 				seats: 'Keys, Vocals',
 				toAnswer: true
 			},

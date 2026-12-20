@@ -1,5 +1,7 @@
 <script lang="ts">
 	// "Which first?": a symptom and four checks, made from the hub's own help cards. No clock.
+	import { singleKeys } from '#lib/single-keys.svelte.js';
+	import { keyContext, singleKeyAllowed } from '#lib/shortcuts.js';
 	import Icon from '../Icon.svelte';
 	import { Button, EmptyState } from '../ui/index.js';
 	import { questionsFrom, scoreQuestions, type CardLike } from '#lib/practice/which-first.js';
@@ -46,6 +48,7 @@
 	}
 
 	function key(e: KeyboardEvent) {
+		if (!singleKeyAllowed(e, keyContext(e, singleKeys.on))) return;
 		const n = Number(e.key);
 		if (q && n >= 1 && n <= q.options.length) pick(n - 1);
 	}

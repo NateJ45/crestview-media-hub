@@ -1,4 +1,4 @@
-// The leaders' part of a person's panel in the team directory (/my/team?who=): GET only, read
+// The leaders' part of a person's panel in the team directory (/my/team/people?who=): GET only, read
 // only, `rota.read` (the People page's own capability), fetched by the panel when a leader opens
 // someone, so the directory's load never reads `?who=` and a volunteer's page carries none of it.
 // What it holds and what it never holds: `leaderGlance` (src/lib/server/people-glance.ts).

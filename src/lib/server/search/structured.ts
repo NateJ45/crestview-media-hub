@@ -32,7 +32,7 @@ async function nextSunday(db: D1Database, s: Scope): Promise<StructuredAnswer | 
 				}))
 			: [],
 		empty: next ? undefined : 'You are not on the rota for any Sunday yet.',
-		link: { label: 'Open Home', href: '/my' }
+		link: { label: 'Open My Schedule', href: '/my' }
 	};
 }
 
@@ -81,7 +81,7 @@ async function whoOn(
 	const job: string | null = intent.job;
 	const wanted = job && (jobRecord(job) ? jobKeyOf(job) : (jobNamed(job) ?? job));
 	const lines = day.flatMap((row) =>
-		allSlots(row.slots)
+		allSlots(row.slots, row.date)
 			.filter((k) => !wanted || trainingJobOf(k) === wanted)
 			.filter((k) => row.slots[k] !== NOT_NEEDED)
 			// Photo and Video are optional: an empty one is not an open job.
@@ -165,7 +165,7 @@ async function openFaults(db: D1Database, s: Scope): Promise<StructuredAnswer | 
 			value: f.what.length > 90 ? `${f.what.slice(0, 89)}…` : f.what
 		})),
 		empty: open.length ? undefined : 'Nothing is waiting.',
-		link: { label: 'Open the fault list', href: '/admin/faults' }
+		link: { label: 'Open the fault list', href: '/my/gear/faults' }
 	};
 }
 

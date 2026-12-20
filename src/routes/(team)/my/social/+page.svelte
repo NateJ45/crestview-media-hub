@@ -123,7 +123,7 @@
 								]
 							: []),
 						...(data.canYouthApprove
-							? [{ label: 'Edit the youth lists', href: '/admin/content/social' }]
+							? [{ label: 'Edit the youth lists', href: '/admin/content/social/youth-check' }]
 							: [])
 					]}
 				/>

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Text size: Compact, Standard or Large. Applies at once (attribute + cookie, no reload). Without
 	// JavaScript the same radios post to /text, which sets the cookie and comes back.
-	// Sits beside ThemeChoice: signed-in sidebar foot, phone "More" sheet, public footer.
+	// Sits beside ThemeChoice: the person menu, Settings, public footer.
 	import { page } from '$app/state';
 	import Segmented from './ui/Segmented.svelte';
 	import { parseTextSize, setTextSize, type TextSize } from '#lib/text-size.js';
@@ -12,9 +12,9 @@
 		onDark = false,
 		hideLabel = false
 	}: {
-		/** Tighter label and padding, for the sidebar foot. */
+		/** Tighter label and padding, for a tight row. */
 		compact?: boolean;
-		/** Sits on the navy chrome (sidebar): the segmented control takes its tones from there. */
+		/** Sits on the navy chrome: the segmented control takes its tones from there. */
 		onDark?: boolean;
 		/** The label is read aloud only: a settings row names the control already. */
 		hideLabel?: boolean;

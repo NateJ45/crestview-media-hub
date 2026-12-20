@@ -4,7 +4,7 @@
 	// shelf (the shared actions in server/chat-manage.ts, drawn by `ChatManage`), Moderation (open
 	// reports, hidden messages with Show again, a link to oversight, and the storage chat files and
 	// pictures take, build A2) and Voice cap (the month's
-	// minutes against the cap, changed in Hub settings). Every action is checked again on the server.
+	// minutes against the cap, changed in Links and checks). Every action is checked again on the server.
 	import { enhance } from '$app/forms';
 	import type { ShelfGif } from '#lib/chat.js';
 	import { clock } from '#lib/chat-ui.js';
@@ -118,7 +118,7 @@
 			<SettingRow
 				label="Chat oversight"
 				hint="Every room with its counts, and the full record."
-				href="/admin/chat"
+				href="/admin/feedback?show=chat"
 				value="Open"
 			/>
 		{/if}
@@ -191,8 +191,8 @@
 			the 1st and rooms say so calmly. Counts only, never who.
 		</p>
 		<div class="acts">
-			<Button variant="secondary" href="/admin/content/settings">
-				Change the cap in Hub settings
+			<Button variant="secondary" href="/admin/switches?show=links">
+				Change the cap in Links and checks
 			</Button>
 		</div>
 	</SettingsGroup>

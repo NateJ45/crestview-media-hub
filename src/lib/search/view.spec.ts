@@ -47,14 +47,14 @@ describe('viewGroups', () => {
 				kind: 'screen',
 				hits: [
 					result('screen', 'Swap a Sunday', '/my/swap'),
-					result('screen', 'When I can not serve', '/my/availability')
+					result('screen', 'Days away', '/my#away')
 				]
 			}
 		];
 		for (const server of [null, [] as HitGroup[]]) {
 			const groups = viewGroups(server, local, 'swap');
 			const pages = groups.find((g) => g.kind === 'screen')!;
-			expect(pages.hits.map((h) => h.href)).toEqual(['/my/availability']);
+			expect(pages.hits.map((h) => h.href)).toEqual(['/my#away']);
 			expect(groups.find((g) => g.kind === 'action')!.hits).toHaveLength(1);
 		}
 	});

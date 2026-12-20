@@ -4,21 +4,45 @@
 // the template for that service, with the template's cues matched per item (#lib/worship.ts).
 // A Planning Center plan for that Sunday and service (planning-center.ts, only while switched
 // on) wins over the planner's document; the document stays the fallback and is still shown.
+import { inTimeOrder } from '#lib/service-sort.js';
 import { specialName } from '#lib/day-services.js';
 import type { JobTone, ServiceName } from '#lib/team.js';
 import { loadThisSunday, type ThisSundayData, type TeamMember } from './team-sundays.js';
-import { docsForSunday, pageDocs, weekDocs, type PageDoc } from './worship-docs.js';
+import {
+	docsForSunday,
+	docsOf,
+	newestOrder,
+	pageDocs,
+	pageDocsOf,
+	weekDocs,
+	type PageDoc,
+	type WorshipDoc
+} from './worship-docs.js';
+import { targetsOf } from '#lib/order-targets.js';
 import { weekOrder, type ParsedBlocking, type ParsedOrder } from '#lib/worship.js';
 import type { ServiceOrder } from '#lib/content/order.js';
 import type { UsualOrders } from '#lib/order-doc.js';
 import { getUsualOrders, recentOrderChanges } from './order-docs.js';
 import { addDays, servicesInRange } from './db.js';
-import { isFirstService } from '#lib/catalog.js';
+import { isFirstService, offOn, serviceKeyOf } from '#lib/catalog.js';
 import { pcoPlansFor } from './planning-center.js';
 import { planToOrder } from '#lib/planning-center.js';
 import { orderJobs } from '#lib/order-doc.js';
 import { orderFromItems } from '#lib/service-order.js';
 import { sharedOrdersFor } from './service-orders.js';
+
+/** An order read from somewhere else than the usual one, and what the reading left out. */
+export interface WeekOrder {
+	order: ServiceOrder;
+	receivedAt: string;
+	header: string[];
+	/** Lines of the document the item reader left out (they are in its full words). */
+	unplaced: number;
+	/** The AI fallback picked these items out (worship-ai.ts): the page says "check it". */
+	byAi: boolean;
+	/** Where the items came from: a shared hub order, the planner's document, or a Planning Center plan. */
+	from: 'hub' | 'document' | 'planning-center';
+}
 
 export interface OrderPageData {
 	/** The next service day, or null when the rota has nothing coming. */
@@ -32,22 +56,12 @@ export interface OrderPageData {
 	/** The usual order per service (published copy over the code order): what shows when no week order came. */
 	usual: UsualOrders;
 	/** This Sunday's order per service, read from the order of worship; absent = the usual order. */
-	week: Partial<
-		Record<
-			ServiceName,
-			{
-				order: ServiceOrder;
-				receivedAt: string;
-				header: string[];
-				/** Lines of the document the item reader left out (they are in its full words). */
-				unplaced: number;
-				/** The AI fallback picked these items out (worship-ai.ts): the page says "check it". */
-				byAi: boolean;
-				/** Where the items came from: a shared hub order, the planner's document, or a Planning Center plan. */
-				from: 'hub' | 'document' | 'planning-center';
-			}
-		>
-	>;
+	week: Partial<Record<ServiceName, WeekOrder>>;
+	/**
+	 * Each special service's own files on the day, by row id, and the order read from them: only its
+	 * own (`docsOf`), never an ordinary service's, and never one that could be another special's.
+	 */
+	specials: Record<string, { read: WeekOrder | null; docs: PageDoc[] }>;
 	/**
 	 * Shared hub orders (service-orders.ts) for the day's services that `week` does not carry: added
 	 * services and specials, keyed by service id and then service. Live and choir readers take
@@ -109,6 +123,21 @@ export async function regularDayAfter(
 	return regular ? { special: first, regular } : null;
 }
 
+/** A document's items as an order, with the cues of the service whose layout it has. */
+const readOrder = (
+	d: WorshipDoc,
+	parsed: ParsedOrder,
+	chart: ParsedBlocking | null,
+	usual: UsualOrders
+): WeekOrder => ({
+	order: weekOrder(d.service, parsed, chart, usual[d.service], d.text),
+	receivedAt: d.receivedAt,
+	header: parsed.header,
+	unplaced: parsed.unplaced ?? 0,
+	byAi: parsed.readBy === 'ai',
+	from: 'document'
+});
+
 export async function loadOrder(
 	db: D1Database,
 	rota: string,
@@ -124,7 +153,8 @@ export async function loadOrder(
 	const teams: OrderPageData['teams'] = { Traditional: null, Contemporary: null };
 	/** The row each of the first two services' team came from: the id a hub order is kept under. */
 	const idOf: Partial<Record<ServiceName, string>> = {};
-	for (const row of t.rows) {
+	// The ordinary row first: a special service's seats wear the same names.
+	for (const row of [...t.rows].sort((a, b) => Number(a.special) - Number(b.special))) {
 		for (const g of row.groups) {
 			// An order of service is for the first two only.
 			if (isFirstService(g.service) && !teams[g.service]) {
@@ -133,8 +163,8 @@ export async function loadOrder(
 			}
 		}
 	}
-	const served = (['Traditional', 'Contemporary'] as const).filter((s) =>
-		teams[s]?.some((m) => m.you)
+	const served = inTimeOrder(['Traditional', 'Contemporary'] as const, t.date ?? undefined).filter(
+		(s) => teams[s]?.some((m) => m.you)
 	);
 	const mine = [
 		...new Set(served.flatMap((s) => teams[s]!.filter((m) => m.you).map((m) => m.tone)))
@@ -145,22 +175,32 @@ export async function loadOrder(
 	const hub: OrderPageData['hub'] = {};
 	let shared: Awaited<ReturnType<typeof sharedOrdersFor>> = [];
 	const docs: OrderPageData['docs'] = { Traditional: [], Contemporary: [] };
+	const specials: OrderPageData['specials'] = {};
 	if (t.date) {
-		const [all, plans, got] = await Promise.all([
+		const [all, plans, got, rows] = await Promise.all([
 			docsForSunday(db, t.date),
 			pcoPlansFor(db, t.date),
 			sharedOrdersFor(
 				db,
 				t.rows.map((r) => r.id)
-			)
+			),
+			servicesInRange(db, t.date, t.date)
 		]);
-		shared = got;
-		const w = weekDocs(all);
+		shared = got.filter(
+			(o) =>
+				t.rows.find((r) => r.id === o.serviceId)?.special ||
+				!offOn(serviceKeyOf(o.service), t.date!)
+		);
+		const targets = targetsOf(rows);
+		// A file given to a special or added service is that one's alone.
+		const w = weekDocs(all.filter((d) => !d.target));
 		for (const s of ['Traditional', 'Contemporary'] as const) docs[s] = pageDocs(w, s);
 		const chart = w.blocking?.parsed?.type === 'blocking' ? w.blocking.parsed : null;
 		if (chart && w.blocking)
 			blocking = { chart, receivedAt: w.blocking.receivedAt, id: w.blocking.id };
-		for (const s of ['Traditional', 'Contemporary'] as const) {
+		for (const s of inTimeOrder(['Traditional', 'Contemporary'] as const, t.date)) {
+			// A service deleted from this date has no order here, wherever one might come from.
+			if (offOn(serviceKeyOf(s), t.date)) continue;
 			// A shared hub order is first: shared hub order, then the plan, then the file, then the
 			// usual order (docs/SERVICE-PAGE-PLAN.md section 4). A working copy never gets here.
 			const hubOrder = shared.find((o) => o.service === s && o.serviceId === idOf[s]);
@@ -193,14 +233,28 @@ export async function loadOrder(
 				if (w.files[s].some((f) => f.kind === 'order')) unread.push(s);
 				continue;
 			}
-			const parsed: ParsedOrder = d.parsed;
-			week[s] = {
-				order: weekOrder(s, parsed, s === 'Traditional' ? chart : null, usual[s], d.text),
-				receivedAt: d.receivedAt,
-				header: parsed.header,
-				unplaced: parsed.unplaced ?? 0,
-				byAi: parsed.readBy === 'ai',
-				from: 'document'
+			week[s] = readOrder(d, d.parsed, s === 'Traditional' ? chart : null, usual);
+		}
+		for (const sp of targets.filter((x) => x.special)) {
+			const d = docsOf(sp, all, targets);
+			const mine = [...d.own, ...(d.sure ? d.loose : [])];
+			// A plan has no name of its own here: it is this service's when nothing else is on the day.
+			const alone = targets.length === 1 ? (week.Contemporary ?? week.Traditional) : undefined;
+			const own = newestOrder(d.own) ?? (d.sure ? newestOrder(d.loose) : null);
+			const sheet = weekDocs(mine).blocking?.parsed;
+			specials[sp.serviceId] = {
+				docs: pageDocsOf(mine),
+				read:
+					alone?.from === 'planning-center'
+						? alone
+						: own?.parsed?.type === 'order'
+							? readOrder(
+									own,
+									own.parsed,
+									own.service === 'Traditional' && sheet?.type === 'blocking' ? sheet : null,
+									usual
+								)
+							: null
 			};
 		}
 	}
@@ -225,6 +279,7 @@ export async function loadOrder(
 		unread,
 		hub,
 		docs,
+		specials,
 		changed,
 		special,
 		regular

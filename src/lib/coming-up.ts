@@ -1,6 +1,7 @@
 // "Coming up" on For you: the person's own Sundays, the meetings meant for them and the shoots
 // they hold a spot on, in one list by day (grouped under day headings, src/lib/day-groups.ts).
 // Pure. Each kind knows where it opens; a meeting opens in the inbox pane, so it has no href.
+import { inTimeOrder } from './service-sort.js';
 import { serviceName } from './catalog.js';
 import type { RsvpAnswer } from './meetings.js';
 import { slotTeam } from './rota-teams.js';
@@ -118,7 +119,7 @@ export function mergeComing(items: ComingItem[], limit = COMING_LIMIT): ComingIt
 export interface BandDay {
 	key: string;
 	date: string;
-	/** "Traditional" or "Traditional and Contemporary". */
+	/** "Traditional" or "Contemporary and Traditional", the earlier one first. */
 	services: string;
 	/** "Keys, Vocals". */
 	seats: string;
@@ -144,7 +145,7 @@ export function bandDays(band: BandSeatIn[]): BandDay[] {
 		.map(([date, d]) => ({
 			key: `band:${date}`,
 			date,
-			services: and(d.names.map(serviceName)),
+			services: and(inTimeOrder(d.names, date).map((s) => serviceName(s, date))),
 			seats: d.seats.join(', '),
 			toAnswer: d.toAnswer
 		}));

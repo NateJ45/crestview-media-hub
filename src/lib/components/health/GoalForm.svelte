@@ -32,7 +32,7 @@
 <form
 	class="goal-form"
 	method="POST"
-	action="?/goal"
+	action="?show=health&/goal"
 	use:busyEnhance={{
 		busy: (b) => (saving = b),
 		reset: false,

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { Button, Card, EmptyState, FilterBar, ListRow } from '#lib/components/ui/index.js';
 	// Every document, to open and change, under one toolbar: counted views (all, the ones a
 	// search cannot look inside yet, leaders only, the archive), then a search that filters as
@@ -17,11 +18,24 @@
 
 	let {
 		data,
-		message = null
+		message = null,
+		lead,
+		before,
+		listHref = '/admin/wiki/library',
+		unarchiveAction = '?/unarchive'
 	}: {
 		data: { docs: LibraryCard[]; archived: LibraryCard[] };
 		message?: string | null;
+		/** The page's kind menu, first in the toolbar (Academy editing). */
+		lead?: Snippet;
+		/** Drawn between the toolbar and the list (what volunteers flagged). */
+		before?: Snippet;
+		/** The list's own address: the filter's links add `view=` to it. */
+		listHref?: string;
+		/** The page's action that brings an archived document back. */
+		unarchiveAction?: string;
 	} = $props();
+	const viewHref = (id: string) => `${listHref}${listHref.includes('?') ? '&' : '?'}view=${id}`;
 
 	const VIEWS = [
 		{ id: '', label: 'All' },
@@ -59,24 +73,27 @@
 	placeholder="Search by title"
 	bind:q={query}
 	filtersTour="library-views"
+	{lead}
 	filters={[
 		{
 			key: 'view',
 			label: 'Show',
 			any: 'All',
 			value: view,
-			anyHref: '/admin/wiki/library',
+			anyHref: listHref,
 			options: VIEWS.filter((v) => v.id).map((v) => ({
 				value: v.id,
 				label: v.label,
 				count: sets[v.id]?.length ?? 0,
-				href: `/admin/wiki/library?view=${v.id}`
+				href: viewHref(v.id)
 			}))
 		}
 	]}
 />
 
 {#if message}<Notice>{message}</Notice>{/if}
+
+{@render before?.()}
 
 <Card
 	tour="library-docs"
@@ -120,14 +137,14 @@
 								{
 									label: 'Bring back',
 									icon: 'history',
-									onselect: () => menuAction('?/unarchive', { id: d.id })
+									onselect: () => menuAction(unarchiveAction, { id: d.id })
 								}
 							]
 						]
 					})}
 				>
 					{#snippet trailing()}
-						<form method="post" action="?/unarchive" use:enhance>
+						<form method="post" action={unarchiveAction} use:enhance>
 							<input type="hidden" name="id" value={d.id} />
 							<Button type="submit" variant="secondary" size="sm">Bring back</Button>
 						</form>

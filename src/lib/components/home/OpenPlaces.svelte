@@ -18,7 +18,7 @@
 	const when = (j: OpenJob) =>
 		j.special
 			? j.note || 'Special service'
-			: `${serviceName(j.service)}${j.time ? `, ${withAmPm(j.time)}` : ''}`;
+			: `${serviceName(j.service, j.date)}${j.time ? `, ${withAmPm(j.time)}` : ''}`;
 
 	async function take(j: OpenJob) {
 		if (busy) return;

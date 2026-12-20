@@ -24,7 +24,7 @@ export const CAPABILITY_AREAS = [
 export type CapabilityArea = (typeof CAPABILITY_AREAS)[number];
 
 const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
-	'team.enter': { area: 'Sundays and the team', words: 'Open Home and the team area' },
+	'team.enter': { area: 'Sundays and the team', words: 'Open My Schedule and the team area' },
 	'swaps.use': { area: 'Sundays and the team', words: 'Offer a swap of their own jobs' },
 	'recap.own': { area: 'Sundays and the team', words: 'Read their own part of the Sunday recap' },
 	'thanks.receive': { area: 'Sundays and the team', words: 'See thanks sent to them' },
@@ -72,6 +72,7 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'team.news': { area: 'Worship', words: "Post their own team's news" },
 	'worship.guides': { area: 'Worship', words: 'Edit the Band and booth guides' },
 	'band.read': { area: 'Worship', words: 'See the band rota' },
+	'music.read': { area: 'Worship', words: 'Open the charts and recordings on a service' },
 	'band.manage': { area: 'Worship', words: 'Run the band rota' },
 	'band.people': { area: 'Worship', words: 'Add and change band people' },
 	'band.enquiries': {
@@ -190,7 +191,7 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 		area: 'Running the rota',
 		words: 'Keep places, service names and livestream, and add special services'
 	},
-	'rota.draft': { area: 'Running the rota', words: 'Use the draft rota helper' },
+	'rota.draft': { area: 'Running the rota', words: 'Use Suggestions on Many weeks' },
 	'swaps.approve': { area: 'Running the rota', words: 'Approve or turn down swaps' },
 	'live.call': { area: 'Running the rota', words: 'Run the live Sunday: start, advance, end' },
 	'stage.send': {
@@ -222,7 +223,7 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'stream.edit': { area: 'Running the rota', words: 'Type in the livestream numbers' },
 	'tours.counts': { area: 'Running the rota', words: 'See how many people finished each tour' },
 
-	'settings.edit': { area: 'Content and pages', words: 'Change Hub settings' },
+	'settings.edit': { area: 'Content and pages', words: 'Change Links and checks' },
 	'settings.safeguarding': {
 		area: 'Content and pages',
 		words: 'Turn the Youth account and Team focus on or off'
@@ -231,13 +232,16 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'pages.publish': { area: 'Content and pages', words: 'Publish public pages' },
 	'pages.publish.home': { area: 'Content and pages', words: 'Publish the home page' },
 	'privacy.publish': { area: 'Content and pages', words: 'Publish or take down the privacy page' },
-	'content.list': { area: 'Content and pages', words: 'Open All content, for what they may edit' },
+	'content.list': {
+		area: 'Content and pages',
+		words: 'Open Website and words, for what they may edit'
+	},
 	'media.upload': { area: 'Content and pages', words: 'Add pictures and videos' },
 	'glossary.edit': {
 		area: 'Content and pages',
 		words: 'Write the glossary: the underlined words and what they mean'
 	},
-	'verses.edit': { area: 'Content and pages', words: 'Choose the daily verses on Home' },
+	'verses.edit': { area: 'Content and pages', words: 'Choose the daily verses on My Schedule' },
 	'staff.edit': {
 		area: 'Content and pages',
 		words: 'Edit the church staff list in the team directory'
@@ -282,10 +286,10 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 };
 
 /** The admin destinations (admin-nav.ts) plus the team side (My Sundays and its pages). */
-export type CapabilityGroup = AdminGroupKey | 'team';
+export type CapabilityGroup = AdminGroupKey | 'team' | 'schedule';
 
 const EXTRA: Record<Capability, CapabilityExtra> = {
-	'team.enter': { sees: ['Home'], group: 'team' },
+	'team.enter': { sees: ['My Schedule'], group: 'team' },
 	'admin.enter': { sees: ['the leaders area'], group: 'today', quiet: true },
 	'worship.enter': { sees: ['the Worship area'], group: 'team' },
 	'academy.guest': { sees: ['the Academy'], group: 'academy' },
@@ -348,6 +352,7 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'team.news': { sees: ['team news'], group: 'content' },
 	'worship.guides': { sees: ['the Band and booth guides'], group: 'content' },
 	'band.read': { sees: ['the band rota'], group: 'team' },
+	'music.read': { sees: ['charts and recordings on a service'], group: 'team' },
 	'band.manage': { sees: ['the band rota and setlists'], group: 'schedule' },
 	'band.people': {
 		sees: ['band people'],
@@ -357,7 +362,7 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	},
 	'band.enquiries': { sees: ['band and choir sign-ups'], group: 'people' },
 	'choir.manage': { sees: ['the choir list'], group: 'people' },
-	'worship.desk': { sees: ['the worship documents page'], group: 'schedule' },
+	'worship.desk': { sees: ['the worship files'], group: 'schedule' },
 	'worship.manage': { sees: ['moving worship documents'], group: 'schedule' },
 	'news.write': { sees: ['team news'], group: 'content' },
 	'news.edit': { sees: ['news for every team'], group: 'content' },
@@ -460,7 +465,7 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	},
 	'swaps.use': { sees: ['swaps'], group: 'team' },
 	'swaps.approve': { sees: ['approving swaps'], group: 'schedule' },
-	'rota.draft': { sees: ['the draft rota helper'], group: 'schedule' },
+	'rota.draft': { sees: ['suggestions for open jobs'], group: 'schedule' },
 	'practice.play': { sees: ['the practice drills'], group: 'academy' },
 	'thanks.receive': { sees: ['thanks sent to you'], group: 'team' },
 	'thanks.give': { sees: ['sending thanks'], group: 'people' },

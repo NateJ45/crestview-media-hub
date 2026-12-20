@@ -199,7 +199,11 @@
 <ContentEditor
 	measure="960px"
 	title={saved.title || 'Team news'}
-	back={backLink(page.url, { href: '/admin/news', label: 'All team news' }, 'Back to the news')}
+	back={backLink(
+		page.url,
+		{ href: '/my/news?manage=1', label: 'All team news' },
+		'Back to the news'
+	)}
 	bar={{
 		state: dstate,
 		actions: acts,

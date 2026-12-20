@@ -100,6 +100,13 @@ export const EMAIL_CONTROLS = {
 	),
 	swap: row('Swap news', 'Sunday', 'When a swap is asked or settled', 'MAIL_ROTA', 'swap'),
 	'cover-ask': row('Cover ask', 'Sunday', 'When a leader asks someone', 'MAIL_COVER', 'cover-ask'),
+	'av-cover': row(
+		'Can you cover an AV job?',
+		'Sunday',
+		'Once, when someone who cannot make it suggests them',
+		'MAIL_COVER',
+		'av-cover'
+	),
 	covered: row('Cover found', 'Sunday', 'When the open job is filled', 'MAIL_COVER', 'covered'),
 	digest: row('Monday summary (news round-up)', 'Team', 'Weekly', 'MAIL_DIGEST', 'digest', {
 		schedule: { every: 'weekly', day: 1, hour: 9 },
@@ -115,6 +122,15 @@ export const EMAIL_CONTROLS = {
 		'MAIL_ORDER',
 		'order',
 		// Off on a hub that has never seen it: MAIL_ORDER must be exactly "on" AND a leader must switch it on.
+		{ words: false, offUntilSet: true }
+	),
+	music: row(
+		'Music for a service',
+		'Team',
+		'Only when a worship leader presses Send the music on a service',
+		'MAIL_ORDER',
+		'music',
+		// The order's secret with a switch of its own, off until a leader turns it on.
 		{ words: false, offUntilSet: true }
 	),
 	academy: row('Learning', 'Team', 'When something is given or passed', 'MAIL_ACADEMY', 'academy'),
@@ -175,6 +191,20 @@ export const EMAIL_CONTROLS = {
 		'BAND_EMAILS',
 		'band-monthly',
 		{ schedule: { every: 'monthly', day: 1, hour: 9 } }
+	),
+	'band-cover': row(
+		'Can you cover a band seat?',
+		'Team',
+		'Once, when someone who cannot make it suggests them',
+		'BAND_EMAILS',
+		'band-cover'
+	),
+	'choir-cover': row(
+		'Can you sing that Sunday?',
+		'Team',
+		'Once, when someone in the choir who cannot make it suggests them',
+		'BAND_EMAILS',
+		'choir-cover'
 	),
 	'choir-welcome': row(
 		'Choir welcome',
@@ -250,6 +280,14 @@ export const EMAIL_CONTROLS = {
 		'As it happens',
 		'BAND_EMAILS',
 		'band-alert'
+	),
+	'leader-note': row(
+		'Email my leader',
+		'Leaders',
+		'When someone presses Send',
+		'MAIL_API_KEY',
+		'leader-note',
+		{ words: false, defaultOn: true }
 	),
 	'sign-in': row(
 		'Sign-in code',

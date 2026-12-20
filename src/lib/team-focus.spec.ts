@@ -300,7 +300,7 @@ describe('focusNav with focus on', () => {
 				// The shared team pages that are not AV kit (flow audit 2026-12-11), then the foot.
 				'/my/news',
 				'/my/requests',
-				'/my/team',
+				'/my/team/people',
 				'/my/insights',
 				'/my/details',
 				'/my/settings'

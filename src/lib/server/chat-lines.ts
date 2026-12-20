@@ -5,7 +5,8 @@
 // off unless chat and "Rooms that make themselves" are on and the kind is switched on), name
 // nobody, and never throw. chat-hub.ts is loaded lazily so the work modules stay free of the chat
 // code (no import cycle), and the socket nudge is sent when the Worker env is there.
-import { addedServices, isFirstService, orderedServiceIds, serviceName } from '#lib/catalog.js';
+import { serviceName } from '#lib/catalog.js';
+import { orderedServiceIds } from '#lib/service-sort.js';
 import { servicesOn } from '#lib/slots.js';
 import { servicesInRange } from './db.js';
 import type { HubLine } from './chat-hub.js';
@@ -76,12 +77,19 @@ export async function renameLine(db: D1Database, room: string, title: string, no
 /** An order of worship came in (or was re-read): #worship-order and that Sunday's crew rooms. */
 export async function worshipOrderLine(
 	db: D1Database,
-	doc: { id: string; date: string; service: string | null; version?: string },
+	/** `named`: the special or added service it was given to. The crew rooms are the usual services'. */
+	doc: {
+		id: string;
+		date: string;
+		service: string | null;
+		version?: string;
+		named?: string;
+	},
 	now = new Date()
 ) {
 	const { crewRoomsOn } = await import('./chat-hub.js').catch(() => ({ crewRoomsOn: null }));
-	const crews = crewRoomsOn ? crewRoomsOn(doc.date) : [];
-	const what = doc.service ? `the ${serviceName(doc.service)} service` : 'Sunday';
+	const crews = crewRoomsOn && !doc.named ? crewRoomsOn(doc.date) : [];
+	const what = doc.named || (doc.service ? `the ${serviceName(doc.service)} service` : 'Sunday');
 	return hubLine(
 		db,
 		line(
@@ -188,11 +196,8 @@ export async function recapLine(db: D1Database, date: string, now = new Date()) 
 async function dayCrewRooms(db: D1Database, date: string): Promise<string[]> {
 	const { crewRoomsOn } = await import('./chat-hub.js').catch(() => ({ crewRoomsOn: null }));
 	if (!crewRoomsOn) return [];
-	const rooms = crewRoomsOn(date);
-	if (!addedServices().length) return rooms;
 	const row = (await servicesInRange(db, date, date).catch(() => [])).find((r) => !r.special);
-	const added = row ? servicesOn(row.slots).filter((s) => !isFirstService(s)) : [];
-	return [...rooms, ...added.flatMap((s) => crewRoomsOn(date, s))];
+	return row ? servicesOn(row.slots, date).flatMap((s) => crewRoomsOn(date, s)) : crewRoomsOn(date);
 }
 
 /** How the day's stream ran (counts only, from the booth bridge): that Sunday's crew rooms. */

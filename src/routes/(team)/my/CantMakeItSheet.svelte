@@ -4,6 +4,7 @@
 	import { Sheet } from '#lib/components/ui/index.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
 	import type { CoverMap } from '#lib/server/requests.js';
+	import type { CantState, WorshipAsk } from '#lib/cant-words.js';
 	import { dayDate } from '#lib/team.js';
 	import CantMakeItForm from './CantMakeItForm.svelte';
 
@@ -11,13 +12,16 @@
 		card = $bindable(null),
 		coordinators,
 		cover = {},
+		worship = [],
 		onsent
 	}: {
 		card: SundayCard | null;
 		coordinators: string;
 		cover?: CoverMap;
 		/** Told once the leaders have it (the home then sends the other teams' answers). */
-		onsent?: () => void;
+		onsent?: (given: CantState) => void;
+		/** Band seats and choir Sundays the same answer is for. */
+		worship?: { ask: WorshipAsk; what: string }[];
 	} = $props();
 
 	// Keep the last card while the sheet slides away, so its content does not vanish mid-close.
@@ -52,9 +56,10 @@
 				{coordinators}
 				cover={cover[shown.id] ?? {}}
 				onclose={() => (open = false)}
-				onsent={() => {
+				{worship}
+				onsent={(given) => {
 					sent = true;
-					onsent?.();
+					onsent?.(given);
 				}}
 			/>
 		{/key}

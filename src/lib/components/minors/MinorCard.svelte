@@ -378,7 +378,7 @@
 		{/if}
 		<p class="hint">
 			Seen by leaders and admins only. Kept in the hub.
-			<a href="/admin/people/under-18">What the hub does for under 18s</a>
+			<a href="/admin/people/safeguarding?view=under-18">What the hub does for under 18s</a>
 		</p>
 	</Card>
 </div>

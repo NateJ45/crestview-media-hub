@@ -39,7 +39,7 @@
 					<dt>With</dt>
 					<dd class="who">
 						<Avatar name={plan.buddy} size={40} />
-						<a href="/my/team?who={encodeURIComponent(plan.buddy)}">{plan.buddy}</a>
+						<a href="/my/team/people?who={encodeURIComponent(plan.buddy)}">{plan.buddy}</a>
 					</dd>
 				</div>
 			{/if}

@@ -7,7 +7,7 @@ import { CAPABILITY_NAMES } from './capabilities';
 import { CAPABILITY_WORDS, canWords } from './capability-words';
 import { previewFor, whoWords } from './team-preview';
 import { worshipBar, worshipItemsFor } from './team';
-import { worshipLeadGroups } from './lead-nav';
+import { leaderMenu } from './main-nav';
 import { focusNav } from './team-focus';
 import { ORDERS } from './home/persona';
 import { defOf } from './home/registry';
@@ -24,9 +24,9 @@ describe('previewFor: the personas', () => {
 		const p = previewFor(['volunteer', 'av:member'], on);
 		expect(ids(p)).toEqual(['team']);
 		const team = view(p, 'team');
-		expect(team.title).toBe('Home');
-		expect(team.sections.map((s) => s.label)).toEqual(['Schedule', 'Learn', 'Team']);
-		expect(labels(team.bar)).toEqual(['Home', 'Schedule', 'Academy']);
+		expect(team.title).toBe('The hub');
+		expect(team.sections.map((s) => s.label)).toEqual(['Services', 'Academy', 'Tools']);
+		expect(labels(team.bar)).toEqual(['My Schedule', 'Services', 'Academy']);
 		// Social and Shoots are the Creative team's (social.read, shoots.read, step 7): not in an AV-only volunteer's frame.
 		expect(labels(team.more)).not.toContain('Shoots');
 		expect(labels(team.more)).not.toContain('Social');
@@ -37,44 +37,34 @@ describe('previewFor: the personas', () => {
 		expect(words).not.toContain('roles.manage');
 	});
 
-	it('a leader: the team, worship and leader frames, the phone bar led by Today', () => {
+	it('a leader: the team, worship and leader frames, then the four leader lines', () => {
 		const p = previewFor(['coordinator'], on);
 		expect(ids(p)).toEqual(['team', 'worship', 'admin']);
 		const admin = view(p, 'admin');
 		expect(admin.title).toBe('Leaders');
-		expect(labels(admin.bar)).toEqual(['Today', 'Schedule', 'People']);
-		expect(admin.sections.map((s) => s.label)).toEqual(['Run the team', 'Manage']);
-		// People says its tabs as a quiet line, and Roles is not among them for a coordinator.
-		const people = admin.sections[0].items.find((i) => i.label === 'People')!;
-		expect(people.detail).toContain('Enquiries');
-		expect(people.detail).not.toContain('Roles');
+		expect(admin.sections.map((s) => s.label)).toEqual(['For leaders']);
+		expect(labels(admin.sections[0].items)).toEqual([
+			'Needs you',
+			'Sign-ups',
+			'Reports',
+			'Hub settings'
+		]);
 	});
 
-	it('an admin: everything a leader has, plus Roles under People', () => {
+	it('an admin: the same places as a leader, and the roles', () => {
 		const p = previewFor(['admin'], on);
 		expect(ids(p)).toEqual(['team', 'worship', 'admin']);
-		const people = view(p, 'admin').sections[0].items.find((i) => i.label === 'People')!;
-		expect(people.detail).toContain('Roles');
+		expect(p.can.flatMap((g) => g.items.map((i) => i.key))).toContain('roles.manage');
 		expect(p.who).toEqual(['Admin']);
 	});
 
 	it('a worship lead off the rota: Worship and the editors, never the team frame', () => {
 		const p = previewFor(rolesOf('guest', ['worshipLead'], ['worship:lead']), on);
 		expect(ids(p)).toEqual(['worship', 'admin']);
-		// The Worship workspace's own Lead group (2026-12-10): the band desk, then the leader pages
-		// a worship leader off the rota opens, each in worship words.
-		expect(labels(view(p, 'worship').bar)).toEqual(['Overview', 'Schedule', 'Academy', 'Lead']);
-		const lead = view(p, 'worship').sections.find((s) => s.label === 'Lead')!;
-		expect(labels(lead.items)).toEqual([
-			'Band rota',
-			'Order of worship',
-			'Team news',
-			'Events',
-			'Guides',
-			'Team health',
-			'Your team'
-		]);
-		expect(lead.items[0].href).toBe('/admin/worship/band');
+		expect(labels(view(p, 'worship').bar)).toEqual(['Overview', 'Services', 'Academy']);
+		const lead = view(p, 'admin').sections[0].items;
+		expect(labels(lead)).toEqual(['Sign-ups', 'Hub settings']);
+		expect(lead[0].href).toBe('/admin/enquiries?view=band');
 		// Requests, then the person's own profile and Settings (flow audit 2026-12-11).
 		expect(labels(view(p, 'worship').more)).toEqual([
 			'News',
@@ -88,7 +78,7 @@ describe('previewFor: the personas', () => {
 		expect(p.who).toEqual(['Worship leader']);
 	});
 
-	it('a Creative leader off the rota: Guides and Social, and the Creative rota under People', () => {
+	it('a Creative leader off the rota: Guides and Social, and their own sign-ups', () => {
 		const p = previewFor(rolesOf('guest', ['creativeLead'], ['creative:lead']), on);
 		expect(ids(p)).toEqual(['guest', 'admin']);
 		expect(labels(view(p, 'guest').bar)).toEqual(['Overview', 'Guides', 'Social']);
@@ -100,16 +90,16 @@ describe('previewFor: the personas', () => {
 			'Brand kit',
 			'News',
 			'Requests',
-			'Team directory',
+			'People',
 			'Insights',
 			'My details',
 			'Settings'
 		]);
-		const people = view(p, 'admin')
+		const signUps = view(p, 'admin')
 			.sections.flatMap((s) => s.items)
-			.find((i) => i.label === 'People')!;
-		// People opens on the Creative rota (the Creative desk, step 2); Your team is under its More.
-		expect(people.href).toBe('/admin/creative/people');
+			.find((i) => i.label === 'Sign-ups')!;
+		// The Creative rota itself is on the People page since 2026-12-19.
+		expect(signUps.href).toBe('/admin/enquiries?team=creative');
 		expect(p.can.flatMap((g) => g.items.map((i) => i.key))).toContain('teams.lead');
 		expect(p.who).toEqual(['Creative leader']);
 	});
@@ -120,7 +110,7 @@ describe('previewFor: the personas', () => {
 		expect(ids(yes)).toEqual(['guest']);
 		expect(labels(view(yes, 'guest').bar)).toEqual(['Youth']);
 		// The area keeps its name off the rota (flow audit 2026-12-11), never a bare "Read".
-		expect(view(yes, 'guest').sections.map((s) => s.label)).toEqual(['Learn', 'Team']);
+		expect(view(yes, 'guest').sections.map((s) => s.label)).toEqual(['Academy', 'Tools']);
 		expect(yes.who).toEqual(['Youth social member']);
 		const no = previewFor(roles, off);
 		expect(no.views).toEqual([]);
@@ -174,18 +164,16 @@ describe('previewFor: the same functions as the real frame', () => {
 			}
 			const w = p.views.find((x) => x.id === 'worship');
 			if (w) {
-				const lead = worshipLeadGroups(roles);
-				expect(w.bar.map((i) => i.href)).toEqual([
-					...worshipBar(worshipItemsFor(roles, false)).map((i) => i.href),
-					...(lead.length ? [lead[0].href] : [])
-				]);
+				expect(w.bar.map((i) => i.href)).toEqual(
+					worshipBar(worshipItemsFor(roles, false)).map((i) => i.href)
+				);
 				expect(w.more.map((i) => i.href)).toEqual(
 					worshipItemsFor(roles, false)
 						.filter((i) => !worshipBar(worshipItemsFor(roles, false)).includes(i))
 						.map((i) => i.href)
 				);
 			}
-			const groups = adminGroupsFor(roles);
+			const groups = leaderMenu(roles);
 			const admin = p.views.find((x) => x.id === 'admin');
 			expect(!!admin).toBe(can(roles, 'admin.enter') && groups.length > 0);
 			if (admin) {

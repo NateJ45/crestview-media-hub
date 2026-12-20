@@ -50,7 +50,6 @@ describe('shellTemplate: which skeleton a page loads in', () => {
 	});
 
 	it('lets a named page win over the record route beside it', () => {
-		expect(shellTemplate('/admin/people/team')).toBe('list');
 		expect(shellTemplate('/admin/people/roles')).toBe('list');
 		expect(shellTemplate('/wiki/library')).toBe('list');
 		expect(shellTemplate('/my/social/playbook')).toBe('reading');
@@ -84,12 +83,12 @@ describe('shellTemplate: which skeleton a page loads in', () => {
 describe('shellTitle: the header is the pressed item', () => {
 	it('uses a leader page title, which its header will say', () => {
 		expect(shellTitle('/admin')).toBe('Needs you');
-		expect(shellTitle('/admin/creative/schedule')).toBe('Schedule');
+		expect(shellTitle('/admin/enquiries')).toBe('Sign-ups');
 	});
 
 	it('uses a nav item label on the team and worship side', () => {
-		expect(shellTitle('/my')).toBe('Home');
-		expect(shellTitle('/my/schedule/next')).toBe('Schedule');
+		expect(shellTitle('/my')).toBe('My Schedule');
+		expect(shellTitle('/my/schedule/next')).toBe('Services');
 		expect(shellTitle('/worship-team/news')).toBe('News');
 	});
 

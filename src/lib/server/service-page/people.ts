@@ -27,11 +27,12 @@ import {
 	type YouChip
 } from '#lib/service-page.js';
 import { everySeat, parseSlot, personIn, servicesOn, slotTeam } from '#lib/slots.js';
+import { awayWhy, readsRotaReasons, type AwayWhy } from '../away-reasons.js';
 import { partId, saidYes } from '../team-part.js';
 import { JOBS, serviceTime, withAmPm, type ServiceName } from '#lib/team.js';
 import { isDesk } from '#lib/team-pick.js';
 import { addedJobTeams } from '#lib/team-reach.js';
-import { TEAM_LABELS } from '#lib/teams.js';
+import { TEAM_LABELS, dayPlaceUnused } from '#lib/teams.js';
 import { isGuestKey } from '#lib/worship-access.js';
 import {
 	bandSeatStates,
@@ -77,6 +78,8 @@ export interface PeopleInput {
 	showStandby: boolean;
 	/** Away names: `rota.read`. */
 	showAway: boolean;
+	/** The reasons this viewer may read, by row id and person (away-reasons.ts). */
+	why?: AwayWhy;
 }
 
 /** AV side: someone who holds the booth's or the rota's roles, never worship-only or Creative-only. */
@@ -138,9 +141,9 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 			);
 		// The rota's seats (AV and Creative): by the service they are at, or the whole Sunday.
 		const rota: { part: ServiceName | null; raw: RawSeat }[] = [];
-		for (const k of everySeat(row)) {
+		for (const k of everySeat(row, row.date)) {
 			const v = personIn(row, k);
-			if (v === undefined || v === NOT_NEEDED) continue;
+			if (v === undefined || v === NOT_NEEDED || dayPlaceUnused(k, v, row.special)) continue;
 			const info = parseSlot(k);
 			if (!info) continue;
 			const team = slotTeam(k);
@@ -200,14 +203,17 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 			continue;
 		}
 		// A service only an added team has a place at still has its block.
-		const names = new Set([...servicesOn(row.slots), ...rota.flatMap((r) => r.part ?? [])]);
+		const names = new Set([
+			...servicesOn(row.slots, row.date),
+			...rota.flatMap((r) => r.part ?? [])
+		]);
 		const blocks: RawBlock[] = [...names].map((name) => {
 			const time = serviceTime(i.setup, name, row.date, false);
 			const kind = (['cont', 'trad'] as const).find((k) => BAND_KIND_SERVICE[k] === name);
 			return {
 				rowId: row.id,
 				id: `${row.id}:${name}`,
-				title: serviceName(name),
+				title: serviceName(name, row.date),
 				time: time ? withAmPm(time) : null,
 				room: roomFor(name, row),
 				special: false,
@@ -301,13 +307,17 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 	const first = (pick: (r: Service) => string) =>
 		[...new Set(i.rows.map(pick).filter(Boolean).map(nameOf))].join(', ');
 	const away = [...new Set(i.rows.flatMap((r) => r.away))];
+	const why = Object.assign({}, ...Object.values(i.why ?? {})) as Record<string, string>;
 	return {
 		people: {
 			services,
 			events,
 			standby: i.showStandby ? first((r) => r.standby) : '',
 			learning: i.showStandby ? first((r) => r.learning) : '',
-			away: i.showAway ? { count: away.length, names: away.map(nameOf) } : null
+			away: i.showAway ? { count: away.length, names: away.map(nameOf) } : null,
+			...(i.showAway && Object.keys(why).length
+				? { awayWhy: Object.fromEntries(Object.entries(why).map(([p, w]) => [nameOf(p), w])) }
+				: {})
 		},
 		you
 	};
@@ -357,16 +367,22 @@ export async function loadPeople(
 ): Promise<{ people: PeoplePart; you: YouChip[] }> {
 	const roles = viewer.roles as AnyRole[];
 	const rows = await withTeamSeats(db, day.rows);
-	const [meta, confirms, settings, youthOn] = await Promise.all([
+	// What needs only the rota rows starts now; the switches below are kept in the Worker, so what
+	// waits on them starts straight after, never behind these.
+	const confirmsP = Promise.all([
+		confirmationsBetween(db, day.date, day.date),
+		// The yeses to an added team's places are kept apart from the AV and Creative ones.
+		confirmationsFor(
+			db,
+			rows.filter((r) => r.teamSlots).map((r) => partId(r.id))
+		)
+	]).then((both) => both.flat());
+	// Never on a view of somebody else's hub: the reasons are for the leader signed in.
+	const whyP = awayWhy(db, !viewer.acting && readsRotaReasons(roles), rows, day.today);
+	confirmsP.catch(() => {}); // both are awaited below; never an unhandled rejection before that
+	whyP.catch(() => {});
+	const [meta, settings, youthOn] = await Promise.all([
 		getMeta(db),
-		Promise.all([
-			confirmationsBetween(db, day.date, day.date),
-			// The yeses to an added team's places are kept apart from the AV and Creative ones.
-			confirmationsFor(
-				db,
-				rows.filter((r) => r.teamSlots).map((r) => partId(r.id))
-			)
-		]).then((both) => both.flat()),
 		getHubSettings(db),
 		youthAccountOn(db)
 	]);
@@ -378,7 +394,9 @@ export async function loadPeople(
 		teams.length ? listEvents(db, { teams, from: day.date }) : []
 	]);
 	const dayEvents = events.filter((e) => e.date.slice(0, 10) === day.date && onTeams(e, teams));
-	const [states, guests] = await Promise.all([
+	const [confirms, why, states, guests] = await Promise.all([
+		confirmsP,
+		whyP,
 		band ? bandSeatStates(db, bandServices) : {},
 		guestNames(db, [
 			...bandServices.flatMap((s) => s.seats.map((x) => x.person)),
@@ -399,6 +417,7 @@ export async function loadPeople(
 				}
 			: null,
 		events: dayEvents,
+		why,
 		guests,
 		viewer,
 		showStandby: can(roles, 'live.follow') && hasAvSide(roles),

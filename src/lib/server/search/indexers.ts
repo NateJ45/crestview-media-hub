@@ -4,6 +4,7 @@
 // Visibility is set HERE, per row (cap, aud, owner), and enforced in SQL by query.ts.
 // Never an email, phone number, away date, private gear note or quiz answer.
 import { adminPages } from '#lib/admin-nav.js';
+import { MOVED_SCREENS } from '#lib/moved-screens.js';
 import { NOT_NEEDED, isCreativeSlot } from '#lib/rota-types.js';
 import { allSlots } from '#lib/slots.js';
 import { placeNames, roomOf, serviceNamed, serviceName, jobName } from '#lib/catalog.js';
@@ -381,7 +382,7 @@ const faults: Indexer = {
 				heading: f.state === 'fixed' ? 'Fixed' : f.state === 'looking' ? 'Being looked at' : 'New',
 				body: f.what,
 				keywords: 'fault problem broken report',
-				href: `/admin/faults?item=${f.id}`,
+				href: `/my/gear/faults?item=${f.id}`,
 				cap: 'faults.manage',
 				room: f.room,
 				status: f.state === 'fixed' ? 'historical' : 'current',
@@ -436,7 +437,7 @@ const people: Indexer = {
 				title: p.name,
 				body: [...p.tags, jobs.join(', ')].filter(Boolean).join(', '),
 				keywords: `${p.rota} ${p.jobs.map((j) => j.label).join(' ')} who is who profile`,
-				href: `/my/team?who=${encodeURIComponent(p.rota)}`,
+				href: `/my/team/people?who=${encodeURIComponent(p.rota)}`,
 				cap: 'team.directory',
 				aud: ['lacks:rota.read'],
 				jobs: jobList(p.jobs.map((j) => j.label))
@@ -597,7 +598,7 @@ const sundays: Indexer = {
 		const out: SearchUnit[] = [];
 		for (const s of rows) {
 			const title = s.special && s.note ? `${shortDay(s.date)}, ${s.note}` : shortDay(s.date);
-			const seats = allSlots(s.slots);
+			const seats = allSlots(s.slots, s.date);
 			const who = seats.filter((k) => s.slots[k] && s.slots[k] !== NOT_NEEDED);
 			const open = seats.filter((k) => !isCreativeSlot(k) && !s.slots[k]).length;
 			const common = {
@@ -755,9 +756,13 @@ const screens: Indexer = {
 					`pray prayer daily office book of common prayer ${OFFICE_WORDS[id]}`
 				)
 			),
-			...adminPages.map((p) => {
-				const u = screen(p.href, p.label, p.lede, p.cap, 'Leaders area', p.title);
-				return p.href.startsWith('/admin/chat') ? chatOnly(u) : u;
+			// A moved list is found at its new place; only its one-item editors keep the old address.
+			...adminPages
+				.filter((p) => !p.moved || p.moved.listHere)
+				.map((p) => screen(p.href, p.label, p.lede, p.cap, 'Leaders area', p.title)),
+			...MOVED_SCREENS.map((p) => {
+				const u = screen(p.href, p.label, p.lede, p.cap, 'For leaders', p.keywords);
+				return p.needs === 'chat' ? chatOnly(u) : u;
 			}),
 			screen('/wiki', 'Guides', '', 'guides.read', 'Academy', 'wiki help how to'),
 			// Pages that sit inside another destination (an `also` of My Sundays or the Academy).
@@ -766,16 +771,16 @@ const screens: Indexer = {
 				'Swap a Sunday',
 				'Trade a job with someone. The rota changes only when a leader approves.',
 				'swaps.use',
-				'Schedule',
+				'Services',
 				'swap trade exchange give away cover'
 			),
 			screen(
-				'/my/availability',
-				"When I can't serve",
-				"Tap the Sundays you can't do, so nobody puts you on.",
+				'/my#away',
+				'Days away',
+				"Press the days you can't serve on your month, so nobody puts you on.",
 				'team.enter',
-				'Schedule',
-				'availability away holiday unavailable busy'
+				'My Schedule',
+				"availability when I can't serve away holiday unavailable busy"
 			),
 			screen(
 				'/my/learn/practice',
@@ -815,7 +820,13 @@ const screens: Indexer = {
 				'Academy',
 				'library manual pdf equipment'
 			),
-			screen('/worship-team', 'Worship overview', 'Home for the band.', 'worship.enter', 'Worship')
+			screen(
+				'/worship-team',
+				'My Schedule',
+				'Your dates with the band.',
+				'worship.enter',
+				'Worship'
+			)
 		];
 	}
 };

@@ -9,7 +9,7 @@
 	import NoticeIcon from './NoticeIcon.svelte';
 	import { Menu, StatusChip } from '../ui/index.js';
 	import { contextMenu, linkMenu } from '../ui/context-menu.svelte.js';
-	import { noWords, runAction, yesWords } from './send.js';
+	import { noWords, oneAnswer, runAction, yesWords } from './send.js';
 	import {
 		kindMeta,
 		noticeWhen,
@@ -57,7 +57,7 @@
 			icon: 'check' as const,
 			onselect: () => void runAction(a, 'yes', onanswered)
 		},
-		a.type !== 'confirm' && {
+		!oneAnswer(a) && {
 			label: noWords(a),
 			onselect: () => void runAction(a, 'no', onanswered)
 		}

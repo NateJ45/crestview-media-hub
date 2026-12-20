@@ -1,6 +1,6 @@
 <script lang="ts">
 	// "Your requests": ask the Media Team for work and follow each request's stage in words.
-	// Used by /my/requests (team) and /admin/requests (leaders and church staff), so the form is
+	// Used by /my/requests (the team page, and inside RequestsBoard for leaders), so the form is
 	// written once. A new request can be taken back until a leader has looked at it; after that
 	// the stage and the leader's note are all there is. States are calm: nothing here is red, and
 	// nothing emails anyone (a delivered request shows in For you).

@@ -82,7 +82,7 @@ describe('produceSongSummary', () => {
 			key: 'song-summary:2026-11',
 			kind: 'song-summary',
 			room: 'leaders',
-			href: '/admin/songs'
+			href: '/admin/report?show=songs'
 		});
 		expect(e.text).toContain('2 different songs across 2 services, 2 streamed, 1 recorded');
 		expect(e.text).not.toContain('Invented');

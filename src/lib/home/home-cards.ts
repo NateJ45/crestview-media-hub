@@ -119,3 +119,76 @@ export function homeCards(i: HomeCardsInput): HomeCard[] {
 	}
 	return out;
 }
+
+export interface WorshipCardsInput {
+	/** The newest unread worship post (null when all read or none). */
+	news: { slug: string; title: string; by: string; publishedAt: string } | null;
+	/** The band and booth course, when there is one. */
+	course: { slug: string; title: string; lessons: number } | null;
+	/** This week's playlists (external links) and whether the order or documents are ready. */
+	playlists: { label: string; url: string }[];
+	orderHref: string;
+	/** "Songs, order and files are ready" is only said when the order has something in it. */
+	hasOrder: boolean;
+	/** Plain rows for the links card, already cut to what the person may open. */
+	links: { label: string; href: string }[];
+}
+
+/**
+ * The quiet cards on the worship home (`/worship-team`), the same four kinds as `homeCards` and the
+ * same rules: one thing and one link each, only with something real to say, links only when the
+ * others leave it thin. Worship news is the worship team's own; "This week" is the order and the
+ * playlists; learning is the band and booth course.
+ */
+export function worshipCards(i: WorshipCardsInput): HomeCard[] {
+	const out: HomeCard[] = [];
+	if (i.course) {
+		out.push({
+			id: 'learn',
+			label: 'Keep learning',
+			title: i.course.title,
+			meta: `${i.course.lessons} ${i.course.lessons === 1 ? 'lesson' : 'lessons'}, with a short quiz`,
+			href: `/my/learn/c/${encodeURIComponent(i.course.slug)}`,
+			action: 'Continue'
+		});
+	}
+	if (i.news) {
+		out.push({
+			id: 'news',
+			label: 'Worship news',
+			title: i.news.title,
+			meta: [i.news.by, shortDay(i.news.publishedAt)].filter(Boolean).join(', '),
+			href: `/worship-team/news#${i.news.slug}`,
+			action: 'Read'
+		});
+	}
+	const lines = [
+		...(i.hasOrder
+			? [{ text: "This Sunday's order", meta: 'Songs, order and files', href: i.orderHref }]
+			: []),
+		...i.playlists.map((p) => ({ text: `${p.label} playlist`, meta: 'On Spotify', href: p.url }))
+	].slice(0, 2);
+	if (lines.length) {
+		out.push({
+			id: 'week',
+			label: 'This week on the team',
+			title: '',
+			meta: '',
+			href: lines[0].href,
+			action: '',
+			lines
+		});
+	}
+	if (out.length < 3 && i.links.length) {
+		out.push({
+			id: 'links',
+			label: 'Quick links',
+			title: '',
+			meta: '',
+			href: i.links[0].href,
+			action: '',
+			links: i.links.slice(0, 4)
+		});
+	}
+	return out;
+}

@@ -182,7 +182,7 @@
 	const upcomingMeta = (u: (typeof data.upcoming)[number]) =>
 		`${
 			u.away
-				? 'Away'
+				? `Away${data.awayWhy?.[u.id] ? `: ${data.awayWhy[u.id]}` : ''}`
 				: u.jobs.length
 					? u.jobs
 					: u.standby
@@ -211,7 +211,7 @@
 <AdminHeader
 	title={data.person.rota}
 	lede={[data.person.full, data.person.email].filter(Boolean).join(' · ')}
-	back={{ href: '/admin/people', label: 'Everyone' }}
+	back={{ href: '/my/team/people?team=av&view=roster', label: 'Everyone' }}
 	hideTabs
 	noTeam
 	sem={null}

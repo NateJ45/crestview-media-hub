@@ -5,7 +5,21 @@
 	// dropdowns. On a phone each row is the kit's list row: the item's tile and name, its state
 	// lamp, one muted line and a chevron. The state lamp is `GearState` (never red or green);
 	// upkeep words are neutral, amber only once a job is overdue.
-	import { DataTable, EmptyState, FilterBar, ViewMenu } from '#lib/components/ui/index.js';
+	//
+	// A gear leader (`leader`, only present with gear.manage) gets the old /admin/gear table's controls
+	// on this same list: Edit and Archive on each row and in its menu, the Archived view with Bring
+	// back, and the add/edit sheet (the page header calls `add()`). Nothing is deleted.
+	import { enhance } from '$app/forms';
+	import { menuAction } from '#lib/forms/enhance.js';
+	import Notice from '#lib/components/content/Notice.svelte';
+	import {
+		Button,
+		DataTable,
+		EmptyState,
+		FilterBar,
+		IconButton,
+		ViewMenu
+	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/data-table.js';
 	import { upkeepState, upkeepWords } from '#lib/gear-upkeep.js';
 	import {
@@ -14,20 +28,28 @@
 		GEAR_JOB_WORDS,
 		jobWords,
 		type GearItem,
+		type GearItemPrivate,
 		type GearState as State
 	} from '#lib/gear.js';
 	import type { GearPhoto } from '#lib/server/gear.js';
+	import type { gearLeaderData } from '#lib/server/gear-route.js';
+	import GearForm from './GearForm.svelte';
 	import GearState from './GearState.svelte';
 	import GearTile from './GearTile.svelte';
 
 	export type GearDue = { nextDue: string; what: string; jobs: number };
+	/** What only a gear leader is sent (absent otherwise). */
+	export type GearLeader = NonNullable<Awaited<ReturnType<typeof gearLeaderData>>>;
 
 	let {
 		items,
 		faults = {},
 		photos = {},
 		due = {},
-		today
+		today,
+		leader = undefined,
+		message = null,
+		canFaults = false
 	}: {
 		items: GearItem[];
 		faults?: Record<string, number>;
@@ -37,13 +59,20 @@
 		due?: Record<string, GearDue>;
 		/** The church's today (yyyy-MM-dd), for the due words. */
 		today: string;
+		leader?: GearLeader;
+		message?: string | null;
+		/** The leader may open the Faults tab: the open-faults number becomes a link to it. */
+		canFaults?: boolean;
 	} = $props();
 
-	type Show = '' | 'attention' | 'due';
+	type Show = '' | 'attention' | 'due' | 'archived';
 	let show = $state<Show>('');
 	let job = $state('');
 	let room = $state('');
 	let q = $state('');
+	let open = $state(false);
+	let editing = $state<GearItemPrivate | null>(null);
+	let saved = $state('');
 
 	const wrong = (i: GearItem) => i.state !== 'working' || !!faults[i.id];
 	const dueState = (i: GearItem) => (due[i.id] ? upkeepState(due[i.id].nextDue, today) : null);
@@ -51,8 +80,10 @@
 		const s = dueState(i);
 		return s !== null && s !== 'later';
 	};
-	const jobs = $derived(GEAR_JOBS.filter((j) => items.some((i) => i.job === j)));
-	const rooms = $derived([...new Set(items.map((i) => i.room).filter(Boolean))].sort());
+	const archivedView = $derived(show === 'archived' && !!leader);
+	const pool = $derived<GearItem[]>(archivedView ? (leader?.archived ?? []) : items);
+	const jobs = $derived(GEAR_JOBS.filter((j) => pool.some((i) => i.job === j)));
+	const rooms = $derived([...new Set(pool.map((i) => i.room).filter(Boolean))].sort());
 	const needing = $derived(items.filter(wrong).length);
 	const coming = $derived(items.filter(dueSoon).length);
 
@@ -60,7 +91,7 @@
 	const byName = (a: GearItem, b: GearItem) => a.name.localeCompare(b.name);
 	const shown = $derived.by(() => {
 		const words = q.trim().toLowerCase();
-		const rows = items.filter(
+		const rows = pool.filter(
 			(i) =>
 				(!job || i.job === job) &&
 				(!room || i.room === room) &&
@@ -69,6 +100,7 @@
 				(!words || i.name.toLowerCase().includes(words))
 		);
 		// Each narrowed view leads with what matters in it; the whole list is by name.
+		if (archivedView) return rows.sort(byName);
 		if (show === 'attention')
 			return rows.sort((a, b) => SEVERITY[a.state] - SEVERITY[b.state] || byName(a, b));
 		if (show === 'due')
@@ -145,7 +177,7 @@
 						options: jobs.map((j) => ({
 							value: j,
 							label: GEAR_JOB_WORDS[j],
-							count: items.filter((i) => i.job === j).length
+							count: pool.filter((i) => i.job === j).length
 						}))
 					}
 				]
@@ -161,26 +193,76 @@
 						options: rooms.map((r) => ({
 							value: r,
 							label: r,
-							count: items.filter((i) => i.room === r).length
+							count: pool.filter((i) => i.room === r).length
 						}))
 					}
 				]
 			: [])
 	]);
 	const filtering = $derived(!!(show || job || room || q.trim()));
+	/** A leader's private view of an item: the list's row plus the notes only leaders are sent. */
+	const privateOf = (i: GearItem): GearItemPrivate => ({ ...i, notes: leader?.notes[i.id] ?? '' });
+	function edit(item: GearItem | null) {
+		editing = item ? privateOf(item) : null;
+		saved = '';
+		open = true;
+	}
+	/** Opens the empty form (the page header's "Add gear"). */
+	export function add() {
+		edit(null);
+	}
 	function clear() {
 		show = '';
 		job = room = q = '';
 	}
 </script>
 
+{#if saved || message}<Notice>{saved || message}</Notice>{/if}
+
+{#snippet rowActions(item: GearItem)}
+	{#if archivedView}
+		<form method="post" action="?/unarchive" use:enhance>
+			<input type="hidden" name="id" value={item.id} />
+			<Button type="submit" size="sm" variant="secondary" aria-label="Bring back {item.name}">
+				Bring back
+			</Button>
+		</form>
+	{:else}
+		<!-- A phone row keeps its two actions at the row's end; the card is the row's own link. -->
+		<IconButton icon="edit" label="Edit {item.name}" onclick={() => edit(item)} />
+		<form method="post" action="?/archive" use:enhance>
+			<input type="hidden" name="id" value={item.id} />
+			<IconButton type="submit" icon="archive" label="Archive {item.name}" />
+		</form>
+	{/if}
+{/snippet}
+
 <DataTable
 	{columns}
 	rows={shown}
 	rowKey={(i) => i.id}
-	caption="Gear"
-	href={(i) => gearHref(i.id)}
+	caption={archivedView ? 'Archived gear' : 'Gear'}
+	href={(i) => (archivedView ? null : gearHref(i.id))}
 	phoneFacts={2}
+	rowmenu={leader
+		? (i) =>
+				archivedView
+					? false
+					: [
+							[
+								{ label: 'Edit', icon: 'edit', onselect: () => edit(i) },
+								{ label: 'Open the card', icon: 'external', href: gearHref(i.id) }
+							],
+							[
+								{
+									label: 'Archive',
+									icon: 'archive',
+									onselect: () => menuAction('?/archive', { id: i.id })
+								}
+							]
+						]
+		: undefined}
+	{...leader ? { rowActions } : {}}
 >
 	{#snippet toolbar()}
 		<FilterBar
@@ -190,14 +272,17 @@
 			placeholder="Find gear by name"
 			bind:q
 			{filters}
-			count={filtering ? `${shown.length} of ${items.length}` : undefined}
+			count={filtering ? `${shown.length} of ${pool.length}` : undefined}
 		>
 			{#snippet lead()}
 				<ViewMenu
 					options={[
 						{ value: 'all', label: 'All', count: items.length },
 						{ value: 'attention', label: 'Needs attention', count: needing },
-						{ value: 'due', label: 'Due soon', count: coming }
+						{ value: 'due', label: 'Due soon', count: coming },
+						...(leader
+							? [{ value: 'archived', label: 'Archived', count: leader.archived.length }]
+							: [])
 					]}
 					value={show || 'all'}
 					onpick={(v) => (show = v === 'all' ? '' : (v as typeof show))}
@@ -207,7 +292,11 @@
 	{/snippet}
 	{#snippet cell(item, col)}
 		{#if col.key === 'name'}
-			<span class="item" data-tour={item.id === shown[0]?.id ? 'gear-item' : undefined}>
+			<span
+				class="item"
+				class:lead={!!leader}
+				data-tour={item.id === shown[0]?.id ? 'gear-item' : undefined}
+			>
 				<GearTile
 					plain
 					kind={item.kind}
@@ -235,12 +324,25 @@
 			</span>
 		{:else if col.key === 'state'}
 			{#if item.state !== 'working'}<GearState state={item.state} quiet />{/if}
+		{:else if col.key === 'faults' && canFaults && faults[item.id]}
+			<a class="open" href="/my/gear/faults?item={item.id}">{faults[item.id]}</a>
 		{/if}
 	{/snippet}
 	{#snippet empty()}
-		{#if items.length === 0}
+		{#if archivedView && !q.trim()}
+			<EmptyState kind="nobody" title="Nothing is archived" icon="archive">
+				An item you archive waits here and can come back. Nothing is deleted.
+			</EmptyState>
+		{:else if items.length === 0 && leader}
+			<EmptyState kind="first" title="No gear yet" icon="layers">
+				Add the first item, then print its sticker so the team can scan it in the booth.
+				{#snippet action()}
+					<Button type="button" icon="plus" onclick={() => edit(null)}>Add gear</Button>
+				{/snippet}
+			</EmptyState>
+		{:else if items.length === 0}
 			<EmptyState kind="nobody" title="No gear listed yet" icon="layers">
-				A leader adds the equipment under Setup, then it shows here with its sticker code.
+				A leader adds the equipment, then it shows here with its sticker code.
 			</EmptyState>
 		{:else if show === 'attention' && !job && !room && !q.trim()}
 			<EmptyState kind="done" title="Everything is working">
@@ -257,6 +359,21 @@
 </DataTable>
 
 <p class="visually-hidden" role="status">{shown.length} items shown</p>
+
+{#if leader}
+	<GearForm
+		bind:open
+		item={editing}
+		guides={leader.guides}
+		library={leader.library}
+		ports={editing ? (leader.ports[editing.id] ?? []) : []}
+		portsStamp={editing ? (leader.portStamps[editing.id] ?? '') : ''}
+		copyFrom={items
+			.filter((i) => leader.ports[i.id]?.length)
+			.map((i) => ({ id: i.id, name: i.name, ports: leader.ports[i.id] }))}
+		onsaved={(m) => (saved = m)}
+	/>
+{/if}
 
 <style>
 	.item {
@@ -302,9 +419,17 @@
 		flex-wrap: wrap;
 		gap: 0 var(--s-3);
 	}
+	.open {
+		font-weight: var(--w-semi);
+		color: var(--warn);
+	}
 	@media (max-width: 719.98px) {
 		.item {
 			padding: var(--s-1) 0;
+		}
+		/* A leader's Edit and Archive sit at the row's end: the words stop short of them. */
+		.item.lead {
+			padding-right: calc(var(--s-10) * 2 + var(--s-3));
 		}
 		.line {
 			display: flex;

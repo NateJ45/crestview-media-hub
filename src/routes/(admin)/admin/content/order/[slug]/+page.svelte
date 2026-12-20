@@ -4,6 +4,7 @@
 	// Publish makes it what the order page, This Sunday and the next live run use; Save draft
 	// keeps a draft. Earlier versions can be brought back from the history, and "Use the
 	// built-in list" archives the document (never deletes it).
+	import { inTimeOrder } from '#lib/service-sort.js';
 	import { serviceName } from '#lib/catalog.js';
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
@@ -110,6 +111,13 @@
 			required: true,
 			options: KINDS.map((k) => ({ value: k.key, label: k.label }))
 		},
+		{
+			key: 'length',
+			label: 'Usual length',
+			type: 'text',
+			max: 8,
+			hint: 'In minutes, like 4 or 4:30. A week planned from a document takes it when the document gives none.'
+		},
 		...data.jobs.map((j): ListField => ({
 			key: cueKey(j),
 			label: JOB_NAMES[j],
@@ -125,7 +133,8 @@
 			id: newOrderItemId(),
 			section: last?.section ?? 'Gathering',
 			title: '',
-			kind: 'talk'
+			kind: 'talk',
+			length: ''
 		};
 		for (const j of data.jobs) row[cueKey(j)] = '';
 		return row;
@@ -187,17 +196,17 @@
 		archive: 'Went back to the built-in',
 		unarchive: 'Brought back'
 	};
-	const tabs = [
-		{ href: '/admin/content/order/traditional', label: serviceName('Traditional') },
-		{ href: '/admin/content/order/contemporary', label: serviceName('Contemporary') }
-	];
+	const tabs = inTimeOrder(['Traditional', 'Contemporary']).map((s) => ({
+		href: `/admin/content/order/${s.toLowerCase()}`,
+		label: serviceName(s)
+	}));
 </script>
 
 <svelte:window onbeforeunload={guard.onUnload} />
 
 <ContentEditor
 	title="Usual order: {serviceName(data.service)}"
-	back={{ href: '/admin/content', label: 'All content' }}
+	back={{ href: '/admin/content', label: 'Website and words' }}
 	bar={{
 		state: doc,
 		actions,

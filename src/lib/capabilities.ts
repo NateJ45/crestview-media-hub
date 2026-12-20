@@ -278,6 +278,11 @@ export const CAPABILITIES = {
 	 * item itself.
 	 */
 	'team.news': ['lead', 'coordinator', 'admin', 'editor'],
+	/**
+	 * The charts, lyrics and recordings on a service (server/music-store.ts): the worship team, its
+	 * leaders and the pastors. Someone else who sings or plays that day opens that day's by serving.
+	 */
+	'music.read': ['worship:member', 'worship:lead', 'coordinator', 'admin', 'pastor'],
 	/** The worship band rota (server/band-rota.ts): read the band, its Sundays and setlists. */
 	'band.read': [
 		'worship:member',
@@ -827,6 +832,9 @@ export function isPastorOnly(roles: readonly AnyRole[] | null | undefined): bool
 export const PASTOR_WRITES: readonly string[] = [
 	// The preacher's OK on a sermon clip (the page checks clips.approve itself).
 	'/admin/clips',
+	// The same OK on Church overview (step 11): its only actions are giveOk and takeBackOk, which
+	// check clips.approve themselves. Never add another action to /admin/staff.
+	'/admin/staff',
 	'/my/chat',
 	'/my/settings',
 	'/my/nav',

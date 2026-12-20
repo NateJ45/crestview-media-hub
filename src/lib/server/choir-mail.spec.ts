@@ -122,7 +122,7 @@ describe('This Sunday', () => {
 		expect(m.from).toContain('Crestview Worship');
 		expect(m.text).toMatch(/Traditional/);
 		expect(m.text).toMatch(/\d:\d\d (am|pm)/i);
-		expect(m.text).not.toMatch(/order of worship/i);
+		expect(m.text).not.toMatch(/order of service/i);
 		expect(m.text).toContain('/go/stop/');
 	});
 
@@ -152,7 +152,7 @@ describe('This Sunday', () => {
 		if (!r.ok) throw new Error('import failed');
 		await run(thursday());
 		const m = weeks()[0];
-		expect(m.text).toMatch(/order of worship/i);
+		expect(m.text).toMatch(/order of service/i);
 		expect(m.text).toMatch(/call to worship/i);
 		// Titles only: nothing the planner wrote under a heading, and no one's name.
 		expect(m.text).not.toMatch(/Placeholder Anthem|Sam Example|Pat Example|Jordan Example/);
@@ -185,14 +185,14 @@ describe('This Sunday', () => {
 	it('says nothing of an order a leader has not shared', async () => {
 		await planHub(false);
 		await run(thursday());
-		expect(weeks()[0].text).not.toMatch(/order of worship|Placeholder Opening/i);
+		expect(weeks()[0].text).not.toMatch(/order of service|Placeholder Opening/i);
 	});
 
 	it('carries only the titles of an order a leader shared in the hub, and no names', async () => {
 		await planHub(true);
 		await run(thursday());
 		const m = weeks()[0];
-		expect(m.text).toMatch(/order of worship/i);
+		expect(m.text).toMatch(/order of service/i);
 		expect(m.text).toContain('Placeholder Opening');
 		expect(m.text).toContain('Placeholder Anthem');
 		expect(m.text).not.toMatch(/Sam Example/);

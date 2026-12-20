@@ -3,14 +3,24 @@
 // scripts that write documents must raise the stamp.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { SHARED_TABLES as SCRIPT_TABLES, bumpSql } from '../../../scripts/data-version-lib.mjs';
+import {
+	SHARED_TABLES as SCRIPT_TABLES,
+	STAMPED_TABLES as SCRIPT_STAMPED,
+	bumpSql
+} from '../../../scripts/data-version-lib.mjs';
 import { seedSql } from '../../../scripts/dev-seed-lib.mjs';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { SHARED_TABLES } from './timing';
+import './guardians'; // adds its own table to the stamped ones
+import { SHARED_TABLES, STAMPED_TABLES } from './timing';
 
 describe('shared tables', () => {
 	it('are the same list in the Worker and in the scripts', () => {
 		expect([...SHARED_TABLES].sort()).toEqual([...SCRIPT_TABLES].sort());
+		expect([...STAMPED_TABLES].sort()).toEqual([...SCRIPT_STAMPED].sort());
+	});
+
+	it('never hold a table of people’s own rows: those only raise a counter', () => {
+		expect([...STAMPED_TABLES].filter((t) => SHARED_TABLES.has(t))).toEqual([]);
 	});
 
 	it('bump only a shared table, and raise its stamp each time', () => {

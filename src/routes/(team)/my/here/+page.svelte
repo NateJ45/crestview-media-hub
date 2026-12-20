@@ -33,7 +33,7 @@
 {/snippet}
 
 <div class="page-wrap page-col narrow">
-	<PageHeader title="I'm here" back={{ href: '/my', label: 'Home' }} />
+	<PageHeader title="I'm here" back={{ href: '/my', label: 'My Schedule' }} />
 	<div class="measure">
 		<Card pad="lg" label="Booth check-in">
 			{#if !here}

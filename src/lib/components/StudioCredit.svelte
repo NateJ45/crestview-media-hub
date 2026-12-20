@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The maker's credit: one quiet line, "Designed by Nixon Creative Studio", the name a link to
 	// the studio's site. One component so the words and the address are never typed twice. It sits
-	// where a page ends (the public footer, the sidebar foot, the phone's More sheet, Settings),
+	// where a page ends (the public footer, the strip under the signed-in page, the phone's person menu, Settings),
 	// never in a header, a card or a live screen. DESIGN.md "Studio credit".
 	import { STUDIO_NAME, STUDIO_URL } from '#lib/studio-credit.js';
 
@@ -10,8 +10,8 @@
 		align = 'start',
 		space = false
 	}: {
-		/** `pub`: public pages. `side`: the dark sidebar. `hub`: a signed-in page or sheet. */
-		tone?: 'pub' | 'side' | 'hub';
+		/** `pub`: public pages. `frame`: the navy frame under the page. `hub`: a signed-in page or sheet. */
+		tone?: 'pub' | 'frame' | 'hub';
 		align?: 'start' | 'center';
 		/** Room above it, for the end of a page that has none of its own. */
 		space?: boolean;
@@ -38,10 +38,10 @@
 		--c-name: var(--pub-ink);
 		--c-over: var(--pub-ink);
 	}
-	.credit[data-tone='side'] {
-		--c-quiet: var(--side-label);
-		--c-name: var(--side-ink);
-		--c-over: var(--side-ink-strong);
+	.credit[data-tone='frame'] {
+		--c-quiet: var(--brand-band-ink2);
+		--c-name: var(--brand-band-ink2);
+		--c-over: var(--brand-band-ink);
 		font-size: var(--t-xs);
 	}
 	.credit[data-align='center'] {
@@ -78,8 +78,8 @@
 		margin-block: 0;
 		background-position: left calc(100% - var(--pad));
 	}
-	.credit[data-tone='side'] a:focus-visible {
-		outline-color: var(--side-focus);
+	.credit[data-tone='frame'] a:focus-visible {
+		outline-color: var(--brand-band-ink);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		a {

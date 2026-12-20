@@ -1,20 +1,14 @@
 // Shared by the team area's server loads and its pages: what each Schedule job cell means,
 // service times, and date words. Pure, no bindings.
-import {
-	catalog,
-	findService,
-	jobName,
-	jobRecord,
-	serviceIdOf,
-	serviceKeyOf,
-	valueOn
-} from '#lib/catalog.js';
+import { jobName, jobRecord, serviceIdOf } from '#lib/catalog.js';
+import { startTime, timeMinutes } from './service-sort.js';
 import type { FixedSlotKey, Service, Setup, SlotKey } from '#lib/rota-types.js';
 import { allSlots, parseSlot } from '#lib/slots.js';
 import { serviceWords } from '#lib/admin-info.js';
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 import type { TeamId } from '#lib/teams.js';
 import { icsText } from './ics.js';
+import { sem, type SemIcon } from './semantics.js';
 
 /** A service's stored id: `Traditional`, `Contemporary`, or the key of a service added in the hub. */
 export type ServiceName = string;
@@ -76,9 +70,9 @@ export const JOBS: Record<SlotKey, JobInfo> = new Proxy(FIXED_JOBS as Record<str
 
 /** The three areas of the signed-in hub, in sidebar order. */
 export const NAV_SECTIONS = [
-	{ id: 'schedule', label: 'Schedule' },
-	{ id: 'academy', label: 'Learn' },
-	{ id: 'team', label: 'Team' }
+	{ id: 'schedule', label: 'Services' },
+	{ id: 'academy', label: 'Academy' },
+	{ id: 'team', label: 'Tools' }
 ] as const;
 
 export type NavSection = (typeof NAV_SECTIONS)[number]['id'];
@@ -107,21 +101,7 @@ export interface NavItem {
 	 * ignores it). Usually left out: `NAV_BLURBS` holds the words once per page.
 	 */
 	blurb?: string;
-	icon:
-		| 'home'
-		| 'calendar'
-		| 'team'
-		| 'list'
-		| 'book'
-		| 'mail'
-		| 'user'
-		| 'inbox'
-		| 'camera'
-		| 'wrench'
-		| 'layers'
-		| 'megaphone'
-		| 'chat'
-		| 'chart';
+	icon: SemIcon;
 	section: NavSection;
 	/** The headed group inside the Team area (`NAV_GROUPS`); only Team items carry one. */
 	group?: NavGroupId;
@@ -136,9 +116,8 @@ export interface NavItem {
 	/** Exists only while the hub setting teamFocus is on (guest items step 5 made reachable). */
 	focusOnly?: boolean;
 	/**
-	 * Pinned to the foot of the wide sidebar (Sidebar.svelte), apart from the three areas: the
-	 * person's own utilities (help, details, settings), never a destination of an area. The phone
-	 * More sheet lists them like any other item. DESIGN.md "Sidebar foot".
+	 * The person's own utilities (help, details, settings), apart from the three areas and never a
+	 * destination of one: they are in the person menu and on Tools and settings.
 	 */
 	foot?: boolean;
 	/** Shown only while the youth account switch is on (layout data `youthOn`). */
@@ -174,27 +153,26 @@ export const notShelved = (i: { href: string }) => !SHELVED_NAV.includes(i.href)
 export const notShelvedGuest = (i: { href: string }) => i.href === '/my/for-you' || notShelved(i);
 
 /**
- * The team workspace in the sidebar and the phone bar, in three areas: Schedule, Academy,
+ * The team workspace, in three areas: Schedule, Academy,
  * Team. The checklist has no item: it is reached from This Sunday and from the Academy, and
  * `also` keeps This Sunday lit on it. The Academy's views (courses, job paths, guides,
- * Churchfront) are `academyTabs`: tabs inside its pages on phones, sub-rows under this one item in the
- * wide sidebar (Sidebar.svelte expands it), never more items here. The phone bar is
+ * Churchfront) are `academyTabs`: tabs inside its pages, never more items here. The phone bar is
  * My Sundays, This Sunday and Academy: This Sunday is the page used in the booth on the
  * morning itself (team, order of service, checklist).
  */
 export const teamWorkspace: readonly NavItem[] = [
 	{
 		href: '/my',
-		label: 'Home',
+		label: 'My Schedule',
 		icon: 'calendar',
 		section: 'schedule',
 		bar: true,
-		also: ['/my/first-sunday', '/my/swap', '/my/availability', '/my/open-jobs'],
+		also: ['/my/first-sunday', '/my/swap', '/my/open-jobs'],
 		teams: ['av', 'creative']
 	},
 	{
 		href: '/my/schedule/next',
-		label: 'Schedule',
+		label: 'Services',
 		icon: 'team',
 		section: 'schedule',
 		bar: true,
@@ -225,8 +203,8 @@ export const teamWorkspace: readonly NavItem[] = [
 	},
 	// Who everyone is (docs/REFERENCE.md "Profiles and team directory"), capability team.directory.
 	{
-		href: '/my/team',
-		label: 'Team directory',
+		href: '/my/team/people',
+		label: 'People',
 		icon: 'user',
 		section: 'team',
 		group: 'people',
@@ -362,7 +340,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		href: '/my/help',
 		label: "Something's wrong?",
 		short: 'Help',
-		icon: 'wrench',
+		icon: sem('help').icon,
 		section: 'team',
 		bar: false,
 		anyCap: ['gear.read', 'shoots.read'],
@@ -380,7 +358,7 @@ export const teamWorkspace: readonly NavItem[] = [
 	{
 		href: '/my/settings',
 		label: 'Settings',
-		icon: 'wrench',
+		icon: sem('settings').icon,
 		section: 'team',
 		bar: false,
 		foot: true
@@ -512,8 +490,8 @@ export const guestWorkspace: readonly NavItem[] = [
 		cap: 'prep.read'
 	},
 	{
-		href: '/my/team',
-		label: 'Team directory',
+		href: '/my/team/people',
+		label: 'People',
 		icon: 'user',
 		section: 'team',
 		group: 'people',
@@ -543,7 +521,7 @@ export const guestWorkspace: readonly NavItem[] = [
 	{
 		href: '/my/settings',
 		label: 'Settings',
-		icon: 'wrench',
+		icon: sem('settings').icon,
 		section: 'team',
 		bar: false,
 		foot: true,
@@ -571,7 +549,7 @@ export const worshipWorkspace: readonly NavItem[] = [
 	// More and takes the bar slot back only for someone who has no Band item (`worshipBar`).
 	{
 		href: '/my/schedule/next',
-		label: 'Schedule',
+		label: 'Services',
 		icon: 'calendar',
 		section: 'schedule',
 		bar: false,
@@ -613,7 +591,7 @@ export const worshipWorkspace: readonly NavItem[] = [
 	},
 	// Who is on the team (2026-12-09): the directory, first name and last initial for off-Roster people.
 	{
-		href: '/my/team',
+		href: '/my/team/people',
 		label: 'Team',
 		icon: 'team',
 		section: 'team',
@@ -624,7 +602,7 @@ export const worshipWorkspace: readonly NavItem[] = [
 		href: '/worship-team/help',
 		label: "Something's wrong?",
 		short: 'Help',
-		icon: 'wrench',
+		icon: sem('help').icon,
 		section: 'team',
 		bar: false
 	},
@@ -651,7 +629,7 @@ export const worshipWorkspace: readonly NavItem[] = [
 	{
 		href: '/my/settings',
 		label: 'Settings',
-		icon: 'wrench',
+		icon: sem('settings').icon,
 		section: 'team',
 		bar: false,
 		foot: true
@@ -721,16 +699,20 @@ export function academyTabs(roles: readonly AnyRole[] | undefined) {
 }
 
 /**
- * The leaders' place in the Academy (DESIGN.md "Team training"): the AV training board (a
- * Sunday sign-off, `rota.edit`) and assigned learning (`learning.assign`). Its moves and gifts
- * post to the leaders' own actions on /admin/training and /admin/training/assigned, never a
- * second write path.
+ * The leaders' place in the Academy (DESIGN.md "Team training"): the AV training board and
+ * levels (read with `rota.read`, a Sunday sign-off `rota.edit`), who has passed which course, and
+ * assigned learning (`learning.assign`). It was /admin/training and /admin/training/assigned,
+ * which forward here.
  */
 export const TEAM_TRAINING = '/my/learn/team';
 
-/** May open Team training: signs people off on the AV board, or gives learning. */
+/** May open Team training: signs people off, gives learning, or may read the rota (the pastor reads it). */
 export function leadsTraining(roles: readonly AnyRole[] | null | undefined): boolean {
-	return can(roles ?? [], 'rota.edit') || can(roles ?? [], 'learning.assign');
+	return (
+		can(roles ?? [], 'rota.edit') ||
+		can(roles ?? [], 'learning.assign') ||
+		can(roles ?? [], 'rota.read')
+	);
 }
 
 const ACADEMY_HOME = { href: '/my/learn', label: 'Academy' };
@@ -843,7 +825,7 @@ export const NAV_BLURBS: Readonly<Record<string, string>> = {
 	'/my/events': 'Services and events off the Sunday rota',
 	'/my/for-you': 'Things waiting for you',
 	'/my/learn': 'Courses, your jobs and practice',
-	'/my/team': 'Who is on the team',
+	'/my/team/people': 'Who is on the team',
 	'/my/news': 'What the team needs to know',
 	'/my/chat': 'Rooms for your teams',
 	'/my/faith': 'Today’s reading and the Daily Office',
@@ -860,7 +842,7 @@ export const NAV_BLURBS: Readonly<Record<string, string>> = {
 	'/my/details': 'Your name, picture and contact choices',
 	'/my/settings': 'Text size, alerts and this phone',
 	'/wiki': 'How to do each job, step by step',
-	'/worship-team': 'Home for the band',
+	'/worship-team': 'Your dates with the band',
 	'/worship-team/news': 'What the band needs to know',
 	'/worship-team/help': 'Something wrong? Start here',
 	'/admin': 'What needs you as a leader today'
@@ -892,16 +874,7 @@ export function serviceTime(
 	date: string,
 	special = false
 ): string | null {
-	if (special) return null;
-	// A date's own time, or one changed from a date on, comes before the usual.
-	const changed = valueOn(catalog(), serviceKeyOf(name), 'time', date);
-	if (changed) return changed;
-	// By the permanent key, so a rename changes nothing; a copy without keys still has the old words.
-	const s = setup?.services.find((x) => (x.key ?? x.name) === name);
-	// An added service keeps its own time; the first two's are in Setup, around the swap date.
-	if (!s) return findService(name)?.time || null;
-	if (!setup) return null;
-	return setup.swapDate && date >= setup.swapDate ? s.after : s.before;
+	return special ? null : startTime(setup, name, date);
 }
 
 /**
@@ -922,15 +895,7 @@ export function minusMinutes(time: string, minutes: number): string {
 	return `${h}:${String(total % 60).padStart(2, '0')}`;
 }
 
-/** Minutes past midnight for a service time on either clock; null when it is not a time. */
-export function timeMinutes(time: string): number | null {
-	const m = /^(\d{1,2}):(\d{2})$/.exec(time.trim());
-	if (!m) return null;
-	const h = Number(m[1]);
-	const min = Number(m[2]);
-	// The Sheet's rule: 7:00 to 11:59 is morning, 12:00 to 6:59 is afternoon. 13 and up is 24-hour.
-	return (h >= 1 && h <= 6 ? h + 12 : h) * 60 + min;
-}
+export { timeMinutes };
 
 /**
  * The ONE way a service or arrival time is written for people: "9:30 am", "7:40 pm", "12:15 pm".
@@ -979,6 +944,12 @@ export function dayDate(iso: string): string {
 	});
 }
 
+/** "Fri, Dec 24, 2027" in another year than `today`'s, else `dayDate`: two Christmas Eves differ. */
+export function dayDateIn(iso: string, today: string): string {
+	const words = dayDate(iso);
+	return !today || iso.slice(0, 4) === today.slice(0, 4) ? words : `${words}, ${iso.slice(0, 4)}`;
+}
+
 /** "Nov 29" */
 export function shortDate(iso: string): string {
 	return DATE_UTC(iso).toLocaleDateString('en-US', {
@@ -1018,9 +989,9 @@ export function rowLabel(s: Pick<Service, 'special' | 'note' | 'date'>): string 
 	return s.special && s.note ? s.note : '';
 }
 
-/** The jobs `rota` holds on a row, in rota order. */
-export function jobsOf(s: Pick<Service, 'slots'>, rota: string): JobInfo[] {
-	return allSlots(s.slots)
+/** The jobs `rota` holds on a row: the earliest service's first when the row has its date. */
+export function jobsOf(s: Pick<Service, 'slots'> & { date?: string }, rota: string): JobInfo[] {
+	return allSlots(s.slots, s.date)
 		.filter((k) => s.slots[k] === rota)
 		.map((k) => JOBS[k]);
 }

@@ -16,7 +16,9 @@ export async function postLead(
 	name: string,
 	fields: Record<string, string>,
 	/** The service page's address (Many weeks posts to a date's page from the rota); default: this page. */
-	path: string = location.pathname
+	path: string = location.pathname,
+	/** A question that changes nothing leaves the page as it is. */
+	reload = true
 ): Promise<LeadResult> {
 	const body = new FormData();
 	for (const [k, v] of Object.entries(fields)) body.set(k, v);
@@ -38,7 +40,7 @@ export async function postLead(
 	const data = (result.type === 'success' || result.type === 'failure' ? result.data : null) ?? {};
 	const words = typeof data.message === 'string' ? data.message : '';
 	if (result.type === 'success') {
-		await invalidateAll();
+		if (reload) await invalidateAll();
 		return { ok: true, message: words, data };
 	}
 	return {

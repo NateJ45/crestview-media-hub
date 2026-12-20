@@ -370,6 +370,16 @@ export async function listClipsOkd(db: D1Database, limit = 20): Promise<ClipWait
 	return results.map(toWaiting);
 }
 
+/** The oldest week with a mark still waiting, for a leader whose only list is the Social desk's week. */
+export async function oldestClipWeek(db: D1Database): Promise<string | null> {
+	const r = await db
+		.prepare(
+			`SELECT MIN(week) AS week FROM social_clips WHERE ok_at IS NULL AND archived_at IS NULL`
+		)
+		.first<{ week: string | null }>();
+	return r?.week ?? null;
+}
+
 /** How many marks wait for the OK (the "Needs you" row). */
 export async function countClipsWaiting(db: D1Database): Promise<number> {
 	const r = await db

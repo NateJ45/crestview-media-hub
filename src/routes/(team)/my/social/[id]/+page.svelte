@@ -17,13 +17,28 @@
 	import ShootAsk from '#lib/components/social/ShootAsk.svelte';
 	import SaveBar from '#lib/components/social/SaveBar.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
-	import { dayWords, stateWords, type PostState } from '#lib/social.js';
+	import { page } from '$app/state';
+	import { can } from '#lib/capabilities.js';
+	import { editLinkFor } from '#lib/content-registry.js';
+	import { dayWords, formatDef, stateWords, type PostState } from '#lib/social.js';
 	import { captionPrompts } from '#lib/social-youth.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	const p = $derived(data.post);
 	const youth = $derived(data.account === 'youth');
+
+	// A quiet link to the editor of each list shown here, for whoever may change it: the main lists
+	// with social.manage, the youth lists with social.youth.approve (one link per list).
+	const listEdit = (key: string): string | null =>
+		youth
+			? can(page.data.myRoles, 'social.youth.approve')
+				? `/admin/content/social/youth-${key}`
+				: null
+			: editLinkFor('social', page.data.myRoles)
+				? `/admin/content/social/${key}`
+				: null;
+	const checkKey = $derived(youth ? 'check' : (formatDef(p.format).checklist ?? ''));
 
 	// The edit form keeps its own copy, reset whenever the saved post changes.
 	let title = $state('');
@@ -145,7 +160,13 @@
 
 			{#if youth}<CaptionPrompts lines={captionPrompts(caption)} />{/if}
 
-			<CaptionHelp hooks={data.hooks} captions={data.captions} onuse={useHook} />
+			<CaptionHelp
+				hooks={data.hooks}
+				captions={data.captions}
+				onuse={useHook}
+				editHooks={listEdit('hooks')}
+				editCaptions={youth ? null : listEdit('captions')}
+			/>
 
 			<Field
 				label="Next step"
@@ -206,7 +227,11 @@
 					/>
 				{/if}
 				{#if data.steps.length}
-					<PostChecklist steps={data.steps} ticks={p.ticks} />
+					<PostChecklist
+						steps={data.steps}
+						ticks={p.ticks}
+						edit={checkKey ? listEdit(checkKey) : null}
+					/>
 				{/if}
 			</div>
 		{/snippet}
