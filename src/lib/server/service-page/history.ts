@@ -295,7 +295,7 @@ export async function dayHistory(
 }
 
 const short = (iso: string) =>
-	new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', {
+	new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', {
 		day: 'numeric',
 		month: 'long',
 		timeZone: 'UTC'

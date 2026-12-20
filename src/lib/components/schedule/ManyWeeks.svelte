@@ -18,6 +18,7 @@
 	import { page } from '$app/state';
 	import { shortDate } from '#lib/team.js';
 	import { tick } from 'svelte';
+	import { usePageKeys } from '#lib/page-keys.svelte.js';
 	import { viewParam } from '#lib/view-param.js';
 	import RotaDayList from '#lib/components/team/RotaDayList.svelte';
 	import RotaGrid from '#lib/components/team/RotaGrid.svelte';
@@ -109,6 +110,14 @@
 		else u.searchParams.set('view', v);
 		goto(u.search || u.pathname, { replace: true, reset: false });
 	}
+	usePageKeys(() => [
+		...(view !== 'weeks' && !editing
+			? [{ key: 'm', label: 'Many weeks', run: () => setView('weeks') }]
+			: []),
+		...(view !== 'list' && !editing
+			? [{ key: 'l', label: 'List of services', run: () => setView('list') }]
+			: [])
+	]);
 	const setWhen = (v: string) =>
 		goto(whenHref(v === 'past' ? 'past' : 'ahead'), { replace: true, reset: false });
 

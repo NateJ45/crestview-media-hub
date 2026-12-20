@@ -4,6 +4,7 @@
 	// minutes so a slide past its end date drops off by itself. Click or press F for full screen,
 	// Space pauses, the arrows step. Reduced motion gets a plain cut instead of a fade. The pointer
 	// hides itself after a few seconds still.
+	import { singleKeys } from '#lib/single-keys.svelte.js';
 	import { onMount } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { prefersReducedMotion } from '#lib/motion.js';
@@ -47,8 +48,9 @@
 	}
 
 	function key(e: KeyboardEvent) {
-		if (e.key === 'f' || e.key === 'F') fullscreen();
-		else if (e.key === ' ') {
+		if (e.key === 'f' || e.key === 'F') {
+			if (singleKeys.on && !e.ctrlKey && !e.metaKey && !e.altKey) fullscreen();
+		} else if (e.key === ' ') {
 			e.preventDefault();
 			paused = !paused;
 		} else if (e.key === 'ArrowRight') next(1);

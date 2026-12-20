@@ -13,6 +13,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { Button, ConfirmSheet, Menu, StaleNote } from '#lib/components/ui/index.js';
 	import { listFlip, rise } from '#lib/motion.js';
+	import { usePageKeys } from '#lib/page-keys.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { colsOf, gridStyle, linesOf, orderTotal, viewWords } from '#lib/order-rows.js';
@@ -358,6 +359,27 @@
 		heading = '';
 		void tick().then(() => ready?.focus());
 	}
+	// The page's single keys while the order can be changed: the ready row, its kind already picked,
+	// and the line in focus (or under the pointer) taken away, with Undo as from its own menu.
+	function removeHere() {
+		const at =
+			document.activeElement?.closest<HTMLElement>('li.item[data-id]') ??
+			listEl?.querySelector<HTMLElement>('li.item[data-id]:hover');
+		if (!at || !listEl?.contains(at)) return false;
+		const id = at.dataset.id!;
+		const n = live.findIndex((i) => i.id === id);
+		const next = live[n + 1] ?? live[n - 1];
+		const inRow = at.contains(document.activeElement);
+		remove(id);
+		if (inRow && next) void focusRow(next.id);
+	}
+	usePageKeys(() => [
+		{ key: 'i', label: 'Add an item to the order', run: () => ready?.start('item') },
+		{ key: 's', label: 'Add a song', run: () => ready?.start('song') },
+		{ key: 'm', label: 'Add media', run: () => ready?.start('media') },
+		{ key: 'h', label: 'Add a heading', run: () => ready?.start('heading') },
+		{ key: 'x', label: 'Remove the line you are on', run: removeHere }
+	]);
 	function stepReady(dir: 'up' | 'down') {
 		const to = readyAt + (dir === 'up' ? -1 : 1);
 		if (to < 0 || to > live.length) return;
@@ -1008,12 +1030,21 @@
 	.saved {
 		color: var(--ink2);
 	}
+	/* Beside the state while there is room, its own full row when there is not: never adrift. */
 	.acts {
+		flex: 1 1 24rem;
+		min-width: 0;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: flex-end;
 		gap: var(--s-2);
+	}
+	/* On a phone the buttons wrap, so they start at one edge. */
+	@media (max-width: 639.98px) {
+		.acts {
+			justify-content: flex-start;
+		}
 	}
 	.err {
 		margin: 0;

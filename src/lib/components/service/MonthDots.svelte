@@ -38,7 +38,7 @@
 		max?: string;
 	} = $props();
 
-	const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+	const WEEK = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 	const dots = $derived(new Set(days));
 	const chosen = $derived(new Set(picked ?? []));
 	let ym = $state(untrack(() => (start || date || today).slice(0, 7)));

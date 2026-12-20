@@ -16,7 +16,7 @@ export interface LeadCandidate {
 	name: string;
 	/** What to show: the rota name, or a first name and initial for a guest. */
 	label: string;
-	/** Short facts: "Trained", "Standby", "Last on 6 Dec". */
+	/** Short facts: "Trained", "Standby", "Last on Dec 6". */
 	why: string[];
 	/** The last Sunday they served before today, for the ordering. */
 	lastServed: string | null;
@@ -228,13 +228,13 @@ export const ROOM_OF: Record<PageTeam, string> = {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** "6 Dec". */
+/** "Dec 6". */
 export function shortDate(date: string): string {
 	const [, m, d] = date.slice(0, 10).split('-').map(Number);
-	return `${d} ${MONTHS[m - 1]}`;
+	return `${MONTHS[m - 1]} ${d}`;
 }
 
-/** "Last on 6 Dec", or "Not served lately". */
+/** "Last on Dec 6", or "Not served lately". */
 export const lastWords = (last: string | null): string =>
 	last ? `Last on ${shortDate(last)}` : 'Not served lately';
 

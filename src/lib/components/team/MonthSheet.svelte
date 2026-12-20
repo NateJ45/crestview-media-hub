@@ -27,7 +27,7 @@
 		new Map<string, Mark>(days.filter((d) => d.mine).map((d) => [d.date, 'on' as Mark]))
 	);
 	const grid = $derived(monthGrid(month, marked, ''));
-	const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+	const WEEK = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 	const first = (name: string) => name.trim().split(/\s+/)[0];
 </script>
 

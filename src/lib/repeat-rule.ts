@@ -89,7 +89,7 @@ export function ruleDates(
 const weekday = (date: string) =>
 	new Date(at(date)).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
 const dayMonth = (date: string) =>
-	new Date(at(date)).toLocaleDateString('en-GB', {
+	new Date(at(date)).toLocaleDateString('en-US', {
 		day: 'numeric',
 		month: 'long',
 		timeZone: 'UTC'

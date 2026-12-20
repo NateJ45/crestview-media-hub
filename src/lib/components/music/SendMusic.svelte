@@ -239,6 +239,12 @@
 		flex-basis: 100%;
 		text-align: end;
 	}
+	/* On a phone the buttons start at the left, and so do their words. */
+	@media (max-width: 639.98px) {
+		.send .state {
+			text-align: start;
+		}
+	}
 	.preview {
 		flex: none;
 	}

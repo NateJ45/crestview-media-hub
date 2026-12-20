@@ -2,6 +2,8 @@
 	// "Screens on cue": the slides trainer's Check yourself drill. A moment from a service and
 	// four things you could press; every pick says what the screens would show, so a wrong pick
 	// is calm and still teaches. No clock. Learn mode marks the right choice first.
+	import { singleKeys } from '#lib/single-keys.svelte.js';
+	import { keyContext, singleKeyAllowed } from '#lib/shortcuts.js';
 	import Icon from '../Icon.svelte';
 	import { Button } from '../ui/index.js';
 	import { screensRound, scoreScreens } from '#lib/practice/screens-on-cue.js';
@@ -47,6 +49,7 @@
 	}
 
 	function key(e: KeyboardEvent) {
+		if (!singleKeyAllowed(e, keyContext(e, singleKeys.on))) return;
 		if ((e.target as HTMLElement).closest('input, textarea, [role="radiogroup"]')) return;
 		const n = Number(e.key);
 		if (q && n >= 1 && n <= q.choices.length) pick(n - 1);

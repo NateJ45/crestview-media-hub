@@ -58,8 +58,8 @@
 	const grid = $derived(monthGrid(ym, marked, today));
 	const ym2 = $derived(shiftMonth(ym, 1));
 	const grid2 = $derived(monthGrid(ym2, marked, today));
-	const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-	const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+	const WEEK = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+	const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 	const words: Record<Mark, string> = {
 		on: 'you are on',
 		wait: 'waiting for your answer',
@@ -161,7 +161,7 @@
 		return same < end ? same : end;
 	}
 	async function move(e: KeyboardEvent, d: string) {
-		const week = (new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7;
+		const week = new Date(`${d}T12:00:00Z`).getUTCDay();
 		const keys: Record<string, () => string> = {
 			ArrowLeft: () => plusDays(d, -1),
 			ArrowRight: () => plusDays(d, 1),

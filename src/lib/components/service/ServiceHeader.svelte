@@ -44,6 +44,8 @@
 		onpart: () => void;
 	} = $props();
 
+	/** Every team across the weeks, from this date: beside Actions, and in the phone's menu. */
+	const weeks = $derived(`/my/schedule?view=weeks&date=${header.date}`);
 	const hrefFor = (date: string) => servicePath(date, tab);
 	function keys(e: KeyboardEvent) {
 		if (e.key === 'ArrowLeft' && header.prev) {
@@ -57,6 +59,7 @@
 </script>
 
 {#snippet wide()}
+	<Button variant="quiet" size="sm" href={weeks}>Many weeks</Button>
 	{#if live}<Button variant="secondary" size="sm" href={live.href}>{live.words}</Button>{/if}
 	{#if actions.length}<Menu label="Actions" items={actions} />{/if}
 {/snippet}
@@ -65,8 +68,12 @@
 	title={header.title}
 	back={back ?? undefined}
 	sem={null}
-	phoneMenu={[...(live ? [{ label: live.words, href: live.href }] : []), ...actions]}
-	actions={live || actions.length ? wide : undefined}
+	phoneMenu={[
+		...(live ? [{ label: live.words, href: live.href }] : []),
+		...actions,
+		{ label: 'Many weeks', href: weeks }
+	]}
+	actions={wide}
 >
 	{#snippet below()}
 		<div class="stack">

@@ -26,8 +26,9 @@ class ServicePanelState {
 	show(content: PanelContent) {
 		// Opened from inside the panel (a person's "Change"): focus still goes back to the page.
 		const at = document.activeElement;
-		if (!this.open && at instanceof HTMLElement && at !== document.body) {
-			this.opener = at;
+		if (!this.open && at instanceof HTMLElement) {
+			// Opened by a single key with nothing in focus: there is nothing to go back to.
+			this.opener = at === document.body ? null : at;
 			this.card = at.closest('article');
 		}
 		this.content = content;

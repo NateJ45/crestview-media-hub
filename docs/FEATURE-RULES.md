@@ -595,6 +595,26 @@ Charts, lyrics, recordings and links a worship leader adds to a song in the orde
 - Check yourself (`?mode=check`) is the practice drill `find-the-control` (`src/lib/practice/find-control.ts`): original Sunday situations, every answer a taught control, any honest answer accepted, a calm line for any other pick, rounds through the practice tables (no migration). Keep the frames' 44px hit-area spec green when the control map changes.
 - Capabilities `practice.play`, `thanks.receive`, `thanks.give`, `recap.own`, `recap.manage`; never the worship-only roles.
 
+## Single keys
+
+Since 2026-12-19 one letter does a page's main jobs, as in other church planning software.
+
+- **The keys.** Service page: P adds people to the next open place, N a job, T a time, F a file, O a
+  note, L goes to the live page when there is one. While its order can be changed: I, S, M and H ready
+  the last row for an item, a song, media or a heading, X takes away the line in focus (or under the
+  pointer) with Undo, and E opens the "Send" review (it sends nothing). Services: M Many weeks, L the
+  list. People: F finds by name. A record beside its list: J next, K previous.
+- **A key is a second way to press a button that is there.** `usePageKeys` gets only what this person
+  may do now, so the list (`?`, "Tours and help", "Keyboard shortcuts") never shows a key that does
+  nothing, and nothing can be reached only by a key. A key never saves, sends or tells anyone.
+- **When they stay quiet** (`singleKeyAllowed`, `keyContext`): while typing, with a dialog, menu or
+  popover open, with focus inside the side panel (`data-own-keys`) or a part that takes letters
+  itself, with Ctrl, Cmd, Alt or Shift, for a held key, and for a press something else dealt with.
+- **Off switch** (WCAG 2.1.4): "Single keys" in Settings, "Look", and in the list itself, kept in
+  this browser's localStorage (`single-keys.svelte.ts`), never a cookie (Edge cache). Off stops every
+  letter, number and sign key in the hub, `/` and `?` too; Ctrl K and Esc stay. A new window-wide
+  character key must read `singleKeys.on`; a key that works only on the thing in focus need not.
+
 ## Service page (slice 1 built 2026-12-14, `docs/SERVICE-PAGE-PLAN.md`; This Sunday, its order and brief forward to it since slice 11, 2026-12-15)
 
 - **The header is plain, on the page** (2026-12-18, DESIGN.md "The branded band"): the navy frame carries the brand, so the band came off this page; Home's `NextDate` is its only place. The way back is "Services" (`/my/schedule`).

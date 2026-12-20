@@ -115,7 +115,7 @@ const placeWords = (cat: Catalog, id: string, other = '') =>
 	other || cat.places.find((p) => p.id === id)?.name || 'no place set';
 const jobWords = (cat: Catalog, job: string) => cat.jobs.find((j) => j.key === job)?.name ?? job;
 const dayWords = (iso: string) =>
-	new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', {
+	new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', {
 		day: 'numeric',
 		month: 'long',
 		year: 'numeric',

@@ -1785,11 +1785,11 @@ forms, detail and reading pages only, `.page-wrap`, `.dash` (the 12-column dashb
 `.ui-list`, `.input`, `.tap`, `.tap-hit` (a 44px touch hit area, "2.5.8 Target size"), `.visually-hidden`. A stack of cards (`.stack`, `.rail`, `AutoGrid gap="var(--gutter)"`) is spaced by `--gutter`, the same gap `.dash` puts between its cards, never a hand-picked `--s-3` or `--s-4` (2026-12-11 audit). Older page classes (`.acct-*`, `.btn-main`,
 `.btn-quiet`, `.field-input`, `.note-*`, `admin.css`) still work, restyled to the tokens.
 
-**Keyboard shortcuts** (`src/lib/shortcuts.ts`, the one registry, tested in `shortcuts.spec.ts`):
-`/` or Ctrl/Cmd+K opens search (`WikiSearch`), `?` opens the help `Sheet` (`ShortcutHelp`), Esc
-closes a panel, sheet or menu (the browser does that for dialogs and popovers). A bare shortcut
-never fires while typing in a field or inside a dialog (`shortcutFor`, `isTypingTarget`), and every
-shortcut also has a visible control. Add a shortcut to the registry first; the help list reads it. The palette's "Do something" group (Linear's command menu pattern) also does a few things in place: appearance and text size change at once with a toast, and the choice already in force is not offered.
+**Keyboard shortcuts** (`src/lib/shortcuts.ts`, tested in `shortcuts.spec.ts`): `/` or Ctrl/Cmd+K
+opens search (`WikiSearch`), `?` opens the list (`ShortcutHelp`), Esc closes a panel, sheet or menu
+(the browser does that for dialogs and popovers). A page adds its own **single keys** with
+`usePageKeys` (`page-keys.svelte.ts`) while it is open; the list shows them first, under "On this
+page". `docs/FEATURE-RULES.md` "Single keys" has the keys and the rules. The palette's "Do something" group (Linear's command menu pattern) also does a few things in place: appearance and text size change at once with a toast, and the choice already in force is not offered.
 
 Other shared pieces: `Icon` (inline stroke icons, a label always beside or on the button),
 `PhotoPlaceholder` (an approved photo, wearing its job's screen when it has a `tone`, or a finished panel in the job's colour and no text; "A year of pictures and the job screens"), the
@@ -5060,7 +5060,7 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 
 ## Service page on a phone (2026-12-15)
 
-- **Month page** (`/my/schedule/month`, `MonthSheet`): the month first, as a Monday-first grid in a surface (filled day = you are on, a dot under the number = a place still needed, a day with a service links to its page; the legend sits under it), then the dated cards, which are what prints. "Print or save as PDF" is a quiet button in the header, screen only; the grid is screen only. References: Planning Center My Schedule month (`services/img/h142874-1.png`: month grid beside the dated cards).
+- **Month page** (`/my/schedule/month`, `MonthSheet`): the month first, as a Sunday-first grid in a surface (filled day = you are on, a dot under the number = a place still needed, a day with a service links to its page; the legend sits under it), then the dated cards, which are what prints. "Print or save as PDF" is a quiet button in the header, screen only; the grid is screen only. References: Planning Center My Schedule month (`services/img/h142874-1.png`: month grid beside the dated cards).
 - **Large text on the wide pages (2026-12-15 review).** A page header whose actions are crowded wraps the actions, never the title mid-word (`PageHeader` keeps a 10rem floor for the title column); "Accept all" and the search hint never wrap inside their own words. A move chosen from an order row's menu returns focus to the moved row, like Alt and the arrows. Checked at 390 and 1280 in dark, Large and Compact.
 
 - **Order tab:** see "The order list".
@@ -5720,7 +5720,7 @@ The calmer pass (`docs/CALMER-HUB-TAKE.md`) on the page for one service date. It
 
 - **Layout** (`ServiceLayout`, 2026-12-18): from 1024px a 17rem column of sections (`Section`: a fold, a title, a plain count and a plus), then the middle with `Tabs` for Order and Teams; from 1280px an open panel takes 22rem at the right and the middle narrows, so nothing is covered. Below 1280px the panel is the shared `Sheet`. The column's parts measure themselves (container queries), so the same part serves the column and a phone.
 - **The panel** (`ServicePanel`, `servicePanel.show`): title, one quiet line for which job and service, then the content. It is not modal at a computer: the page stays in use. Escape or Close shuts it, focus goes back to what opened it, it closes on another date, and opening a tool in the right rail closes it. It stays in view while the page scrolls.
-- **Header** (`ServiceHeader`, plain on the page since 2026-12-18: the frame carries the navy): the shared `PageHeader` (back link "Services", title "Sunday 20 December") with one Actions menu at the right ("More" dots on a phone) and the live button beside it on the day. Under it two bordered arrow buttons, the date button ("Change date": `DateButton`, a month with a dot on each service date, whose days are links), one line, then the You chip. The chip is a surface with a hairline ring and the job's colour as a 3px stripe on its inline-start edge; its answer is a `StatusChip` text variant with its word.
+- **Header** (`ServiceHeader`, plain on the page since 2026-12-18: the frame carries the navy): the shared `PageHeader` (back link "Services", title "Sunday, December 20") with a quiet "Many weeks" link and one Actions menu at the right (on a phone both are behind the "More" dots) and the live button beside it on the day. Under it two bordered arrow buttons, the date button ("Change date": `DateButton`, a month with a dot on each service date, whose days are links), one line, then the You chip. The chip is a surface with a hairline ring and the job's colour as a 3px stripe on its inline-start edge; its answer is a `StatusChip` text variant with its word.
 - **Teams** (`PeopleTab`): one section per service under an `h2` with the room and "10 of 12 places filled", then a bordered card per team: its name and "your team", its menu, and a tally in words ("2 yes", "1 waiting", "1 can't" for that team's leader, an amber "2 needed"). Inside, one block per job with the job's colour as a 3px stripe: a job nobody is on yet is a single line of name, amber pill and Fill. With a mouse the minus and plus take the pill's place when the job is pointed at or focused; by touch they are always there. A leader's person rows open that person's panel (answer, what else they are on that day, Change, Take off). A full service where everyone said yes is one line with "Everyone said yes". References: the local UI library's team schedule boards, calendar month pickers and side drawers (patterns only).
 - **Answers** are `StatusChip` text variants with their word; under 480px the word hides behind its glyph and a `StatusKey` sits over the list. "Not answered yet" is never red.
 

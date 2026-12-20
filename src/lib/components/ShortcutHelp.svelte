@@ -1,43 +1,64 @@
 <script lang="ts">
-	// The "?" help sheet: lists every shortcut from the registry (src/lib/shortcuts.ts). It
-	// opens on `?` when nobody is typing; the search shortcuts are handled by WikiSearch.
+	// The keys of the hub: one listener for the page's own single keys and for `?`, and the list of
+	// them (the page's first, then the ones that work everywhere) with the switch that turns single
+	// keys off. The list also opens from "Tours and help" and Settings. `/` and Ctrl K are handled by
+	// WikiSearch. docs/DESIGN.md "Keyboard shortcuts".
 	import Sheet from './ui/Sheet.svelte';
-	import { SHORTCUTS, isTypingTarget, shortcutFor } from '#lib/shortcuts.js';
-
-	let open = $state(false);
+	import SingleKeysChoice from './SingleKeysChoice.svelte';
+	import { SHORTCUTS, keyContext, pageKeyFor, shortcutFor } from '#lib/shortcuts.js';
+	import { pageKeys } from '#lib/page-keys.svelte.js';
+	import { singleKeys } from '#lib/single-keys.svelte.js';
 
 	function onKey(e: KeyboardEvent) {
-		const target = e.target as HTMLElement | null;
-		const id = shortcutFor(e, {
-			typing: isTypingTarget(e.target),
-			inDialog: Boolean(target?.closest?.('dialog[open]'))
-		});
-		if (id === 'help') {
+		const ctx = keyContext(e, singleKeys.on);
+		if (shortcutFor(e, ctx) === 'help') {
 			e.preventDefault();
-			open = true;
+			pageKeys.listOpen = true;
+			return;
 		}
+		const hit = pageKeyFor(e, ctx, pageKeys.all);
+		if (hit && hit.run() !== false) e.preventDefault();
 	}
 </script>
 
 <svelte:window onkeydown={onKey} />
 
-<Sheet bind:open title="Keyboard shortcuts">
-	<ul class="list">
-		{#each SHORTCUTS as s (s.id)}
-			<li>
-				<span class="what">{s.label}</span>
-				<span class="keys">
-					{#each s.keys as combo, i (i)}
-						{#if i > 0}<span class="or">or</span>{/if}
-						<span class="combo">
-							{#each combo as cap, j (j)}<kbd>{cap}</kbd>{/each}
-						</span>
-					{/each}
+{#snippet row(label: string, keys: string[][])}
+	<li>
+		<span class="what">{label}</span>
+		<span class="keys">
+			{#each keys as combo, i (i)}
+				{#if i > 0}<span class="or">or</span>{/if}
+				<span class="combo">
+					{#each combo as cap, j (j)}<kbd>{cap}</kbd>{/each}
 				</span>
-			</li>
-		{/each}
+			{/each}
+		</span>
+	</li>
+{/snippet}
+
+<Sheet bind:open={pageKeys.listOpen} title="Keyboard shortcuts">
+	{#if pageKeys.all.length}
+		<h3>On this page</h3>
+		<ul class="list" class:off={!singleKeys.on}>
+			{#each pageKeys.all as k (k.key)}{@render row(k.label, [[k.key.toUpperCase()]])}{/each}
+		</ul>
+		<h3>Everywhere</h3>
+	{/if}
+	<ul class="list">
+		{#each SHORTCUTS as s (s.id)}{@render row(s.label, s.keys)}{/each}
 	</ul>
-	<p class="note">Every one of these also has a button on the page.</p>
+	<div class="switch">
+		<div>
+			<p class="what">Single keys</p>
+			<p class="note">
+				{singleKeys.on
+					? 'They never work while you are typing. Everything here also has a button.'
+					: 'Off in this browser. Ctrl K and Esc still work.'}
+			</p>
+		</div>
+		<SingleKeysChoice name="single-keys-list" />
+	</div>
 </Sheet>
 
 <style>
@@ -81,8 +102,33 @@
 		font-weight: var(--w-semi);
 		text-align: center;
 	}
+	h3 {
+		margin: 0;
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		color: var(--ink2);
+	}
+	.list + h3 {
+		margin-top: var(--s-4);
+	}
+	.off {
+		color: var(--ink3);
+	}
+	.switch {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2) var(--s-4);
+		margin-top: var(--s-4);
+	}
+	.switch > div {
+		flex: 1 1 14rem;
+	}
+	p {
+		margin: 0;
+	}
 	.note {
-		margin-top: var(--s-3);
 		font-size: var(--t-sm);
 		color: var(--ink3);
 	}

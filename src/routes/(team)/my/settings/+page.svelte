@@ -6,6 +6,7 @@
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import ThemeChoice from '#lib/components/ThemeChoice.svelte';
 	import TextSizeChoice from '#lib/components/TextSizeChoice.svelte';
+	import SingleKeysChoice from '#lib/components/SingleKeysChoice.svelte';
 	import NotificationSettings from '#lib/components/notices/NotificationSettings.svelte';
 	import PhoneCard from '#lib/components/pwa/PhoneCard.svelte';
 	import InstallSteps from '#lib/components/pwa/InstallSteps.svelte';
@@ -116,6 +117,12 @@
 			</SettingRow>
 			<SettingRow label="Text size">
 				<TextSizeChoice hideLabel />
+			</SettingRow>
+			<SettingRow
+				label="Single keys"
+				hint="One letter does something on a page, like T for a time. Kept in this browser."
+			>
+				<SingleKeysChoice />
 			</SettingRow>
 		</SettingsGroup>
 

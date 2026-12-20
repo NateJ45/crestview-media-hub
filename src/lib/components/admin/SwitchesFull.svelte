@@ -113,7 +113,10 @@
 			state={data.formsInApp ? 'On' : 'Off'}
 			stateTone={data.formsInApp ? 'on' : 'off'}
 		>
-			<Button variant="secondary" size="sm" href="/my/check-in">Open the form</Button>
+			<!-- The form answers 404 while it is off: no button to a missing page. -->
+			{#if data.formsInApp}
+				<Button variant="secondary" size="sm" href="/my/check-in">Open the form</Button>
+			{/if}
 		</SettingRow>
 	</SettingsGroup>
 
