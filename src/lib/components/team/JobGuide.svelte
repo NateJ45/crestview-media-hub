@@ -115,6 +115,7 @@
 	}
 	.jg-h {
 		text-align: center;
+		--job-w: fit-content; /* the label is centred by its words, not by a list column */
 	}
 	.eyebrow {
 		display: flex;
