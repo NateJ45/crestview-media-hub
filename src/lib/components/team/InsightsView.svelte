@@ -147,7 +147,7 @@
 	<PageHeader title="Insights" />
 
 	{#if you}
-		<h2 class="band" id="you">You</h2>
+		<h2 class="group-band" id="you">You</h2>
 		<div class="dash">
 			<KpiStrip label="Your numbers for {you.year.year}" items={youKpis} />
 
@@ -302,7 +302,7 @@
 		</div>
 	{/if}
 
-	<h2 class="band" id="team">The team</h2>
+	<h2 class="group-band" id="team">The team</h2>
 	<p class="quiet">Counts for the whole team in {year}. Nobody is named here.</p>
 	<div class="dash">
 		<KpiStrip label="The team in {year}" items={teamKpis} />
@@ -360,7 +360,7 @@
 </div>
 
 <style>
-	.band {
+	.group-band {
 		margin: var(--s-6) 0 var(--s-3);
 		color: var(--ink3);
 		font-size: var(--t-xs);
@@ -368,7 +368,7 @@
 		letter-spacing: var(--track-caps);
 		text-transform: uppercase;
 	}
-	.band + .quiet {
+	.group-band + .quiet {
 		margin-block: calc(var(--s-2) * -1) var(--s-3);
 	}
 	.quiet {
