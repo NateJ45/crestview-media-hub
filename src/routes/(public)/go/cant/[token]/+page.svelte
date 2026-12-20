@@ -1,6 +1,7 @@
 <script lang="ts">
 	// "I can't make it" from an email link: the Sunday, an optional note, and one button that
 	// does it. Nothing happens until that button is pressed.
+	import { serviceOn } from '#lib/service-words.js';
 	import { serviceName } from '#lib/catalog.js';
 	import CoverPicker from '#lib/components/CoverPicker.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -71,9 +72,7 @@
 					service={c.special && c.note
 						? c.note
 						: c.jobs
-								.map(
-									(j) => `${serviceName(j.service, c.date)}${j.time ? `, ${withAmPm(j.time)}` : ''}`
-								)
+								.map((j) => `${serviceOn(j.service, c)}${j.time ? `, ${withAmPm(j.time)}` : ''}`)
 								.filter((v, i, a) => a.indexOf(v) === i)
 								.join('; ')}
 					jobs={c.jobs}

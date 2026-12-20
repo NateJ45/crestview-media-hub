@@ -33,7 +33,7 @@ import { sundayTeam, thanksOn } from './thanks.js';
 import { streamEvents } from './booth.js';
 import { streamLine, streamSummary } from '#lib/booth.js';
 import { recapLine, streamDayLine } from './chat-lines.js';
-import { placeOn } from './mail-words.js';
+import { placeOn } from '#lib/service-words.js';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 

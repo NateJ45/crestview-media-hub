@@ -3,7 +3,7 @@
 // own or not at all: it never borrows Contemporary's or Traditional's.
 import type { ServiceOrder } from '#lib/content/order.js';
 import { SPECIAL_SERVICE } from '#lib/catalog.js';
-import { specialName } from '#lib/day-services.js';
+import { specialName } from '#lib/service-words.js';
 import { editorKey } from '#lib/service-order-edit.js';
 import { timeIn } from '#lib/special-services.js';
 import type { ServiceName } from '#lib/team.js';

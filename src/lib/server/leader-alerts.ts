@@ -6,7 +6,7 @@ import { jobName } from '#lib/catalog.js';
 import { isBareEmail } from '#lib/contact-link.js';
 import { button, monthDay, para } from './email-kit.js';
 import { parseCoordinators } from './access.js';
-import { serviceOn, type RowWords } from './mail-words.js';
+import { serviceOn, type RowWords } from '#lib/service-words.js';
 import { getMeta, listPeople, servicesInRange, todayIso } from './db.js';
 import { kindOn, FROM_NAME } from './member-mail.js';
 import { sendMail, type MailDeps, type MailEnv } from './mail.js';

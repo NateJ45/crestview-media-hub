@@ -23,7 +23,7 @@ import { longDate, shortDate } from '#lib/team.js';
 import type { EditDeps } from './admin-actions.js';
 import { callAction } from './sheet.js';
 import { unconfirm } from './confirmations.js';
-import { placeOn } from './mail-words.js';
+import { placeOn } from '#lib/service-words.js';
 import { addDays, audit, getMeta, listPeople, listTraining, servicesInRange } from './db.js';
 import { besideSweep } from './sweep.js';
 import { oncePerRequest } from './timing';
@@ -236,7 +236,7 @@ export async function offerSwap(
 	const slot = input.slot;
 	if (!row || !isSlotKey(slot) || row.slots[slot] !== rota)
 		return no('That job is not yours on the rota any more.');
-	if (facts.over!(row, rota)) return no('That Sunday has already happened.');
+	if (facts.over!(row, rota)) return no('That service has already happened.');
 	if (await tied(db, row.id, slot)) return no('That job is already offered for a swap.');
 	const give: Seat = { person: rota, serviceId: row.id, slot };
 	const asked = (input.asked ?? '').trim();

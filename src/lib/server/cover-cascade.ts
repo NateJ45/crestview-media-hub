@@ -11,7 +11,7 @@ import { isSlotKey } from '#lib/slots.js';
 import { askExpiry, daysUntil, mayAskNow, waitHours } from '#lib/cover-cascade.js';
 import { rowState } from '#lib/service-day.js';
 import { longDate } from '#lib/team.js';
-import { placeOn } from './mail-words.js';
+import { placeOn } from '#lib/service-words.js';
 import { askableFor } from './admin-data.js';
 import { audit, getMeta, getService, todayIso } from './db.js';
 import { cascadeOn, getHubSettings } from './hub-settings.js';
@@ -289,7 +289,7 @@ export async function startCascade(
 	await expireRequests(db, iso);
 	const [s, meta] = await Promise.all([getService(db, serviceId), getMeta(db)]);
 	if (!s || s.date < today || rowState(now, s, meta?.setup) === 'over')
-		return { ok: false, message: 'That Sunday is no longer ahead.' };
+		return { ok: false, message: 'That service is no longer ahead.' };
 	if (s.slots[slot] !== '')
 		return { ok: false, message: `That job is already filled: ${s.slots[slot]}.` };
 	const open = await db

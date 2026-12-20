@@ -50,7 +50,7 @@ describe('leaving the rota', () => {
 			.prepare(`UPDATE services SET special = 1, note = 'Christmas Eve, 5:00 pm' WHERE id = ?`)
 			.run(jobs[0].id);
 		const job = (await futureJobs(db, TODAY))[name.toLowerCase()].find((j) => j.id === jobs[0].id);
-		expect(job?.job).toMatch(/, Christmas Eve$/);
+		expect(job?.job).toMatch(/, Christmas Eve 5:00 pm$/);
 	});
 
 	it('keeps the Sundays up to their last one', async () => {

@@ -217,10 +217,15 @@
 														style:--jc="var(--{x.tone}solid)"
 														style:--ji="var(--{x.tone})"
 													>
-														{#if svcLetter(x.service)}<b class="sv" aria-hidden="true">
+														{#if !d.special && svcLetter(x.service)}<b
+																class="sv"
+																aria-hidden="true"
+															>
 																{svcLetter(x.service)}
 															</b>{/if}
-														<span class="visually-hidden">{serviceName(x.service)}</span>
+														{#if !d.special}<span class="visually-hidden">
+																{serviceName(x.service)}
+															</span>{/if}
 														{SHORT[x.job] ?? x.job}
 														{#if SHORT[x.job]}<span class="visually-hidden">({x.job})</span>{/if}
 													</span>

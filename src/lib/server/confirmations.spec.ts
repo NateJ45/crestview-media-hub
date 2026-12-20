@@ -86,7 +86,7 @@ describe('confirm and unconfirm', () => {
 		expect(await confirm(db, 'Pat', 'nope', TODAY)).toMatchObject({ ok: false });
 		expect(await confirm(db, 'Pat', '2026-11-22', '2026-11-23')).toMatchObject({
 			ok: false,
-			message: 'That Sunday has already happened.'
+			message: 'That service has already happened.'
 		});
 		// Pat holds nothing on Nov 29.
 		expect(await confirm(db, 'Pat', '2026-11-29', TODAY)).toMatchObject({ ok: false });

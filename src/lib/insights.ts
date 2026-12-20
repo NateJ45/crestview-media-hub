@@ -32,6 +32,9 @@ export function servedDates(rows: readonly Row[], rota: string, today: string): 
 	return [...out].sort();
 }
 
+/** A special service's numbers are its own, never the seats' service. */
+const SPECIALS = 'Special services';
+
 export interface ServiceSplit {
 	/** Words from SLOT_INFO: "Traditional", "Contemporary", "Both services". */
 	name: string;
@@ -51,11 +54,11 @@ export function servicesServed(rows: readonly Row[], rota: string, today: string
 		if (!name || !d.startsWith(year) || d >= today) continue;
 		for (const k of allSlots(r.slots)) {
 			if (held(r.slots[k]) !== name) continue;
-			const s = SLOT_INFO[k].service;
+			const s = r.special ? SPECIALS : SLOT_INFO[k].service;
 			days.set(s, (days.get(s) ?? new Set()).add(d));
 		}
 	}
-	return [...orderedServiceIds(true), 'Both services']
+	return [...orderedServiceIds(true), 'Both services', SPECIALS]
 		.map((n) => ({ name: n, count: days.get(n)?.size ?? 0 }))
 		.filter((s) => s.count > 0);
 }

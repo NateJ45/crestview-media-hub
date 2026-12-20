@@ -5,7 +5,7 @@
 // service page would show (shared order, plan, document, usual), as titles and keys only.
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { isFirstService } from '#lib/catalog.js';
-import { specialName } from '#lib/day-services.js';
+import { specialName } from '#lib/service-words.js';
 import type { ServiceOrder } from '#lib/content/order.js';
 import type {
 	WeekDate,

@@ -21,7 +21,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		links,
 		nextId: links ? null : (next?.id ?? null),
-		next: next ? { date: next.date, note: next.note, jobs: next.jobs } : null
+		next: next ? { date: next.date, special: next.special, note: next.note, jobs: next.jobs } : null
 	};
 };
 

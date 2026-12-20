@@ -15,7 +15,7 @@ import {
 	type TimesPart
 } from '#lib/service-times.js';
 import { teamLabel } from '#lib/service-page.js';
-import { servicesOn } from '#lib/slots.js';
+import { servicesOn, specialRoom } from '#lib/slots.js';
 import { serviceTime, withAmPm } from '#lib/team.js';
 import { bandOn, listBandServices } from '../band-rota.js';
 import { rehearsalsFor, type RehearsalView } from '../band-rehearsal.js';
@@ -64,7 +64,7 @@ export async function timesPart(
 				id: `${row.id}:special`,
 				title: row.note || 'Special service',
 				time: null,
-				room: roomFor('Traditional', row)
+				room: specialRoom(row)
 			});
 			continue;
 		}

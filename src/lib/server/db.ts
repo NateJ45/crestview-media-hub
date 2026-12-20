@@ -570,6 +570,8 @@ export interface OpenSlot {
 	id: string;
 	date: string;
 	special: boolean;
+	/** The row's note: a special service's name and time are only here. */
+	note: string;
 	slot: SlotKey;
 }
 
@@ -585,7 +587,8 @@ export async function openSlots(db: D1Database, from: string, weeks = 8): Promis
 		// An empty Photo or Video is nobody doing it, not a gap; every other empty seat is one.
 		const s = rowToService(r, []);
 		for (const k of serviceSlots(s.slots, s.date))
-			if (s.slots[k] === '') out.push({ id: r.id, date: r.date, special: !!r.special, slot: k });
+			if (s.slots[k] === '')
+				out.push({ id: r.id, date: r.date, special: !!r.special, note: r.note, slot: k });
 	}
 	return out;
 }

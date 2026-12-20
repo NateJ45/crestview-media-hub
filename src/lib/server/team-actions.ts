@@ -7,7 +7,7 @@ import { recordDeclines } from './declines.js';
 import { slotTeam } from '#lib/rota-teams.js';
 import { finishedToday } from '#lib/service-day.js';
 import { jobsOf, longDate } from '#lib/team.js';
-import { heldWordsOn } from './mail-words.js';
+import { heldWordsOn } from '#lib/service-words.js';
 import { callAction, type SheetEnv } from './sheet.js';
 import { audit, getMeta, getService, listPeople } from './db.js';
 import { hubSetDay, sheetAnswer } from './away-dates.js';
@@ -42,7 +42,7 @@ export function refusalWords(r: Extract<ActionResult, { ok: false }>): string {
 /** What a row says about `rota` now, in words, for "here is what it says now". */
 export async function rowNow(db: D1Database, id: string, rota: string): Promise<string> {
 	const s = await getService(db, id);
-	if (!s) return 'That Sunday is no longer on the rota.';
+	if (!s) return 'That service is no longer on the rota.';
 	const jobs = jobsOf(s, rota);
 	const day = longDate(s.date);
 	if (jobs.length) return `${day}: you are on ${heldWordsOn(jobs, s)}.`;
@@ -97,9 +97,9 @@ export async function cantMakeIt(
 	told = false
 ): Promise<Outcome> {
 	const s = await getService(d.db, id);
-	if (!s) return { ok: false, message: 'That Sunday is no longer on the rota.' };
+	if (!s) return { ok: false, message: 'That service is no longer on the rota.' };
 	if (await happened(d, s, today, rota))
-		return { ok: false, message: 'That Sunday has already happened.' };
+		return { ok: false, message: 'That service has already happened.' };
 	const jobs = jobsOf(s, rota);
 	if (!jobs.length) {
 		return {
@@ -160,9 +160,9 @@ export async function setAway(
 	today: string
 ): Promise<Outcome> {
 	const s = await getService(d.db, id);
-	if (!s) return { ok: false, message: 'That Sunday is no longer on the rota.' };
+	if (!s) return { ok: false, message: 'That service is no longer on the rota.' };
 	if (await happened(d, s, today, rota))
-		return { ok: false, message: 'That Sunday has already happened.' };
+		return { ok: false, message: 'That service has already happened.' };
 	if (away && jobsOf(s, rota).length) {
 		return {
 			ok: false,

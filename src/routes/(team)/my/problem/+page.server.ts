@@ -1,7 +1,8 @@
 // In-app problem report ("something went wrong on Sunday").
 // Off (404) unless FORMS_IN_APP is "on". Any rota person may send one; `by` is the session.
 import { serviceName } from '#lib/catalog.js';
-import { currentService, dayServices, specialName } from '#lib/day-services.js';
+import { currentService, dayServices } from '#lib/day-services.js';
+import { specialName } from '#lib/service-words.js';
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { addDays, getMeta, servicesInRange, todayIso } from '#lib/server/db.js';

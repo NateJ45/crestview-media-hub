@@ -286,7 +286,7 @@ describe('the fixture rota', () => {
 				token
 			);
 			expect(next.state).toBe('gone');
-			expect(next.state === 'gone' && next.words).toBe('That Sunday has already happened.');
+			expect(next.state === 'gone' && next.words).toBe('That service has already happened.');
 		});
 	});
 });

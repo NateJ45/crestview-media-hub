@@ -392,7 +392,7 @@ describe('cantMakeIt', () => {
 		const before = hubWrites();
 		expect(await cantMakeIt(f.deps, 'Pat', '2026-11-22', '', '2026-11-23')).toMatchObject({
 			ok: false,
-			message: 'That Sunday has already happened.'
+			message: 'That service has already happened.'
 		});
 		expect(await cantMakeIt(f.deps, 'Pat', 'nope', '', TODAY)).toMatchObject({ ok: false });
 		expect(hubWrites()).toBe(before);

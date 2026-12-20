@@ -1,6 +1,7 @@
 // My details: the profile (picture, about me, what teammates see: D1 and R2 only, docs/REFERENCE.md
 // "Profiles and team directory"), wishes (Roster K:R through setMyWishes) and away dates
 // (a count only: they are pressed on the month on My Schedule). The person is always the viewer, never a form field.
+import { heldWordsOn } from '#lib/service-words.js';
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
@@ -161,7 +162,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 				date: s.date,
 				note: s.special ? s.note : '',
 				away: s.away.includes(rota),
-				jobs: jobWords(jobsOf(s, rota))
+				jobs: heldWordsOn(jobsOf(s, rota), s)
 			}))
 	};
 };

@@ -26,7 +26,7 @@ import {
 	type TeamCard,
 	type YouChip
 } from '#lib/service-page.js';
-import { everySeat, parseSlot, personIn, servicesOn, slotTeam } from '#lib/slots.js';
+import { everySeat, parseSlot, personIn, servicesOn, slotTeam, specialRoom } from '#lib/slots.js';
 import { awayWhy, readsRotaReasons, type AwayWhy } from '../away-reasons.js';
 import { partId, saidYes } from '../team-part.js';
 import { JOBS, serviceTime, withAmPm, type ServiceName } from '#lib/team.js';
@@ -196,7 +196,7 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 				id: `${row.id}:special`,
 				title: row.note || 'Special service',
 				time: null,
-				room: roomFor('Traditional', row),
+				room: specialRoom(row),
 				special: true,
 				seats: [...rota.map((r) => r.raw), ...bandFor(() => true)]
 			});
@@ -268,7 +268,12 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 		const mine = cards.some((c) => c.yours);
 		for (const c of cards)
 			for (const s of c.seats)
-				if (s.you && s.mark !== 'open')
+				// One job on both sets of a special's seats is one job to the person: one chip.
+				if (
+					s.you &&
+					s.mark !== 'open' &&
+					!you.some((y) => y.job === s.job && y.service === b.title)
+				)
 					you.push({
 						job: s.job,
 						service: b.title,

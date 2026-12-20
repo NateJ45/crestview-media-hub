@@ -41,7 +41,7 @@ import {
 	kindMeta
 } from '#lib/notices.js';
 import { jobWords } from '#lib/part-words.js';
-import { jobWordsOn, placeOn } from './mail-words.js';
+import { jobWordsOn, placeOn } from '#lib/service-words.js';
 import { allSlots, isSlotKey } from '#lib/slots.js';
 import { shortDay } from '#lib/search/dates.js';
 import { answerWords, plainNote, timeRange } from '#lib/meetings.js';
