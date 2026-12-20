@@ -40,8 +40,27 @@ export const rotaForward = (search: string): string =>
 export const rotaMonthForward = (search: string): string =>
 	withQuery('/my/schedule/month', withoutActions(search));
 
-/** The old band rota: Many weeks with the Band choice. */
-export const bandRotaForward = (): string => '/my/schedule?team=worship';
+/** The old band rota: Many weeks, where the band is one of the teams. */
+export const bandRotaForward = (): string => '/my/schedule?view=weeks';
 
 /** The old band crew page: the current service day (People shows the booth). */
 export const bandCrewForward = (): string => '/my/schedule/next';
+
+/**
+ * The old Team page (`/my/team`, until 2026-12-18): Tools and settings on the same team's tab, or,
+ * for a link to one person (`who`), that person in People.
+ */
+export function teamForward(search: string): string {
+	const q = withoutActions(search);
+	const who = q.get('who');
+	if (who !== null) return `/my/team/people?who=${encodeURIComponent(who)}`;
+	return withQuery('/my/tools', q);
+}
+
+/**
+ * The old away page (`/my/availability`, until 2026-12-19): the month on My Schedule. Its "How often"
+ * view goes to the check-in, which asks the same questions.
+ */
+export function awayForward(search: string): string {
+	return new URLSearchParams(search).get('view') === 'often' ? '/my/check-in' : '/my#away';
+}

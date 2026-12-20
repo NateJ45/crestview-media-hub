@@ -29,7 +29,7 @@
 	}: {
 		header: Snippet;
 		answers: Snippet;
-		/** The next date as a lead card. */
+		/** The next date as a lead card, and a leader's Needs you under it. */
 		lead: Snippet;
 		mid: Snippet;
 		calendar: Snippet;
@@ -40,7 +40,7 @@
 		calm?: string;
 		/** Anything in the middle column (coming up, open places). */
 		hasMid: boolean;
-		/** A lead card for the next date. */
+		/** Anything in `lead`: a next date, or a leader's list. */
 		hasLead?: boolean;
 		/** Three or more answers waiting: on a very wide screen they take two columns of their own. */
 		many?: boolean;
@@ -72,9 +72,9 @@
 		</div>
 
 		<div class="side">
-			<div class="wide-only" data-tour="home-calendar">{@render calendar()}</div>
+			<div class="month" id="away" data-tour="home-calendar">{@render calendar()}</div>
 			{#if quiet.length}
-				<ul class="quiet" aria-label="Away dates and what is new">
+				<ul class="quiet" aria-label="More for you">
 					{#each quiet as q (q.href + q.title)}
 						<li>
 							<a href={q.href}>
@@ -102,6 +102,7 @@
 		align-items: start;
 	}
 	.main,
+	.lead,
 	.mid,
 	.side {
 		display: flex;
@@ -119,9 +120,10 @@
 		padding-inline: var(--s-1);
 		color: var(--ink2);
 	}
-	/* A phone has the dates as rows; the month is for width. */
-	.wide-only {
-		display: none;
+	/* Under the dates on a phone, beside them from 1024px: days away are pressed on it. */
+	.month {
+		min-width: 0;
+		scroll-margin-top: calc(var(--rail-top) + var(--s-4));
 	}
 	.quiet {
 		list-style: none;
@@ -164,9 +166,6 @@
 					26rem
 				); /* raw-ok: the month column grows with the window */
 		}
-		.wide-only {
-			display: block;
-		}
 	}
 	/* From 1280px the left splits: answers beside the lead and the list, or the lead beside the
 	   list, and a group on its own takes the room it has. The columns are proportions, not
@@ -177,6 +176,10 @@
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			gap: var(--s-6) var(--gutter);
 			align-items: start;
+		}
+		/* The rows on the right keep their own heights; a long run of answers never pushes them apart. */
+		.main.split.has-cards {
+			grid-template-rows: auto 1fr;
 		}
 		.main.split.has-cards .answers {
 			grid-column: 1;

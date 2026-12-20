@@ -7,6 +7,7 @@
 	import { Button, Card, EmptyState, Field, Hidden, PageHeader } from '#lib/components/ui/index.js';
 	import BandPage from '#lib/components/band/BandPage.svelte';
 	import BandTabs from '#lib/components/band/BandTabs.svelte';
+	import WorshipCant from '#lib/components/worship/WorshipCant.svelte';
 	import RehearsalBlock from '#lib/components/band/RehearsalBlock.svelte';
 	import { positionName, serviceWords } from '#lib/components/band/band-format.js';
 	import { fmtDay } from '#lib/admin-format.js';
@@ -36,8 +37,8 @@
 						<span>
 							{d.first} cannot make {fmtDay(d.date)} ({positionName(data.positions, d.positionId)}).
 						</span>
-						<Button href="/admin/worship/band?day={d.date}" variant="secondary" size="sm">
-							Open the Schedule
+						<Button href="/my/schedule/{d.date}?tab=people" variant="secondary" size="sm">
+							Open the service
 						</Button>
 					</li>
 				{/each}
@@ -46,8 +47,8 @@
 						<span>
 							{o.first} can do {positionName(data.positions, o.positionId)} on {fmtDay(o.date)}.
 						</span>
-						<Button href="/admin/worship/band?day={o.date}" variant="secondary" size="sm">
-							Open the Schedule
+						<Button href="/my/schedule/{o.date}?tab=people" variant="secondary" size="sm">
+							Open the service
 						</Button>
 					</li>
 				{/each}
@@ -169,22 +170,6 @@
 				</div>
 				{#if asking === s.serviceKey && !declined}
 					<div class="band-sheet">
-						<p>
-							{#if s.cover.length}
-								These people play {positionName(data.positions, s.positionId)} and could cover. The worship
-								leader asks them, so you do not need to:
-							{:else}
-								Nobody else is marked for {positionName(data.positions, s.positionId)} yet. The worship
-								leader will still be told.
-							{/if}
-						</p>
-						{#if s.cover.length}
-							<ul class="band-chips">
-								{#each s.cover as c (c.first)}
-									<li>{c.first}{c.notes.length ? ` (${c.notes.join(', ')})` : ''}</li>
-								{/each}
-							</ul>
-						{/if}
 						<form
 							method="POST"
 							action="?/decline"
@@ -195,7 +180,16 @@
 							})}
 						>
 							<Hidden fields={{ serviceKey: s.serviceKey, on: 'yes' }} />
-							<Button type="submit">Tell the worship leader</Button>
+							<WorshipCant
+								id="band-{s.serviceKey}"
+								items={[
+									{
+										ask: { kind: 'band', serviceKey: s.serviceKey },
+										what: `${positionName(data.positions, s.positionId)}, ${serviceWords(s.kind, s.name)}`
+									}
+								]}
+							/>
+							<Button type="submit">Tell the worship leaders</Button>
 						</form>
 					</div>
 				{/if}

@@ -20,6 +20,8 @@ export interface RunSummary {
 	id: string;
 	date: string;
 	service: ServiceName;
+	/** A special service's own name (`runName`); '' = the service's. */
+	name: string;
 	state: 'live' | 'ended';
 	startedAt: string;
 	endedAt: string | null;
@@ -68,6 +70,7 @@ export async function summarise(db: D1Database, run: Run, now = new Date()): Pro
 		id: run.id,
 		date: run.date,
 		service: run.service,
+		name: run.name,
 		state: run.state,
 		startedAt: run.startedAt,
 		endedAt: run.endedAt,

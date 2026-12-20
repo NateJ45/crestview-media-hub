@@ -102,7 +102,7 @@
 
 <ContentEditor
 	title="Under-18 consent words"
-	back={{ href: '/admin/content', label: 'All content' }}
+	back={{ href: '/admin/content', label: 'Website and words' }}
 	bar={{
 		state: dstate,
 		actions: acts,

@@ -5,7 +5,7 @@
 	// that is next. "On now" is a word, a solid outline and first place; "Next" a word, a dashed
 	// outline and second place: never colour alone. Fixed heights, so a new item never moves the
 	// page. docs/DESIGN.md "Live Sunday".
-	import { serviceName, jobName } from '#lib/catalog.js';
+	import { jobName } from '#lib/catalog.js';
 	import Icon from '../Icon.svelte';
 	import Button from '../ui/Button.svelte';
 	import Chip from '../ui/Chip.svelte';
@@ -23,6 +23,7 @@
 	import { cueIn } from './cue-motion.js';
 	import { bigCue } from './big-cue.svelte.js';
 	import { edgeFade } from '#lib/edge-fade.js';
+	import { runName, runWords } from '#lib/run-name.js';
 	import { cueFor, runItems, secondsSince, nextIndex } from '#lib/live-run.js';
 	import { readoutTime } from '#lib/console.js';
 	import { JOB_ICON, JOB_NAMES, KIND_ICON } from '#lib/cue-grid.js';
@@ -113,7 +114,7 @@
 		<div class="top">
 			<StatusLamp state="live" />
 			<p class="who">
-				<strong>{serviceName(run.service)}</strong>
+				<strong>{runName(run)}</strong>
 				<span>{run.youAreCaller ? 'You are calling' : `${run.caller} is calling`}</span>
 			</p>
 			<p class="since">
@@ -436,8 +437,8 @@
 
 <Sheet bind:open={confirmTake} title="Take over the call?" width="narrow">
 	<p>
-		{run.caller} is calling the {serviceName(run.service)} service. If you take over, your Go moves everyone's
-		screens and theirs stops working. It is noted.
+		{run.caller} is calling {runWords(run)}. If you take over, your Go moves everyone's screens and
+		theirs stops working. It is noted.
 	</p>
 	{#snippet footer()}
 		<Button icon="hand" busy={lr.busy} onclick={take}>Take over the call</Button>

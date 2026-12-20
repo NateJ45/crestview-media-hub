@@ -309,11 +309,11 @@ export function badge(origin: string | undefined, file: string, size = 32): stri
  * A job's details one to a line (2026-12-03, Nathan: one long line read badly): the service and
  * time, when to arrive, then the room.
  */
-export function jobLines(j: MyJob): string[] {
+export function jobLines(j: MyJob, date?: string): string[] {
 	const lines = [
 		j.time
-			? `${serviceName(j.service)}, ${clock(j.time)}${j.also ? ` and ${clock(j.also)}` : ''}`
-			: serviceName(j.service)
+			? `${serviceName(j.service, date)}, ${clock(j.time)}${j.also ? ` and ${clock(j.also)}` : ''}`
+			: serviceName(j.service, date)
 	];
 	if (j.arrive) lines.push(`Arrive by ${clock(j.arrive)}`);
 	if (j.room) lines.push(j.room);
@@ -322,19 +322,19 @@ export function jobLines(j: MyJob): string[] {
 }
 
 /** "Sound, Traditional, 9:30 am" */
-export function jobLine(j: MyJob, withRoom = false): string {
-	const parts = [`${jobName(j.role)}, ${serviceName(j.service)}`];
+export function jobLine(j: MyJob, withRoom = false, date?: string): string {
+	const parts = [`${jobName(j.role)}, ${serviceName(j.service, date)}`];
 	if (j.time) parts.push(clock(j.time));
 	if (withRoom) parts.push(j.room);
 	return parts.join(', ');
 }
 
 /** The arrive-by words for the plain text version. */
-function arriveLines(jobs: MyJob[]): string[] {
+function arriveLines(jobs: MyJob[], date: string): string[] {
 	const arrive = jobs.filter((j) => j.arrive);
 	if (arrive.length === 1 && jobs.length === 1) return [`Arrive by ${clock(arrive[0].arrive)}.`];
 	return arrive.map(
-		(j) => `${jobName(j.role)}, ${serviceName(j.service)}: arrive by ${clock(j.arrive)}.`
+		(j) => `${jobName(j.role)}, ${serviceName(j.service, date)}: arrive by ${clock(j.arrive)}.`
 	);
 }
 
@@ -344,13 +344,13 @@ export function sundayCard(iso: string, jobs: MyJob[], origin?: string, text?: s
 	const rows = jobs
 		.map((j, n) => {
 			const icon = badge(origin, `job-${j.tone}`);
-			const lines = jobLines(j)
+			const lines = jobLines(j, iso)
 				.map((l) => `<div class="k-ink2" style="${META}padding-top:2px;">${esc(l)}</div>`)
 				.join('');
 			const rule = n
 				? `<tr><td colspan="${icon ? 2 : 1}" style="padding:12px 0;"><div class="k-hair" style="border-top:1px solid ${C.edge};height:0;font-size:0;line-height:0;">&nbsp;</div></td></tr>`
 				: '';
-			return `${rule}<tr>${icon ? `<td width="44" valign="top" style="width:44px;">${icon}</td>` : ''}<td valign="top"><div class="k-ink" style="font-family:${FONT};font-size:17px;line-height:32px;font-weight:700;color:${C.ink};">${esc(j.role)}</div>${lines}</td></tr>`;
+			return `${rule}<tr>${icon ? `<td width="44" valign="top" style="width:44px;">${icon}</td>` : ''}<td valign="top"><div class="k-ink" style="font-family:${FONT};font-size:17px;line-height:32px;font-weight:700;color:${C.ink};">${esc(jobName(j.role))}</div>${lines}</td></tr>`;
 		})
 		.join('');
 	return {
@@ -360,7 +360,11 @@ export function sundayCard(iso: string, jobs: MyJob[], origin?: string, text?: s
 		),
 		text:
 			text ??
-			[monthDay(iso), ...jobs.map((j) => `- ${jobLine(j, true)}`), ...arriveLines(jobs)].join('\n')
+			[
+				monthDay(iso),
+				...jobs.map((j) => `- ${jobLine(j, true, iso)}`),
+				...arriveLines(jobs, iso)
+			].join('\n')
 	};
 }
 
@@ -436,7 +440,7 @@ export function rotaGrid(days: GridDay[], origin?: string): MailBlock {
 		const titles = [...new Set(d.jobs.map((j) => j.service))];
 		const parts = titles.map((t) =>
 			group(
-				serviceName(t),
+				serviceName(t, d.date),
 				d.jobs.filter((j) => j.service === t)
 			)
 		);

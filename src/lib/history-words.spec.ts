@@ -53,7 +53,7 @@ describe('Schedule changes log', () => {
 				was: '',
 				now: 'Sam Rivera'
 			})
-		).toBe('Jordan put Sam on Camera, Sun 13 Dec (was nobody)');
+		).toBe('Jordan put Sam on Camera, Sun, Dec 13 (was nobody)');
 	});
 	it('words a swap, a removal and a clear', () => {
 		expect(
@@ -64,7 +64,7 @@ describe('Schedule changes log', () => {
 				was: 'Pat Hale',
 				now: 'Sam'
 			})
-		).toBe('Jordan put Sam on Sound, Sun 13 Dec (was Pat)');
+		).toBe('Jordan put Sam on Sound, Sun, Dec 13 (was Pat)');
 		expect(changeSentence({ by: 'Jordan', job: 'Sound', was: 'Pat Hale', now: '' })).toBe(
 			'Jordan took Pat off Sound'
 		);
@@ -86,7 +86,7 @@ describe('Schedule changes log', () => {
 		expect(changeSentence({ by: 'Jordan' })).toBe('Jordan made a change');
 	});
 	it('formats Sundays and passes other text through', () => {
-		expect(sundayWords('2026-12-13')).toBe('Sun 13 Dec');
+		expect(sundayWords('2026-12-13')).toBe('Sun, Dec 13');
 		expect(sundayWords('Dec 14')).toBe('Dec 14');
 	});
 });

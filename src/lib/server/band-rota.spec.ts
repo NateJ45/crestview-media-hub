@@ -256,11 +256,17 @@ describe('one writer', () => {
 			'src/lib/server/band-rota.spec.ts',
 			'src/lib/server/band-rota.ts',
 			'src/lib/server/band-setlist.ts',
+			// Deleting or clearing a service takes its band with it in the same write, and Undo brings both back.
+			'src/lib/server/service-acts-read.ts',
+			'src/lib/server/service-acts.spec.ts',
+			'src/lib/server/service-acts.ts',
 			'src/lib/server/service-page/band-day.spec.ts',
 			'src/lib/server/service-page/lead.spec.ts',
 			'src/lib/server/service-page/own-actions.spec.ts',
 			'src/lib/server/service-page/people.spec.ts',
-			'src/lib/server/service-page/privacy.spec.ts'
+			'src/lib/server/service-page/privacy.spec.ts',
+			'src/lib/server/weeks-grid.spec.ts',
+			'src/lib/server/worship-people-desks.spec.ts'
 		]);
 	});
 });

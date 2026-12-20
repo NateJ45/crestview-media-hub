@@ -5,6 +5,10 @@
 import { can, type AnyRole, type LeaderTeam } from '#lib/capabilities.js';
 import type { CardTeam, PageTeam } from '#lib/service-page.js';
 import { PAGE_TEAMS } from '#lib/service-page.js';
+import { bandTypeOf } from '#lib/band.js';
+import { parseSlot } from '#lib/slots.js';
+import type { RecordInfo } from '#lib/recorded.js';
+import { eachService } from '#lib/teams.js';
 
 /** A person who could take a place, with the words that say why they are on the list. */
 export interface LeadCandidate {
@@ -12,7 +16,7 @@ export interface LeadCandidate {
 	name: string;
 	/** What to show: the rota name, or a first name and initial for a guest. */
 	label: string;
-	/** Short facts: "Trained", "Standby", "Last on 6 Dec". */
+	/** Short facts: "Trained", "Standby", "Last on Dec 6". */
 	why: string[];
 	/** The last Sunday they served before today, for the ordering. */
 	lastServed: string | null;
@@ -55,6 +59,12 @@ export interface LeadSeat {
 	ask: LeadAsk | null;
 	/** The name the suggestion sheet starts with ('' when nobody fits). */
 	pick: string;
+	/** Who said they can't take it, while nobody else has ('' nobody). For this team's leader only. */
+	saidNo: string;
+	/** The rota name an answer is recorded for: who is on it, or who said no to it. */
+	answers?: string;
+	/** Writing down that person's answer (recorded-answers.ts). */
+	record?: RecordInfo;
 }
 
 /** The team menu's facts for one team on one service row. */
@@ -80,6 +90,49 @@ export interface LeadPart {
 	teams: PageTeam[];
 	seats: Record<string, LeadSeat>;
 	cards: Record<string, LeadCard>;
+	/** Jobs a date does not have yet, by `<row id>|<team>`: what "Add a job" offers. */
+	add: Record<string, AddJob[]>;
+}
+
+/** A job on one part of a date: a service's key or `day`, or a band service and its position. */
+export interface JobPlace {
+	part: string;
+	job: string;
+}
+
+export interface AddJob extends JobPlace {
+	label: string;
+}
+
+/** Most places one job may have on a service. */
+export const NEED_MAX = 9;
+
+/** The job a place belongs to, as `?/needed` names it. */
+export function placeOf(seat: Pick<LeadSeat, 'slot' | 'band'>): JobPlace | null {
+	if (seat.band) return { part: seat.band.serviceKey, job: seat.band.positionId };
+	const s = seat.slot ? parseSlot(seat.slot) : null;
+	return s ? { part: s.part, job: s.job } : null;
+}
+
+/**
+ * Whether how many are needed can be changed for one date. The band's number has a date of its own
+ * only on a Sunday service; a special service's band is one number for all of them (Rota setup).
+ */
+export function canStep(seat: Pick<LeadSeat, 'slot' | 'band'>, date: string): boolean {
+	if (!seat.band) return !!seat.slot;
+	return bandTypeOf(seat.band.serviceKey) !== 'special' && isSunday(date);
+}
+
+const isSunday = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00Z`).getUTCDay() === 0;
+
+/**
+ * Whether one fewer is possible: some place is open, and for the band it is the last one, since its
+ * places are numbered and a held one is never taken away.
+ */
+export function canStepDown(seats: readonly LeadSeat[]): boolean {
+	if (!seats.length) return false;
+	if (!seats[0].band) return seats.some((s) => !s.person);
+	return !seats.reduce((a, b) => (b.band!.seat > a.band!.seat ? b : a)).person;
 }
 
 /** One open place in the suggestion sheet: the seat and its words ("Camera, Contemporary"). */
@@ -90,11 +143,56 @@ export interface SuggestRow {
 
 /** What Undo needs to put each place back (AV and Creative: the person just put on). */
 export interface PutOn {
-	team: PageTeam;
+	team: CardTeam;
 	rowId: string;
 	slot: string;
 	person: string;
 	band?: { serviceKey: string; positionId: string; seat: number };
+}
+
+// ---------- the same people all day ----------
+
+/** The seats of the same job at the day's other services, open, for a team that keeps its people all day. */
+export function otherServiceSeats(
+	all: Readonly<Record<string, LeadSeat>>,
+	seats: readonly LeadSeat[]
+): LeadSeat[] {
+	const [s] = seats;
+	const at = s && placeOf(s);
+	// Someone being changed for someone else is one place's business, never the whole day's.
+	if (!at || at.part === 'day' || eachService(s.team) || seats.some((x) => x.person)) return [];
+	return Object.values(all).filter((x) => {
+		const p = placeOf(x);
+		return (
+			x.rowId === s.rowId &&
+			x.team === s.team &&
+			!x.person &&
+			!!p &&
+			p.part !== 'day' &&
+			p.part !== at.part &&
+			p.job === at.job
+		);
+	});
+}
+
+/**
+ * Who goes on at the other services too: each person once a service, on the first open place, and
+ * only where they are on that service's own list of people who are free and trained.
+ */
+export function followPicks(
+	others: readonly LeadSeat[],
+	people: readonly string[]
+): { seat: LeadSeat; person: string }[] {
+	const out: { seat: LeadSeat; person: string }[] = [];
+	const parts = [...new Set(others.map((s) => placeOf(s)!.part))];
+	for (const part of parts) {
+		const left = others.filter((s) => placeOf(s)!.part === part);
+		for (const person of people) {
+			const i = left.findIndex((s) => s.candidates.some((c) => c.name === person));
+			if (i >= 0) out.push({ seat: left.splice(i, 1)[0], person });
+		}
+	}
+	return out;
 }
 
 // ---------- who leads what ----------
@@ -130,13 +228,13 @@ export const ROOM_OF: Record<PageTeam, string> = {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** "6 Dec". */
+/** "Dec 6". */
 export function shortDate(date: string): string {
 	const [, m, d] = date.slice(0, 10).split('-').map(Number);
-	return `${d} ${MONTHS[m - 1]}`;
+	return `${MONTHS[m - 1]} ${d}`;
 }
 
-/** "Last on 6 Dec", or "Not served lately". */
+/** "Last on Dec 6", or "Not served lately". */
 export const lastWords = (last: string | null): string =>
 	last ? `Last on ${shortDate(last)}` : 'Not served lately';
 

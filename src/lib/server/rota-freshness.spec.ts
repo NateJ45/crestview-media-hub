@@ -13,7 +13,7 @@ import { cantMakeIt } from './team-actions';
 import { answerRequest, askToCover } from './requests';
 import { askableFor, scheduleData } from './admin-data';
 import { runEdit } from './admin-actions';
-import { availabilityTiles, saveDaysHub } from './availability';
+import { loadAwayMonth, saveAwayDays } from './away-month';
 import { liveAway } from './away-store';
 import { loadMySundays } from './team-sundays';
 
@@ -102,66 +102,52 @@ describe('a rota write shows on the next load', () => {
 
 	it('an away day marked and taken back sticks in both stores, with no sync between', async () => {
 		const day = '2026-12-27';
-		const rows = () => servicesInRange(db, TODAY, '2027-02-28');
-		const tile = async () =>
-			availabilityTiles(await rows(), 'Sam', null, TODAY, NOW).find((t) => t.date === day)!;
+		const shown = async () =>
+			(
+				await loadAwayMonth(db, {
+					person: 'Sam',
+					onRota: true,
+					band: false,
+					today: TODAY,
+					action: '',
+					now: NOW
+				})
+			).items.some((i) => i.days.includes(day));
+		const save = (add: string[], back: string[]) =>
+			saveAwayDays(deps(), 'Sam', { add, back, reason: '' }, { today: TODAY, now: NOW });
 		const awayCol = () =>
 			(
 				db.raw.prepare(`SELECT away FROM av_sundays WHERE service_id = ?`).get(day) as {
 					away: string;
 				}
 			).away;
-		expect((await tile()).state).toBe('free');
+		expect(await shown()).toBe(false);
 		const before = syncs();
 
-		const mark = await saveDaysHub(
-			deps(),
-			'Sam',
-			{ away: [day], back: [] },
-			{ tiles: availabilityTiles(await rows(), 'Sam', null, TODAY, NOW), rows: await rows() },
-			NOW
-		);
+		const mark = await save([day], []);
 		expect(mark.ok).toBe(true);
 		expect(awayCol()).toContain('Sam');
-		expect((await tile()).state).toBe('away');
+		expect(await shown()).toBe(true);
 
-		const back = await saveDaysHub(
-			deps(),
-			'Sam',
-			{ away: [], back: [day] },
-			{ tiles: availabilityTiles(await rows(), 'Sam', null, TODAY, NOW), rows: await rows() },
-			NOW
-		);
+		const back = await save([], [day]);
 		expect(back.ok).toBe(true);
 		// Both stores let the day go, and the page reads it as free.
 		expect(awayCol()).not.toContain('Sam');
 		expect(await liveAway(db, { person: 'Sam', from: day, to: day })).toEqual([]);
-		expect((await tile()).state).toBe('free');
+		expect(await shown()).toBe(false);
 		// The rebuilds were the write's own, not a sync someone ran.
 		expect(syncs()).toBe(before + 2);
 	});
 
 	it('a take-back still reaches the rota when the mirror lagged the mark (the old bug)', async () => {
 		const day = '2026-12-27';
-		const rows = () => servicesInRange(db, TODAY, '2027-02-28');
 		const lagging = { ...deps(), refresh: undefined };
+		const save = (add: string[], back: string[]) =>
+			saveAwayDays(lagging, 'Sam', { add, back, reason: '' }, { today: TODAY, now: NOW });
 		// Marked away with no rebuild afterwards: the mirror still says Sam is free.
-		await saveDaysHub(
-			lagging,
-			'Sam',
-			{ away: [day], back: [] },
-			{ tiles: availabilityTiles(await rows(), 'Sam', null, TODAY, NOW), rows: await rows() },
-			NOW
-		);
-		const tiles = availabilityTiles(await rows(), 'Sam', null, TODAY, NOW);
-		expect(tiles.find((t) => t.date === day)!.state).toBe('away'); // the hub's away_dates row
-		await saveDaysHub(
-			lagging,
-			'Sam',
-			{ away: [], back: [day] },
-			{ tiles, rows: await rows() },
-			NOW
-		);
+		await save([day], []);
+		expect(await liveAway(db, { person: 'Sam', from: day, to: day })).toHaveLength(1);
+		await save([], [day]);
 		const away = (
 			db.raw.prepare(`SELECT away FROM av_sundays WHERE service_id = ?`).get(day) as {
 				away: string;

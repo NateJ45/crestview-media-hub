@@ -1,19 +1,19 @@
 <script lang="ts">
-	// The brand kit's files: upload a logo, template or example picture, then pick it from a
-	// list's File field. Putting a file away never deletes it. Uploaded pictures lose their
-	// location first; nothing here is a photo of the team (logos and templates only).
+	// The brand kit's files, a section under the editor of a list that has a File field: add a logo,
+	// template or example picture, then pick it from the field above at once. Putting a file away never
+	// deletes it. Uploaded pictures lose their location first; nothing here is a photo of the team
+	// (logos and templates only). Nothing here reloads the page or the list above: only the shelf is
+	// re-read, so words typed in the list are kept. Actions: fileUpload, fileArchive, fileUnarchive.
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { menuAction } from '#lib/forms/enhance.js';
 	import { contextMenu, linkMenu } from '#lib/components/ui/context-menu.svelte.js';
-	import { Button, Card, PageHeader } from '#lib/components/ui/index.js';
+	import { Button, Card } from '#lib/components/ui/index.js';
 	import { BRAND_ACCEPT, brandFileHref } from '#lib/brand.js';
 	import { toast } from '#lib/toast.svelte.js';
 
-	type Props = {
-		data: import('../../../routes/(admin)/admin/content/brand/files/$types.js').PageData;
-	};
-	let { data }: Props = $props();
+	type BrandFile = { id: string; name: string; bytes: number };
+	let { files, archived }: { files: BrandFile[]; archived: BrandFile[] } = $props();
 	let busy = $state(false);
 	let picker = $state<HTMLInputElement | null>(null);
 
@@ -38,18 +38,11 @@
 	};
 </script>
 
-<svelte:head><title>Brand kit files</title></svelte:head>
-
-<PageHeader
-	title="Brand kit files"
-	back={{ href: '/admin/content/brand/logos', label: 'Brand kit' }}
-/>
-
-<div class="stack">
+<div id="files" class="stack">
 	<Card title="Add a file" level={2} sem="brand">
 		<form
 			method="POST"
-			action="?/upload"
+			action="?/fileUpload"
 			enctype="multipart/form-data"
 			use:enhance={submit}
 			class="row"
@@ -64,17 +57,17 @@
 		</form>
 	</Card>
 
-	<Card title="Files" level={2} figure={data.files.length}>
-		{#if data.files.length}
+	<Card title="Files" level={2} figure={files.length}>
+		{#if files.length}
 			<ul class="plain">
-				{#each data.files as f (f.id)}
+				{#each files as f (f.id)}
 					<li
 						use:contextMenu={() =>
 							linkMenu(f.name, brandFileHref(f.id), [
 								{
 									label: 'Put away',
 									icon: 'archive',
-									onselect: () => menuAction('?/archive', { id: f.id })
+									onselect: () => menuAction('?/fileArchive', { id: f.id })
 								}
 							])}
 					>
@@ -82,7 +75,7 @@
 							<a class="tap-hit" href={brandFileHref(f.id)}>{f.name}</a>
 							<span class="muted"> · {size(f.bytes)}</span>
 						</div>
-						<form method="POST" action="?/archive" use:enhance={submit}>
+						<form method="POST" action="?/fileArchive" use:enhance={submit}>
 							<input type="hidden" name="id" value={f.id} />
 							<Button type="submit" variant="quiet" size="sm">Put away</Button>
 						</form>
@@ -94,10 +87,10 @@
 		{/if}
 	</Card>
 
-	{#if data.archived.length}
-		<Card title="Put away" level={2} figure={data.archived.length}>
+	{#if archived.length}
+		<Card title="Put away" level={2} figure={archived.length}>
 			<ul class="plain">
-				{#each data.archived as f (f.id)}
+				{#each archived as f (f.id)}
 					<li
 						use:contextMenu={() => ({
 							label: f.name,
@@ -106,14 +99,14 @@
 									{
 										label: 'Bring back',
 										icon: 'history',
-										onselect: () => menuAction('?/unarchive', { id: f.id })
+										onselect: () => menuAction('?/fileUnarchive', { id: f.id })
 									}
 								]
 							]
 						})}
 					>
 						<span>{f.name}</span>
-						<form method="POST" action="?/unarchive" use:enhance={submit}>
+						<form method="POST" action="?/fileUnarchive" use:enhance={submit}>
 							<input type="hidden" name="id" value={f.id} />
 							<Button type="submit" variant="quiet" size="sm">Bring back</Button>
 						</form>
@@ -125,6 +118,10 @@
 </div>
 
 <style>
+	/* Under the list it belongs to, as the history below it. */
+	#files {
+		margin-top: var(--s-4);
+	}
 	.stack {
 		display: grid;
 		gap: var(--gutter);

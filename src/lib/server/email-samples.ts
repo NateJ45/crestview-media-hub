@@ -22,6 +22,7 @@ import { buildFriday, buildMonthly, buildWednesday, type PreviewRow } from './em
 import { enquiryMail, signInMail } from './hub-mail.js';
 import type { Mail } from './mail.js';
 import { MEMBER_SAMPLES, memberSample, type MemberSampleKind } from './member-samples.js';
+import { mailJobs } from './mail-words.js';
 import type { MyJob } from './team-sundays.js';
 import { SCHEDULE_DESK } from '#lib/schedule-link.js';
 
@@ -35,13 +36,14 @@ const SAMPLE_WEEKS = ['2027-03-07', '2027-03-14', '2027-03-21', '2027-03-28', '2
 			['Jordan', 'Sam', 'Pat', 'Alex', 'Pat', 'Sam'],
 			['Sam', 'Alex', 'Jordan', 'Pat', 'Alex', 'Jordan']
 		][n];
+		// As the hub lists them: the earlier service first.
 		const jobs = [
-			['Stream', 'Traditional', 'stream'],
+			['Sound', 'Contemporary', 'sound'],
+			['ProPresenter', 'Contemporary', 'pp'],
 			['Sound', 'Traditional', 'sound'],
 			['ProPresenter', 'Traditional', 'pp'],
-			['Camera', 'Traditional', 'cam'],
-			['Sound', 'Contemporary', 'sound'],
-			['ProPresenter', 'Contemporary', 'pp']
+			['Stream', 'Traditional', 'stream'],
+			['Camera', 'Traditional', 'cam']
 		];
 		return {
 			date,
@@ -97,31 +99,31 @@ function nextSunday(now: Date): string {
 const addDays = (iso: string, n: number) =>
 	new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
-const JOBS: MyJob[] = [
-	{
-		slot: 'tradSound',
-		role: 'Sound',
-		service: 'Traditional',
-		tone: 'sound',
-		time: '9:30',
-		arrive: '8:45',
-		room: 'Main Sanctuary'
-	},
-	{
-		slot: 'contPro',
-		role: 'ProPresenter',
-		service: 'Contemporary',
-		tone: 'pp',
-		time: '11:00',
-		arrive: '10:30',
-		room: 'Main Sanctuary'
-	}
-];
+const SOUND: MyJob = {
+	slot: 'tradSound',
+	role: 'Sound',
+	service: 'Traditional',
+	tone: 'sound',
+	time: '11:00',
+	arrive: '10:00',
+	room: 'Main Sanctuary'
+};
+const SLIDES: MyJob = {
+	slot: 'contPro',
+	role: 'ProPresenter',
+	service: 'Contemporary',
+	tone: 'pp',
+	time: '9:00',
+	arrive: '8:15',
+	room: 'Middle Sanctuary'
+};
+/** Both, the earlier service first, as every card and email lists them. */
+const JOBS: MyJob[] = [SLIDES, SOUND];
 
 /** The made-up calendar file each dated sample carries, built as the real senders build theirs. */
 function sampleCalendar(kind: SampleKind, now: Date): Mail['attachments'] {
 	const sunday = nextSunday(now);
-	const card = { id: sunday, date: sunday, note: '', special: false, jobs: [JOBS[0]] };
+	const card = { id: sunday, date: sunday, note: '', special: false, jobs: [SOUND] };
 	const place = { date: sunday, start: '18:30', endTime: '', place: 'Fellowship Hall' };
 	const shoot = { ...place, id: 'sample', title: 'Youth night', status: 'open' } as Parameters<
 		typeof openShootCalendar
@@ -200,8 +202,8 @@ function drawSample(
 		special: false,
 		note: '',
 		times: [
-			{ service: 'Traditional', time: '9:30' },
-			{ service: 'Contemporary', time: '11:00' }
+			{ service: 'Contemporary', time: '9:00' },
+			{ service: 'Traditional', time: '11:00' }
 		]
 	};
 	const links = {
@@ -222,8 +224,11 @@ function drawSample(
 	if (kind === 'special') {
 		const built = buildFriday({
 			name: 'Sam',
-			row: { ...row, special: true, note: 'Christmas Eve candlelight service, 7:00 pm.' },
-			jobs: [{ ...JOBS[0], time: '19:00', arrive: '18:15' }],
+			row: { ...row, special: true, note: 'Christmas Eve, 7:00 pm' },
+			// As the hub holds it: the time is in the note, never on the job.
+			jobs: mailJobs({ date: sunday, special: true, note: 'Christmas Eve, 7:00 pm' }, [
+				{ ...SOUND, time: null, arrive: null }
+			]),
 			links,
 			origin,
 			copy,
@@ -284,7 +289,7 @@ function drawSample(
 			return asMail(
 				buildWednesday({
 					row,
-					jobs: [JOBS[0]],
+					jobs: [SOUND],
 					open: 2,
 					filled: { filled: 9, total: 11 },
 					links,
@@ -308,8 +313,8 @@ function drawSample(
 					month: new Date(now).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' }),
 					stats: { fillRate: 86, open: 5, onRota: 24, trained: 19 },
 					sundays: [
-						{ date: sunday, jobs: [JOBS[0]] },
-						{ date: addDays(sunday, 14), jobs: [JOBS[1]] }
+						{ date: sunday, jobs: [SOUND] },
+						{ date: addDays(sunday, 14), jobs: [SLIDES] }
 					],
 					myUrl: `${origin}/my`,
 					origin,
@@ -359,7 +364,8 @@ function drawSample(
 					ref: 'sample',
 					subject: `Cover needed: Photo, ${new Date(`${sunday}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })}`,
 					text: "Sam can't make Photo that Sunday.",
-					path: SCHEDULE_DESK
+					path: SCHEDULE_DESK,
+					button: 'Open the Schedule'
 				},
 				to,
 				origin,

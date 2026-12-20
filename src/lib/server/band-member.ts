@@ -16,7 +16,9 @@ import {
 	setBandSlot,
 	type BandServiceView
 } from './band-rota.js';
-import { bandFirst, guestNames } from './band-names.js';
+import { bandFirst, bandShort, guestNames } from './band-names.js';
+import { TOLD, cleanReason } from '#lib/cant-words.js';
+import { withdrawWorshipAsks, worshipAskWords } from './worship-asks.js';
 import { rehearsalWords, type Rehearsal, type RunItem } from '#lib/band-rehearsal.js';
 import { rehearsalResponses, rehearsalsFor } from './band-rehearsal.js';
 
@@ -136,7 +138,14 @@ async function holds(
 /** "I'll be there" (on) or taking it back (off). Only for a service the person holds a seat on. */
 export async function setBandConfirm(
 	db: D1Database,
-	i: { rota: string; serviceKey: string; on: boolean; now?: Date }
+	i: {
+		rota: string;
+		serviceKey: string;
+		on: boolean;
+		now?: Date;
+		/** The worship leader writing down an answer this person gave them (recorded-answers.ts). */
+		recordedBy?: string;
+	}
 ): Promise<Result> {
 	const seat = await holds(db, i.rota, i.serviceKey);
 	if (!seat) return { ok: false, reason: 'not-yours' };
@@ -144,11 +153,13 @@ export async function setBandConfirm(
 	if (i.on) {
 		await db
 			.prepare(
-				`INSERT INTO band_confirmations (service_key, rota, position_id, seat, confirmed_at)
-				 VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT DO NOTHING`
+				`INSERT INTO band_confirmations
+				   (service_key, rota, position_id, seat, confirmed_at, recorded_by)
+				 VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT DO NOTHING`
 			)
-			.bind(i.serviceKey, i.rota, seat.position_id, seat.seat, at)
+			.bind(i.serviceKey, i.rota, seat.position_id, seat.seat, at, i.recordedBy ?? null)
 			.run();
+		if (!i.recordedBy) await ownNow(db, 'band_confirmations', i.serviceKey, i.rota);
 		// A yes answers a "can't" they said earlier: the person changed their mind.
 		await db
 			.prepare(
@@ -157,6 +168,7 @@ export async function setBandConfirm(
 			)
 			.bind(at, i.serviceKey, i.rota)
 			.run();
+		await withdrawWorshipAsks(db, 'band', i.serviceKey, i.rota, i.now);
 	} else {
 		await db
 			.prepare(
@@ -166,18 +178,49 @@ export async function setBandConfirm(
 			.bind(at, i.serviceKey, i.rota)
 			.run();
 	}
-	await audit(db, i.rota, i.on ? 'band-confirm' : 'band-unconfirm', { service: i.serviceKey });
+	await audit(db, i.recordedBy ?? i.rota, i.on ? 'band-confirm' : 'band-unconfirm', {
+		service: i.serviceKey,
+		...(i.recordedBy ? { recorded: true } : {})
+	});
 	return { ok: true };
 }
+
+/** The person has now said it themselves, so it no longer reads as recorded by a leader. */
+const ownNow = (
+	db: D1Database,
+	table: 'band_confirmations' | 'band_declines',
+	serviceKey: string,
+	rota: string
+) =>
+	db
+		.prepare(
+			`UPDATE ${table} SET recorded_by = NULL
+			 WHERE service_key = ?1 AND rota = ?2 AND archived_at IS NULL AND recorded_by IS NOT NULL`
+		)
+		.bind(serviceKey, rota)
+		.run();
 
 /**
  * "I can't make it" (on) or "I can make it after all" (off). The seat stays held until a leader
  * puts someone else in it; a decline only tells them. Taking a decline back works only while the
- * seat is still the person's, and clears nothing else.
+ * seat is still the person's, and clears nothing else but an ask still waiting. `reason` is for the
+ * worship leaders only, on their own pages and in their own email; `suggested` is somebody
+ * `coverPeople` named (the caller has checked), who is asked once (suggested-asks.ts). Neither is in
+ * the audit row.
  */
 export async function setBandDecline(
 	db: D1Database,
-	i: { rota: string; serviceKey: string; on: boolean; now?: Date }
+	i: {
+		rota: string;
+		serviceKey: string;
+		on: boolean;
+		now?: Date;
+		reason?: string;
+		suggested?: string;
+		/** The form said who is asked, and that the reason goes in the leaders' email. */
+		told?: boolean;
+		recordedBy?: string;
+	}
 ): Promise<Result> {
 	const seat = await holds(db, i.rota, i.serviceKey);
 	if (!seat) return { ok: false, reason: 'not-yours' };
@@ -185,11 +228,23 @@ export async function setBandDecline(
 	if (i.on) {
 		await db
 			.prepare(
-				`INSERT INTO band_declines (service_key, rota, position_id, seat, declined_at)
-				 VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT DO NOTHING`
+				`INSERT INTO band_declines
+				   (service_key, rota, position_id, seat, declined_at, reason, suggested, recorded_by, told)
+				 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) ON CONFLICT DO NOTHING`
 			)
-			.bind(i.serviceKey, i.rota, seat.position_id, seat.seat, at)
+			.bind(
+				i.serviceKey,
+				i.rota,
+				seat.position_id,
+				seat.seat,
+				at,
+				cleanReason(i.reason) || null,
+				i.suggested || null,
+				i.recordedBy ?? null,
+				i.told ? TOLD : null
+			)
 			.run();
+		if (!i.recordedBy) await ownNow(db, 'band_declines', i.serviceKey, i.rota);
 		await db
 			.prepare(
 				`UPDATE band_confirmations SET archived_at = ?1
@@ -205,8 +260,12 @@ export async function setBandDecline(
 			)
 			.bind(at, i.serviceKey, i.rota)
 			.run();
+		await withdrawWorshipAsks(db, 'band', i.serviceKey, i.rota, i.now);
 	}
-	await audit(db, i.rota, i.on ? 'band-decline' : 'band-decline-back', { service: i.serviceKey });
+	await audit(db, i.recordedBy ?? i.rota, i.on ? 'band-decline' : 'band-decline-back', {
+		service: i.serviceKey,
+		...(i.recordedBy ? { recorded: true } : {})
+	});
 	return { ok: true };
 }
 
@@ -228,6 +287,17 @@ export async function coverList(
 	positionId: string,
 	exceptRota: string
 ): Promise<CoverPerson[]> {
+	const people = await coverPeople(db, serviceKey, positionId, exceptRota);
+	return people.map(({ first, level, notes }) => ({ first, level, notes }));
+}
+
+/** The same people with who they are, for the server only (a pick, and the one email it sends). */
+export async function coverPeople(
+	db: D1Database,
+	serviceKey: string,
+	positionId: string,
+	exceptRota: string
+): Promise<(CoverPerson & { rota: string; label: string })[]> {
 	const [people, maxes] = await Promise.all([
 		listBandPeople(db, { withContact: false }),
 		rosterMaxes(db)
@@ -245,7 +315,7 @@ export async function coverList(
 	const service = all.find((s) => s.key === serviceKey);
 	if (!service) return [];
 	const away = await liveAway(db, { from: svc.date, to: svc.date });
-	const out: CoverPerson[] = [];
+	const out: (CoverPerson & { rota: string; label: string })[] = [];
 	for (const m of people.members) {
 		if (m.rota === exceptRota) continue;
 		const level = m.skills[positionId];
@@ -266,7 +336,9 @@ export async function coverList(
 		});
 		if (facts.away) continue;
 		out.push({
+			rota: m.rota,
 			first: m.first,
+			label: m.label,
 			level,
 			notes: slotWarnings(facts)
 				.filter((w) => w.kind === 'monthly')
@@ -276,6 +348,233 @@ export async function coverList(
 	const rank = { leads: 0, plays: 1, learning: 2 } as const;
 	return out.sort((a, b) => rank[a.level] - rank[b.level] || a.first.localeCompare(b.first));
 }
+
+/** The seat someone holds on a service, for the form that says they can't make it. */
+export const heldSeat = (db: D1Database, rota: string, serviceKey: string) =>
+	holds(db, rota, serviceKey);
+
+/** Who is on a seat, and the rota row its service belongs to. */
+export const seatHeld = (
+	db: D1Database,
+	i: { serviceKey: string; positionId: string; seat: number }
+) =>
+	db
+		.prepare(
+			`SELECT s.person, v.service_id AS rowId FROM band_slots s
+			 JOIN band_services v ON v.service_key = s.service_key
+			 WHERE s.service_key = ?1 AND s.position_id = ?2 AND s.seat = ?3 AND s.archived_at IS NULL`
+		)
+		.bind(i.serviceKey, i.positionId, i.seat)
+		.first<{ person: string; rowId: string }>();
+
+export interface LiveAnswer {
+	at: string;
+	/** The leader who wrote it down, null when the person pressed it. */
+	by: string | null;
+}
+
+/** A person's live answer on a service (recorded-answers.ts). */
+export async function liveBandAnswer(
+	db: D1Database,
+	rota: string,
+	serviceKey: string
+): Promise<{ yes: LiveAnswer | null; cant: LiveAnswer | null }> {
+	const [yes, cant] = await Promise.all([
+		db
+			.prepare(
+				`SELECT confirmed_at AS at, recorded_by AS by FROM band_confirmations
+				 WHERE service_key = ?1 AND rota = ?2 AND archived_at IS NULL`
+			)
+			.bind(serviceKey, rota)
+			.first<LiveAnswer>(),
+		db
+			.prepare(
+				`SELECT declined_at AS at, recorded_by AS by FROM band_declines
+				 WHERE service_key = ?1 AND rota = ?2 AND archived_at IS NULL AND returned_at IS NULL
+				 ORDER BY id DESC LIMIT 1`
+			)
+			.bind(serviceKey, rota)
+			.first<LiveAnswer>()
+	]);
+	return { yes, cant };
+}
+
+/** Undo of a recorded answer: the one it ended, at the same moment, counts again. */
+export async function replacedBandAnswer(
+	db: D1Database,
+	rota: string,
+	serviceKey: string,
+	was: 'yes' | 'no',
+	at: string
+): Promise<void> {
+	await db
+		.prepare(
+			was === 'yes'
+				? `UPDATE band_confirmations SET archived_at = NULL WHERE id = (
+					   SELECT id FROM band_confirmations
+					   WHERE service_key = ?1 AND rota = ?2 AND archived_at = ?3 ORDER BY id DESC LIMIT 1)`
+				: `UPDATE band_declines SET returned_at = NULL
+					 WHERE service_key = ?1 AND rota = ?2 AND returned_at = ?3 AND archived_at IS NULL`
+		)
+		.bind(serviceKey, rota, at)
+		.run();
+}
+
+/** Which of a person's band answers on a date a leader wrote down: service key and leader. */
+export async function ownBandRecorded(
+	db: D1Database,
+	rota: string,
+	date: string
+): Promise<{ id: string; by: string }[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT c.service_key AS id, c.recorded_by AS by FROM band_confirmations c
+			 JOIN band_services v ON v.service_key = c.service_key
+			 WHERE c.rota = ?1 AND v.date = ?2 AND c.archived_at IS NULL AND c.recorded_by IS NOT NULL
+			 UNION ALL
+			 SELECT d.service_key, d.recorded_by FROM band_declines d
+			 JOIN band_services v ON v.service_key = d.service_key
+			 WHERE d.rota = ?1 AND v.date = ?2 AND d.archived_at IS NULL AND d.returned_at IS NULL
+			   AND d.recorded_by IS NOT NULL`
+		)
+		.bind(rota, date)
+		.all<{ id: string; by: string }>();
+	return results;
+}
+
+/** What a worship leader may read beside an answer: never on a team page, an email or an alert. */
+export interface SeatNote {
+	/** Why they can't, when they gave a reason. */
+	reason?: string;
+	/** Who they thought could do it, by first name and last initial. */
+	suggested?: string;
+	/** The leader who wrote the answer down, by first name. */
+	recordedBy?: string;
+}
+
+/** The notes beside the live answers of these services, by `serviceKey|positionId|seat`. */
+export async function seatNotes(
+	db: D1Database,
+	services: Pick<BandServiceView, 'key' | 'seats'>[]
+): Promise<Record<string, SeatNote>> {
+	const keys = JSON.stringify(services.map((s) => s.key));
+	if (!services.length) return {};
+	const [conf, dec] = await Promise.all([
+		db
+			.prepare(
+				`SELECT service_key, rota, recorded_by FROM band_confirmations
+				 WHERE archived_at IS NULL AND recorded_by IS NOT NULL
+				   AND service_key IN (SELECT value FROM json_each(?))`
+			)
+			.bind(keys)
+			.all<{ service_key: string; rota: string; recorded_by: string }>(),
+		db
+			.prepare(
+				`SELECT service_key, rota, position_id, seat, reason, suggested, recorded_by
+				 FROM band_declines WHERE archived_at IS NULL AND returned_at IS NULL
+				   AND service_key IN (SELECT value FROM json_each(?))`
+			)
+			.bind(keys)
+			.all<{
+				service_key: string;
+				rota: string;
+				position_id: string;
+				seat: number;
+				reason: string | null;
+				suggested: string | null;
+				recorded_by: string | null;
+			}>()
+	]);
+	const [names, asked] = await Promise.all([
+		guestNames(db, [
+			...(dec.results ?? []).flatMap((r) => [r.suggested ?? '', r.recorded_by ?? '']),
+			...(conf.results ?? []).map((r) => r.recorded_by)
+		]),
+		worshipAskWords(
+			db,
+			'band',
+			services.map((s) => s.key)
+		)
+	]);
+	const out: Record<string, SeatNote> = {};
+	for (const s of services)
+		for (const x of s.seats) {
+			if (!x.person) continue;
+			const no = (dec.results ?? []).find(
+				(r) =>
+					r.service_key === s.key &&
+					r.position_id === x.positionId &&
+					r.seat === x.seat &&
+					r.rota === x.person
+			);
+			const yes = (conf.results ?? []).find((r) => r.service_key === s.key && r.rota === x.person);
+			const by = no ? no.recorded_by : yes?.recorded_by;
+			const note: SeatNote = {
+				...(no?.reason ? { reason: no.reason } : {}),
+				...(no?.suggested
+					? {
+							suggested: `${bandShort(names, no.suggested)} (${asked(s.key, x.positionId, no.suggested)})`
+						}
+					: {}),
+				...(by ? { recordedBy: bandFirst(names, by) } : {})
+			};
+			if (Object.keys(note).length) out[`${s.key}|${x.positionId}|${x.seat}`] = note;
+		}
+	return out;
+}
+
+export interface CoverWish {
+	serviceKey: string;
+	date: string;
+	positionId: string;
+	seat: number;
+	/** Who said they can't: the person asked is told they suggested them, never why. */
+	rota: string;
+	suggested: string;
+}
+
+/**
+ * Suggestions still worth asking about: the "can't" stands, its person still holds the seat, the
+ * day is ahead, and it was said between the two moments (long enough ago to have been taken back).
+ */
+export async function coverWishes(
+	db: D1Database,
+	i: { today: string; after: string; before: string }
+): Promise<CoverWish[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT d.service_key AS serviceKey, v.date, d.position_id AS positionId, d.seat, d.rota, d.suggested
+			 FROM band_declines d
+			 JOIN band_services v ON v.service_key = d.service_key AND v.archived_at IS NULL
+			 JOIN band_slots s ON s.service_key = d.service_key AND s.position_id = d.position_id
+			   AND s.seat = d.seat AND s.archived_at IS NULL AND s.person = d.rota
+			 WHERE d.suggested IS NOT NULL AND d.told = ${TOLD} AND d.archived_at IS NULL AND d.returned_at IS NULL
+			   AND v.date >= ?1 AND d.declined_at >= ?2 AND d.declined_at <= ?3
+			 ORDER BY d.id`
+		)
+		.bind(i.today, i.after, i.before)
+		.all<CoverWish>();
+	return results ?? [];
+}
+
+/** The seat a "can't" still stands on: whoever said it has not come back, and nobody is in it. */
+export const declineStands = (
+	db: D1Database,
+	serviceKey: string,
+	positionId: string,
+	rota: string
+) =>
+	db
+		.prepare(
+			`SELECT d.seat FROM band_declines d
+			 JOIN band_services v ON v.service_key = d.service_key AND v.archived_at IS NULL AND v.needed = 1
+			 JOIN band_slots s ON s.service_key = d.service_key AND s.position_id = d.position_id
+			   AND s.seat = d.seat AND s.archived_at IS NULL AND s.person = d.rota
+			 WHERE d.service_key = ?1 AND d.position_id = ?2 AND d.rota = ?3
+			   AND d.archived_at IS NULL AND d.returned_at IS NULL LIMIT 1`
+		)
+		.bind(serviceKey, positionId, rota)
+		.first<{ seat: number }>();
 
 export interface OpenSeat {
 	slotId: number;
@@ -365,7 +664,16 @@ export async function setBandOffer(
 }
 
 export interface LeaderInbox {
-	declines: { serviceKey: string; date: string; first: string; positionId: string }[];
+	declines: {
+		serviceKey: string;
+		date: string;
+		first: string;
+		positionId: string;
+		/** Only where the form said the leaders' email carries it. */
+		reason?: string;
+		/** Who they suggested, by first name. */
+		suggested?: string;
+	}[];
 	offers: { slotId: number; serviceKey: string; date: string; first: string; positionId: string }[];
 	swaps: {
 		id: number;
@@ -382,13 +690,25 @@ export async function leaderInbox(db: D1Database, from: string): Promise<LeaderI
 	const [dec, off, sw] = await Promise.all([
 		db
 			.prepare(
-				`SELECT d.service_key, v.date, d.rota, d.position_id FROM band_declines d
+				// A place somebody else holds now (a leader put them in, or they said yes) is settled.
+				`SELECT d.service_key, v.date, d.rota, d.position_id, d.reason, d.suggested, d.told
+				 FROM band_declines d
 				 JOIN band_services v ON v.service_key = d.service_key
+				 JOIN band_slots x ON x.service_key = d.service_key AND x.position_id = d.position_id
+				   AND x.seat = d.seat AND x.archived_at IS NULL AND x.person = d.rota
 				 WHERE d.archived_at IS NULL AND d.returned_at IS NULL AND v.date >= ? AND v.archived_at IS NULL
 				 ORDER BY v.date`
 			)
 			.bind(from)
-			.all<{ service_key: string; date: string; rota: string; position_id: string }>(),
+			.all<{
+				service_key: string;
+				date: string;
+				rota: string;
+				position_id: string;
+				reason: string | null;
+				suggested: string | null;
+				told: number | null;
+			}>(),
 		db
 			.prepare(
 				`SELECT o.slot_id, s.service_key, v.date, o.rota, s.position_id FROM band_offers o
@@ -426,7 +746,7 @@ export async function leaderInbox(db: D1Database, from: string): Promise<LeaderI
 			}>()
 	]);
 	const names = await guestNames(db, [
-		...(dec.results ?? []).map((r) => r.rota),
+		...(dec.results ?? []).flatMap((r) => [r.rota, r.suggested ?? '']),
 		...(off.results ?? []).map((r) => r.rota),
 		...(sw.results ?? []).flatMap((r) => [r.a_person, r.b_person])
 	]);
@@ -435,7 +755,9 @@ export async function leaderInbox(db: D1Database, from: string): Promise<LeaderI
 			serviceKey: r.service_key,
 			date: r.date,
 			first: bandFirst(names, r.rota),
-			positionId: r.position_id
+			positionId: r.position_id,
+			...(r.reason && r.told === TOLD ? { reason: r.reason } : {}),
+			...(r.suggested ? { suggested: bandFirst(names, r.suggested) } : {})
 		})),
 		offers: (off.results ?? []).map((r) => ({
 			slotId: r.slot_id,

@@ -5,7 +5,8 @@ import { cantAlert, sendLeaderAlert, type AlertEnv } from './leader-alerts.js';
 import type { ActionResult, Choices, Person, Prefs, SlotKey } from '#lib/rota-types.js';
 import { recordDeclines } from './declines.js';
 import { finishedToday } from '#lib/service-day.js';
-import { jobWords, jobsOf, longDate } from '#lib/team.js';
+import { jobsOf, longDate } from '#lib/team.js';
+import { heldWordsOn } from './mail-words.js';
 import { callAction, type SheetEnv } from './sheet.js';
 import { audit, getMeta, getService, listPeople } from './db.js';
 import { hubSetDay, sheetAnswer } from './away-dates.js';
@@ -43,7 +44,7 @@ export async function rowNow(db: D1Database, id: string, rota: string): Promise<
 	if (!s) return 'That Sunday is no longer on the rota.';
 	const jobs = jobsOf(s, rota);
 	const day = longDate(s.date);
-	if (jobs.length) return `${day}: you are on ${jobWords(jobs)}.`;
+	if (jobs.length) return `${day}: you are on ${heldWordsOn(jobs, s)}.`;
 	if (s.away.includes(rota)) return `${day}: you are marked away.`;
 	return `${day}: you are not on a job.`;
 }
@@ -87,8 +88,12 @@ export async function cantMakeIt(
 	id: string,
 	note: string,
 	today: string,
-	/** Per freed job, a rota name the volunteer says has agreed to cover (already checked). */
-	suggested: Partial<Record<SlotKey, string>> = {}
+	/** Per freed job, a rota name the volunteer suggested (already checked against the list). */
+	suggested: Partial<Record<SlotKey, string>> = {},
+	/** The leader writing it down for them (recorded-answers.ts): the same effect, said to be theirs. */
+	recordedBy: string | null = null,
+	/** The form said the person suggested would be asked (suggested-asks.ts). */
+	told = false
 ): Promise<Outcome> {
 	const s = await getService(d.db, id);
 	if (!s) return { ok: false, message: 'That Sunday is no longer on the rota.' };
@@ -111,7 +116,12 @@ export async function cantMakeIt(
 		expected: jobs.map((j) => j.slot).join(','),
 		...(trimmed ? { note: trimmed } : {})
 	});
-	await audit(d.db, rota, 'cantMakeIt', { id, ok: r.ok, reason: r.ok ? null : r.reason });
+	await audit(d.db, recordedBy ?? rota, 'cantMakeIt', {
+		id,
+		ok: r.ok,
+		reason: r.ok ? null : r.reason,
+		...(recordedBy ? { recorded: true } : {})
+	});
 	if (!r.ok) {
 		const current = ['stale', 'not_found', 'invalid'].includes(r.reason)
 			? await rowNow(d.db, id, rota)
@@ -124,9 +134,14 @@ export async function cantMakeIt(
 		rota,
 		id,
 		jobs.map((j) => j.slot),
-		suggested
+		suggested,
+		undefined,
+		recordedBy,
+		told
 	);
-	await sendLeaderAlert(d.db, alert, cantAlert(s.date, jobs), { fetch: d.fetcher });
+	await sendLeaderAlert(d.db, alert, cantAlert(s, jobs, trimmed, !!recordedBy), {
+		fetch: d.fetcher
+	});
 	await afterOk(d);
 	return { ok: true, message: 'Thanks for telling us.' };
 }
@@ -146,7 +161,7 @@ export async function setAway(
 	if (away && jobsOf(s, rota).length) {
 		return {
 			ok: false,
-			message: `You are on ${jobWords(jobsOf(s, rota))} that day. Use "I can't make it" instead, so the leaders know to find cover.`
+			message: `You are on ${heldWordsOn(jobsOf(s, rota), s)} that day. Use "I can't make it" instead, so the leaders know to find cover.`
 		};
 	}
 	if (s.away.includes(rota) === away) return { ok: true, message: 'Already saved.' };
@@ -160,7 +175,7 @@ export async function setAway(
 			await afterOk(d);
 			return {
 				ok: true,
-				message: `${longDate(s.date)} is inside a longer time away. Change that on "When I can't serve".`
+				message: `${longDate(s.date)} is inside a longer time away. Change that on the month on My Schedule.`
 			};
 		}
 		if (!r.ok) {

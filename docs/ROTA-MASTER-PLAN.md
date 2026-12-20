@@ -68,7 +68,7 @@ test with `MAIL_TEST_TO`, delete the script's trigger, then set the hub switch. 
 | Special-service reminder, two days before                               | daily 9 (`sendSpecialReminders`)                                  | Built, off                                                                                                                                     | `MAIL_SPECIAL`                     |
 | Your next 3 months                                                      | 25th (`sendMyDates`)                                              | Built, off; carries the calendar file and feed link                                                                                            | `MAIL_DATES`                       |
 | Monthly poster PDF                                                      | 25th (`sendMonthlyPoster`)                                        | Built, off: a printable hub page instead of a PDF (Nathan, 2026-12-08)                                                                         | `MAIL_POSTER`                      |
-| Quarterly away-dates request                                            | 1st (`sendAvailabilityRequest`, acts Mar, Jun, Sep, Dec)          | Built, off; points at `/my/availability` (`AWAY_HUB` is on)                                                                                    | `MAIL_AWAY`                        |
+| Quarterly away-dates request                                            | 1st (`sendAvailabilityRequest`, acts Mar, Jun, Sep, Dec)          | Built, off; points at My Schedule, `/my`                                                                                                       | `MAIL_AWAY`                        |
 | December thank-yous                                                     | 20th (`sendThankYous`)                                            | Built, off                                                                                                                                     | `MAIL_YEAR`                        |
 | Monthly summary to leaders                                              | 1st 8 (`sendMonthlyDigest`)                                       | Built, off; Setup C12's addresses are typed into `/admin/emails`                                                                               | `MAIL_LEADERS`                     |
 | Rota changed, cover ask and cover found, swap news                      | none (the script never sent these)                                | Built, off; new emails, no trigger to remove                                                                                                   | `MAIL_ROTA`, `MAIL_COVER`          |
@@ -82,7 +82,7 @@ test with `MAIL_TEST_TO`, delete the script's trigger, then set the hub switch. 
 | Worship "no documents yet"                                              | Thu (`worshipTick`)                                               | Stays: it reports the worship import, which stays in the script                                                                                | none                               |
 
 **Order to switch them, one kind at a time** (each: test with `MAIL_TEST_TO` on its real day,
-delete the trigger, set the switch, delete `MAIL_TEST_TO`, watch `/admin/emails/history` for
+delete the trigger, set the switch, delete `MAIL_TEST_TO`, watch `/admin/emails?view=history` for
 the next send; way back is deleting the switch and recreating the trigger). Nothing that
 touches a Sunday email moves within three weeks of a special service, so after `MAIL_ENQUIRY`
 the rest waits for January, after Christmas Eve.
@@ -335,7 +335,7 @@ tables, so the first change is that the sync stops replacing them.
   days, stretches and "never the Nth Sunday" patterns with who set them, ended never deleted,
   behind the Worker secret `AWAY_HUB` (docs/REFERENCE.md "Away dates in the hub").
 - **Email outbox.** Built differently (2026-12-08): `member_mail` is the once-only claim per
-  person and kind, `email_sends` holds counts, and `/admin/emails/history` shows what went.
+  person and kind, `email_sends` holds counts, and `/admin/emails?view=history` shows what went.
   No recipient list is kept beyond the claim.
 - **Forms answers.** One generic table with a kind: submitted time, answers as JSON, how
   it was applied.

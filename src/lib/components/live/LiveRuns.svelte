@@ -6,7 +6,6 @@
 	// timeline an item that never went on says so once, in muted ink: "Skipped" when the call
 	// jumped past it, "Not reached" when the service ended first, "Not yet" while it is live.
 	// docs/DESIGN.md "Live Sunday".
-	import { serviceName } from '#lib/catalog.js';
 	import Button from '../ui/Button.svelte';
 	import Card from '../ui/Card.svelte';
 	import EmptyState from '../ui/EmptyState.svelte';
@@ -15,6 +14,7 @@
 	import KpiStrip from '../ui/KpiStrip.svelte';
 	import { CHURCH_TZ } from '#lib/service-status.js';
 	import { readoutTime } from '#lib/console.js';
+	import { runName } from '#lib/run-name.js';
 	import { plural } from '#lib/format.js';
 	import { longDate } from '#lib/team.js';
 	import type { RunSummary } from '#lib/server/live-summary.js';
@@ -26,7 +26,14 @@
 		people,
 		opened = false
 	}: {
-		runs: { id: string; date: string; service: ServiceName; state: string; reported: boolean }[];
+		runs: {
+			id: string;
+			date: string;
+			service: ServiceName;
+			name: string;
+			state: string;
+			reported: boolean;
+		}[];
 		summary: RunSummary | null;
 		/** First names: who started, who ended, who took over. */
 		people: { started: string; ended: string; takeovers: string[] } | null;
@@ -114,7 +121,7 @@
 				<ul class="ui-list">
 					{#each runs as r (r.id)}
 						<ListRow
-							title="{serviceName(r.service)}, {longDate(r.date)}"
+							title="{runName(r)}, {longDate(r.date)}"
 							meta={r.state === 'live'
 								? 'Being called now'
 								: r.reported
@@ -132,8 +139,8 @@
 				<p class="back">
 					<Button variant="quiet" size="sm" icon="arrow-left" href="/admin/live">All runs</Button>
 				</p>
-				<KpiStrip label="{serviceName(summary.service)} run at a glance" items={figures} />
-				<Card title="{serviceName(summary.service)} timeline" pad="flush">
+				<KpiStrip label="{runName(summary)} run at a glance" items={figures} />
+				<Card title="{runName(summary)} timeline" pad="flush">
 					<Table caption="Planned order against actual times" captionHidden>
 						<thead>
 							<tr>
@@ -195,7 +202,7 @@
 										meta="{f.itemTitle ? `During ${f.itemTitle}` : 'During the service'}{f.stopping
 											? ' · Was stopping them'
 											: ''}{f.fixed ? ' · Fixed' : ''}"
-										href="/admin/faults"
+										href="/my/gear/faults"
 									/>
 								{/each}
 							</ul>

@@ -6,22 +6,22 @@ export const teamTours: Tour[] = [
 	{
 		id: 'my-sundays',
 		// 2: lighter My Sundays (ACADEMY-PLAN phase 5): dates and the calendar are in My details.
-		// 5: the calm home (calmer hub step 2): answers by date, coming up, open places, the month.
-		version: 5,
+		// 6: Pending and Confirmed, and days away pressed on the month (docs/REFERENCE.md "Home").
+		version: 6,
 		kind: 'page',
-		name: 'Home',
+		name: 'My Schedule',
 		cap: 'team.enter',
 		routes: ['/my'],
 		steps: [
 			{
 				target: 'home-answers',
-				title: 'Needs your answer',
+				title: 'Pending',
 				body: 'One card for each date that is waiting on you, whichever team asked. Tap "I\'ll be there", or "I can\'t" if you cannot make it.',
 				place: 'bottom'
 			},
 			{
 				target: 'home-coming',
-				title: 'Coming up',
+				title: 'Confirmed',
 				body: 'The dates you are on. Tap one to see that day.',
 				place: 'top'
 			},
@@ -33,8 +33,8 @@ export const teamTours: Tour[] = [
 			},
 			{
 				target: 'home-calendar',
-				title: 'Your month',
-				body: 'Filled days you are on, a ring is waiting for your answer, struck through is away. "Mark a day away" is above it.',
+				title: 'Days away',
+				body: 'Press a day, or several, then save. Press it again to take it back.',
 				place: 'left'
 			}
 		]
@@ -81,37 +81,23 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'order',
-		version: 2,
+		version: 3,
 		kind: 'page',
 		name: 'Order of service',
 		cap: 'worship.read',
 		routes: ['/my/schedule/[date]'],
 		steps: [
 			{
-				target: 'cue-grid',
-				title: 'The service as tiles',
-				body: 'Read left to right, top to bottom. Each tile is one item.',
-				place: 'top'
-			},
-			{
-				target: 'cue-tile',
-				title: 'Tap a tile',
-				body: 'The bar names the kind of item. Tap the tile to see more.',
-				place: 'right',
-				advance: 'click',
-				narrow: { place: 'bottom' }
-			},
-			{
-				target: 'order-inspector',
-				title: 'The details',
-				body: 'What happens on this item and what your job does.',
-				place: 'left'
-			},
-			{
-				target: 'order-view',
-				title: 'Grid or list',
-				body: 'Switch to List if you would rather read it top to bottom.',
+				target: 'order-item',
+				title: 'The order',
+				body: 'Top to bottom: how long, what, who leads and any note. Tap an item for more.',
 				place: 'bottom'
+			},
+			{
+				target: 'order-add',
+				title: 'Add to it',
+				body: 'Leaders type here and press Enter. "5:00 Welcome" makes a five minute item.',
+				place: 'top'
 			},
 			{
 				target: 'live-now',
@@ -435,16 +421,16 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'directory',
-		version: 3,
+		version: 4,
 		kind: 'page',
-		name: 'Team directory',
+		name: 'People',
 		cap: 'team.directory',
 		routes: ['/my/team/people'],
 		steps: [
 			{
 				target: 'directory-filters',
-				title: 'Filter by team or job',
-				body: 'See who is on which team, and who does what.',
+				title: 'Pick a team or a job',
+				body: 'See who is on a team, who leads it, or who does a job.',
 				place: 'bottom'
 			},
 			{
@@ -485,7 +471,7 @@ export const teamTours: Tour[] = [
 			{
 				target: 'details-dates',
 				title: 'Days away',
-				body: "How many Sundays you're away; When I can't serve is where you change them.",
+				body: "How many Sundays you're away. You change them on the month on My Schedule.",
 				place: 'left'
 			},
 			{
@@ -616,28 +602,6 @@ export const teamTours: Tour[] = [
 				title: 'The card',
 				body: 'Short steps to try. It also says who to grab.',
 				place: 'left'
-			}
-		]
-	},
-	{
-		id: 'availability',
-		version: 3,
-		kind: 'page',
-		name: 'Days you are away',
-		cap: 'team.enter',
-		routes: ['/my/availability'],
-		steps: [
-			{
-				target: 'away-tiles',
-				title: 'Tap the Sundays',
-				body: 'Mark the ones you cannot do.',
-				place: 'bottom'
-			},
-			{
-				target: 'never-weeks',
-				title: 'Longer or regular',
-				body: 'For a longer stretch, or regular clashes like every first Sunday.',
-				place: 'top'
 			}
 		]
 	},

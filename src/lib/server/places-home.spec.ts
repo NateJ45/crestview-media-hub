@@ -156,13 +156,19 @@ describe('someone on no rota, put on a date in a team added in the hub', () => {
 		expect([me.role, me.onRota]).toEqual(['guest', false]);
 		expect(landingFor(me as never)).toBe('/my');
 		expect(hubHome(me.roles, '/my/schedule/next')).toBe('/my');
-		expect(mainPlaces(me.roles)[0]).toMatchObject({ id: 'home', href: '/my' });
+		expect(mainPlaces(me.roles)[0]).toMatchObject({ id: 'schedule', href: '/my' });
 		expect((await run(layout.load, me)).status).toBe(200);
 		const { data } = await run(home.load, me);
 		expect(data.cards.map((c: { id: string }) => c.id)).toEqual([partId(id)]);
 		expect(data.cards[0].confirmed).toBe(false);
 		// Nothing of a rota's: no away dates, open places, events, cover, choir or band.
-		expect(data).toMatchObject({ awayHref: '', openJobs: [], events: [], band: [], choir: null });
+		expect(data).toMatchObject({
+			awayMonth: null,
+			openJobs: [],
+			events: [],
+			band: [],
+			choir: null
+		});
 	});
 
 	it('says yes, takes it back, and hands it back to the team from home', async () => {
@@ -384,6 +390,6 @@ describe('and nothing more than a member of that team may', () => {
 		const p = (await listPeople(db)).find((x) => x.rota === av)!;
 		const me = await signIn('u-av', p.email);
 		expect(me.role).not.toBe('guest');
-		expect((await run(home.load, me)).data.awayHref).toBe('/my/availability');
+		expect((await run(home.load, me)).data.awayMonth).toMatchObject({ action: '/my?/away' });
 	});
 });

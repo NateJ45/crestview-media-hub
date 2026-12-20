@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 
 // A row control only draws when the list declares the column that holds it (DataTable ignores
 // an `actions` snippet without an `actions` column), and every crew change posts to the page's
-// own guarded actions, never a new writer.
+// own guarded actions (now /my/events, the Manage view), never a new writer.
 describe('events list controls', () => {
-	const page = readFileSync('src/routes/(admin)/admin/events/+page.svelte', 'utf8');
+	const page = readFileSync('src/lib/components/events/EventsDesk.svelte', 'utf8');
 	it('declares the actions column with Crew and a More menu, and no pickers inside the row', () => {
 		expect(page).toMatch(/type: 'actions'/);
 		expect(page).toContain('{#snippet actions(');
@@ -16,6 +16,6 @@ describe('events list controls', () => {
 	it('the client posts only to the existing event actions', () => {
 		const src = readFileSync('src/lib/events-crew-client.ts', 'utf8');
 		for (const a of ['assign', 'unassign', 'status', 'publish']) expect(src).toContain(`'${a}'`);
-		expect(src).toContain('/admin/events?/');
+		expect(src).toContain('/my/events?/');
 	});
 });

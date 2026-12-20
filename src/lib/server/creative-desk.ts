@@ -26,7 +26,7 @@ import { countNewFeedback } from './feedback.js';
 import { newRequestsForQueue } from './media-requests.js';
 import { needsForQueue } from './prep.js';
 import { shootsForQueue } from './shoot-pipeline.js';
-import { countClipsWaiting } from './social-clips.js';
+import { countClipsWaiting, oldestClipWeek } from './social-clips.js';
 import { postsDue, reviewsWaiting } from './home-creative.js';
 import { youthQueueFor } from './social-youth.js';
 import { creativeFormsForQueue } from './creative-forms.js';
@@ -145,6 +145,14 @@ export async function creativeDesk(
 		// Answers from Creative-only people the Sheet no longer takes (creative-forms.ts).
 		can(roles, 'rota.read', 'creative') ? quiet(creativeFormsForQueue(db), []) : []
 	]);
+	// Who may open Church overview sees every clip there; a Creative leader works the Social desk's
+	// week, so their row opens the oldest week with a clip still waiting.
+	const clipWeek =
+		clips && !can(roles, 'staff.overview') ? await quiet(oldestClipWeek(db), null) : null;
+	const hrefOf = (i: QueueItem) =>
+		i.key === 'clips' && !can(roles, 'staff.overview')
+			? `/my/social${clipWeek ? `?week=${clipWeek}` : ''}`
+			: creativeHref(i);
 	const mine = enquiriesFor(waiting, 'creative').slice(0, 20);
 	const input: QueueInput = {
 		cant: cover.cant,
@@ -181,7 +189,7 @@ export async function creativeDesk(
 		youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted }
 	};
 	return {
-		items: forDesk(adminQueue(input), 'creative').map((i) => ({ ...i, href: creativeHref(i) })),
+		items: forDesk(adminQueue(input), 'creative').map((i) => ({ ...i, href: hrefOf(i) })),
 		weeks,
 		swaps,
 		enquiries: mine.map((e) => ({
@@ -215,7 +223,9 @@ export function creativeHref(i: Pick<QueueItem, 'key' | 'href'>): string {
 	if (i.href.startsWith('/admin/enquiries')) return '/admin/enquiries?team=creative';
 	if (i.key === 'signoffs') {
 		const m = /^\/admin\/people\/([^/#?]+)/.exec(i.href);
-		return m ? `/admin/creative/people#person-${m[1]}` : '/admin/creative/people';
+		return m
+			? `/my/team/people?team=creative&view=roster#person-${m[1]}`
+			: '/my/team/people?team=creative&view=roster';
 	}
 	return i.href;
 }

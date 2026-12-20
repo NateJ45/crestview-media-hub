@@ -4,7 +4,7 @@
 import type { Person, Service, SlotKey, Training } from '#lib/rota-types.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
 import { onRotaFor, slotTeam } from '#lib/rota-teams.js';
-import { allSlots, slotsHeld, trainingJobOf } from '#lib/slots.js';
+import { allSlots, bySlotOn, slotsHeld, trainingJobOf } from '#lib/slots.js';
 
 export type SwapStatus =
 	| 'open'
@@ -143,11 +143,11 @@ export function partners(facts: RotaFacts, give: Seat): Partner[] {
 		if (!level || row.away.includes(p.rota)) continue;
 		const seats: Partner['seats'] = [];
 		for (const r of facts.rows)
-			for (const slot of slotsHeld(r.slots, p.rota)) {
+			for (const slot of slotsHeld(r.slots, p.rota, r.date)) {
 				if (!tradeProblem(facts, give, { person: p.rota, serviceId: r.id, slot }))
 					seats.push({ serviceId: r.id, date: r.date, slot });
 			}
-		seats.sort((x, y) => x.date.localeCompare(y.date) || x.slot.localeCompare(y.slot));
+		seats.sort((x, y) => x.date.localeCompare(y.date) || bySlotOn(x.date)(x.slot, y.slot));
 		out.push({ name: p.rota, level, seats });
 	}
 	return out.sort(

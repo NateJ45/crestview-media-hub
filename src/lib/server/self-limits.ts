@@ -12,6 +12,8 @@ export const SELF_LIMITS = {
 	usage: 300,
 	/** Speed timing sends (`/vitals`, #lib/server/speed.ts): a phone sends a few an hour. */
 	vitals: 200,
+	/** "Email my leader" notes (leader-note.ts). */
+	leaderNote: 5,
 	/** "Stream not working?" taps from one address (stream-problem.ts). */
 	stream: 6
 } as const;

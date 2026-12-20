@@ -49,6 +49,19 @@ export async function scopeFor(db: D1Database, v: QueryViewer): Promise<Scope> {
 	// Worship-team courses open to the team and the worship roles (courseVisibleTo).
 	if (onTeam || can(v.roles, 'worship.enter')) auds.push('course:worship');
 
+	// Everything a scope is made of is read at once; what each read says is used below, in order.
+	const youthP = can(v.roles, 'events.read') ? youthAccountOn(db).catch(() => false) : false;
+	const chatP = can(v.roles, 'chat.read')
+		? chatSearchTokens(db, {
+				key: v.chat?.key ?? v.rota ?? '',
+				rota: v.chat ? v.chat.rota : v.rota,
+				roles: v.roles
+			})
+		: [];
+	const ownP = rota
+		? Promise.all([sundaysFor(db, rota, v.today, 6), listTraining(db), listPeople(db)])
+		: null;
+	for (const p of [youthP, chatP, ownP]) if (p instanceof Promise) p.catch(() => {});
 	const [reader, meetingReader] = await Promise.all([
 		onTeam || can(v.roles, 'worship.enter') || can(v.roles, 'news.edit')
 			? readerFor(db, v.rota, v.roles, v.today)
@@ -63,30 +76,18 @@ export async function scopeFor(db: D1Database, v: QueryViewer): Promise<Scope> {
 
 	// Events: one token per team whose events this person reads (src/lib/events.ts).
 	if (can(v.roles, 'events.read'))
-		for (const t of readableTeams(v.roles, await youthAccountOn(db).catch(() => false)))
-			auds.push(`event:${t}`);
+		for (const t of readableTeams(v.roles, await youthP)) auds.push(`event:${t}`);
 
 	// Team chat (step 4): `chat:on` while chat is open to this person, and `chat:<room>` for each
 	// room they may open right now, from the same doors as accessForRoom (server/chat.ts). Empty
 	// while teamChat is off and for a young person while chatMinors is off.
-	if (can(v.roles, 'chat.read'))
-		auds.push(
-			...(await chatSearchTokens(db, {
-				key: v.chat?.key ?? v.rota ?? '',
-				rota: v.chat ? v.chat.rota : v.rota,
-				roles: v.roles
-			}))
-		);
+	auds.push(...(await chatP));
 
 	const jobs = new Set<string>();
 	const nextJobs: string[] = [];
 	const nextRooms: string[] = [];
-	if (rota) {
-		const [next, training, people] = await Promise.all([
-			sundaysFor(db, rota, v.today, 6),
-			listTraining(db),
-			listPeople(db)
-		]);
+	if (rota && ownP) {
+		const [next, training, people] = await ownP;
 		const me = people.find((p) => p.rota === rota);
 		const t = training.find((x) => x.name === me?.full || x.name === rota);
 		if (t)

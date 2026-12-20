@@ -22,24 +22,22 @@ import { rehearsalsFor, type RehearsalView } from '../band-rehearsal.js';
 import { getMeta } from '../db.js';
 import { getHubSettings } from '../hub-settings.js';
 import { notesFor } from '../service-notes.js';
+import { bandPart, bandTitle } from './band-times.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
 
 /** "9:00 am" or "11:30 pm" to minutes after midnight, for ordering. */
-function minutes(words: string | null): number {
+export function minutes(words: string | null): number {
 	const m = words ? /^(\d{1,2}):(\d{2})\s*(am|pm)?$/i.exec(words.trim()) : null;
 	if (!m) return 24 * 60;
 	return (Number(m[1]) % 12) * 60 + Number(m[2]) + (/pm/i.test(m[3] ?? '') ? 12 * 60 : 0);
 }
 
-/** A band service's words: a special's own name, else the Sunday service it sits beside. */
-const bandTitle = (s: { name: string; kind: string }) =>
-	s.name ||
-	(s.kind === 'cont' ? 'Contemporary' : s.kind === 'trad' ? 'Traditional' : 'Special service');
-
 export async function timesPart(
 	db: D1Database,
 	viewer: ServiceViewer,
-	day: ServiceDay
+	day: ServiceDay,
+	/** The server secret that keys the band section's "not on the band yet" picks; absent, there are none. */
+	opts: { bandSalt?: string } = {}
 ): Promise<TimesPart> {
 	const roles = viewer.roles as AnyRole[];
 	const [meta, settings] = await Promise.all([getMeta(db), getHubSettings(db)]);
@@ -70,11 +68,11 @@ export async function timesPart(
 			});
 			continue;
 		}
-		for (const name of servicesOn(row.slots)) {
+		for (const name of servicesOn(row.slots, row.date)) {
 			const t = serviceTime(meta?.setup ?? null, name, row.date, false);
 			services.push({
 				id: `${row.id}:${name}`,
-				title: serviceName(name),
+				title: serviceName(name, row.date),
 				time: t ? withAmPm(t) : null,
 				room: roomFor(name, row)
 			});
@@ -127,5 +125,8 @@ export async function timesPart(
 		});
 	const order = { av: 0, band: 1, creative: 2 };
 	callTimes.sort((a, b) => order[a.team] - order[b.team]);
-	return { services, rehearsals: runs, callTimes };
+	const bandSection = band
+		? await bandPart(db, viewer, day, bandServices, rehearsals, opts.bandSalt)
+		: undefined;
+	return { services, rehearsals: runs, callTimes, ...(bandSection ? { band: bandSection } : {}) };
 }

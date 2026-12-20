@@ -301,6 +301,17 @@ export async function newsFor(
 	return (await published(db, today, seenAt)).filter((n) => fitsReader(n.audience, reader));
 }
 
+/** How many posts meant for this person they have not opened yet: the Team news row in Chat. */
+export async function unreadNews(
+	db: D1Database,
+	key: string,
+	roles: readonly AnyRole[],
+	today: string
+): Promise<number> {
+	const all = await newsFor(db, await readerFor(db, key, roles, today), key, today);
+	return all.filter((n) => n.unread).length;
+}
+
 /** My Sundays' Team news card: the first three items, how many in all and how many are new. */
 export async function newsCard(
 	db: D1Database,

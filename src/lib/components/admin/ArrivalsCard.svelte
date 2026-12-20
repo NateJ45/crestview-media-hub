@@ -39,7 +39,7 @@
 			unit="here"
 			size={64}
 		/>
-		<p class="day">{day}. People tap "I'm here" on Home or with the booth code.</p>
+		<p class="day">{day}. People tap "I'm here" on My Schedule or with the booth code.</p>
 	</div>
 	<dl>
 		<div class="row">

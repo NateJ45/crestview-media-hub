@@ -6,11 +6,14 @@
 import { serviceName } from '#lib/catalog.js';
 import { partOf, partWords } from '#lib/part-words.js';
 import type { Service, Setup, Snapshot } from '#lib/rota-types.js';
+import { quietBefore } from '#lib/service-acts.js';
 import { shortDay } from '#lib/search/dates.js';
 import { JOBS, serviceTime, type ServiceName } from '#lib/team.js';
+import { placeOn } from './mail-words.js';
 import { isSlotKey } from '#lib/slots.js';
 import { byDesk } from '#lib/team-pick.js';
 import { addDays, todayIso } from './db.js';
+import { recentActs } from './service-acts.js';
 
 /** The most rows one pull may write, and the most for one person. */
 export const RUN_CAP = 200;
@@ -20,13 +23,14 @@ export const KEEP_DAYS = 90;
 export const EVERYONE = '*';
 
 /**
- * The new special service line, per team (TEAM-AUDIENCES-PLAN slice 2). Stored with the AV
+ * The new special service line, per team (TEAM-AUDIENCES-PLAN slice 2). Not written since
+ * 2026-12-19 (a new service tells nobody); kept to read the rows already stored. Stored with the AV
  * words (open-job offers are AV only); `noticeDetailFor` swaps them for a Creative-only reader
  * when For you reads the row.
  */
-export const NEW_SERVICE_AV = 'It is on the rota now. Open jobs show on My Sundays.';
+export const NEW_SERVICE_AV = 'It is on the rota now. Open jobs show on Home.';
 export const NEW_SERVICE_CREATIVE =
-	'It is on the rota now. If you are on Photo or Video, it shows on My Sundays.';
+	'It is on the rota now. If you are on Photo or Video, it shows on Home.';
 
 /** A team-wide row's detail in the reader's team's words. Only the AV open-jobs line changes. */
 export function noticeDetailFor(detail: string, team: 'av' | 'creative'): string {
@@ -85,21 +89,12 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 	const people = next.people.map((p) => p.rota).filter(Boolean);
 	const out: NoticeRow[] = [];
 
-	// New Sundays and special services: one team-wide item per special, one for the rest.
+	// New Sundays: one team-wide item. A special service tells nobody (2026-12-19): making, copying
+	// or repeating one is a leader's work, and its open places show on My Schedule by themselves.
 	const newDates = new Set(prev.services.map((s) => s.date));
-	const fresh = added.filter((s) => s.special || !newDates.has(s.date));
-	for (const s of fresh.filter((x) => x.special)) {
-		out.push({
-			person: EVERYONE,
-			kind: 'service',
-			date: s.date,
-			ref: s.id,
-			title: `New special service: ${shortDay(s.date)}`,
-			detail: NEW_SERVICE_AV,
-			change: 'special'
-		});
-	}
-	const sundays = [...new Set(fresh.filter((x) => !x.special).map((x) => x.date))].sort();
+	const sundays = [
+		...new Set(added.filter((s) => !s.special && !newDates.has(s.date)).map((s) => s.date))
+	].sort();
 	if (sundays.length) {
 		out.push({
 			person: EVERYONE,
@@ -119,7 +114,7 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 	const addedIds = new Set(added.map((s) => s.id));
 	for (const person of people) {
 		const mine: NoticeRow[] = [];
-		const onNew: { date: string; ref: string; part: string }[] = [];
+		const onNew: { date: string; ref: string; part: string; place?: string }[] = [];
 		const timeMoves = new Map<
 			string,
 			{ date: string; ref: string; count: number; service: string; was: string; now: string }
@@ -132,11 +127,12 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 			const was = partOf(a, person);
 			const now = partOf(b, person);
 			if (addedIds.has(id)) {
-				if (now && now !== 'away') onNew.push({ date, ref: id, part: now });
+				if (now && now !== 'away') onNew.push({ date, ref: id, part: now, place: placeOn(b) });
 				continue;
 			}
 			if (was !== now) {
-				const words = partWords(now);
+				const place = placeOn(b ?? a);
+				const words = partWords(now, date, place);
 				// Marking yourself away on a day you had nothing is not news.
 				if (!was && now === 'away') continue;
 				if (was === 'away' && !now) continue;
@@ -150,7 +146,7 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 						: !was
 							? `${shortDay(date)}: you are now ${words === 'away' ? 'marked away' : `on ${words}`}`
 							: `${shortDay(date)} changed: now ${words === 'away' ? 'marked away' : words}`,
-					detail: was ? `Was ${partWords(was)}.` : 'New on your Sundays.',
+					detail: was ? `Was ${partWords(was, date, place)}.` : 'New on your Sundays.',
 					change: `${was}>${now}`
 				});
 				continue;
@@ -195,7 +191,7 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 				kind: 'sunday',
 				date: o.date,
 				ref: o.ref,
-				title: `${shortDay(o.date)}: you are now on ${partWords(o.part)}`,
+				title: `${shortDay(o.date)}: you are now on ${partWords(o.part, o.date, o.place)}`,
 				detail: 'New on your Sundays.',
 				change: `new:${o.part}`
 			});
@@ -206,13 +202,46 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 				date: onNew.at(-1)!.date,
 				ref: onNew[0].ref,
 				title: `You are on ${onNew.length} new Sundays`,
-				detail: `${dayList(onNew.map((o) => o.date))}. See My Sundays.`,
+				detail: `${dayList(onNew.map((o) => o.date))}. See Schedule.`,
 				change: `new:${onNew.length}:${onNew.at(-1)!.date}`
 			});
 		}
 		out.push(...mine.sort((x, y) => x.date.localeCompare(y.date)).slice(0, PERSON_CAP));
 	}
 	return out.slice(0, RUN_CAP);
+}
+
+/** A pull this long after a leader's press is about something else. */
+const RECORDED_MINUTES = 30;
+
+/**
+ * Without the changes a leader's recording made: writing down somebody's "I can't make it", or
+ * undoing that, never messages the person whose answer it is (recorded-answers.ts).
+ */
+async function withoutRecorded(db: D1Database, rows: NoticeRow[], now: Date): Promise<NoticeRow[]> {
+	if (!rows.some((r) => r.kind === 'sunday')) return rows;
+	const since = new Date(now.getTime() - RECORDED_MINUTES * 60_000).toISOString();
+	const { results } = await db
+		.prepare(
+			`SELECT person, service_id AS id, slot, returned_at AS back FROM declines
+			 WHERE recorded_by IS NOT NULL AND (at >= ?1 OR returned_at >= ?1)`
+		)
+		.bind(since)
+		.all<{ person: string; id: string; slot: string; back: string | null }>();
+	if (!results.length) return rows;
+	return rows.filter((r) => {
+		const [was, is] = r.change.split('>').map((v) => v.split('+'));
+		if (!is) return true;
+		// Off it because of the recording, or back on it because of its Undo.
+		return !results.some(
+			(d) =>
+				d.person === r.person &&
+				d.id === r.ref &&
+				(d.back
+					? is.includes(d.slot) && !was.includes(d.slot)
+					: was.includes(d.slot) && !is.includes(d.slot))
+		);
+	});
 }
 
 /**
@@ -227,7 +256,14 @@ export async function recordScheduleNotices(
 ): Promise<number> {
 	try {
 		const at = now.toISOString();
-		const rows = before ? scheduleNotices(before, next, todayIso(now)) : [];
+		// A leader who clears or deletes a service tells people themself, so neither is news.
+		const was = before && {
+			...before,
+			services: quietBefore(before.services, next.services, await recentActs(db, now))
+		};
+		const rows = was
+			? await withoutRecorded(db, scheduleNotices(was, next, todayIso(now)), now)
+			: [];
 		// The same change seen twice in a day (two pulls at once) is stored once.
 		const statements = rows.map((r) =>
 			db

@@ -58,7 +58,7 @@ export async function nextShiftFor(
 		if (row.service.special || row.service.date > addDays(today, WINDOW_DAYS)) continue;
 		for (const slot of row.jobs) {
 			const named = serviceForSlot(slot);
-			const times = (named ? [named] : servicesOn(row.service.slots))
+			const times = (named ? [named] : servicesOn(row.service.slots, row.service.date))
 				.map((n) => serviceTime(setup, n, row.service.date))
 				.filter((t): t is string => !!t)
 				.sort((a, b) => serviceMinutes(a) - serviceMinutes(b));

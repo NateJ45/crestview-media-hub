@@ -27,11 +27,11 @@
 		new Map<string, Mark>(days.filter((d) => d.mine).map((d) => [d.date, 'on' as Mark]))
 	);
 	const grid = $derived(monthGrid(month, marked, ''));
-	const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+	const WEEK = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 	const first = (name: string) => name.trim().split(/\s+/)[0];
 </script>
 
-<PageHeader title={heading} back={{ href: base, label: 'Schedule' }}>
+<PageHeader title={heading} back={{ href: base, label: 'Services' }}>
 	{#snippet actions()}
 		<span class="screen-only">
 			<Button type="button" variant="quiet" icon="print" onclick={() => window.print()}>
@@ -95,7 +95,7 @@
 				<dl>
 					{#each day.jobs.filter((j) => j.name && j.name !== '—') as j (j.key)}
 						<div>
-							<dt>{j.service ? `${serviceName(j.service)} ${j.job}` : j.job}</dt>
+							<dt>{j.service ? `${serviceName(j.service, day.date)} ${j.job}` : j.job}</dt>
 							<dd>{first(j.name)}</dd>
 						</div>
 					{/each}

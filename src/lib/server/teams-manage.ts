@@ -7,6 +7,7 @@
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { NEW_TEAM_FEATURES, grantsOf, type Feature } from '#lib/team-features.js';
 import { isTeamSwitch } from '#lib/team-feature-words.js';
+import { hasJobList } from '#lib/team-reach.js';
 import { TEAM_IDS } from '#lib/teams.js';
 import { audit } from './db.js';
 
@@ -168,6 +169,39 @@ export async function switchFeatures(
 		bump(db, 'team_features')
 	]);
 	await audit(db, by, 'team.features', { team: key, on, off });
+	return { ok: true, key };
+}
+
+/**
+ * "Different people at each service", on or off. It belongs to whoever may change that team's jobs
+ * (`jobs.manage`, scoped to the team), and to a team with a job list. No date and nobody already on
+ * one is changed: it only says what the place picker offers from now on.
+ */
+export async function setEachService(
+	db: D1Database,
+	by: string,
+	roles: readonly AnyRole[],
+	key: string,
+	on: boolean
+): Promise<ManageResult> {
+	if (!can(roles, 'jobs.manage', key)) return { ok: false, reason: 'forbidden' };
+	const team = await db
+		.prepare(`SELECT retired_at FROM teams WHERE key = ?`)
+		.bind(key)
+		.first<{ retired_at: string | null }>();
+	if (!team) return { ok: false, reason: 'unknown' };
+	if (team.retired_at) return { ok: false, reason: 'retired' };
+	if (!hasJobList(key)) return { ok: false, reason: 'locked' };
+	const res = await db
+		.prepare(
+			`UPDATE teams SET each_service = ?2, changed_at = ?3, changed_by = ?4
+			 WHERE key = ?1 AND each_service <> ?2`
+		)
+		.bind(key, on ? 1 : 0, new Date().toISOString(), by)
+		.run();
+	if (!res.meta.changes) return { ok: true, key };
+	await bump(db, 'teams').run();
+	await audit(db, by, 'team.each-service', { team: key, on });
 	return { ok: true, key };
 }
 

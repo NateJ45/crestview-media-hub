@@ -50,7 +50,7 @@
 		/** Which teams' lists this person may change. */
 		mine: Record<'av' | 'creative' | 'worship', boolean>;
 		/** The teams added in the hub whose lists this person changes, each with its own people. */
-		added?: { team: string; name: string; people: string[] }[];
+		added?: { team: string; name: string; people: string[]; unseen?: string[] }[];
 		/** Draw only those: a leader of such a team and of nothing else. */
 		only?: boolean;
 		/** Full names of the people on rota, and each new job's marks by job key. */
@@ -69,6 +69,7 @@
 				: (added.find((t) => t.team === team)?.name ?? '');
 	const mayEdit = (team: Team) =>
 		team === 'av' || team === 'creative' ? mine[team] : added.some((t) => t.team === team);
+	const unseenOf = (team: Team) => added.find((t) => t.team === team)?.unseen ?? [];
 	const peopleOf = (team: Team) => added.find((t) => t.team === team)?.people ?? people;
 	const ICON_WORDS: Record<JobIconName, string> = {
 		mic: 'Microphone',
@@ -259,6 +260,12 @@
 						</ListRow>
 					{/each}
 				</ul>
+				{#if unseenOf(team).length}
+					<p class="none">
+						Not in the lists yet: {unseenOf(team).join(', ')}. The Roster has no email for them, so
+						they cannot sign in to see a date. An admin can add one.
+					</p>
+				{/if}
 				{#if !inUse(team).length}
 					<p class="none">No jobs yet. Add the first, like Door or Coffee.</p>
 				{/if}
@@ -282,7 +289,7 @@
 							</Button>
 						{/if}
 						{#if added.some((t) => t.team === team) && inUse(team).length}
-							<Button href="/admin/setup/places" variant="quiet" size="sm" icon="calendar">
+							<Button href="/my/schedule?view=weeks" variant="quiet" size="sm" icon="calendar">
 								Who's on
 							</Button>
 						{/if}

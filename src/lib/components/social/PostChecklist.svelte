@@ -9,15 +9,19 @@
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import Icon from '../Icon.svelte';
+	import EditThis from '#lib/components/content/EditThis.svelte';
 	import { Card, Hidden } from '#lib/components/ui/index.js';
 	import { expand } from '#lib/motion.js';
 
 	let {
 		steps,
-		ticks
+		ticks,
+		edit = null
 	}: {
 		steps: { id: string; text: string; hint?: string | null }[];
 		ticks: string[];
+		/** Where to change this checklist, for whoever may (else null). */
+		edit?: string | null;
 	} = $props();
 
 	const now = new Overlay<boolean>();
@@ -71,6 +75,7 @@
 				</li>
 			{/each}
 		</ul>
+		{#if edit}<EditThis href={edit} label="Edit the checklist" />{/if}
 	{/if}
 </Card>
 

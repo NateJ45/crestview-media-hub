@@ -13,20 +13,20 @@ function at(target: string | null, title: string, body: string, place: Place = '
 // Tours whose page changed in a way people should hear about (wave 2.6, 2026-12-03). A tour
 // written as `{ ...tour(), version }` keeps its own number.
 const VERSIONS: Record<string, number> = {
-	'admin-schedule': 2,
+	'admin-schedule': 3,
 	'admin-gear': 3,
-	'admin-draft': 2,
 	'admin-roles': 3,
 	'admin-courses': 3,
 	'course-editor': 2,
 	'admin-guides': 3,
-	'admin-pages': 2,
 	'page-editor': 2,
 	'admin-media': 3,
 	'admin-emails': 2,
 	'guide-editor': 3,
-	'admin-events': 2,
-	'admin-meetings': 2,
+	'admin-events': 3,
+	'admin-meetings': 3,
+	'admin-shoots': 2,
+	'admin-news': 2,
 	'admin-switches': 3,
 	'admin-songs': 2,
 	'admin-licences': 2,
@@ -76,12 +76,12 @@ export const adminTours: Tour[] = [
 		version: 3
 	},
 
-	// Schedule.
+	// The team pages' leader views (2026-12-19: they were leader pages of their own). Services' Edit.
 	tour(
 		'admin-schedule',
-		'Schedule',
-		'rota.read',
-		['/admin/schedule'],
+		'Changing the rota',
+		'rota.edit',
+		['/my/schedule'],
 		[
 			at(
 				'schedule-view',
@@ -101,63 +101,18 @@ export const adminTours: Tour[] = [
 				'top'
 			),
 			at('fill-gap', 'Fill the next gap', 'Jumps to the first open job.'),
-			at('page-tabs', 'The other views', 'Draft rota, worship documents, shoots and meetings.')
-		]
-	),
-	tour(
-		'admin-draft',
-		'Draft rota helper',
-		'rota.draft',
-		['/admin/draft'],
-		[
-			at(
-				'draft-helper',
-				'Suggestions only',
-				'This is a preview. Nothing changes until you accept a name.',
-				'top'
-			),
-			at('chip-row', 'How far ahead', 'Pick how many weeks to look at.'),
-			at(
-				'draft-days',
-				'Why that name',
-				'Each suggestion says why: trained, not away, not used too often.',
-				'top'
-			),
-			at(
-				'draft-days',
-				'One at a time',
-				'Accepting puts that one job into the rota. Check it first.',
-				'top'
-			),
 			at(
 				null,
-				'Nothing changes by itself',
-				'The helper only suggests. A job changes when you accept it.'
+				'Suggestions',
+				'In Many weeks, Suggestions offers a name for each open job and says why.'
 			)
 		]
 	),
 	tour(
-		'admin-worship',
-		'Worship documents',
-		'staff.overview',
-		['/admin/worship'],
-		[
-			at(
-				'page-head',
-				'From the planner',
-				"The planner's Wednesday attachments arrive here by themselves."
-			),
-			at('list-tools', 'Which files', 'Switch between what is current and what was archived.'),
-			at('data-table', 'One row per file', 'Each has its Sunday, service and kind.', 'top'),
-			at(null, 'Filed wrong?', 'Move it to the right Sunday, or archive it. Nothing is deleted.'),
-			at(null, 'Who sees them', "The team finds this week's files on the service page.")
-		]
-	),
-	tour(
 		'admin-shoots',
-		'Shoots',
+		'Posting shoots',
 		'shoots.manage',
-		['/admin/shoots'],
+		['/my/shoots'],
 		[
 			at('page-actions', 'Post a shoot', 'A day, a time, a place and how many people you need.'),
 			at('list-tools', 'Find one', 'Switch between coming and past shoots.'),
@@ -168,9 +123,9 @@ export const adminTours: Tour[] = [
 	),
 	tour(
 		'admin-events',
-		'Events',
+		'Planning events',
 		'events.manage',
-		['/admin/events'],
+		['/my/events'],
 		[
 			at('page-actions', 'Add an event', 'Any day and time, for one team, with the crew it needs.'),
 			at(
@@ -186,9 +141,9 @@ export const adminTours: Tour[] = [
 	),
 	tour(
 		'admin-meetings',
-		'Meetings',
+		'Posting meetings',
 		'meetings.edit',
-		['/admin/meetings'],
+		['/my/events'],
 		[
 			at('page-actions', 'Post a meeting', 'Meetings and rehearsals start here.'),
 			at('data-table', 'What is coming', 'Open one to change it.', 'top'),
@@ -201,9 +156,9 @@ export const adminTours: Tour[] = [
 	// People.
 	tour(
 		'admin-people',
-		'Everyone',
+		'The roster',
 		'rota.read',
-		['/admin/people'],
+		['/my/team/people'],
 		[
 			at('list-tools', 'Find someone', 'Search by name or filter by job.'),
 			at(
@@ -214,7 +169,7 @@ export const adminTours: Tour[] = [
 			),
 			at('chip-row', 'Under 18s', 'Their own list. Only leaders can see it.'),
 			at('page-actions', 'Invite someone', 'The join link lets a newcomer ask to try a Sunday.'),
-			at('page-tabs', 'The other views', 'New people, enquiries and roles.')
+			at('page-tabs', 'Two views', 'Who is on the team, and the Roster leaders keep.')
 		]
 	),
 	// The record page (2026-12-01, UI pass 4): steps point only at what the first tab shows.
@@ -248,7 +203,7 @@ export const adminTours: Tour[] = [
 		'new-people',
 		'New people',
 		'newcomers.manage',
-		['/admin/new-people'],
+		['/admin/enquiries'],
 		[
 			at(null, 'The first eight weeks', 'Everyone who is new, and what would help each one next.'),
 			at(
@@ -259,37 +214,42 @@ export const adminTours: Tour[] = [
 			),
 			at(null, 'A buddy helps', 'Plan a first Sunday from their person page.'),
 			at(null, 'How was it?', 'Their answer shows here. Only leaders read it.'),
-			at('page-tabs', 'Related views', 'Enquiries and the Roster are next door.')
+			at('page-tabs', 'Next door', 'The sign-ups they came from.')
 		]
 	),
-	tour(
-		'enquiries',
-		'Enquiries board',
-		'enquiries.read',
-		['/admin/enquiries'],
-		[
-			at(
-				'enquiry-board',
-				'From hello to joined',
-				'People who asked to try a Sunday. Each column is a stage.',
-				'top'
-			),
-			at('enquiry-card', 'A card', 'Open it for what they wrote and how to reach them.', 'right'),
-			at(
-				null,
-				'The ticks on a card',
-				'What is left by hand: on the Roster, a first day set, a buddy picked.'
-			),
-			at(
-				'enquiry-card',
-				'Moving a card',
-				'Drag it or use its menu. Moving a card emails nobody.',
-				'right'
-			),
-			at(null, 'Not going ahead', 'Park it there. Nothing is ever deleted.'),
-			at('join-link', 'Invite someone', 'Copy this link so people can ask to try a Sunday.')
-		]
-	),
+	// Creative's leaders have their own cards on this board: nothing here may name the band, the choir
+	// or the first eight weeks, which they cannot see.
+	{
+		...tour(
+			'enquiries',
+			'Sign-ups board',
+			'enquiries.read',
+			['/admin/enquiries'],
+			[
+				at(
+					'enquiry-board',
+					'From hello to joined',
+					'People who asked to try a Sunday. Each column is a stage.',
+					'top'
+				),
+				at('enquiry-card', 'A card', 'Open it for what they wrote and how to reach them.', 'right'),
+				at(
+					null,
+					'The ticks on a card',
+					'What is left by hand: on the Roster, a first day set, a buddy picked.'
+				),
+				at(
+					'enquiry-card',
+					'Moving a card',
+					'Drag it or use its menu. Moving a card emails nobody.',
+					'right'
+				),
+				at(null, 'Not going ahead', 'Park it there. Nothing is ever deleted.'),
+				at('join-link', 'Invite someone', 'Copy this link so people can ask to try a Sunday.')
+			]
+		),
+		teams: ['av', 'creative']
+	},
 	tour(
 		'admin-roles',
 		'Roles and access',
@@ -310,7 +270,7 @@ export const adminTours: Tour[] = [
 			at(
 				null,
 				'What they see',
-				'The dots at the end of a row show the sidebar and phone bar that person gets. It only shows.'
+				'The dots at the end of a row show the pages that person gets. It only shows.'
 			),
 			at(
 				null,
@@ -326,12 +286,12 @@ export const adminTours: Tour[] = [
 		'training',
 		'Training board',
 		'rota.read',
-		['/admin/training'],
+		['/my/learn/team'],
 		[
 			at(
-				'sign-off',
+				'training-view',
 				'Table or board',
-				'The table is for reading. Sign off a Sunday opens the board.'
+				'Levels is for reading. The board is where a Sunday is signed off.'
 			),
 			at(
 				'training-main',
@@ -344,29 +304,12 @@ export const adminTours: Tour[] = [
 				'The board only goes up',
 				'Moving someone up signs off their step. Moving down is not allowed here.'
 			),
-			at('sign-off', 'Sign off a Sunday', 'Use it once someone has really done the step.'),
-			at('page-tabs', 'The rest of learning', 'Job paths, courses, guides and checklists.')
-		]
-	),
-	tour(
-		'admin-paths',
-		'Job paths',
-		'training.edit',
-		['/admin/paths'],
-		[
-			at(
-				'page-head',
-				'One path per job',
-				'A path is the steps from a first video to running the job alone.'
-			),
-			at('data-table', 'The jobs', 'Open one to change its steps.', 'top'),
-			at(null, 'Who sees them', 'Volunteers follow them in the Academy.'),
+			at('training-view', 'Sign off a Sunday', 'Use it once someone has really done the step.'),
 			at(
 				null,
-				'Sign-off steps',
-				'Sunday steps are signed off by a leader, on the person page or the board.'
-			),
-			at('page-tabs', 'Next door', 'Courses, guides and checklists.')
+				'Passed and assigned',
+				'The same menu shows who has passed a course, and what you have given people to learn.'
+			)
 		]
 	),
 	tour(
@@ -380,23 +323,6 @@ export const adminTours: Tour[] = [
 			at(null, 'Sign-off steps', 'Mark a step for sign-off when a leader should see it happen.'),
 			at(null, 'Ticks are kept', 'Changing words keeps what people have already ticked.'),
 			at(null, 'Publishing', 'Volunteers see nothing new until you publish.')
-		]
-	),
-	tour(
-		'admin-courses',
-		'Courses',
-		'training.edit',
-		['/admin/courses'],
-		[
-			at('page-actions', 'New course', 'Start one from here.'),
-			at('page-head', 'Courses and exams', 'Short lessons with a few questions at the end.'),
-			at(
-				'list-tools',
-				'Find a course',
-				'Views for what is not published yet, being checked or archived, and a search. A row opens its editor.'
-			),
-			at(null, 'Drafts are private', 'Volunteers see only what you publish.'),
-			at('page-tabs', 'Next door', 'Job paths, guides and checklists.')
 		]
 	),
 	tour(
@@ -423,27 +349,32 @@ export const adminTours: Tour[] = [
 		]
 	),
 	tour(
-		'admin-guides',
-		'Guides',
+		'admin-academy',
+		'Academy editing',
 		'worship.guides',
 		['/admin/wiki'],
 		[
-			at('page-actions', 'New guide', 'Start one from here.'),
+			at(
+				'page-actions',
+				'New',
+				'Start a guide, a course, a job path or whatever else you may write.'
+			),
 			at(
 				'list-tools',
-				'Find a guide',
-				'Search, or show only drafts, changes waiting or the archive.'
+				'One list, one menu',
+				'Show picks the kind: guides, courses, job paths, checklists, documents or links. You see only the kinds you may change.'
 			),
 			at(
 				'data-table',
 				'Open to edit',
-				'Each row says if the team can read it yet. The dots move or archive a guide.',
+				'Each row says if the team can read it yet. A row opens its editor.',
 				'top'
 			),
+			at(null, 'Drafts are private', 'The team sees only what you publish.'),
 			at(
 				null,
 				'Archive, never delete',
-				'An archived guide is hidden from the team and can come back.'
+				'Something archived is hidden from the team and can come back.'
 			),
 			at(null, 'Links keep working', 'Renaming or moving a guide does not break links to it.')
 		]
@@ -476,19 +407,6 @@ export const adminTours: Tour[] = [
 		]
 	),
 	tour(
-		'admin-checklists',
-		'Checklists',
-		'checklists.edit',
-		['/admin/checklists'],
-		[
-			at('page-head', 'One per job and service', 'The steps people tick on a Sunday.'),
-			at('data-table', 'The lists', 'Open one to change its steps.', 'top'),
-			at(null, 'Published is what people see', 'Edits stay a draft until you publish them.'),
-			at(null, 'Who sees them', 'Whoever is on that job, in "My checklist".'),
-			at('page-tabs', 'Next door', 'Job paths, courses and guides.')
-		]
-	),
-	tour(
 		'checklist-editor',
 		'Editing a checklist',
 		'checklists.edit',
@@ -510,7 +428,7 @@ export const adminTours: Tour[] = [
 		'admin-library',
 		'Document library',
 		'library.manage',
-		['/admin/wiki/library', '/admin/wiki/library/add'],
+		['/admin/wiki', '/admin/wiki/library/add'],
 		[
 			at('page-actions', 'Add a document', 'It works from a phone too: add a link or a file.'),
 			at('library-views', 'Which documents', 'All, needs typing, leaders only or archived.'),
@@ -536,19 +454,6 @@ export const adminTours: Tour[] = [
 	),
 
 	// Content.
-	tour(
-		'admin-pages',
-		'Public pages',
-		'pages.edit',
-		['/admin/pages'],
-		[
-			at('data-table', 'What everyone sees', 'The public pages, from Home to Try a Sunday.', 'top'),
-			at(null, 'Open to edit', 'Your changes are a working copy until published.'),
-			at(null, 'Preview first', 'The preview shows the working copy to editors only.'),
-			at(null, 'The home page', 'Only an admin can publish Home.'),
-			at('page-tabs', 'Also here', 'All content, pictures, team news and email words.')
-		]
-	),
 	tour(
 		'page-editor',
 		'Page editor',
@@ -615,14 +520,14 @@ export const adminTours: Tour[] = [
 	),
 	tour(
 		'admin-news',
-		'Team news',
+		'Writing team news',
 		'news.write',
-		['/admin/news'],
+		['/my/news', '/worship-team/news'],
 		[
 			at('page-actions', 'Write news', 'A short update beats a long email chain.'),
 			at('data-table', 'What is out', 'Open one to change or archive it.', 'top'),
 			at(null, 'Who it is for', 'Pick the audience. Others never see it.'),
-			at(null, 'Where it shows', 'On Home and in "For you".'),
+			at(null, 'Where it shows', 'On My Schedule and in "For you".'),
 			at(null, 'Nothing is emailed', 'Publishing sends no email or push.')
 		]
 	),
@@ -673,7 +578,7 @@ export const adminTours: Tour[] = [
 		'admin-linked-children',
 		'Linked children',
 		'guardians.manage',
-		['/admin/people/children'],
+		['/admin/people/safeguarding'],
 		[
 			at(
 				null,
@@ -757,47 +662,40 @@ export const adminTours: Tour[] = [
 			at(null, 'Their own part', 'A volunteer sees only their own part of a recap.')
 		]
 	),
-	// The leaders' index (2026-12-05): a way to browse every page behind the seven destinations.
-	tour(
-		'admin-all',
-		'All leader pages',
-		'admin.enter',
-		['/admin/all'],
-		[
-			at(
-				'all-find',
-				'Find a page',
-				'Type a name or what it does. The list narrows as you type, and nothing opens until you pick one.'
-			),
-			at(
-				'all-groups',
-				'The seven destinations',
-				'Every page you can open sits under the destination that holds it, with a line on what it is for.',
-				'top'
-			),
-			at(
-				null,
-				'Only what you can open',
-				'A page your role cannot open is never listed, so nothing here leads to a dead end.'
-			),
-			at(
-				null,
-				'Tabs and sub-pages',
-				'Opening a page lights its tab in its destination. A sub-page has a back link instead of a tab.'
-			),
-			at(
-				'profile-menu',
-				'Always one click away',
-				'"All leader pages" is on the Team page and in your menu.',
-				'bottom'
-			)
-		]
-	),
+	// Hub settings (2026-12-19): nine pages and a search over every other leader place.
+	{
+		...tour(
+			'admin-all',
+			'Hub settings',
+			'admin.enter',
+			['/admin/all'],
+			[
+				at(
+					'all-find',
+					'Find a page',
+					'Type a name or what it does. It finds every leader page you can open, not only these.'
+				),
+				at(
+					'all-groups',
+					'What looks after the hub',
+					'One row a page, only the ones you can open.',
+					'top'
+				),
+				at(
+					'profile-menu',
+					'Always in your menu',
+					'Needs you, Sign-ups, Reports and Hub settings are in your menu.',
+					'bottom'
+				)
+			]
+		),
+		version: 2
+	},
 	tour(
 		'admin-health',
 		'Rota health',
 		'health.read',
-		['/admin/health'],
+		['/admin/report'],
 		[
 			at('health-kpis', 'The headlines', 'How much the team carries this year.'),
 			at(
@@ -826,7 +724,7 @@ export const adminTours: Tour[] = [
 		'admin-chat',
 		'Chat oversight',
 		'chat.oversee',
-		['/admin/chat'],
+		['/admin/feedback'],
 		[
 			at('chat-kpis', 'The headlines', 'Rooms, messages, open reports and what came down.'),
 			at(
@@ -835,7 +733,7 @@ export const adminTours: Tour[] = [
 				'Counts only, never who wrote what. Rooms with a report come first.',
 				'top'
 			),
-			at(null, 'Reports', 'Each open report waits on Today, where you decide it.'),
+			at(null, 'Reports', 'Each open report waits on Needs you, where you decide it.'),
 			at(
 				'chat-record',
 				'What came down',
@@ -901,7 +799,7 @@ export const adminTours: Tour[] = [
 		'admin-search',
 		'Search misses',
 		'search.manage',
-		['/admin/search'],
+		['/admin/feedback'],
 		[
 			at(
 				'search-misses',
@@ -944,7 +842,7 @@ export const adminTours: Tour[] = [
 					'Christmas Eve, Easter and the like, from the same tab.',
 					'left'
 				),
-				at('page-tabs', 'Also in Setup', 'Switches, gear, faults and help cards.')
+				at(null, 'Also here', "Each team's jobs have their own part of the page.")
 			]
 		),
 		version: 3
@@ -973,18 +871,18 @@ export const adminTours: Tour[] = [
 				'The new emails, phone notifications and AI search all start off.'
 			),
 			at(null, 'Only admins switch', 'Leaders see where things stand and can reindex.'),
-			at('page-tabs', 'Also in Setup', 'Rota setup, gear, faults and help cards.')
+			at('page-tabs', 'Also in Setup', 'Rota setup and licensing.')
 		]
 	),
 	tour(
 		'admin-gear',
 		'Gear',
 		'gear.manage',
-		['/admin/gear'],
+		['/my/gear'],
 		[
 			at('page-actions', 'Add gear', 'Booth maps is beside it. Stickers and plans are under More.'),
 			at(
-				'gear-admin-list',
+				'gear-filters',
 				'The list',
 				'Pick a row to edit it. Its state and open faults sit beside it.',
 				'top'
@@ -998,9 +896,9 @@ export const adminTours: Tour[] = [
 		'admin-songs',
 		'Song log',
 		'songs.manage',
-		['/admin/songs'],
+		['/admin/report'],
 		[
-			at('page-actions', 'Log or download', 'Log a song, or download the file for CCLI reporting.'),
+			at('song-log', 'Log or download', 'Log a song, or download the file for CCLI reporting.'),
 			at(
 				null,
 				'From the orders of worship',
@@ -1019,7 +917,7 @@ export const adminTours: Tour[] = [
 		[
 			at('page-actions', 'Add a licence', 'What the team relies on, and when it renews.'),
 			at(null, 'A role, not a person', 'Say who looks after each one by role.'),
-			at(null, 'Needs you', 'A row shows on Today 30 days before a renewal.'),
+			at(null, 'Needs you', 'A row shows on Needs you 30 days before a renewal.'),
 			at(null, 'Never on a card', 'No prices, account numbers, logins or keys.'),
 			at(null, 'Archive, never delete', 'An old licence is put away, not erased.')
 		]
@@ -1028,7 +926,7 @@ export const adminTours: Tour[] = [
 		'admin-gear-plans',
 		'Plans',
 		'gear.manage',
-		['/admin/gear/plans'],
+		['/my/gear/map'],
 		[
 			at(
 				'page-actions',
@@ -1053,7 +951,7 @@ export const adminTours: Tour[] = [
 		'admin-faults',
 		'Faults',
 		'faults.manage',
-		['/admin/faults'],
+		['/my/gear/faults'],
 		[
 			at('fault-views', 'Which faults', 'Open ones first.'),
 			at(null, 'What people reported', 'Each says the item, what happened and how bad it is.'),
@@ -1066,7 +964,7 @@ export const adminTours: Tour[] = [
 		'admin-panic',
 		'Help cards',
 		'panic.edit',
-		['/admin/panic'],
+		['/my/help'],
 		[
 			at('page-actions', 'New or view', 'Add a card, or see them as operators do.'),
 			at('panic-list', 'The cards', 'Each is one thing that goes wrong.', 'top'),
@@ -1098,7 +996,7 @@ export const adminTours: Tour[] = [
 			'admin-logs',
 			'Logs',
 			'rota.read',
-			['/admin/logs'],
+			['/admin/feedback'],
 			[
 				at(
 					null,
@@ -1106,9 +1004,9 @@ export const adminTours: Tour[] = [
 					'Problem reports, join requests, swaps and Schedule changes.'
 				),
 				at('list-tools', 'Pick a log', 'Switch between them here.'),
-				at('data-table', 'Newest first', 'The latest entries, to check what changed.', 'top'),
+				at(null, 'Newest first', 'The latest entries, to check what changed.'),
 				at(null, 'Read only', 'Nothing here changes the rota.'),
-				at('page-tabs', 'Also in Insights', 'Report, rota health, feedback and search.')
+				at(null, 'Other parts', 'Feedback, search and speed are in the Show menu.')
 			]
 		),
 		version: 2

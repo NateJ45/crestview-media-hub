@@ -14,6 +14,8 @@ import { listPages } from './wiki.js';
 export type StaffSlotStatus = 'confirmed' | 'not-yet' | 'open';
 
 export interface StaffSlot {
+	/** The rota row and the job: two services on one date have the same jobs. */
+	id: string;
 	key: SlotKey;
 	job: string;
 	tone: string;
@@ -37,11 +39,17 @@ export function staffSlots(row: Service, states: ReturnType<typeof slotStates>):
 	const out: StaffSlot[] = [];
 	// The service seats: the church overview is about what each service needs. Photo and Video
 	// are whole-Sunday extras and never a gap.
-	for (const k of serviceSlots(row.slots)) {
+	for (const k of serviceSlots(row.slots, row.date)) {
 		if (row.slots[k] === NOT_NEEDED) continue;
 		const st = states[k];
 		const info = SLOT_INFO[k];
-		const base = { key: k, job: info.job, tone: info.tone, service: info.service };
+		const base = {
+			id: `${row.id}|${k}`,
+			key: k,
+			job: info.job,
+			tone: info.tone,
+			service: info.service
+		};
 		if (st && st.status !== 'cant') {
 			out.push({ ...base, who: st.who, status: st.status });
 		} else {
@@ -62,7 +70,7 @@ export function staffWeeks(services: Service[]): StaffWeek[] {
 		}
 		w.special ||= s.special;
 		// The service seats: Photo and Video are never needed or open.
-		for (const k of serviceSlots(s.slots)) {
+		for (const k of serviceSlots(s.slots, s.date)) {
 			const v = s.slots[k];
 			if (v === NOT_NEEDED) continue;
 			w.needed++;

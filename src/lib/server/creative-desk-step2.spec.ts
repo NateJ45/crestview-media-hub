@@ -317,7 +317,9 @@ describe('the Creative pages', () => {
 			const inside =
 				{
 					'/admin/creative/schedule': 'redirect /my/schedule?edit=1',
-					'/admin/creative/enquiries': 'redirect /admin/enquiries?team=creative'
+					'/admin/creative/enquiries': 'redirect /admin/enquiries?team=creative',
+					'/admin/creative/people': 'redirect /my/team/people?team=creative&view=roster',
+					'/admin/creative/health': 'redirect /admin/report?show=health&team=creative'
 				}[path as string] ?? 'ok';
 			expect(await outcome(() => call(load, locals(creativeLead, 'Robin Ash'), path)), path).toBe(
 				inside
@@ -468,7 +470,8 @@ describe('the full rota edits through the desks', () => {
 		const { actions } = await import('../../routes/(team)/my/schedule/+page.server.js');
 		const send = (roles: AnyRole[], who: string, slot: string) =>
 			outcome(() =>
-				actions.slot({
+				// eslint-disable-next-line @typescript-eslint/no-explicit-any
+				(actions as any).slot({
 					request: post('/my/schedule', { id: 's1', slot, value: 'X', expected: '' }),
 					locals: locals(roles, who),
 					url: url('/my/schedule')

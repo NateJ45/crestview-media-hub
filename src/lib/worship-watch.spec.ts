@@ -57,8 +57,8 @@ describe('orderAlerts', () => {
 	it('says an order is missing only once it is due, per service that has a time', () => {
 		expect(types(input({ now: WED, docs: [] }))).toEqual([]);
 		expect(types(input({ now: THU_6PM, docs: [] }))).toEqual([
-			'missing:Traditional',
-			'missing:Contemporary'
+			'missing:Contemporary',
+			'missing:Traditional'
 		]);
 		expect(types(input({ now: THU_6PM, docs: [doc()] }))).toEqual(['missing:Contemporary']);
 		// A special day has no timed service: nothing is expected, so nothing is missing.
@@ -83,10 +83,10 @@ describe('orderAlerts', () => {
 
 	it('says when it read as under four items, was read by AI, or left many lines out', () => {
 		expect(types(input({ docs: [doc({ items: 3 })] }))).toEqual([
-			'thin:Traditional',
-			'missing:Contemporary'
+			'missing:Contemporary',
+			'thin:Traditional'
 		]);
-		expect(orderAlerts(input({ docs: [doc({ items: 1 })] }))[0].title).toMatch(/only 1 item$/);
+		expect(orderAlerts(input({ docs: [doc({ items: 1 })] }))[1].title).toMatch(/only 1 item$/);
 		expect(types(input({ now: WED, docs: [doc({ byAi: true })] }))).toEqual(['ai:Traditional']);
 		expect(types(input({ now: WED, docs: [doc({ unplaced: 6 })] }))).toEqual([
 			'unplaced:Traditional'
@@ -117,12 +117,12 @@ describe('orderAlerts', () => {
 	it('still speaks on the day itself, and words nothing as a fault', () => {
 		const sunday = new Date('2026-12-06T12:00:00Z');
 		const all = orderAlerts(input({ now: sunday, docs: [doc({ byAi: true })] }));
-		expect(all.map((a) => a.type)).toEqual(['ai', 'missing']);
+		expect(all.map((a) => a.type)).toEqual(['missing', 'ai']);
 		for (const a of all) expect(`${a.title} ${a.detail}`).not.toMatch(/fail|error|late|wrong|!/i);
 	});
 
 	it('gives each alert a stable key', () => {
-		const [ai, missing] = orderAlerts(input({ docs: [doc({ byAi: true })] }));
+		const [missing, ai] = orderAlerts(input({ docs: [doc({ byAi: true })] }));
 		expect(alertKey(ai)).toBe('worship-order:ai:2026-12-06:Traditional:d1');
 		expect(alertKey(missing)).toBe('worship-order:missing:2026-12-06:Contemporary');
 	});
@@ -141,17 +141,17 @@ describe('where it surfaces', () => {
 
 	it('is one "Needs you" row for this Sunday, linking to the worship documents', () => {
 		const alerts = orderAlerts(input({ docs: [doc({ byAi: true })] }));
-		const [one] = adminQueue({ ...quiet, orderAlerts: alerts.slice(0, 1) });
+		const [one] = adminQueue({ ...quiet, orderAlerts: alerts.slice(1) });
 		expect(one).toMatchObject({
 			key: 'order',
 			kind: 'Order',
 			when: 'sunday',
 			title: 'The Traditional order was read by AI',
-			href: '/admin/worship'
+			href: '/my/schedule/2026-12-06?tab=files'
 		});
 		const [two] = adminQueue({ ...quiet, orderAlerts: alerts });
 		expect(two.title).toBe('2 things to check on the order of worship');
-		expect(two.detail).toBe('Starting with: The Traditional order was read by AI.');
+		expect(two.detail).toMatch(/^Starting with: No Contemporary order of worship yet/);
 		expect(adminQueue({ ...quiet, orderAlerts: [] })).toEqual([]);
 	});
 

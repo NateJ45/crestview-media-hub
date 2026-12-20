@@ -5,8 +5,16 @@
 //
 // Never invent items: every item here is a heading found in the document. Cues come from the
 // usual order's matching item, and an item with no match simply has none.
-import { serviceNamed } from './catalog.js';
-import { ORDERS, type Cues, type ItemKind, type ServiceOrder } from './content/order.js';
+import { inTimeOrder } from './service-sort.js';
+import { serviceName, serviceNamed } from './catalog.js';
+import { easterOf } from './church-year.js';
+import {
+	ORDERS,
+	type Cues,
+	type ItemKind,
+	type OrderItem,
+	type ServiceOrder
+} from './content/order.js';
 import { defaultOrder } from './order-doc.js';
 import type { Setup } from './rota-types.js';
 import { serviceTime, type ServiceName } from './team.js';
@@ -37,6 +45,8 @@ export interface OrderLine {
 	/** Up to two short lines under the heading (a sermon title, a scripture reference). */
 	notes: string[];
 	kind: ItemKind;
+	/** The planner's own directions, dashed under the item ("- House lights lifted"; a PDF order). */
+	directions?: string[];
 	/** Where it happens, when the order says so in brackets ("Right Chancel"; the PDF order). */
 	where?: string;
 	/** Seconds, when the plan gives a length (a Planning Center plan, #lib/planning-center.ts). */
@@ -54,6 +64,11 @@ export interface ParsedOrder {
 	 * (worship-text.ts) still has them. Absent when every line was placed.
 	 */
 	unplaced?: number;
+	/**
+	 * The lines the reader could not place, in their own words, for a leader to place by hand
+	 * beside the order (order-from-doc.ts). Files read before 2026-12-19 have only the count.
+	 */
+	left?: string[];
 	/**
 	 * 'ai' when the code readers found no run of service and the AI fallback picked the items out
 	 * of the document's words (server/worship-ai.ts). The pages then say "Read by AI, check it".
@@ -83,17 +98,45 @@ export interface WorshipFile {
 	bytes: number;
 	receivedAt: string;
 	status: WorshipStatus;
+	/** The special or added service it was given to (`FileTarget.key`); '' = by date and service. */
+	target: string;
+}
+
+/** A special service, or one added in the hub, that a file can be given to. */
+export interface FileTarget {
+	/** Its row and service. */
+	key: string;
+	title: string;
+	date: string;
 }
 
 /** One Sunday's files for the documents card. */
 export interface WorshipWeek {
 	sunday: string;
+	/** The usual two services' files. */
 	files: Record<ServiceName, WorshipFile[]>;
+	/** A special or added service's own files, under its own name. */
+	own: { key: string; title: string; files: WorshipFile[] }[];
 	/** Services whose order of worship could be read into a run of service. */
 	ordered: ServiceName[];
 	/** When the newest file arrived, or null when none has. */
 	latest: string | null;
 }
+
+/** A date's files under the service each belongs to, the usual two first, earliest of them first. Nothing for a service with none. */
+export const filesByService = (
+	w: WorshipWeek
+): { key: string; title: string; files: WorshipFile[] }[] => [
+	...inTimeOrder(WORSHIP_SERVICES, w.sunday)
+		.filter((s) => w.files[s].length)
+		.map((s) => ({
+			key: s,
+			title: serviceName(s),
+			files: w.files[s]
+		})),
+	// An old tab's data can lack it.
+	...(w.own ?? [])
+];
 
 // ---------------------------------------------------------------------------------------------
 // Dates and names
@@ -142,10 +185,18 @@ function withYear(m: number, d: number, received: string): string | null {
 /** Every date written in a piece of text, first one first. */
 function datesIn(text: string, received: string): string[] {
 	const out: string[] = [];
-	// 26-11-22 (yy-mm-dd, the planner's file names)
+	// 26-11-22 (yy-mm-dd, the planner's usual file names) or 12-24-26 (mm-dd-yy): the first of the
+	// two that falls near the email, so 12-10-26 is December 2026 and never October 2012.
 	for (const m of text.matchAll(/(?<!\d)(\d{2})-(\d{2})-(\d{2})(?!\d)/g)) {
-		const y = 2000 + Number(m[1]);
-		if (validDay(y, Number(m[2]), Number(m[3]))) out.push(iso(y, Number(m[2]), Number(m[3])));
+		const [a, b, c] = m.slice(1).map(Number);
+		const days = [
+			[2000 + a, b, c],
+			[2000 + c, a, b]
+		]
+			.filter(([y, mo, d]) => validDay(y, mo, d))
+			.map(([y, mo, d]) => iso(y, mo, d));
+		const near = days.find((x) => Math.abs(dayMs(x) - dayMs(received)) <= 200 * 86_400_000);
+		if (near ?? days[0]) out.push(near ?? days[0]);
 	}
 	// November 22, Nov. 1, Nov 22
 	const re =
@@ -168,6 +219,26 @@ function datesIn(text: string, received: string): string[] {
 		}
 	}
 	return out;
+}
+
+/** A service named by its day, with no date written ("Christmas Eve 2026", "Good Friday"). */
+function namedDay(text: string, received: string): string | null {
+	const fixed: [RegExp, number, number][] = [
+		[/christmas[\s_-]*eve/i, 12, 24],
+		[/christmas[\s_-]*day/i, 12, 25]
+	];
+	for (const [re, m, d] of fixed) if (re.test(text)) return withYear(m, d, received);
+	const fromEaster: [RegExp, number][] = [
+		[/ash[\s_-]*wednesday/i, -46],
+		[/(?:maundy|holy)[\s_-]*thursday/i, -3],
+		[/good[\s_-]*friday/i, -2]
+	];
+	for (const [re, days] of fromEaster) {
+		if (!re.test(text)) continue;
+		const day = new Date(dayMs(easterOf(Number(received.slice(0, 4)))) + days * 86_400_000);
+		return withYear(day.getUTCMonth() + 1, day.getUTCDate(), received);
+	}
+	return null;
 }
 
 export interface Classified {
@@ -208,8 +279,9 @@ function serviceWord(text: string): ServiceName | null {
 }
 
 /**
- * Which Sunday, service and kind an attachment belongs to. The Sunday comes from the file name,
- * then the subject, else the Sunday after the email. The service comes from the document's own
+ * Which day, service and kind an attachment belongs to. The day comes from the file name (a date,
+ * else a named day such as Christmas Eve), then the subject the same way, else the Sunday after
+ * the email: one email may carry files for two days, so a file's own name always wins. The service comes from the document's own
  * words ("9:30 Traditional Worship"), then the file name's words, then its clock time matched
  * against Setup's times for that Sunday (the times swap at the swap date, so 11 AM is
  * Contemporary before it and Traditional after), else Traditional. A sheet named only for its
@@ -220,11 +292,15 @@ export function classify(input: ClassifyInput): Classified {
 	const name = input.fileName;
 	const kind: WorshipKind = /block/i.test(name)
 		? 'blocking'
-		: /order|worship|bulletin/i.test(name)
+		: /order|worship|bulletin|(?<![a-z])oow(?![a-z])/i.test(name)
 			? 'order'
 			: 'other';
 	const sunday =
-		datesIn(name, received)[0] ?? datesIn(input.subject, received)[0] ?? sundayOnOrAfter(received);
+		datesIn(name, received)[0] ??
+		namedDay(name, received) ??
+		datesIn(input.subject, received)[0] ??
+		namedDay(input.subject, received) ??
+		sundayOnOrAfter(received);
 
 	let service: ServiceName | null = serviceWord((input.header ?? []).slice(0, 4).join(' '));
 	service ??= serviceWord(name);
@@ -272,26 +348,63 @@ const segments = (s: string) =>
 		.filter(Boolean);
 
 const HEADING = /^[A-Z][A-Z '’&/-]*[A-Z]$/;
+/** "LESSON 1 FROM THE GOSPELS", "CAROL 2": only these are numbered, so "PSALM 23" stays a label. */
+const NUMBERED_HEADING =
+	/^(?:LESSON|READING|SCRIPTURE|CAROL|HYMN|SONG|ANTHEM|PRAYER|CANDLE) \d{1,2}(?: [A-Z][A-Z '’&/-]*[A-Z])?$/;
+/** A Bible reference on its own: "Luke 1:46-55", "2 Samuel 7:1-11". */
+const REFERENCE =
+	/^(?:[1-3] )?[A-Z][a-z]+(?: of [A-Z][a-z]+)? \d{1,3}:\d{1,3}(?:\s?[-–,;]\s?\d{1,3}(?::\d{1,3})?)*$/;
 
 /** A heading at the start of a line: capitals only, then maybe "(374)" or "(From Psalm 105)". */
 function headingOf(first: string): { heading: string; paren: string | null } | null {
-	const m = /^(.*?)\s*(?:\(([^)]*)\))?$/.exec(first.trim());
+	const m = /^(.*?)\s*(?:\(([^)]*)\)(?:\s*[-–—])?)?$/.exec(first.trim());
 	if (!m) return null;
 	const base = m[1]
 		.replace(/\s+/g, ' ')
 		.replace(/\s*[-–—]$/, '')
 		.trim();
-	if (base.length < 4 || !HEADING.test(base)) return null;
+	if (base.length < 4 || !(HEADING.test(base) || NUMBERED_HEADING.test(base))) return null;
 	if (!/[A-Z]{3}/.test(base)) return null;
 	return { heading: base, paren: m[2]?.trim() || null };
+}
+
+/** Spoken parts of a service that can carry a title after a dash. */
+const PART =
+	/WELCOME|CALL TO|INVOCATION|PRAYER|CONFESSION|ASSURANCE|PARDON|CREED|AFFIRMATION|OFFER|LITANY|CANDLE|COMMUNION|LORD['’]S SUPPER|BAPTISM|CHILDREN|BLESSING|BENEDICTION|CHARGE/;
+
+/**
+ * A heading with its title on the same line: "HYMN OF RESPONSE(155) O Little Town", "LESSON 1 - Isaiah
+ * 9:2-7". Only after a hymn number, or a dash when the capitals name a part of a service: the
+ * document's own title ("ORDER OF WORSHIP - First Church") or a notice starts no item.
+ */
+function headingWithTitle(
+	first: string
+): { heading: string; paren: string | null; title: string } | null {
+	const m =
+		/^([^()]*?\s*\(\d{1,4}\))\s*(?:[-–—]\s*)?([^\s(–—-].*)$/.exec(first) ??
+		/^([^()]*?(?:\s*\([^)]*\))?)\s*[-–—]\s+((?=.*[a-z])[A-Z\d“"'‘].*)$/.exec(first);
+	const h = m && headingOf(m[1]);
+	if (
+		h &&
+		!/^\d{1,4}$/.test(h.paren ?? '') &&
+		kindOf(h.heading) === 'talk' &&
+		!PART.test(h.heading)
+	)
+		return null;
+	return h ? { ...h, title: m[2].trim() } : null;
 }
 
 export function kindOf(heading: string): ItemKind {
 	const h = heading.toUpperCase();
 	if (/MEDITATION/.test(h)) return 'song';
+	if (/SERMON (?:SCRIPTURE|READING|TEXT)/.test(h)) return 'read';
 	if (/SERMON|MESSAGE|HOMILY/.test(h)) return 'word';
 	if (/SCRIPTURE|READING|LESSON|GOSPEL|EPISTLE/.test(h)) return 'read';
-	if (/MUSIC|PRELUDE|POSTLUDE|ANTHEM|HYMN|SONG|DOXOLOGY|RESPONSE OF PRAISE|GLORIA|CHORAL/.test(h))
+	if (
+		/MUSIC|PRELUDE|POSTLUDE|ANTHEM|HYMN|SONG|CAROLS?\b|DOXOLOGY|RESPONSE OF PRAISE|GLORIA|CHORAL/.test(
+			h
+		)
+	)
 		return 'song';
 	return 'talk';
 }
@@ -304,18 +417,24 @@ const NOT_NAMES = new Set(
 
 /** Looks like a person or group (who leads), not a hymn title. */
 function namey(s: string): boolean {
-	if (/choir|\+|\/|^all$|congregation|screens|band|organ|piano/i.test(s)) return true;
+	if (/choir|\+|\/|^all$|^(?:standing|seated)\b|congregation|screens|band|organ|piano/i.test(s))
+		return true;
 	const words = s.split(/\s+/);
 	if (words.length > 4) return false;
 	return words.every((w) => /^[A-Z][\w'’.-]*$/.test(w) && !NOT_NAMES.has(w.toLowerCase()));
 }
 
-const LITURGY = /^(leader|all|people|pastor|liturgist|one|many)\s*:/i;
+/** Who says the next words: "Leader: ...", "Reader 2:", or "Pastor" alone on its line. */
+const LITURGY =
+	/^(?:(?:leader|all|people|pastor|liturgist|one|many|congregation|reader(?:\s*\d+)?)\s*:|(?:leader|people|pastor|liturgist|congregation|reader(?:\s*\d+)?)$)/i;
+/** Looks like an item's heading, though it did not read as one. */
+const CAPITALS = /^[A-Z][A-Z'’&/-]+ (?:[A-Z\d'’&/()-]+ )*[A-Z\d'’&/()-]{2,}/;
 
 /** Read the run of service out of the order of worship's paragraphs. Null when it finds none. */
 export function parseOrder(blocks: DocBlock[]): ParsedOrder | null {
 	const header: string[] = [];
 	const items: OrderLine[] = [];
+	const left: string[] = [];
 	let current: OrderLine | null = null;
 	let liturgy = false;
 	for (const b of blocks) {
@@ -327,27 +446,36 @@ export function parseOrder(blocks: DocBlock[]): ParsedOrder | null {
 			continue;
 		}
 		const segs = segments(b.text);
-		const h = segs.length ? headingOf(segs[0]) : null;
+		const named = segs.length && b.align !== 'note' ? headingWithTitle(segs[0]) : null;
+		const h = named ?? (segs.length && b.align !== 'note' ? headingOf(segs[0]) : null);
 		if (h) {
-			const kind = kindOf(h.heading);
+			const hymn = h.paren && /^\d{1,4}$/.test(h.paren) ? h.paren : null;
+			const read = kindOf(h.heading);
+			const kind = hymn && read === 'talk' ? 'song' : read;
 			const rest = segs.slice(1);
 			let title = '',
-				who = '';
-			if (rest.length >= 2) {
+				who = '',
+				where = '';
+			if (named) {
+				title = [named.title, ...rest.slice(0, -1)].join(' ');
+				who = rest[rest.length - 1] ?? '';
+			} else if (rest.length >= 2) {
 				title = rest.slice(0, -1).join(' ');
 				who = rest[rest.length - 1];
 			} else if (rest.length === 1) {
-				if (kind === 'song' && !namey(rest[0])) title = rest[0];
+				if (REFERENCE.test(rest[0]) || (kind === 'song' && !namey(rest[0]))) title = rest[0];
 				else who = rest[0];
 			}
-			const hymn = h.paren && /^\d{1,4}$/.test(h.paren) ? h.paren : null;
+			// "In the Entrance" says where, not who.
+			if (/^(?:in|at) the /i.test(who)) [who, where] = ['', who];
 			current = {
 				heading: h.heading,
 				title,
 				who,
 				hymn,
 				notes: h.paren && !hymn ? [h.paren] : [],
-				kind
+				kind,
+				...(where ? { where } : {})
 			};
 			items.push(current);
 			liturgy = false;
@@ -357,17 +485,30 @@ export function parseOrder(blocks: DocBlock[]): ParsedOrder | null {
 			if (header.length < 6) header.push(text.replace(/\s+/g, ' '));
 			continue;
 		}
-		if (!current || liturgy) continue;
+		if (b.align === 'note') {
+			const line = text.replace(/\s+/g, ' ');
+			if (current && line.length <= 100 && (current.directions?.length ?? 0) < 3)
+				(current.directions ??= []).push(line);
+			else left.push(line);
+			continue;
+		}
+		if (liturgy) {
+			// Words to be said are skipped, but never a line that looks like the next item.
+			if (b.align !== 'center' && !LITURGY.test(text) && CAPITALS.test(text))
+				left.push(text.replace(/\s+/g, ' '));
+			continue;
+		}
 		if (LITURGY.test(text)) {
 			liturgy = true;
 			continue;
 		}
 		if (b.align === 'center') continue; // words to be sung or said, not part of the run
 		if (/^[a-z("“]|[.!?]\s+\S|[,;]$/.test(text)) continue; // running words, not a label
-		if (current.notes.length < 2 && text.length <= 80)
-			current.notes.push(text.replace(/\s+/g, ' '));
+		const line = text.replace(/\s+/g, ' ');
+		if (current && current.notes.length < 2 && text.length <= 80) current.notes.push(line);
+		else left.push(line); // a label with no place: kept in words for a leader
 	}
-	return items.length ? { type: 'order', header, items } : null;
+	return items.length ? { type: 'order', header, items, ...(left.length ? { left } : {}) } : null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -387,8 +528,8 @@ const SONG_KEY = /\s*-\s*[A-G](?:#|b|♯|♭)?m?$/;
 const DOTS = /^[.…_\-=*\s]{6,}$/;
 const BRACKETS = /\[([^\]]*)\]/;
 /** A line of running words: lower-case or "(" start, a sentence stop inside, or a trailing stop. */
-const PROSE = /^[a-z(]|[.!?]\s|[.,;]$/;
-const SPOKEN = /^(leader|all|people|pastor|liturgist|one|many)\s*:/i;
+const PROSE = /^[a-z(“"]|[.!?]\s|[.,;]$/;
+const SPOKEN = LITURGY;
 const NUMBERED = /^\d{1,2}\.\s/;
 
 /**
@@ -419,7 +560,8 @@ export function parsePdfOrder(lines: PdfLine[]): ParsedOrder | null {
 	const items: OrderLine[] = [];
 	let current: (OrderLine & { songs: string[]; detail: string }) | null = null;
 	const all: (OrderLine & { songs: string[]; detail: string })[] = [];
-	let unplaced = 0;
+	const left: string[] = [];
+	const leave = (text: string) => void left.push(text.replace(/\s+/g, ' '));
 	let spoken = false;
 
 	for (const l of main) {
@@ -432,6 +574,15 @@ export function parsePdfOrder(lines: PdfLine[]): ParsedOrder | null {
 		if (/^\[[^\]]*\]$/.test(text)) continue; // the "[Blocking]" column label
 		const atMargin = Math.abs(l.x - margin) <= 3;
 		if (atMargin) {
+			// Who speaks next, alone on its line, or the reading's reference: both belong to the item.
+			if (current && LITURGY.test(text) && !text.includes(':')) {
+				spoken = true;
+				continue;
+			}
+			if (current && REFERENCE.test(text) && current.notes.length < 2) {
+				current.notes.push(text);
+				continue;
+			}
 			const [left, ...rightParts] = l.segments;
 			const dash = /^(.*?)\s+-(?:\s+|$)(.*)$/.exec(left) ?? /^(.*?)\s*-$/.exec(left);
 			const name = (dash ? dash[1] : left).trim();
@@ -444,7 +595,7 @@ export function parsePdfOrder(lines: PdfLine[]): ParsedOrder | null {
 				// Anything else that is not an item is left to the full text, and nothing under
 				// it is hung on the item above.
 				if (lines) spoken = true;
-				if (all.length) unplaced++;
+				if (all.length) leave(text);
 				current = null;
 				continue;
 			}
@@ -460,7 +611,7 @@ export function parsePdfOrder(lines: PdfLine[]): ParsedOrder | null {
 				.replace(/[\s,]+$/, '')
 				.trim();
 			if (right.length > 60 || where.length > 60 || detail.length > 120) {
-				unplaced++;
+				leave(text);
 				current = null;
 				continue;
 			}
@@ -502,7 +653,7 @@ export function parsePdfOrder(lines: PdfLine[]): ParsedOrder | null {
 		items.push(line);
 	}
 	if (items.length < 4) return null;
-	return { type: 'order', header, items, ...(unplaced ? { unplaced } : {}) };
+	return { type: 'order', header, items, ...(left.length ? { unplaced: left.length, left } : {}) };
 }
 
 /**
@@ -523,12 +674,15 @@ export function parseTraditionalPdf(lines: PdfLine[]): ParsedOrder | null {
 	const kept = main.filter((l) => l.size >= body * 0.85);
 	const margin = Math.min(...kept.map((l) => l.x));
 	// A heading and its title can sit closer than the reader's gap: "HYMN OF PRAISE(135) Come Thou".
-	const GLUED = /^([A-Z][A-Z '’&/-]*[A-Z](?:\s*\(\d{1,4}\))?)\s+([A-Z][a-z].*)$/;
+	// (One with a dash, or a title like "O Little Town" after its number, parseOrder splits itself.)
+	const GLUED = /^([A-Z][A-Z '’&/-]*?[A-Z](?:\s*\(\d{1,4}\))?)\s+((?:[OAI] )?["“‘]?[A-Z][a-z].*)$/;
 	const WHO_END = /\s+(Chancel Choir|Choir\s*\+\s*All|Choir|Congregation|All)$/;
+	/** A dashed line just under an item is the planner's direction for it, never words to sing. */
+	const BULLET = /^[-–•](?:\s+|$)/;
 	const blocks: DocBlock[] = kept
 		.map((l) => {
 			let segs = l.segments;
-			const glued = GLUED.exec(segs[0]);
+			const glued = / [-–—] /.test(segs[0]) ? null : GLUED.exec(segs[0]);
 			if (glued) {
 				const who = segs.length === 1 ? WHO_END.exec(glued[2]) : null;
 				segs = [
@@ -541,8 +695,9 @@ export function parseTraditionalPdf(lines: PdfLine[]): ParsedOrder | null {
 		})
 		.map(({ l, segs }) => ({
 			type: 'p' as const,
-			text: segs.join('\t'),
-			align: Math.abs(l.x - margin) <= 6 ? 'left' : 'center'
+			...(BULLET.test(segs[0]) && l.x <= margin + 30
+				? { text: segs.join(' ').replace(BULLET, ''), align: 'note' }
+				: { text: segs.join('\t'), align: Math.abs(l.x - margin) <= 6 ? 'left' : 'center' })
 		}));
 	const order = parseOrder(blocks);
 	return order && order.items.length >= 4 ? order : null;
@@ -580,6 +735,7 @@ const RULES: Record<ServiceName, Rule[]> = {
 		[/ANTHEM/, 'Anthem'],
 		[/DOXOLOGY|RESPONSE OF PRAISE/, 'Offering and Doxology'],
 		[/MEDITATION/, ''],
+		[/SERMON (?:SCRIPTURE|READING|TEXT)/, 'First reading'],
 		[/SERMON|MESSAGE|HOMILY/, 'Sermon'],
 		[/READING|SCRIPTURE|LESSON/, 'First reading'],
 		[/HYMN OF RESPONSE|SONG OF RESPONSE/, 'Hymn of response'],
@@ -589,12 +745,13 @@ const RULES: Record<ServiceName, Rule[]> = {
 		[/CLOSING HYMN|SENDING HYMN/, 'Closing hymn'],
 		[/BENEDICTION|BLESSING|CHARGE/, 'Benediction'],
 		[/POSTLUDE|CLOSING MUSIC|DEPARTING MUSIC/, 'Postlude'],
-		[/HYMN|SONG/, 'Opening hymn']
+		[/HYMN|SONG|CAROLS?\b/, 'Opening hymn']
 	],
 	Contemporary: [
 		[/COUNTDOWN/, 'Countdown'],
 		[/MEDITATION/, ''],
 		[/WELCOME/, 'Welcome and prayer'],
+		[/SERMON (?:SCRIPTURE|READING|TEXT)/, 'Reading'],
 		[/SERMON|MESSAGE/, 'Message'],
 		[/READING|SCRIPTURE/, 'Reading'],
 		[/RESPONSE/, 'Song of response'],
@@ -614,8 +771,21 @@ export function cuesFor(
 	heading: string,
 	usual: ServiceOrder = ORDERS[service]
 ): Cues {
-	const rule = RULES[service].find(([re]) => re.test(heading.toUpperCase()));
-	if (!rule || !rule[1]) return {};
+	const found = usualItemFor(service, heading, usual);
+	if (!found) return {};
+	const { item, jobs } = found;
+	if (!jobs) return { ...item.cues };
+	return Object.fromEntries(jobs.filter((j) => item.cues[j]).map((j) => [j, item.cues[j]]));
+}
+
+/** The usual order's item a document's heading names, and the jobs its cues are for; null = none. */
+export function usualItemFor(
+	service: ServiceName,
+	heading: string,
+	usual: ServiceOrder = ORDERS[service]
+): { item: OrderItem; jobs?: JobTone[] } | null {
+	const rule = RULES[service]?.find(([re]) => re.test(heading.toUpperCase()));
+	if (!rule || !rule[1]) return null;
 	// Matched by the item's permanent id (its place in the code order), so renaming an item in
 	// the usual order keeps its cues; by title for anything without one.
 	const items = usual.sections.flatMap((s) => s.items);
@@ -624,9 +794,7 @@ export function cuesFor(
 		.find((i) => i.title === rule[1])?.id;
 	const item =
 		(id !== undefined && items.find((i) => i.id === id)) || items.find((i) => i.title === rule[1]);
-	if (!item) return {};
-	if (!rule[2]) return { ...item.cues };
-	return Object.fromEntries(rule[2].filter((j) => item.cues[j]).map((j) => [j, item.cues[j]]));
+	return item ? { item, ...(rule[2] ? { jobs: rule[2] } : {}) } : null;
 }
 
 const words = (s: string) =>
@@ -641,8 +809,12 @@ const COMMON = new Set(['prayer', 'prayers', 'worship', 'people', 'service', 'si
 
 /** Do a blocking chart row's "What" and an item's heading name the same thing? */
 function sameItem(what: string, heading: string): boolean {
-	const a = words(what),
-		b = words(heading);
+	// The music after the sermon is not the sermon, and a chart may call the sermon the message.
+	const music = /meditation/i;
+	if (music.test(what) !== music.test(heading)) return false;
+	const same = (s: string) => words(s).map((w) => (w === 'message' ? 'sermon' : w));
+	const a = same(what),
+		b = same(heading);
 	if (!a.length || !b.length) return false;
 	if (a[0] === b[0]) return true;
 	return a.some((w) => w.length >= 6 && !COMMON.has(w) && b.includes(w));
@@ -658,7 +830,13 @@ function sameDetail(details: string, title: string): boolean {
 const sentence = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
 
 /** "SONG OF PRAISE" -> "Song of praise", keeping small words like ON-LINE readable. */
-export const headingLabel = (h: string) => sentence(h).replace(/\bon-line\b/i, 'On-line');
+export const headingLabel = (h: string) =>
+	sentence(h)
+		.replace(/\bon-line\b/i, 'On-line')
+		.replace(
+			/\b(?:(?:old|new) testament|advent|christmas|christ|easter|lord|god|gospels?|epistles?)\b/g,
+			(w) => w.replace(/\b[a-z]/g, (c) => c.toUpperCase())
+		);
 
 /**
  * A planner's line that is only a label ("Scripture:", "Reading: ") has nothing to say, so it is
@@ -717,7 +895,10 @@ export function weekOrder(
 			}
 		}
 		const title = headingLabel(line.heading) + (line.hymn ? ` (${line.hymn})` : '');
-		const detail = [line.title, ...line.notes].map(withoutEmptyLabel).filter(Boolean).join(' · ');
+		const detail = [line.title, ...line.notes, ...(line.directions ?? [])]
+			.map(withoutEmptyLabel)
+			.filter(Boolean)
+			.join(' · ');
 		return {
 			title,
 			kind: line.kind,

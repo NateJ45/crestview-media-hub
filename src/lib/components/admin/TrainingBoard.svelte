@@ -1,8 +1,7 @@
 <script lang="ts">
-	// The AV training board for one job (Not started, Learning, Trained), drawn the same in the
-	// leaders' /admin/training (?view=board) and the Academy's Team training (DESIGN.md "Team
-	// training"). Cards move up only, each move asks first, and a move is a Sunday sign-off that
-	// writes the Training tab through the ONE board action on /admin/training (`boardMove`, over
+	// The AV training board for one job (Not started, Learning, Trained), on Team training
+	// (?view=board; DESIGN.md "Team training"). Cards move up only, each move asks first, and a move is a
+	// Sunday sign-off that writes the Training tab through the ONE board action on Team training (`boardMove`, over
 	// `signOff`, server/training-board.ts): `action` names it, never a second write path.
 	import { linkGroup } from '#lib/components/ui/context-menu.svelte.js';
 	import { TRAINING_INFO, type TrainingJob } from '#lib/admin-info.js';
@@ -27,6 +26,7 @@
 		progress,
 		signOffSunday,
 		action = '?/board',
+		viewOnly = false,
 		tour = 'training-main'
 	}: {
 		job: TrainingJob;
@@ -35,8 +35,10 @@
 		profiles: Record<string, string>;
 		progress: Record<string, Record<string, { done: number; total: number }>>;
 		signOffSunday: string;
-		/** The board action: '?/board' on /admin/training, '/admin/training?/board' elsewhere. */
+		/** The board action: '?/board' on Team training, '/my/learn/team?/board' elsewhere. */
 		action?: string;
+		/** Someone who may only read (the pastor): the board is drawn and no card moves. */
+		viewOnly?: boolean;
 		tour?: string;
 	} = $props();
 
@@ -68,7 +70,8 @@
 	// The board as it shows (a move counts at once), for the meter above it.
 	let shown = $state<Card[]>([]);
 	const trainedNow = $derived(shown.filter((c) => c.stage === 'trained').length);
-	const canMove = (c: Card, to: string) => !!c.rota && canMoveUp(c.stage, to as TrainingStage);
+	const canMove = (c: Card, to: string) =>
+		!viewOnly && !!c.rota && canMoveUp(c.stage, to as TrainingStage);
 
 	// Ask first: a move writes the Training tab.
 	let ask = $state<{ card: Card; to: string; resolve: (ok: boolean) => void } | null>(null);

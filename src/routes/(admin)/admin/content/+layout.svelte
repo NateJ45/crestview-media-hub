@@ -46,7 +46,7 @@
 </script>
 
 {#if wrap}
-	<ListPane label="All content" noun="thing" {items} {current} search>
+	<ListPane label="Website and words" noun="thing" {items} {current} search>
 		<PaneStack>{@render children()}</PaneStack>
 	</ListPane>
 {:else}

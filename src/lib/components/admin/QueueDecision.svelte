@@ -38,7 +38,7 @@
 	// One Needs you row, decided in place: the body of the sheet on a phone and of the pane on a
 	// desktop (DESIGN.md "Filling a gap, Needs you and the long lists"). `item.decide` picks the
 	// decision: a gap (GapCover: offers, who could cover, Ask and Put in), a swap (SwapDecision),
-	// a fault that is stopping someone (FaultState: the /admin/faults action), a chat report (Hide
+	// a fault that is stopping someone (FaultState: the Faults page's action), a chat report (Hide
 	// the message, Keep it, Open the room: team chat step 4) or a new enquiry
 	// ("Answered", with Undo). Anything else says what it is and where it is settled. The foot
 	// buttons are handed up through `actions`, first one the main one, so the sheet's footer or
@@ -151,7 +151,7 @@
 	// The decisions with a component of their own set `actions` themselves.
 	$effect(() => {
 		if (gap || swap) return;
-		if (fault) actions = [{ label: 'Open the fault list', href: '/admin/faults' }];
+		if (fault) actions = [{ label: 'Open the fault list', href: '/my/gear/faults' }];
 		else if (report)
 			actions = [
 				...(report.state === 'shown'

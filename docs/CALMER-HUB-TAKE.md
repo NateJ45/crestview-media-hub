@@ -245,7 +245,36 @@ open place in three taps from the alert.
 
 All nine are settled. The questions as they were put are kept in the next section.
 
-1. **Team is the fourth menu place, not Browse.** The menu is Home, Schedule, Team and Learn.
+**Changed 2026-12-18 (Nathan).** The hub should work more like Planning Center Services, with the
+main separation being the service, the Academy, and chat with updates. This reverses two of the
+choices below; the rest stand.
+
+- **The menu is Home, Services, Academy and Chat, for everyone.** Team is no longer a menu place
+  (decision 1): dates and people are under Services, with team as a filter, and the rest of the
+  Team page is "Tools and settings" at the foot of the sidebar and in the phone header.
+- **Chat is a menu place, not a corner icon** ("Chat keeps a prominent place", below). It keeps
+  its unread number and now holds team news.
+- **Needs you leaves the menu** (decision 5): leaders get its first rows on Home (decision 4), and
+  the full queue stays at `/admin`.
+- **One branded surface**: a navy band with the logo's cross mark on Home's next date and at the
+  top of the service page, and nowhere else (DESIGN.md "The branded band").
+
+**Changed again the same day (Nathan).** People should know their way round at once if they have used
+other church planning software, so the frame follows that layout while the logo, colours, type, icons
+and words stay the hub's own. This replaces parts of the four bullets above.
+
+- **The sidebar is gone.** From 1024px one navy frame holds a top bar (the logo, My Schedule, Services,
+  Academy and People as words, search, the person) and a slim right rail (help, alerts, to-dos, chat),
+  with the page as a panel inside it. Each rail icon opens a side panel over the page.
+- **Home is called My Schedule**, with the same content for now.
+- **People is a place of its own**, no longer a tab of Services.
+- **"Tools and settings" is in the person menu.**
+- **On a phone** the bar is Schedule, Services, Academy, People and Chat, with search, alerts and the
+  person at the top. Help and to-dos are in the person menu. Tablets get the same.
+- **The navy band** is on the next-date card only; the frame carries the brand on the service page.
+  Its cross is always whole, never cropped.
+
+1. (Reversed 2026-12-18, above.) **Team is the fourth menu place, not Browse.** The menu is Home, Schedule, Team and Learn.
    Team is a page of plain rows that each show their state, and search holds the full list of
    pages.
 2. **One page per service date, for every team.** AV, Creative, band and choir are all on it from
@@ -277,7 +306,7 @@ All nine are settled. The questions as they were put are kept in the next sectio
    - Uploading a document stays as the fallback, and the editor starts filled in from an uploaded
      file, so nothing has to change in one week. The Planning Center link stays built and off.
 
-**Chat keeps a prominent place.** It leaves the menu, but it is on every screen: the chat icon in
+(Reversed 2026-12-18, above.) **Chat keeps a prominent place.** It leaves the menu, but it is on every screen: the chat icon in
 the top corner shows the unread number (the one exception to "a dot, not a number"), and opens
 over the page you are on. The Team page shows that team's rooms with their latest line under the
 news, and the service page has "Message the team" for the people on that date.

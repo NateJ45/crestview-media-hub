@@ -48,7 +48,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Public pages',
 		hint: 'The pages everyone sees, from Home to Try a Sunday.',
 		group: 'public',
-		href: '/admin/pages',
+		href: '/admin/content?show=pages',
 		cap: 'pages.edit',
 		status: { from: 'documents', kind: 'page' }
 	},
@@ -75,7 +75,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Checklists',
 		hint: 'The steps for each job on a Sunday.',
 		group: 'booth',
-		href: '/admin/checklists',
+		href: '/admin/wiki?kind=checklists',
 		cap: 'checklists.edit',
 		status: { from: 'documents', kind: 'checklist' }
 	},
@@ -93,7 +93,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: "Something's wrong cards",
 		hint: 'What an operator opens mid-service when something breaks.',
 		group: 'booth',
-		href: '/admin/panic',
+		href: '/my/help?view=manage',
 		cap: 'panic.edit',
 		status: { from: 'documents', kind: 'panic' }
 	},
@@ -102,7 +102,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Gear',
 		hint: "The team's equipment and what each thing is for.",
 		group: 'booth',
-		href: '/admin/gear',
+		href: '/my/gear',
 		cap: 'gear.manage',
 		status: { from: 'gear' }
 	},
@@ -120,7 +120,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Courses',
 		hint: 'Lessons and a short final exam for each topic.',
 		group: 'academy',
-		href: '/admin/courses',
+		href: '/admin/wiki?kind=courses',
 		cap: 'training.edit',
 		status: { from: 'documents', kind: 'course' }
 	},
@@ -129,7 +129,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Job paths',
 		hint: 'The steps someone takes to learn each job.',
 		group: 'academy',
-		href: '/admin/paths',
+		href: '/admin/wiki?kind=paths',
 		cap: 'training.edit',
 		status: { from: 'documents', kind: 'path' }
 	},
@@ -138,7 +138,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Training links',
 		hint: 'The free videos and courses we point people to: Learn, Creative lessons, Brush up and Churchfront.',
 		group: 'academy',
-		href: '/admin/content/links',
+		href: '/admin/wiki?kind=links',
 		cap: 'training.edit',
 		status: { from: 'documents', kind: 'links' }
 	},
@@ -151,8 +151,6 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		cap: 'glossary.edit',
 		status: { from: 'documents', kind: 'glossary' }
 	},
-	// The daily verse is on no screen, so it is not offered here. Its page, words and
-	// documents are kept (/admin/content/verses).
 	{
 		id: 'staff',
 		name: 'Church staff',
@@ -185,7 +183,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Social lists',
 		hint: 'Checklists, hooks, caption formulas, posting rules, the format library and the playbook for the social desk.',
 		group: 'team',
-		href: '/admin/content/social',
+		href: '/admin/content?show=social',
 		cap: 'social.manage',
 		status: { from: 'documents', kind: 'social-list' }
 	},
@@ -194,36 +192,18 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Brand kit',
 		hint: 'Logos, colours, fonts, templates, do and don’t and the voice note for anyone making a graphic.',
 		group: 'team',
-		href: '/admin/content/brand',
+		href: '/admin/content/brand/logos',
 		cap: 'brand.edit',
 		status: { from: 'documents', kind: 'brand-list' }
 	},
 	{
 		id: 'news',
 		name: 'Team news',
-		hint: 'Short updates that show on My Sundays.',
+		hint: 'Short updates for the team.',
 		group: 'team',
-		href: '/admin/news',
+		href: '/my/news?manage=1',
 		cap: 'news.write',
 		status: { from: 'documents', kind: 'announcement' }
-	},
-	{
-		id: 'note',
-		name: 'Leaders note',
-		hint: "One short note on everyone's home. It opens once for each person, then folds to one line.",
-		group: 'team',
-		href: '/admin/content/note',
-		cap: 'news.edit',
-		status: { from: 'documents', kind: 'note' }
-	},
-	{
-		id: 'invites',
-		name: 'Invitations',
-		hint: 'The "Try something new" cards on home: who is looking for people, and what Social says.',
-		group: 'team',
-		href: '/admin/content/invites',
-		cap: 'pages.edit',
-		status: { from: 'documents', kind: 'invite' }
 	},
 	{
 		id: 'first-sunday',
@@ -239,7 +219,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Meetings',
 		hint: 'Team meetings and rehearsals.',
 		group: 'team',
-		href: '/admin/meetings',
+		href: '/my/events?tab=meetings',
 		cap: 'meetings.edit',
 		status: { from: 'documents', kind: 'meeting' }
 	},
@@ -248,7 +228,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Documents and manuals',
 		hint: "The team's document library: manuals, wiring and procedures.",
 		group: 'team',
-		href: '/admin/wiki/library',
+		href: '/admin/wiki?kind=documents',
 		cap: 'library.manage',
 		status: null
 	},
@@ -257,7 +237,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Teams',
 		hint: 'Add a team, rename it, retire it or bring it back. Its people and leaders are set in Roles.',
 		group: 'team',
-		href: '/admin/content/teams',
+		href: '/admin/people/roles?view=teams',
 		cap: 'teams.manage',
 		status: null
 	},
@@ -275,7 +255,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Links and checks',
 		hint: 'The Watch page player, and which trainers still say "Being checked".',
 		group: 'settings',
-		href: '/admin/content/settings',
+		href: '/admin/switches?show=links',
 		cap: 'settings.edit',
 		status: { from: 'documents', kind: 'settings' }
 	},
@@ -302,7 +282,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Job wording',
 		hint: 'What each job says on the public site: what it is, when, what you need, the button.',
 		group: 'public',
-		href: '/admin/content/jobs',
+		href: '/admin/content?show=jobs',
 		cap: 'pages.edit',
 		status: { from: 'documents', kind: 'job' }
 	}

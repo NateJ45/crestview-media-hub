@@ -6,13 +6,15 @@
 import { shortDay } from '#lib/search/dates.js';
 import { churchTime } from '#lib/push-rules.js';
 import { finishedToday } from '#lib/service-day.js';
-import { personIn, slotTeam, teamSeats } from '#lib/slots.js';
+import { bySlot, personIn, slotTeam, teamSeats } from '#lib/slots.js';
 import { addedJobTeams } from '#lib/team-reach.js';
 import { jobWords, longDate } from '#lib/team.js';
 import { NOT_NEEDED, type Service, type SlotKey } from '#lib/rota-types.js';
 import { calendarFile, cardCalendar } from './calendar-feed.js';
 import { addDays, getMeta, servicesInRange, withTeamSeats } from './db.js';
+import { sundayPath } from './hub-paths.js';
 import type { MailDeps } from './mail.js';
+import { mailJobs, serviceOn } from './mail-words.js';
 import { kindOn, sendToMember, startRun, type MemberMailEnv, type Run } from './member-mail.js';
 import { teamPlaceBlocks } from './member-blocks.js';
 import { LOOK_BACK_HOURS, memberEmail, SETTLE_MINUTES } from './sunday-mail.js';
@@ -89,7 +91,12 @@ export async function placeNotes(
 	const puts = await putOn(db, today, rota);
 	return cards.flatMap((c): PlaceNote[] => {
 		const day = c.date.slice(0, 10);
-		const note = { id: c.id, slots: slotsOf(c).join(','), day, jobs: jobWords(c.jobs) };
+		const note = {
+			id: c.id, // The stored order, whatever the words say: this is compared, never read.
+			slots: slotsOf(c).sort(bySlot).join(','),
+			day,
+			jobs: jobWords(c.jobs)
+		};
 		// No time of its own: a question stays new until it is opened or answered.
 		if (day <= addDays(today, ASK_DAYS)) return [{ ...note, kind: 'ask', at: '' }];
 		const at = toldAt(puts, rowOf(c.id), slotsOf(c), rota);
@@ -121,7 +128,7 @@ async function send(
 	o: { soon: boolean; ref: string }
 ): Promise<boolean> {
 	const day = card.date.slice(0, 10);
-	const jobs = jobWords(card.jobs);
+	const jobs = jobWords(card.jobs.map((j) => ({ ...j, service: serviceOn(j.service, card) })));
 	const heading = o.soon ? `Reminder for ${longDate(day)}` : `You are on ${longDate(day)}`;
 	const outcome = await sendToMember(run, {
 		kind: o.soon ? 'team-place-soon' : 'team-place',
@@ -133,7 +140,7 @@ async function send(
 		guardian: 'copy',
 		// Replies go to this team's own leaders, never AV's.
 		team: slotTeam(card.jobs[0].slot),
-		digest: { title: heading, line: `${jobs}.`, path: '/my' },
+		digest: { title: heading, line: `${jobs}.`, path: sundayPath(day) },
 		build: (links) => ({
 			...memberEmail({
 				subject: heading,
@@ -143,7 +150,7 @@ async function send(
 				blocks: teamPlaceBlocks({
 					origin: links.origin,
 					date: day,
-					jobs: card.jobs,
+					jobs: mailJobs(card, card.jobs),
 					soon: o.soon,
 					answered: card.confirmed
 				}),

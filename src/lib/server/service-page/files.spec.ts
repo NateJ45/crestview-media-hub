@@ -63,13 +63,6 @@ async function fill(db: ReturnType<typeof memoryD1>) {
 		},
 		'Pat'
 	);
-	await db
-		.prepare(
-			`INSERT INTO shoots (id, date, start, title, place, kind, needs, brief, status, created_by, created_at, updated_at)
-			 VALUES ('s1', ?, '18:00', 'Choir night', 'Hall', 'photo', 2, '', 'open', 'Pat', ?2, ?2)`
-		)
-		.bind(SUNDAY, '2026-11-01T00:00:00Z')
-		.run();
 	const n = await saveNeed(db, '', { sunday: SUNDAY, what: 'Slides', from: 'Preacher' }, 'Pat');
 	if (!n.ok) throw new Error('need failed');
 	const key = serviceKey(SUNDAY, 'cont');
@@ -116,38 +109,32 @@ describe('the Notes and files part', () => {
 		expect(creative.playlists).toEqual([]);
 		expect(creative.prep).toBeNull();
 		expect(creative.canAddFile).toBe(false);
-		expect(creative.shoots?.map((s) => s.title)).toEqual(['Choir night']);
 
 		const av = await part(db, ['volunteer', 'av:member']);
-		expect(av.shoots).toBeNull();
 		expect(av.prep).toBeNull();
 		expect(av.docs?.files.Contemporary).toHaveLength(1);
 
 		const band = await part(db, ['worship:member']);
 		expect(band.playlists.map((p) => p.url)).toEqual(['https://open.spotify.com/playlist/abc123']);
-		expect(band.shoots).toBeNull();
 
 		const lead = await part(db, ['coordinator', 'admin']);
 		expect(lead.prep?.map((n) => n.what)).toEqual(['Slides']);
 		expect(lead.canAddFile).toBe(true);
-		expect(lead.shoots).not.toBeNull();
 	});
 
 	it('draws nothing for a date with nothing, and the playlist only with the band switch', async () => {
 		const db = await ready();
 		const none = await part(db, ['volunteer'], '2027-03-07');
 		expect(none.notes).toEqual([]);
-		expect(none.shoots).toBeNull();
 		expect(filesEmpty({ ...none, canAddFile: false })).toBe(true);
 		await fill(db);
 		await saveHubSettings(db, { ...HUB_SETTINGS_DEFAULTS, bandRota: false }, 'test', 'Pat');
 		expect((await part(db, ['worship:member'])).playlists).toEqual([]);
 	});
 
-	it('an empty shoots list is an empty list for Creative, and prep is empty without needs', async () => {
+	it('prep is empty without needs, for someone who reads it', async () => {
 		const db = await ready();
 		const c = await part(db, ['creative:lead']);
-		expect(c.shoots).toEqual([]);
 		expect(c.prep).toEqual([]);
 	});
 

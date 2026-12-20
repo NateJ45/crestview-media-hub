@@ -214,13 +214,13 @@
 		back={{
 			// The checklist's own day: a later Sunday goes back to that day's team.
 			href: c.card ? `/my/schedule/${c.card.date.slice(0, 10)}` : '/my/schedule/next',
-			label: 'Schedule'
+			label: 'Services'
 		}}
 		status={c.card
 			? [
 					longDate(c.card.date),
 					job
-						? `${c.card.special && c.card.note ? c.card.note : serviceName(job.service)}${job.time ? ` ${withAmPm(job.time)}` : ''}, ${job.room}`
+						? `${c.card.special && c.card.note ? c.card.note : serviceName(job.service, c.card.date)}${job.time ? ` ${withAmPm(job.time)}` : ''}, ${job.room}`
 						: ''
 				]
 					.filter(Boolean)
@@ -235,7 +235,7 @@
 			<EmptyState title="No checklist to tick yet" icon="list">
 				You're not on a job in the coming weeks. When you are, its steps show here.
 				{#snippet action()}
-					<Button variant="secondary" href="/my">Back to Home</Button>
+					<Button variant="secondary" href="/my">Back to My Schedule</Button>
 				{/snippet}
 			</EmptyState>
 		</Card>

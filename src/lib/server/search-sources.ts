@@ -7,6 +7,7 @@
 // it to SOURCES. Never put an email, phone number or away date in an item.
 import { serviceName, jobName } from '#lib/catalog.js';
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
+import { MOVED_SCREENS } from '#lib/moved-screens.js';
 import { adminPages } from '../../routes/(admin)/admin/nav.js';
 import { defaultPage, PAGE_INFO } from '#lib/content/pages/index.js';
 import { guideLength } from '#lib/content/learn.js';
@@ -138,7 +139,7 @@ const shootsSource: SearchSource = {
 			items.push({
 				kind: 'action',
 				key: 'action:post-shoot',
-				href: '/admin/shoots',
+				href: '/my/shoots?new=1',
 				title: 'Post a shoot',
 				where: 'For the Creative team',
 				text: 'Add a photo or video shoot with a shot list.',
@@ -166,9 +167,9 @@ const newsSource: SearchSource = {
 			items.push({
 				kind: 'action',
 				key: 'action:new-announcement',
-				href: '/admin/news',
+				href: '/my/news?manage=1',
 				title: 'Write team news',
-				where: 'Shows on Home',
+				where: 'Shows on My Schedule',
 				text: 'Post a short update for the team.',
 				keywords: ['announcement', 'news', 'update', 'notice']
 			});
@@ -199,7 +200,7 @@ const worshipNewsSource: SearchSource = {
 			items.push({
 				kind: 'action',
 				key: 'action:new-worship-news',
-				href: '/admin/news',
+				href: '/worship-team/news?manage=1',
 				title: 'Write worship news',
 				where: 'Shows to the worship team',
 				text: 'Post a short update for the worship team.',
@@ -283,7 +284,7 @@ const sundaysSource: SearchSource = {
 	async load(db, viewer) {
 		const rows = await servicesInRange(db, viewer.today, addDays(viewer.today, WEEKS * 7 - 1));
 		return rows.map((s) => {
-			const seats = allSlots(s.slots);
+			const seats = allSlots(s.slots, s.date);
 			const who = seats
 				.filter((k) => s.slots[k] && s.slots[k] !== NOT_NEEDED)
 				.map((k) => `${jobName(JOBS[k].role)}, ${serviceWords(JOBS[k].service)}: ${s.slots[k]}`);
@@ -321,7 +322,7 @@ const mySundaysSource: SearchSource = {
 				where: m.away
 					? 'You are away'
 					: jobs.length
-						? `You: ${jobs.map((j) => `${jobName(j.role)}, ${serviceName(j.service)}`).join(' and ')}`
+						? `You: ${jobs.map((j) => `${jobName(j.role)}, ${serviceName(j.service, m.service.date)}`).join(' and ')}`
 						: m.standby
 							? 'You are standing by'
 							: 'You are learning',
@@ -380,9 +381,9 @@ const teamSource: SearchSource = {
 			return {
 				kind: 'person' as const,
 				key: `member:${p.rota}`,
-				href: `/my/team?who=${encodeURIComponent(p.rota)}`,
+				href: `/my/team/people?who=${encodeURIComponent(p.rota)}`,
 				title: p.name,
-				where: ['Team directory', ...p.tags, jobs.join(', ')].filter(Boolean).join(', '),
+				where: ['People', ...p.tags, jobs.join(', ')].filter(Boolean).join(', '),
 				text: p.name !== p.rota ? p.rota : '',
 				keywords: [p.rota, ...p.tags, ...p.jobs.map((j) => j.label), 'who is who', 'profile']
 			};
@@ -549,8 +550,9 @@ const screensSource: SearchSource = {
 			keywords: ['wiki', 'help', 'how to']
 		});
 		for (const p of adminPages) {
+			// A moved list is found at its new place, below; only its one-item editor is still here.
+			if (p.moved && !p.moved.listHere) continue;
 			if (!can(viewer.roles, p.cap)) continue;
-			if (p.href.startsWith('/admin/chat') && !chatOn) continue;
 			out.push({
 				kind: 'screen',
 				key: `screen:${p.href}`,
@@ -561,6 +563,17 @@ const screensSource: SearchSource = {
 				keywords: [p.title]
 			});
 		}
+		for (const p of MOVED_SCREENS)
+			if (can(viewer.roles, p.cap, p.team) && (p.needs !== 'chat' || chatOn))
+				out.push({
+					kind: 'screen',
+					key: `screen:${p.href}`,
+					href: p.href,
+					title: p.label,
+					where: 'For leaders',
+					text: p.lede,
+					keywords: p.keywords.split(' ')
+				});
 		return out;
 	}
 };
@@ -665,7 +678,7 @@ const myActionsSource: SearchSource = {
 				href: '/my',
 				title: 'My next Sunday',
 				where: `${shortDay(next.service.date)}, ${jobsOf(next.service, viewer.rota)
-					.map((j) => `${jobName(j.role)}, ${serviceName(j.service)}`)
+					.map((j) => `${jobName(j.role)}, ${serviceName(j.service, next.service.date)}`)
 					.join(' and ')}`,
 				text: '',
 				keywords: ['next', 'when am i on', 'my sunday', 'shift']
@@ -692,7 +705,7 @@ const myActionsSource: SearchSource = {
 					// #answer: My Sundays puts focus on the answer buttons (+page.svelte).
 					href: '/my#answer',
 					title: 'Confirm my next Sunday',
-					where: `${shortDay(next.service.date)}, ${jobs.map((j) => `${jobName(j.role)}, ${serviceName(j.service)}`).join(' and ')}`,
+					where: `${shortDay(next.service.date)}, ${jobs.map((j) => `${jobName(j.role)}, ${serviceName(j.service, next.service.date)}`).join(' and ')}`,
 					text: "Say you'll be there.",
 					keywords: ['confirm', "i'll be there", 'yes', 'attend']
 				});
@@ -759,7 +772,7 @@ const coverAskSource: SearchSource = {
 				href: '/admin#attn',
 				title: `Ask someone to cover ${jobName(j.role)}, ${serviceName(j.service)}`,
 				where: `${shortDay(first.date)}, the next open job`,
-				text: 'Pick who to ask from the overview. It lands on their Home.',
+				text: 'Pick who to ask from the overview. It lands on their My Schedule.',
 				keywords: ['ask', 'cover', 'gap', 'fill', 'open job']
 			}
 		];

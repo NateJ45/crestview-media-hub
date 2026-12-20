@@ -11,7 +11,7 @@
 	// (never the page). Arrows, Home and End move between rows.
 	import type { Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { isTypingTarget, shortcutFor } from '#lib/shortcuts.js';
+	import { usePageKeys } from '#lib/page-keys.svelte.js';
 	import Avatar from './Avatar.svelte';
 	import Badge from './Badge.svelte';
 	import Chip from './Chip.svelte';
@@ -126,26 +126,15 @@
 		links[to].focus();
 	}
 
-	// J and K (the shortcut registry, #lib/shortcuts) step to the next and previous record,
-	// never while typing or with a dialog open.
-	function step(e: KeyboardEvent) {
-		if (e.defaultPrevented) return;
-		const sc = shortcutFor(e, {
-			typing: isTypingTarget(e.target),
-			inDialog: Boolean(document.querySelector('dialog[open]'))
-		});
-		if (sc !== 'next' && sc !== 'prev') return;
-		const to = sc === 'next' ? next : prev;
-		if (!to) return;
-		e.preventDefault();
-		goto(to.href);
-	}
+	// J and K step to the next and previous record; the Previous / Next bar is the visible control.
+	usePageKeys(() => [
+		...(next ? [{ key: 'j', label: 'Next in the list', run: () => goto(next.href) }] : []),
+		...(prev ? [{ key: 'k', label: 'Previous in the list', run: () => goto(prev.href) }] : [])
+	]);
 	const id = $props.id();
 	const words = (s: NonNullable<PaneItem['strip']>) =>
 		s.map((j) => `${j.label} ${j.level === 'none' ? 'not yet' : j.level}`).join(', ');
 </script>
-
-<svelte:window onkeydown={step} />
 
 <div class="lp">
 	<div class="lp-grid">

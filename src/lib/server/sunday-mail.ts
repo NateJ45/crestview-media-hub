@@ -4,14 +4,17 @@
 import { fillTokens, paragraphs } from '#lib/email-templates.js';
 import type { Service } from '#lib/rota-types.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
-import type { SlotKey } from '#lib/rota-types.js';
+import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
 import { isSlotKey } from '#lib/slots.js';
 import { jobsOf, longDate } from '#lib/team.js';
 import { signAskToken } from './ask-link.js';
+import { DIGEST_PATH, sundayPath, SWAP_PATH } from './hub-paths.js';
 import { addDays, getMeta, listChecklists, servicesInRange } from './db.js';
 import { eyebrow, fineprint, layout, para, title, type MailBlock } from './email-kit.js';
 import { calendarFile, cardCalendar } from './calendar-feed.js';
 import { coverAskBlocks, coveredBlocks, rotaChangeBlocks, swapBlocks } from './member-blocks.js';
+import { askSuggestedAv } from './suggested-asks.js';
+import { mailJobs, serviceOn } from './mail-words.js';
 import { toCard } from './team-sundays.js';
 import {
 	kindOn,
@@ -79,11 +82,12 @@ export async function dayCard(db: D1Database, row: Service, person: string, toda
 	return toCard(row, person, meta?.setup ?? null, lists, today);
 }
 
-const jobsLine = (row: Service | undefined, person: string) => {
-	const jobs = row ? jobsOf(row, person) : [];
-	return jobs.length
-		? `You are on: ${jobs.map((j) => SLOT_INFO[j.slot].job).join(', ')}.`
-		: 'You have no job that day now.';
+/** Every job they hold on the date now, over all of its rows (a Sunday, and a special beside it). */
+const jobsLine = (rows: readonly Service[], person: string) => {
+	const jobs = rows.flatMap((row) =>
+		jobsOf(row, person).map((j) => `${SLOT_INFO[j.slot].job}, ${serviceOn(j.service, row)}`)
+	);
+	return jobs.length ? `You are on: ${jobs.join(' and ')}.` : 'You have no job that day now.';
 };
 
 async function rotaChanges(run: Run): Promise<number> {
@@ -122,10 +126,7 @@ async function rotaChanges(run: Run): Promise<number> {
 		const fresh = rows.filter((r) => !last?.at || r.created_at > last.at);
 		if (!fresh.length) continue;
 		const services = await servicesInRange(db, date, date);
-		const now_ = jobsLine(
-			services.find((s) => s.id === date),
-			person
-		);
+		const now_ = jobsLine(services, person);
 		const heading = `Your ${longDate(date)} changed`;
 		const outcome = await sendToMember(run, {
 			kind: 'rota',
@@ -133,10 +134,9 @@ async function rotaChanges(run: Run): Promise<number> {
 			person,
 			setting: 'rota',
 			guardian: 'copy',
-			digest: { title: heading, line: now_, path: '/my' },
+			digest: { title: heading, line: now_, path: sundayPath(date) },
 			build: async (links) => {
-				const row = services.find((s) => s.id === date);
-				const card = row ? await dayCard(db, row, person, today) : null;
+				const cards = await Promise.all(services.map((s) => dayCard(db, s, person, today)));
 				return {
 					...memberEmail({
 						subject: heading,
@@ -146,13 +146,13 @@ async function rotaChanges(run: Run): Promise<number> {
 						blocks: rotaChangeBlocks({
 							origin: links.origin,
 							date,
-							jobs: card?.jobs ?? [],
+							jobs: cards.flatMap((c) => mailJobs(c, c.jobs)),
 							changes: fresh.map((r) => (r.detail ? `${r.title}. ${r.detail}` : r.title))
 						}),
 						why: 'You get this because your own place on the rota changed.',
 						links
 					}),
-					...calendarFile('sunday.ics', card ? cardCalendar(card) : null)
+					...calendarFile('sunday.ics', cardCalendar(cards))
 				};
 			}
 		});
@@ -162,13 +162,17 @@ async function rotaChanges(run: Run): Promise<number> {
 }
 
 const slotJob = (slot: string) => (isSlotKey(slot) ? SLOT_INFO[slot].job : 'a job');
+const slotService = (slot: string, row: Service) =>
+	isSlotKey(slot) ? serviceOn(SLOT_INFO[slot].service, row) : '';
 
 async function coverAsks(run: Run, secret: string): Promise<number> {
 	const { db, now } = run;
 	const { results } = await db
 		.prepare(
 			`SELECT r.id, r.asked, r.slot, r.service_id, s.date FROM slot_requests r JOIN services s ON s.id = r.service_id
-			 WHERE r.status = 'open' AND r.expires_at > ?1 AND r.asked_at >= ?2 AND s.date >= ?3`
+			 WHERE r.status = 'open' AND r.expires_at > ?1 AND r.asked_at >= ?2 AND s.date >= ?3
+			   -- A suggested person gets their own message (suggested-asks.ts), never this one too.
+			   AND r.suggested_by IS NULL`
 		)
 		.bind(now.toISOString(), ago(now, LOOK_BACK_HOURS * 60), now.toISOString().slice(0, 10))
 		.all<{ id: string; asked: string; slot: string; service_id: string; date: string }>();
@@ -182,7 +186,7 @@ async function coverAsks(run: Run, secret: string): Promise<number> {
 			person: ask.asked,
 			setting: null,
 			guardian: 'instead',
-			digest: { title: heading, line: '', path: '/my' },
+			digest: { title: heading, line: 'Open it to answer.', path: DIGEST_PATH },
 			build: async (links) => {
 				const page = `${links.origin}/go/ask/${await signAskToken(secret, ask.id)}`;
 				// The day as it would be with them on the job.
@@ -206,7 +210,7 @@ async function coverAsks(run: Run, secret: string): Promise<number> {
 						...coverAskBlocks({
 							origin: links.origin,
 							date: ask.date,
-							jobs: card?.jobs ?? [],
+							jobs: card ? mailJobs(card, card.jobs) : [],
 							yes: `${page}?a=yes`,
 							no: `${page}?a=no`
 						}),
@@ -226,12 +230,13 @@ async function coverAsks(run: Run, secret: string): Promise<number> {
 	return sent;
 }
 
+/** Only for a "can't" the person pressed themselves: one a leader wrote down messages nobody but leaders. */
 async function covered(run: Run): Promise<number> {
 	const { db, now } = run;
 	const { results } = await db
 		.prepare(
 			`SELECT id, service_id, slot, person FROM declines
-			 WHERE returned_at IS NULL AND at >= ? ORDER BY at`
+			 WHERE returned_at IS NULL AND recorded_by IS NULL AND at >= ? ORDER BY at`
 		)
 		.bind(ago(now, 14 * 24 * 60))
 		.all<{ id: string; service_id: string; slot: string; person: string }>();
@@ -243,22 +248,36 @@ async function covered(run: Run): Promise<number> {
 		const row = services.find((s) => s.id === d.service_id);
 		const holder = row?.slots[d.slot as SlotKey] ?? '';
 		if (!row || !holder || holder.trim().toLowerCase() === d.person.trim().toLowerCase()) continue;
-		const heading = `${longDate(row.date)} is covered`;
-		const line = `Your ${slotJob(d.slot)} job is taken care of. Nothing to do.`;
+		// The leaders pressed "Not needed" on it: nobody took it, so never say that somebody did.
+		const notNeeded = holder === NOT_NEEDED;
+		const service = slotService(d.slot, row);
+		const job = [slotJob(d.slot), service].filter(Boolean).join(', ');
+		const heading = notNeeded
+			? `${longDate(row.date)}: your job is not needed now`
+			: `${longDate(row.date)}: your job is covered`;
+		const line = notNeeded
+			? `${job} is not needed that day. Nothing to do.`
+			: `${job} is taken care of. Nothing to do.`;
 		const outcome = await sendToMember(run, {
 			kind: 'covered',
 			ref: d.id,
 			person: d.person,
 			setting: 'rota',
 			guardian: 'copy',
-			digest: { title: heading, line, path: '/my' },
+			digest: { title: heading, line, path: sundayPath(row.date) },
 			build: (links) =>
 				memberEmail({
 					subject: heading,
 					preheader: line,
 					label: 'Cover',
 					heading,
-					blocks: coveredBlocks({ origin: links.origin, date: row.date, job: slotJob(d.slot) }),
+					blocks: coveredBlocks({
+						origin: links.origin,
+						date: row.date,
+						job: slotJob(d.slot),
+						service,
+						notNeeded
+					}),
 					why: 'You get this because you said you could not make it.',
 					links
 				})
@@ -305,7 +324,7 @@ async function swapMail(run: Run): Promise<number> {
 				person,
 				setting: 'rota',
 				guardian: 'copy',
-				digest: { title: heading, line, path: '/my' },
+				digest: { title: heading, line, path: SWAP_PATH },
 				build: async (links) => {
 					const row = (await servicesInRange(db, w.date, w.date)).find(
 						(s) => s.id === w.service_id
@@ -319,7 +338,7 @@ async function swapMail(run: Run): Promise<number> {
 						blocks: swapBlocks({
 							origin: links.origin,
 							date: w.date,
-							jobs: card?.jobs ?? [],
+							jobs: card ? mailJobs(card, card.jobs) : [],
 							line
 						}),
 						why: 'You get this because a swap involves you.',
@@ -348,7 +367,7 @@ export async function runSundayMail(
 		if (!run) return 0;
 		let sent = 0;
 		if (cover && env.LINK_SECRET) sent += await coverAsks(run, env.LINK_SECRET);
-		if (cover) sent += await covered(run);
+		if (cover) sent += (await askSuggestedAv(run, env)) + (await covered(run));
 		if (rota) sent += (await rotaChanges(run)) + (await swapMail(run));
 		return sent;
 	} catch (e) {

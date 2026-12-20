@@ -7,6 +7,7 @@
 	// pinned footer; afterwards the sheet stays open on a receipt and `onsent` is called once,
 	// when it closes. Posts to the gear page's `report` action; who reported it is always the
 	// signed-in person, never a field here.
+	import { inTimeOrder } from '#lib/service-sort.js';
 	import { serviceName } from '#lib/catalog.js';
 	import { tick, untrack } from 'svelte';
 	import { enhance } from '$app/forms';
@@ -56,7 +57,10 @@
 	const choiceFor = (s: DayService) => (s.special ? `${SPECIAL_CHOICE}${s.name}` : s.name);
 	const specials = $derived(today.filter((s) => s.special));
 	const choices = $derived([
-		...FAULT_SERVICES.filter(Boolean).map((s) => ({ value: s, label: serviceChoiceWords[s] })),
+		...inTimeOrder(FAULT_SERVICES.filter(Boolean)).map((s) => ({
+			value: s,
+			label: serviceChoiceWords[s]
+		})),
 		...specials.map((s) => ({ value: choiceFor(s), label: serviceName(s.name) })),
 		{ value: '', label: serviceChoiceWords[''] }
 	]);

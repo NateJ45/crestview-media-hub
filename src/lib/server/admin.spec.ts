@@ -485,8 +485,8 @@ describe('CellEdits (page state)', () => {
 describe('labels', () => {
 	it('names the current admin page and reads dates and Schedule values', () => {
 		expect(currentAdminPage('/admin').label).toBe('Overview');
-		expect(currentAdminPage('/admin/schedule/').label).toBe('Schedule');
-		expect(currentAdminPage('/admin/logs').label).toBe('Logs');
+		expect(currentAdminPage('/admin/report/').label).toBe('Reports');
+		expect(currentAdminPage('/admin/feedback').label).toBe('Hub upkeep');
 		expect(fmtDay('2026-11-29')).toBe('Sun, Nov 29');
 		// Two special services on one date are told apart by the time in the note.
 		const eve = [

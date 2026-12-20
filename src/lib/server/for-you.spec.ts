@@ -111,10 +111,11 @@ describe('the pieces', () => {
 		expect(myPart(['tradSound'], { standby: false, learning: false, away: false })).toBe(
 			'tradSound'
 		);
-		expect(partWords('tradSound+contPro')).toBe(
-			'Sound, Traditional and ProPresenter, Contemporary'
+		// The earlier service of that date first, whatever order the stored part is in.
+		expect(partWords('tradSound+contPro', '2026-12-20')).toBe(
+			'ProPresenter, Contemporary and Sound, Traditional'
 		);
-		expect(partWords('standby')).toBe('standing by');
+		expect(partWords('standby', '2026-12-20')).toBe('standing by');
 	});
 
 	it('builds the one deep link and marks an own page as reached from a notice', () => {
@@ -226,6 +227,71 @@ describe('forYou', () => {
 		const all = JSON.stringify(items);
 		expect(all).not.toMatch(/Visitor|@example\.com/);
 		expect(all).toContain('Jordan has not answered yet');
+	});
+
+	describe('a new sign-up, for Creative leaders (2026-12-19)', () => {
+		const AFTER = '2026-12-21T15:00:00.000Z';
+		const signUp = (jobs: string[], at = AFTER, notify: string | null = null) =>
+			db
+				.prepare(
+					`INSERT INTO enquiries (created_at, name, contact, job, jobs, ip_hash, notify)
+					 VALUES (?, 'Visitor', 'v@example.com', ?, ?, 'x', ?)`
+				)
+				.bind(at, jobs[0], jobs.join(','), notify)
+				.run();
+		const alerts = async (roles: AnyRole[]) =>
+			(await forYou(db, viewer('Sam', roles, '2026-12-22T12:00:00.000Z'))).items.filter(
+				(i) => i.kind === 'enquiry'
+			);
+		const creativeOnly: AnyRole[] = ['volunteer', 'creative:member', 'creative:lead'];
+
+		it('reaches a Creative-only leader for Photo, Video and "Not sure yet" alone, linked to their board', async () => {
+			for (const jobs of [['photo'], ['any'], ['sound', 'video'], ['sound'], ['vocals']])
+				await signUp(jobs);
+			const mine = await alerts(creativeOnly);
+			expect(mine.map((i) => i.detail).sort()).toEqual([
+				'Interested in: Not sure yet',
+				'Interested in: Photos',
+				'Interested in: Video'
+			]);
+			for (const i of mine) {
+				expect(i.title).toBe('Someone wants to try a Sunday');
+				expect(i.href).toBe('/admin/enquiries?team=creative');
+				expect(i.unread).toBe(true);
+			}
+			expect(JSON.stringify(mine)).not.toMatch(/Visitor|@example\.com/);
+		});
+
+		it('says nothing of a sign-up that was already waiting, or one moved on', async () => {
+			await signUp(['photo'], '2026-12-19T20:00:00.000Z');
+			await signUp(['video']);
+			await db.prepare(`UPDATE enquiries SET stage = 'contacted' WHERE job = 'video'`).run();
+			expect(await alerts(creativeOnly)).toEqual([]);
+		});
+
+		it('is one alert per sign-up for a leader of both, and an AV leader keeps exactly theirs', async () => {
+			for (const jobs of [['photo'], ['any'], ['sound'], ['vocals']]) await signUp(jobs);
+			const av = await alerts(['volunteer', 'coordinator']);
+			const both = await alerts(['volunteer', 'coordinator', 'creative:lead']);
+			expect(av.map((i) => i.key).sort()).toEqual(both.map((i) => i.key).sort());
+			expect(new Set(both.map((i) => i.key)).size).toBe(both.length);
+			expect(both).toHaveLength(3);
+			for (const i of av) expect(i.href).toBe('/admin/enquiries');
+		});
+
+		it('reaches nobody else, and is never a phone push', async () => {
+			await signUp(['photo']);
+			for (const roles of [
+				['volunteer'],
+				['volunteer', 'creative:member'],
+				['guest', 'worship:lead'],
+				['guest', 'viewer'],
+				['guest', 'editor'],
+				['guest', 'youth:lead']
+			] as AnyRole[][])
+				expect(await alerts(roles), roles.join()).toEqual([]);
+			expect(KIND_META.enquiry.push).toBeFalsy();
+		});
 	});
 
 	it('gives nothing to someone without a centre (church staff off the rota)', async () => {
@@ -598,8 +664,68 @@ describe('events', () => {
 		const lead = viewer('Pat', ['volunteer', 'creative:lead', 'creative:member']);
 		const crew = (await forYou(db, lead)).items.filter((i) => i.kind === 'event-crew');
 		expect(crew.map((i) => i.title)).toEqual(['Craft fair needs 2 more']);
-		expect(crew[0].href).toMatch(/^\/admin\/events\?crew=/);
+		expect(crew[0].href).toMatch(/^\/my\/events\?tab=manage&crew=/);
 		expect(await kindsOf(pat())).not.toContain('event-crew');
 		expect(FOR_YOU_SOURCES.find((x) => x.kind === 'event-crew')?.cap).toBe('events.manage');
+	});
+});
+
+describe('a special service in the bell', () => {
+	const NOTE = 'Christmas Eve, one service at 5:00 pm';
+	const special = () =>
+		db
+			.prepare(`UPDATE services SET special = 1, note = ? WHERE id = '2026-11-29'`)
+			.bind(NOTE)
+			.run();
+	const texts = async (v: ForYouViewer, kind: string) =>
+		(await forYou(db, v)).items
+			.filter((i) => i.kind === kind)
+			.map((i) => `${i.title} ${i.detail ?? ''}`)
+			.join(' | ');
+
+	it('names an accepted offer by the special, not the seat', async () => {
+		await offer('o1', 'accepted', '2026-11-20T12:00:00.000Z');
+		expect(await texts(pat('2026-11-21T08:00:00.000Z'), 'offer')).toContain('Traditional');
+		await special();
+		const said = await texts(pat('2026-11-21T08:00:00.000Z'), 'offer');
+		expect(said).toContain('Christmas Eve');
+		expect(said).not.toContain('Traditional');
+	});
+
+	it('names an open offer and an open ask for a leader by the special', async () => {
+		await db
+			.prepare(
+				`INSERT INTO slot_offers (id, service_id, slot, person, created_at, status)
+				 VALUES ('o2', '2026-11-29', 'tradCamera', 'Pat', '2026-11-20T10:00:00.000Z', 'open')`
+			)
+			.run();
+		await ask('a1', 'Jordan', '2026-11-20T11:00:00.000Z');
+		await special();
+		const lead = viewer('Sam', ['coordinator'], '2026-11-21T08:00:00.000Z');
+		const said = `${await texts(lead, 'open-offer')} ${await texts(lead, 'open-ask')}`;
+		expect(said).toContain('Camera, Christmas Eve');
+		expect(said).not.toContain('Traditional');
+	});
+
+	it('names a swap by the special on both sides', async () => {
+		await db
+			.prepare(
+				`INSERT INTO swaps (id, person, service_id, slot, taker, status, created_at, expires_at, want_service_id, want_slot, agreed_at)
+				 VALUES ('w1', 'Pat', '2026-11-29', 'tradCamera', 'Sam', 'agreed', '2026-11-20T10:00:00.000Z', '2099-01-01T00:00:00.000Z', '2026-12-06', 'tradCamera', '2026-11-20T11:00:00.000Z')`
+			)
+			.run();
+		expect(
+			await texts(
+				viewer('Pat', ['volunteer', 'av:member'], '2026-11-21T08:00:00.000Z'),
+				'swap-news'
+			)
+		).toContain('Traditional');
+		await special();
+		const said = await texts(
+			viewer('Pat', ['volunteer', 'av:member'], '2026-11-21T08:00:00.000Z'),
+			'swap-news'
+		);
+		expect(said).toContain('Christmas Eve Camera');
+		expect(said).toContain('Traditional Camera');
 	});
 });

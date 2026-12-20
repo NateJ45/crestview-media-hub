@@ -73,6 +73,10 @@ export function isSavedPath(pathname: string): boolean {
 	);
 }
 
+/** A saved page in its leaders' view (`?view=manage`) is never kept: it is a leader page. */
+export const isSavedUrl = (url: URL): boolean =>
+	isSavedPath(url.pathname) && url.searchParams.get('view') !== 'manage';
+
 /** Requests that sign someone in or out: the saved pages go first. */
 export function isAuthChange(pathname: string): boolean {
 	return (
@@ -291,7 +295,7 @@ function teamRequest(
 	url: URL,
 	preload?: Promise<unknown>
 ): Answer & { respond: Promise<Response> } {
-	const saved = isSavedPath(url.pathname);
+	const saved = isSavedUrl(url);
 	const key = pageKey(url);
 	let behind: Promise<unknown> = Promise.resolve();
 	const respond = (async () => {
@@ -373,7 +377,7 @@ export function answer(deps: SwDeps, req: Request & SwRequest, preload?: Promise
 		return { respond: cacheFirst(deps, deps.app, req) };
 	// Pages, their data and the search list. Pictures, files, calendars and the /api routes
 	// are left to the browser (guide pictures are under /wiki, so a saved guide keeps them).
-	if (req.mode === 'navigate' || url.pathname.endsWith(DATA) || isSavedPath(url.pathname)) {
+	if (req.mode === 'navigate' || url.pathname.endsWith(DATA) || isSavedUrl(url)) {
 		// A saved page's data: the saved copy now, a refresh behind it. The page's own refresh
 		// asks with FRESH_HEADER and goes the normal network-first way.
 		if (
@@ -387,7 +391,7 @@ export function answer(deps: SwDeps, req: Request & SwRequest, preload?: Promise
 			return { respond: first.then((s) => s.respond), wait: first.then((s) => s.wait) };
 		}
 		// Opening the app on a saved page: the saved screen now, the network's copy behind it.
-		if (req.mode === 'navigate' && isSavedPath(url.pathname) && !req.headers?.has(FRESH_HEADER)) {
+		if (req.mode === 'navigate' && isSavedUrl(url) && !req.headers?.has(FRESH_HEADER)) {
 			const first = savedFirst(deps, req, url, preload).then(
 				(s) => s ?? teamRequest(deps, req, url, preload)
 			);

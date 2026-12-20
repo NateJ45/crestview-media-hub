@@ -3,7 +3,7 @@
 // and then the real guard or page load. Placeholder people only.
 //   1. An AV-only leader: a row in `av_leaders` (Setup C10), nothing else. Entering /admin.
 //   2. Someone in AV and Creative: an `av_people` row, plus Creative from a `team_members` row or
-//      the Roster's Creative flag. /my/team tabs and /my/shoots.
+//      the Roster's Creative flag. /my/tools tabs and /my/shoots.
 //   3. A guest editor: a role grant, no team, not on the rota. The guides (/wiki) and the library.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { isHttpError } from '@sveltejs/kit';
@@ -22,7 +22,7 @@ const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
 (globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
 	env
 };
-const teamRoute = await import('../../routes/(team)/my/team/+page.server.js');
+const teamRoute = await import('../../routes/(team)/my/tools/+page.server.js');
 const shootsRoute = await import('../../routes/(team)/my/shoots/+page.server.js');
 
 // Snapshot people: Pat is on the Roster with an address. Drew has none here, so one is set below.
@@ -101,7 +101,7 @@ describe('1. an AV-only leader (a row in av_leaders, role coordinator)', () => {
 });
 
 describe('2. someone in both AV and Creative', () => {
-	it('with a stored Creative member row: team tabs on /my/team and /my/shoots opens', async () => {
+	it('with a stored Creative member row: team tabs on /my/tools and /my/shoots opens', async () => {
 		const r = await addTeamMember(
 			env.DB,
 			{ subject: 'Pat', kind: 'rota', team: 'creative', level: 'member' },
@@ -110,7 +110,7 @@ describe('2. someone in both AV and Creative', () => {
 		expect(r.ok).toBe(true);
 		const l = await localsFor('pat@example.com');
 		expect(l.roles).toEqual(expect.arrayContaining(['volunteer', 'av:member', 'creative:member']));
-		const data = await run(teamRoute, l, '/my/team');
+		const data = await run(teamRoute, l, '/my/tools');
 		const teams = data.views.map((v: { team: string }) => v.team);
 		expect(teams).toEqual(expect.arrayContaining(['av', 'creative']));
 		const shoots = await run(shootsRoute, l, '/my/shoots');
@@ -125,7 +125,7 @@ describe('2. someone in both AV and Creative', () => {
 		});
 		const l = await localsFor('pat@example.com');
 		expect(l.roles).toEqual(expect.arrayContaining(['av:member', 'creative:member']));
-		const data = await run(teamRoute, l, '/my/team');
+		const data = await run(teamRoute, l, '/my/tools');
 		expect(data.views.map((v: { team: string }) => v.team)).toEqual(
 			expect.arrayContaining(['av', 'creative'])
 		);

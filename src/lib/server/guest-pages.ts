@@ -5,6 +5,7 @@
 // docs/REFERENCE.md "Accounts" ("People off the rota"); flow audit 2026-12-11, package 1.
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { hasPlacesHome } from '#lib/landing.js';
+import { hasTools } from '#lib/main-nav.js';
 
 const academyPage = (p: string) =>
 	p === '/my/learn' ||
@@ -37,11 +38,18 @@ export function guestMayOpen(p: string, roles: readonly AnyRole[], youthOn: bool
 		(p === '/my' && hasPlacesHome(roles)) ||
 		// The Academy for the worship and Creative teams (and a teen while the switch is on).
 		((may('academy.guest') || youth) && academyPage(p)) ||
+		// Team training for a pastor, who reads it (it was the leaders' /admin/training until 2026-12-19).
+		(may('rota.read') && p === '/my/learn/team') ||
 		// Their own notifications (only the kinds their capabilities allow).
 		(may('notices.read') && under(p, '/my/for-you')) ||
 		// The service page and Many weeks: every team's page for a date (docs/REFERENCE.md "Service page").
 		(may('service.read') && under(p, '/my/schedule')) ||
 		(may('shoots.read') && p === '/my/shoots') ||
+		// Events: a worship or Creative lead off the rota has no `events.read` but `events.manage`, and
+		// the leaders' desk is on this page now (it was /admin/events). The page itself still shows them
+		// the desk and nothing of the team's lists. A pastor reads the events here: the Creative ones
+		// were on that desk's old Schedule page, which forwards since 2026-12-19.
+		((may('events.manage') || may('events.view.all')) && p === '/my/events') ||
 		(may('brand.read') && p === '/my/brand') ||
 		(may('galleries.read') && under(p, '/my/galleries')) ||
 		((may('social.read') || youth) && under(p, '/my/social')) ||
@@ -49,8 +57,8 @@ export function guestMayOpen(p: string, roles: readonly AnyRole[], youthOn: bool
 		// own numbers, the directory and their own profile (the directory's profile only).
 		(may('chat.read') && under(p, '/my/chat')) ||
 		(may('team.directory') && (p === '/my/team/people' || p === '/my/details')) ||
-		// The Team page: a person's teams as rows, each left out unless they may open it.
-		((may('team.directory') || may('news.read') || may('chat.read')) && p === '/my/team') ||
+		// Tools and settings: a person's teams as rows, each left out unless they may open it.
+		(hasTools(roles) && p === '/my/tools') ||
 		(may('news.read') && under(p, '/my/news')) ||
 		(may('requests.send') && p === '/my/requests') ||
 		(may('todos.read') && p === '/my/todos') ||

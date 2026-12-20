@@ -47,9 +47,9 @@ describe('buildSearchIndex', () => {
 	it('points at the Schedule, Academy and Team places', async () => {
 		const { items } = await index(['volunteer', 'av:member'], 'Pat');
 		const screens = new Map(items.filter((i) => i.kind === 'screen').map((i) => [i.href, i]));
-		expect(screens.get('/my')?.where).toBe('Schedule');
-		expect(screens.get('/my/schedule/next')?.where).toBe('Schedule');
-		expect(screens.get('/my/details')?.where).toBe('Team');
+		expect(screens.get('/my')?.where).toBe('Services');
+		expect(screens.get('/my/schedule/next')?.where).toBe('Services');
+		expect(screens.get('/my/details')?.where).toBe('Tools');
 		expect(screens.get('/my/learn')?.title).toBe('Academy');
 		expect(screens.get('/my/learn/library')?.title).toBe('Library');
 		expect(screens.get('/my/checklist')?.title).toBe('Checklist');
@@ -66,7 +66,7 @@ describe('buildSearchIndex', () => {
 		// The only people a volunteer finds are team directory cards, never the Roster screens.
 		const found = items.filter((i) => i.kind === 'person');
 		expect(found.length).toBeGreaterThan(0);
-		expect(found.every((i) => i.href.startsWith('/my/team?who='))).toBe(true);
+		expect(found.every((i) => i.href.startsWith('/my/team/people?who='))).toBe(true);
 		// Their own rows only, and no one else's name in them.
 		const sundays = items.filter((i) => i.kind === 'sunday');
 		expect(sundays.length).toBeGreaterThan(0);
@@ -84,7 +84,7 @@ describe('buildSearchIndex', () => {
 		expect(nov22.text).toContain('Sound, Traditional: Pat');
 		expect(nov22.text).not.toContain('—');
 		expect(nov22.href).toBe('/my/schedule?edit=1#week-2026-11-22');
-		expect(items.some((i) => i.href === '/admin/schedule')).toBe(true);
+		expect(items.some((i) => i.key === 'screen:/my/schedule?edit=1')).toBe(true);
 		expect(items.some((i) => i.key === 'action:schedule')).toBe(true);
 	});
 

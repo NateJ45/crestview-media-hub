@@ -90,6 +90,22 @@ describe('the team directory', () => {
 		expect(all.find((p) => p.rota === 'Sam')!.teams).toContain('av');
 	});
 
+	it('keeps people who share a name apart, on the Roster or off it', async () => {
+		for (const subject of ['one@example.org', 'two@example.org'])
+			await addTeamMember(
+				db,
+				{ subject, kind: 'email', team: 'worship', level: 'member', name: 'sam' },
+				'Pat'
+			);
+		const all = await directory();
+		const keys = all.map((p) => p.rota.toLowerCase());
+		expect(new Set(keys).size).toBe(keys.length);
+		const off = all.filter((p) => p.offRoster);
+		expect(off.map((p) => p.rota)).toEqual(['sam (2)', 'sam (3)']);
+		expect(off.map((p) => p.name)).toEqual(['sam', 'sam']);
+		expect(all.find((p) => p.rota === 'Sam')!.offRoster).toBeUndefined();
+	});
+
 	it('groups a Photo or Video slot holder with no AV jobs as Creative, not AV', async () => {
 		const snap = structuredClone(fixture) as Snapshot;
 		const casey = snap.training.find((t) => t.name === 'Casey Example')!;
@@ -152,17 +168,28 @@ describe('the team directory', () => {
 		expect((await getProfile(db, 'Pat')).bio).toBe('Still here');
 	});
 
-	it('filters by job, by leaders and by name', async () => {
+	it('filters by team and by name', async () => {
 		const all = await directory();
-		expect(filterPeople(all, 'coordinators', '').every((p) => p.coordinator)).toBe(true);
-		const sound = filterPeople(all, 'sound', '');
-		expect(sound.length).toBeGreaterThan(0);
-		expect(sound.every((p) => p.jobs.some((j) => j.job === 'sound'))).toBe(true);
-		expect(filterPeople(all, 'all', ' pa ').map((p) => p.rota)).toContain('Pat');
-		const av = filterPeople(all, 'team:av', '');
+		expect(filterPeople(all, null, ' pa ').map((p) => p.rota)).toContain('Pat');
+		const av = filterPeople(all, 'av', '');
 		expect(av.length).toBeGreaterThan(0);
 		expect(av.every((p) => p.teams.includes('av'))).toBe(true);
-		expect(filterPeople(all, 'team:youth', '').every((p) => p.teams.includes('youth'))).toBe(true);
+		expect(filterPeople(all, 'youth', '').every((p) => p.teams.includes('youth'))).toBe(true);
+	});
+	it('filters by job and by status, and the status is about the picked job', async () => {
+		const all = await directory();
+		const one = all.find((p) => p.jobs.length)!;
+		const { job, level } = one.jobs[0];
+		const other = level === 'trained' ? 'training' : 'trained';
+		const names = (list: typeof all) => list.map((p) => p.rota);
+		const onJob = filterPeople(all, null, '', job);
+		expect(names(onJob)).toContain(one.rota);
+		expect(onJob.every((p) => p.jobs.some((j) => j.job === job))).toBe(true);
+		expect(names(filterPeople(all, null, '', job, level))).toContain(one.rota);
+		expect(names(filterPeople(all, null, '', job, other))).not.toContain(one.rota);
+		expect(filterPeople(all, null, '', '', 'none').every((p) => !p.jobs.length)).toBe(true);
+		// Nothing picked is the list as it was.
+		expect(filterPeople(all, null, '')).toHaveLength(all.length);
 	});
 });
 

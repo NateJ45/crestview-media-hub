@@ -50,7 +50,7 @@ const types = async (now: Date) =>
 describe('loadOrderAlerts', () => {
 	it('is quiet before Thursday evening and says what is missing after it', async () => {
 		expect(await types(wed)).toEqual([]);
-		expect(await types(thu)).toEqual(['missing:Traditional', 'missing:Contemporary']);
+		expect(await types(thu)).toEqual(['missing:Contemporary', 'missing:Traditional']);
 		await importDoc(db, bucket(), att(`${yymmdd()} 930 ORDER OF WORSHIP.docx`, docx(SAMPLE_ORDER)));
 		expect(await types(thu)).toEqual(['missing:Contemporary']);
 		await importDoc(
@@ -135,7 +135,10 @@ describe('who hears it', () => {
 			expect.stringMatching(/^No Contemporary order of worship yet/),
 			expect.stringMatching(/^No Traditional order of worship yet/)
 		]);
-		expect(mine[0]).toMatchObject({ href: '/admin/worship', priority: 'heads' });
+		expect(mine[0]).toMatchObject({
+			href: expect.stringMatching(/^\/my\/schedule\/[\d-]+\?tab=files$/),
+			priority: 'heads'
+		});
 		const vol = await forYou(db, viewer(['volunteer']));
 		expect(vol.items.some((i) => i.kind === 'worship-order')).toBe(false);
 	});

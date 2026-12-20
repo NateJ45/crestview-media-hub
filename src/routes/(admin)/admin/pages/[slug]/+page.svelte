@@ -32,6 +32,7 @@
 	import PreviewStage from '#lib/components/content/pages/PreviewStage.svelte';
 	import RailPanel from '#lib/components/content/pages/RailPanel.svelte';
 	import SectionList from '#lib/components/content/pages/SectionList.svelte';
+	import SeedCopy from '#lib/components/content/words/SeedCopy.svelte';
 	import SaveSheet from '#lib/editor/SaveSheet.svelte';
 	import { barActions, docState } from '#lib/editor/doc-state.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -361,7 +362,7 @@
 	title={label}
 	back={fromSite
 		? { href: data.info.path, label: 'Back to the page' }
-		: { href: '/admin/pages', label: 'All pages' }}
+		: { href: '/admin/content?show=pages', label: 'All pages' }}
 	bar={{
 		state: dstate,
 		actions: acts,
@@ -564,6 +565,7 @@
 								Add
 							</Button>
 						{/snippet}
+						{#if data.seed}<SeedCopy missing={data.seed.missing} />{/if}
 						{#if !data.canPublish}
 							<p
 								style="margin: 0; padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--ln); font-size: var(--t-sm); color: var(--ink2)"

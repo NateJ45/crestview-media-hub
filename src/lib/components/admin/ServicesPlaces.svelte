@@ -3,6 +3,7 @@
 	// (a row each; it opens `ServiceTypeSheet`) and the places. A change opens one side sheet with
 	// one Save; moving a place is an up or down button, never drag alone. A place is
 	// never deleted: "Stop using" folds it under "No longer used", with "Bring back".
+	import { byServiceTime } from '#lib/service-sort.js';
 	import { enhance } from '$app/forms';
 	import { expand } from '#lib/motion.js';
 	import {
@@ -64,7 +65,11 @@
 	const nameOfPlace = (id: string) => catalog.places.find((p) => p.id === id)?.name ?? '';
 	/** A service's usual place on the next Sunday (a change may have started). */
 	const placeOf = (t: ServiceType) => valueOn(catalog, t.key, 'place', nextSunday) ?? t.placeId;
-	const meetsAt = (id: string) => catalog.types.filter((t) => placeOf(t) === id).map((t) => t.name);
+	/** The services, earliest first. */
+	const types = $derived(
+		catalog.types.toSorted((a, b) => byServiceTime()(serviceIdOf(a.key), serviceIdOf(b.key)))
+	);
+	const meetsAt = (id: string) => types.filter((t) => placeOf(t) === id).map((t) => t.name);
 
 	const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 	const nextSunday = (() => {
@@ -122,8 +127,8 @@
 		};
 	}
 
-	const running = $derived(catalog.types.filter((t) => !t.retired));
-	const stopped = $derived(catalog.types.filter((t) => t.retired));
+	const running = $derived(types.filter((t) => !t.retired));
+	const stopped = $derived(types.filter((t) => t.retired));
 	let addOpen = $state(false);
 
 	// One service type's sheet (its own component).

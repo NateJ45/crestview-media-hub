@@ -13,7 +13,9 @@ const ENV = {
 	MAIL_ALERTS: 'on',
 	PUBLIC_ORIGIN: 'https://hub.example.org'
 } as AlertEnv;
-const alert = cantAlert('2027-03-07', [{ role: 'Sound', service: 'Traditional' }]);
+const alert = cantAlert({ date: '2027-03-07', special: false, note: '' }, [
+	{ role: 'Sound', service: 'Traditional' }
+]);
 
 let db: ReturnType<typeof memoryD1>;
 const calls = (f: ReturnType<typeof vi.fn>) => f.mock.calls.map((c) => String(c[0]));
@@ -46,6 +48,29 @@ describe('leader alerts', () => {
 		await expect(
 			sendLeaderAlert(db, ENV, alert, { fetch: bad as unknown as typeof fetch })
 		).resolves.toBeUndefined();
+	});
+	it('carries the words typed with "I can\'t make it", in the same one email', async () => {
+		const f = vi.fn(async (_url: string, _init: RequestInit) => new Response('{"id":"x"}'));
+		const row = { date: '2027-03-07', special: false, note: '' };
+		const jobs = [{ role: 'Sound', service: 'Traditional' }];
+		const a = cantAlert(row, jobs, ' Back <b>next</b> week ');
+		await sendLeaderAlert(db, ENV, a, { fetch: f as unknown as typeof fetch });
+		expect(f).toHaveBeenCalledTimes(1);
+		const mail = JSON.parse(f.mock.calls[0][1].body as string) as { html: string; text: string };
+		expect(mail.text).toContain('Their note: Back <b>next</b> week');
+		expect(mail.html).toContain('&lt;b&gt;next&lt;/b&gt;');
+		expect(mail.text).toContain('Open Needs you: https://hub.example.org/admin');
+		expect(cantAlert(row, jobs).lines).toHaveLength(1);
+		expect(cantAlert(row, jobs, 'Ill', true).lines[1]).toBe('The note with it: Ill');
+	});
+	it('names a special service by its own name, and more than one job', () => {
+		const a = cantAlert({ date: '2027-12-24', special: true, note: 'Christmas Eve, 5:00 pm' }, [
+			{ role: 'Sound', service: 'Traditional' },
+			{ role: 'Stream', service: 'Traditional' }
+		]);
+		expect(a.subject).toBe('2 jobs are open on December 24');
+		expect(a.lines[0]).toContain('Sound, Christmas Eve and Stream, Christmas Eve are open');
+		expect(a.lines[0]).not.toContain('Traditional');
 	});
 	it('says nothing for a check-in with nothing to look at', async () => {
 		expect(

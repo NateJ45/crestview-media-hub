@@ -77,7 +77,7 @@
 				{#each day.groups as g (g.service)}
 					<section>
 						{#if !(day.special && day.groups.filter((x) => x.service !== 'Both services').length <= 1)}<h3>
-								{serviceName(g.service)}
+								{serviceName(g.service, day.special ? undefined : day.date)}
 							</h3>{/if}
 						<p class="where">
 							{[g.time ? withAmPm(g.time) : '', g.room].filter(Boolean).join(', ')}

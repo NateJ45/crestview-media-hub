@@ -177,7 +177,8 @@ export async function sundayReadingRefs(db: D1Database, today: string): Promise<
 		}
 		const docs = await docsForSunday(db, sunday);
 		for (const d of docs) {
-			if (d.kind !== 'order' || d.parsed?.type !== 'order') continue;
+			// A special service's own file is not the Sunday's (worship-docs.ts `target`).
+			if (d.target || d.kind !== 'order' || d.parsed?.type !== 'order') continue;
 			const refs = sundayRefs(d.parsed);
 			if (refs.length) return refs;
 		}

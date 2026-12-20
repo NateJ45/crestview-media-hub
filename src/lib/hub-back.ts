@@ -1,7 +1,6 @@
 // Hub settings' way back to the workspace the person leads from (DESIGN.md "Lead group and Hub
-// settings"): "Back to AV Team", "Back to Creative" or "Back to Worship". One answer for the
-// sidebar (where the switcher was) and the phone (a back link over the page title, flow audit
-// 2026-12-11, package 3), so the two never disagree. Null outside the hub frame, and for someone
+// settings"): "Back to AV Team", "Back to Creative" or "Back to Worship". A back
+// link over the page title on a phone (flow audit 2026-12-11, package 3). Null outside the hub frame, and for someone
 // with no workspace of their own (their leaders' frame is all they have).
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { frameSpace, hasHomeSpace, type HomeSpace } from '#lib/lead-nav.js';

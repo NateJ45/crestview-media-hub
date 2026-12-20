@@ -135,7 +135,7 @@
 	</Button>
 {/snippet}
 
-<ContentHeader {status}>
+<ContentHeader {status} back={{ href: '/my/schedule/next?tab=files', label: 'Files' }}>
 	{#snippet primary()}
 		<Button type="button" icon="plus" onclick={openNew}>Add a slide</Button>
 	{/snippet}

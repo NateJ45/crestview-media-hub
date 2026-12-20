@@ -30,7 +30,10 @@ export const producePpChecks: Producer = async ({ db, now }) => {
 		// Only the week's own order (read from the planner's document or a plan) is compared: the
 		// usual order is not this Sunday's list.
 		const o = await loadOrder(db, '', day);
-		const songs = SERVICES.flatMap((s) => o.week[s]?.order.sections ?? [])
+		const week = SERVICES.flatMap((s) => o.week[s]?.order.sections ?? []);
+		// A day with only special services: their own orders.
+		const own = Object.values(o.specials).flatMap((s) => s.read?.order.sections ?? []);
+		const songs = (week.length ? week : own)
 			.flatMap((sec) => sec.items)
 			.filter((i) => i.kind === 'song');
 		if (songs.length) {

@@ -559,7 +559,7 @@ export async function sundaysFor(
 	const services = await withAway(db, results);
 	return services.map((service) => ({
 		service,
-		jobs: slotsHeld(service.slots, rota),
+		jobs: slotsHeld(service.slots, rota, service.date),
 		standby: service.standby === rota,
 		learning: service.learning === rota,
 		away: service.away.includes(rota)
@@ -584,7 +584,7 @@ export async function openSlots(db: D1Database, from: string, weeks = 8): Promis
 	for (const r of results) {
 		// An empty Photo or Video is nobody doing it, not a gap; every other empty seat is one.
 		const s = rowToService(r, []);
-		for (const k of serviceSlots(s.slots))
+		for (const k of serviceSlots(s.slots, s.date))
 			if (s.slots[k] === '') out.push({ id: r.id, date: r.date, special: !!r.special, slot: k });
 	}
 	return out;
@@ -664,10 +664,14 @@ export async function personByEmail(db: D1Database, email: string): Promise<Pers
 export async function listTraining(db: D1Database): Promise<Training[]> {
 	// Sorted here, not by SQL: an `ORDER BY sort` on this table made the local database take ~150ms
 	// (a temp-file sort on Windows) for eleven rows, on every Academy and People page.
-	const [rows, marks] = await db.batch([
-		db.prepare(`SELECT name, camera, sound, pro, stream, note, photo, video, sort FROM training`),
+	// Two reads, never one `batch`: a batch is not kept between requests (timing.ts), and almost
+	// every signed-in page asks for this list several times over.
+	const [rows, marks] = await Promise.all([
+		db
+			.prepare(`SELECT name, camera, sound, pro, stream, note, photo, video, sort FROM training`)
+			.all(),
 		// Jobs added in the hub (`job_marks`), laid onto the same rows by job key.
-		db.prepare(`SELECT job, name, value FROM job_marks`)
+		db.prepare(`SELECT job, name, value FROM job_marks`).all()
 	]);
 	const results = rows.results as (Record<string, string | null> & { sort: number })[];
 	results.sort((a, b) => a.sort - b.sort);

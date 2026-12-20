@@ -2,37 +2,120 @@
 // Signed-in team members only, the worship team included (2026-12-09); church staff do not have it. Contact
 // details are in the data only where the person switched them on (loadDirectory), never away
 // dates. The Church staff list (staff.edit, published only) sits under the team. Coordinators
-// (profiles.moderate) may hide or show again a picture or words.
+// (profiles.moderate) may hide or show again a picture or words. A team's leader also gets that
+// team's own controls (people-teams.ts): add someone, take someone off, and its one choice.
+// Leaders' views (step 11, docs/REFERENCE.md "Profiles and team directory"): what /admin/people (the
+// AV Roster) and /admin/creative/people (the Creative rota) did is here too, in place, beside a team's
+// card. `roster` (rota.read) and `creative` (a lead of Creative, an admin or the pastor, to read) are
+// left out of the data for anyone without the capability, are streamed so the directory never waits for
+// them, and every action checks its own capability again. The pastor may lack team.directory: then the
+// page holds only those views and nothing of the directory (`directory` false, the lists empty).
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
-import { can } from '#lib/capabilities.js';
+import { can, mayView } from '#lib/capabilities.js';
 import { requireCan } from '#lib/server/guards.js';
+import { creativeDesk, creativePageActions } from '#lib/server/creative-people-route.js';
+import { rosterDesk, rosterPageActions } from '#lib/server/roster-route.js';
+import { streamed } from '#lib/server/stream.js';
+import { bandOn } from '#lib/server/band-rota.js';
+import { bandPeopleDesk, bandPeopleNewActions } from '#lib/server/band-people-route.js';
+import { choirDesk, choirNewActions } from '#lib/server/choir-route.js';
+import { getHubSettings, youthAccountOn } from '#lib/server/hub-settings.js';
+import { managedTeams, peopleTeams, shownAddedTeams } from '#lib/server/people-teams.js';
+import { pickSalt, teamMemberActions } from '#lib/server/team-member-actions.js';
+import { setEachService } from '#lib/server/teams-manage.js';
 import { readStaff } from '#lib/server/church-staff.js';
 import { personKey } from '#lib/server/person-key.js';
 import { getProfile, isEmptyProfile, loadDirectory, setHidden } from '#lib/server/profiles.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
-	requireCan(locals, 'team.directory', url);
 	depends('rota:data');
+	const directory = can(locals.roles, 'team.directory');
+	// The leaders' views: the AV Roster (rota.read) and the Creative rota (a lead of Creative, an
+	// admin or the pastor, to read). Each is started now, beside the directory, and streamed.
+	const mayRoster = can(locals.roles, 'rota.read');
+	const mayCreative = mayView(locals, 'creative') && can(locals.roles, 'rota.read', 'creative');
+	const mayBand =
+		can(locals.roles, 'band.people') && bandOn(await getHubSettings(env.DB).catch(() => null));
+	const mayChoir = can(locals.roles, 'choir.manage');
+	// Anyone with none of them gets the old refusal.
+	if (!directory && !mayRoster && !mayCreative && !mayBand && !mayChoir)
+		requireCan(locals, 'team.directory', url);
+	const leaders = {
+		...(mayRoster ? { roster: streamed(() => rosterDesk(locals, url), null) } : {}),
+		...(mayCreative ? { creative: streamed(() => creativeDesk(locals), null) } : {}),
+		// Worship's views: the band's people (band.people, and nothing of it while the band rota is
+		// off) and the choir list (choir.manage).
+		...(mayBand ? { bandPeople: streamed(() => bandPeopleDesk(locals), null) } : {}),
+		...(mayChoir ? { choir: streamed(() => choirDesk(locals), null) } : {})
+	};
+	// A leader without the directory (the pastor may lack it) gets only the views above.
+	if (!directory)
+		return {
+			directory,
+			people: [],
+			teams: [],
+			staff: [],
+			mineEmpty: false,
+			peopleLink: mayRoster,
+			moderate: false,
+			...leaders
+		};
 	const me = personKey(locals);
-	const [people, mine, staff] = await Promise.all([
-		loadDirectory(env.DB, { person: me, moderate: can(locals.roles, 'profiles.moderate') }),
+	// The Youth account is a hub setting; only whoever may change a team's members needs it.
+	const youthOn = can(locals.roles, 'teams.lead') && (await youthAccountOn(env.DB));
+	const [people, teams, mine, staff] = await Promise.all([
+		loadDirectory(env.DB, {
+			person: me,
+			moderate: can(locals.roles, 'profiles.moderate'),
+			added: shownAddedTeams(locals.roles),
+			manages: managedTeams(locals.roles, youthOn)
+		}),
+		peopleTeams(env.DB, locals.roles, { salt: pickSalt(), youthOn }),
 		getProfile(env.DB, me),
 		// The published Church staff list only, never the working copy.
 		readStaff(env.DB)
 	]);
 	return {
+		directory,
 		people,
+		teams,
 		staff,
 		mineEmpty: isEmptyProfile(mine),
 		// Coordinators already see contact details on the person's page in the coordinator area.
-		peopleLink: can(locals.roles, 'rota.read'),
-		moderate: can(locals.roles, 'profiles.moderate')
+		peopleLink: mayRoster,
+		moderate: can(locals.roles, 'profiles.moderate'),
+		...leaders
 	};
 };
 
 export const actions: Actions = {
+	// "Add someone" and "Take off": the same two writes as a lead's "Your team" page.
+	...teamMemberActions,
+	// "Different people at each service", by whoever may change that team's jobs.
+	eachService: async ({ locals, url, request }) => {
+		const f = await request.formData();
+		const team = String(f.get('team') ?? '');
+		requireCan(locals, 'jobs.manage', url, team);
+		const on = f.get('on') === 'yes';
+		const r = await setEachService(env.DB, personKey(locals), locals.roles, team, on);
+		if (!r.ok)
+			return fail(r.reason === 'forbidden' ? 403 : 409, {
+				message: 'That team cannot be changed here. Reload the page.'
+			});
+		return {
+			message: on
+				? 'Each service has its own people from now on.'
+				: 'The same people do the whole day from now on.'
+		};
+	},
+	// The AV Roster's two writes (roster.edit) and the Creative rota's six, under names of their own.
+	...rosterPageActions,
+	...creativePageActions,
+	// The band's five and the choir list's three, the same functions their old addresses post to.
+	...bandPeopleNewActions,
+	...choirNewActions,
 	hide: async ({ locals, url, request }) => {
 		requireCan(locals, 'profiles.moderate', url);
 		const f = await request.formData();

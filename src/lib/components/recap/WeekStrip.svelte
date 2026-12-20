@@ -23,7 +23,7 @@
 		title="Worth a look"
 		sem="people"
 		figure={week.total ? plural(week.total, 'thing') : undefined}
-		link={{ href: '/admin/health', label: 'Rota health' }}
+		link={{ href: '/admin/report?show=health', label: 'Rota health' }}
 		pad={week.items.length ? 'flush' : 'line'}
 	>
 		{#if week.items.length === 0}

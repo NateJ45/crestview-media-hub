@@ -9,6 +9,10 @@
 // - `choir-monthly`: the month's Sundays with their times and how many team news posts the choir can
 //   read from the last month. The 1st from 9 unless a leader moves it. Generic: no one's name.
 //
+// - `choir-cover`: once, to the person a choir member suggested when they said they can't sing that
+//   Sunday (Nathan, 2026-12-19). It asks if they can and says who suggested them, never why
+//   (suggested-asks.ts).
+//
 // Gated exactly like the band's emails: the hub setting `bandRota` AND the Worker secret
 // BAND_EMAILS exactly "on" AND a hub mail sender (no new secret). Called only from the 5-minute
 // pull; never throws; off does nothing. Every email goes through `sendToMember` (person setting
@@ -22,6 +26,7 @@ import { addDays, getMeta, servicesInRange } from './db.js';
 import { servicesOn } from '#lib/slots.js';
 import type { Slots } from '#lib/rota-types.js';
 import { bandEmailsOn, PER_RUN, SEND_TO_HOUR, type BandMailEnv } from './band-mail.js';
+import { monthDay } from './email-kit.js';
 import { bandOn } from './band-rota.js';
 import { listChoir } from './choir.js';
 import { getHubSettings } from './hub-settings.js';
@@ -30,6 +35,7 @@ import { stopKey } from './mail-optout.js';
 import { WORSHIP_FROM_NAME, sendToMember, startRun, type Run } from './member-mail.js';
 import { choirMonthlyBlocks, choirWeekBlocks, choirWelcomeBlocks } from './member-blocks.js';
 import type { ChoirService } from './member-blocks.js';
+import { askSuggestedWorship } from './suggested-asks.js';
 import { memberEmail } from './sunday-mail.js';
 import { loadOrder } from './team-order.js';
 import type { MailDeps } from './mail.js';
@@ -59,10 +65,15 @@ function timesFor(
 	slots: Slots
 ): (ChoirService & { key: ServiceName })[] {
 	const out: (ChoirService & { key: ServiceName; at: number })[] = [];
-	for (const key of servicesOn(slots)) {
+	for (const key of servicesOn(slots, date)) {
 		const time = serviceTime(setup, key, date);
 		if (time)
-			out.push({ key, name: serviceName(key), time: withAmPm(time), at: timeMinutes(time) ?? 0 });
+			out.push({
+				key,
+				name: serviceName(key, date),
+				time: withAmPm(time),
+				at: timeMinutes(time) ?? 0
+			});
 	}
 	return out.sort((a, b) => a.at - b.at).map(({ at: _at, ...s }) => s);
 }
@@ -272,6 +283,8 @@ export async function runChoirMail(
 		if (run.controls['choir-welcome'].enabled && t.hour < SEND_TO_HOUR)
 			total += await runWelcome(run, people, left);
 		if (!people.length) return total;
+		if (run.controls['choir-cover'].enabled)
+			total += await askSuggestedWorship(run, env, 'choir', left);
 		const week = run.controls['choir-week'];
 		if (week.enabled && dueNow('choir-week', week, t) && t.hour < SEND_TO_HOUR)
 			total += await runWeek(run, people, left);

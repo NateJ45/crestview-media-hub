@@ -221,48 +221,64 @@ export interface DirectoryPerson {
 	hidden: { picture: boolean; text: boolean } | null;
 	/** For coordinators only: there is something that could be hidden. */
 	has: { picture: boolean; text: boolean } | null;
-	/** Listed from a team row or grant, with no Roster row: `rota` is only their shown name. */
+	/** Listed from a team row or grant, with no Roster row: `rota` is their shown name, numbered
+	 * ("Jordan Lee (2)") when somebody else already has it. */
 	offRoster?: true;
+	/** Their member row on a team this viewer may change, by team: what "Take off" posts. Only where
+	 * the row alone puts them there (a training mark or a date keeps them on whatever it says). */
+	rows?: Record<TeamId, number>;
 }
 
-export type DirectoryFilter = 'all' | 'coordinators' | `team:${TeamId}` | keyof typeof JOB_ICONS;
+/** One team on the People page: the same shape for every team. Who is on it is in `DirectoryPerson`. */
+export interface PeopleTeam {
+	id: TeamId;
+	/** "Different people at each service", for whoever may change it; null = not theirs, or no jobs. */
+	each: boolean | null;
+	/** Where its jobs are changed; '' when this person may not. */
+	jobsHref: string;
+	/** Who could be added, behind opaque keys; null when this person may not add anyone. */
+	add: { value: string; label: string }[] | null;
+	/** Where people are added when that is the Roster's business (AV); '' otherwise. */
+	addHref: string;
+}
 
-export const DIRECTORY_SORTS = ['name', 'team'] as const;
-export type DirectorySort = (typeof DIRECTORY_SORTS)[number];
-
-/** One list either way, nobody twice: by name, or by first team (its leads first), then name.
- * Under a team chip (`leadTeam`) that team's leads come first. */
+/** One list, nobody twice, by name. With a team picked, that team's leads come first. */
 export function sortPeople(
 	people: readonly DirectoryPerson[],
-	sort: DirectorySort,
-	leadTeam: TeamId | null = null
+	team: TeamId | null = null
 ): DirectoryPerson[] {
-	const order: readonly TeamId[] = ['av', 'creative', 'worship', 'youth'];
-	const teamOf = (p: DirectoryPerson) => leadTeam ?? order.find((t) => p.teams.includes(t));
-	const rank = (p: DirectoryPerson) => {
-		const t = teamOf(p);
-		const place = sort === 'team' && t ? order.indexOf(t) : 0;
-		const first = leadTeam !== null || sort === 'team';
-		return place * 2 + (first && t && p.leads.includes(t) ? 0 : 1);
-	};
+	const rank = (p: DirectoryPerson) => (team && p.leads.includes(team) ? 0 : 1);
 	return [...people].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'en-US'));
 }
 
-/** The directory's chips (everyone, AV leaders, a team or a job) and name box. */
+/** The People page's "Status" filter: what a person's jobs already say on the page. */
+export const PEOPLE_STATUS = {
+	trained: 'Trained',
+	training: 'In training',
+	none: 'No jobs yet'
+} as const;
+export type PeopleStatus = keyof typeof PEOPLE_STATUS;
+
+/** With a job picked the status is about that job ("in training on Sound"), else about any job. */
+const hasStatus = (p: DirectoryPerson, status: PeopleStatus, job: string) =>
+	status === 'none'
+		? !p.jobs.length
+		: p.jobs.some((j) => j.level === status && (!job || j.job === job));
+
+/** The directory's one filter: a team (null = everyone) and a name. */
 export function filterPeople(
 	people: readonly DirectoryPerson[],
-	filter: DirectoryFilter,
-	query: string
+	team: TeamId | null,
+	query: string,
+	job = '',
+	status: PeopleStatus | '' = ''
 ): DirectoryPerson[] {
 	const q = query.trim().toLowerCase();
 	return people.filter(
 		(p) =>
-			(filter === 'all' ||
-				(filter === 'coordinators'
-					? p.coordinator
-					: filter.startsWith('team:')
-						? p.teams.includes(filter.slice(5) as TeamId)
-						: p.jobs.some((j) => j.job === filter))) &&
+			(!team || p.teams.includes(team)) &&
+			(!job || p.jobs.some((j) => j.job === job)) &&
+			(!status || hasStatus(p, status, job)) &&
 			(!q || p.name.toLowerCase().includes(q) || p.rota.toLowerCase().includes(q))
 	);
 }

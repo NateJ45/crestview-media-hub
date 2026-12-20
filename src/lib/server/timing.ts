@@ -201,8 +201,32 @@ export const SHARED_TABLES: ReadonlySet<string> = new Set([
 	// The teams' own words (teams-db.ts): church settings, no person's own rows.
 	'teams',
 	// Which parts each team has (team-features.ts).
-	'team_features'
+	'team_features',
+	// The guides (wiki.ts): content everyone with the Academy reads, like `documents`.
+	'wiki_pages'
 ]);
+/**
+ * Tables whose writes also raise a `data_version` counter, though their rows are NEVER kept by the
+ * shared cache: they hold people's own rows. The counter lets `keptWhile` hold something built from
+ * them (chat's list of people) exactly until one of them changes, in any Worker. Keep tables that
+ * are written all day (heartbeats, reads, messages) out of here: each write costs one more statement.
+ */
+export const STAMPED_TABLES: Set<string> = new Set([
+	'profiles',
+	'role_grants',
+	'team_members',
+	'minors',
+	'away_dates',
+	'newcomer_welcome',
+	'av_people',
+	'user'
+]);
+/** For a table only one module may name (guardians.ts): that module adds it as it loads. */
+export function stampTable(name: string): string {
+	STAMPED_TABLES.add(name);
+	return name;
+}
+const stampedTable = (n: string) => SHARED_TABLES.has(n) || STAMPED_TABLES.has(n);
 const MAX_SHARED_ENTRIES = 300;
 /** One result may be big (the course list is about a megabyte); the whole cache has a budget. */
 export const MAX_ENTRY_CHARS = 4_000_000;
@@ -261,12 +285,12 @@ export function sharedReadTables(sql: string): string[] | null {
 	return [...names].sort();
 }
 
-/** Shared tables a statement writes (INSERT, REPLACE, UPDATE, DELETE), found in its SQL. */
+/** Shared and stamped tables a statement writes (INSERT, REPLACE, UPDATE, DELETE), from its SQL. */
 export function writtenSharedTables(sql: string): string[] {
 	const out = new Set<string>();
 	const re =
 		/\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)\s+["`[]?(\w+)/gi;
-	for (const m of sql.matchAll(re)) if (SHARED_TABLES.has(m[1])) out.add(m[1]);
+	for (const m of sql.matchAll(re)) if (stampedTable(m[1])) out.add(m[1]);
 	return [...out];
 }
 
@@ -530,6 +554,55 @@ async function sharedRead(
 	return value;
 }
 
+type Kept = { stamps: string; at: number; value: Promise<unknown> };
+const keptValues = new WeakMap<object, Map<string, Kept>>();
+const MAX_KEPT = 50;
+
+/**
+ * Something built from several tables, kept in this Worker until one of `tables` changes: the
+ * counters are read first (the request's one stamp read), and the copy is used only while every
+ * one of them is what it was. So a change by one person is in the next person's answer, whichever
+ * Worker they reach, with no timer to wait out. `tables` must name EVERY table `load` reads, each
+ * in SHARED_TABLES or STAMPED_TABLES (anything else throws, so a missing counter is never silent),
+ * and `key` everything else it depends on (the day). The value is shared by every request: treat it
+ * as read only, and cut it down to what a viewer may see on the way out, never here.
+ * Requests that arrive while it is being built wait for the one build. A failed build is not kept.
+ */
+export async function keptWhile<T>(
+	db: D1Database,
+	key: string,
+	tables: readonly string[],
+	load: () => Promise<T>
+): Promise<T> {
+	const unknown = tables.find((n) => !stampedTable(n));
+	if (unknown) throw new Error(`${unknown} has no data_version counter (timing.ts)`);
+	// A binding the wrapper does not sit on (a test, a script) raises no counters: never kept.
+	if (sharedOff || !patched.has(Object.getPrototypeOf(db) as object)) return load();
+	let stamps: string;
+	try {
+		const all = await readStamps(db);
+		stamps = tables.map((n) => all.get(n) ?? 0).join();
+	} catch {
+		return load();
+	}
+	let kept = keptValues.get(db);
+	if (!kept) keptValues.set(db, (kept = new Map()));
+	const hit = kept.get(key);
+	if (hit && hit.stamps === stamps && Date.now() - hit.at < MAX_AGE_MS) {
+		const t = store.getStore();
+		if (t) t.cached++;
+		return hit.value as Promise<T>;
+	}
+	const entry: Kept = { stamps, at: Date.now(), value: load() };
+	kept.delete(key);
+	kept.set(key, entry);
+	while (kept.size > MAX_KEPT) kept.delete(kept.keys().next().value as string);
+	entry.value.catch(() => {
+		if (kept.get(key) === entry) kept.delete(key);
+	});
+	return entry.value as Promise<T>;
+}
+
 async function bumpStamps(db: D1Database, tables: string[]): Promise<void> {
 	// Through the patched prepare and batch: a plain write that clears this request's reads.
 	// data_version is not a shared table, so it does not bump itself.
@@ -563,11 +636,15 @@ export function instrumentD1(db: unknown): void {
 	if (typeof batch === 'function')
 		proto.batch = function (this: unknown, ...a: unknown[]) {
 			const t = store.getStore();
-			t?.reads.clear();
+			const list = Array.isArray(a[0]) ? (a[0] as object[]) : null;
+			// A batch of plain reads changes nothing, so what the request already read still stands. One
+			// such batch on every page used to empty the request's reads several times over
+			// (docs/PERFORMANCE.md "Full pass, 2026-12-19").
+			const readOnly = !!list?.length && list.every((x) => isPlainRead(sqlOf.get(x) ?? ''));
+			if (!readOnly) t?.reads.clear();
 			sendQueued(t, this as object);
 			// Writes to shared tables carry their stamp bumps in the same batch: one round trip, and the
 			// data and its stamp change together.
-			const list = Array.isArray(a[0]) ? (a[0] as object[]) : null;
 			const written = list
 				? [...new Set(list.flatMap((x) => writtenSharedTables(sqlOf.get(x) ?? '')))]
 				: [];
@@ -583,7 +660,7 @@ export function instrumentD1(db: unknown): void {
 				dropShared(this as object, written);
 				return Array.isArray(r) ? r.slice(0, list!.length) : r;
 			});
-			if (t) p.finally(() => t.reads.clear()).catch(() => {});
+			if (t && !readOnly) p.finally(() => t.reads.clear()).catch(() => {});
 			return p;
 		};
 	if (typeof batch === 'function') wrappers.add(proto.batch as object);

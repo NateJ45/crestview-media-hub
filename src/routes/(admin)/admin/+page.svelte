@@ -11,7 +11,7 @@
 	import { page } from '$app/state';
 	import { invalidate, snapshot } from '$app/navigation';
 	import { syncCheck } from '#lib/sync-words.js';
-	import { adminQueue, forDesk, queueInputFrom } from '#lib/admin-queue.js';
+	import { adminQueue, forDesk, queueInputFrom, type QueueTeam } from '#lib/admin-queue.js';
 	import { hiddenNow } from '#lib/queue-snooze.js';
 	import { mergeDesks } from '#lib/team-queue.js';
 	import { adminLive } from '#lib/live-context.js';
@@ -32,24 +32,50 @@
 		const again = setInterval(() => void invalidate('rota:data'), 5 * 60_000);
 		return () => clearInterval(again);
 	});
-	// The AV desk: Creative rows (shoots, clips) are on the Creative Today (admin-queue.ts QUEUE_DESK).
-	const queue = $derived(
-		forDesk(
-			adminQueue(
-				queueInputFrom(data, {
-					enquiries: data.enquiries,
-					day: fmtDay,
-					sync: live?.status === 'offline' ? 'offline' : check === 'unchecked' ? 'ok' : check,
-					now
-				})
-			),
-			'av'
-		)
+	// The AV rows (admin-queue.ts QUEUE_DESK); none for someone who leads only Creative.
+	const avRows = $derived(
+		!data.leadsAv
+			? []
+			: forDesk(
+					adminQueue(
+						queueInputFrom(data, {
+							enquiries: data.enquiries,
+							day: fmtDay,
+							sync: live?.status === 'offline' ? 'offline' : check === 'unchecked' ? 'ok' : check,
+							now
+						})
+					),
+					'av'
+				)
 	);
-	// Someone who leads two or more teams: every desk's rows, each once (team-queue.ts).
+	const creative = $derived(data.creative);
+	const queue = $derived(data.leadsAv ? avRows : (creative?.items ?? []));
+	const worship = $derived(data.others.filter((o) => o.team === 'worship'));
+	// Someone who sees two or more teams: every desk's rows, each once (team-queue.ts). AV and
+	// Creative rows are both settled here; a Worship row opens its own page.
 	const allTeams = $derived(
-		data.others.length ? mergeDesks('av', [{ team: 'av', items: queue }, ...data.others]) : null
+		(data.leadsAv && creative) || worship.length
+			? mergeDesks(
+					['av', 'creative'],
+					[
+						...(data.leadsAv ? [{ team: 'av' as const, items: avRows }] : []),
+						...(creative ? [{ team: 'creative' as const, items: creative.items }] : []),
+						...worship
+					]
+				)
+			: null
 	);
+	/** What this person may change on a row: each team's own rule, never the other team's. */
+	const may = (teams: readonly QueueTeam[]) => {
+		const mine = teams.length ? teams : data.leadsAv ? ['av'] : ['creative'];
+		return {
+			edit:
+				(mine.includes('av') && data.canEdit) || (mine.includes('creative') && !!creative?.canEdit),
+			approve:
+				(mine.includes('av') && data.canApprove) ||
+				(mine.includes('creative') && !!creative?.canApprove)
+		};
+	};
 
 	// The line under the title: how many things wait on this leader (put-off rows are not counted),
 	// then whether Sunday is covered, in the words the Schedule uses (sunday-cover.ts).
@@ -85,16 +111,14 @@
 		bare
 		items={queue}
 		{allTeams}
-		here="av"
 		cover={null}
-		weeks={data.weeks}
+		weeks={[...data.weeks, ...(creative?.weeks ?? [])]}
 		offers={data.offers}
-		swaps={data.swaps}
+		swaps={[...data.swaps, ...(creative?.swaps ?? [])]}
 		faults={data.faults}
 		chatReports={data.chatReports}
-		enquiries={data.enquiries}
-		canEdit={data.canEdit}
-		canApprove={data.canApprove}
+		enquiries={[...data.enquiries, ...(creative?.enquiries ?? [])]}
+		{may}
 		inTurn={data.inTurn}
 		dayOf={data.dayOf}
 		snoozes={data.snoozes}
@@ -103,7 +127,7 @@
 	/>
 	{#if insights}
 		<p class="s-12 more">
-			The numbers and what changed are in <a href="/admin/health">Insights</a>.
+			The numbers are in <a href="/admin/report">Reports</a>.
 		</p>
 	{/if}
 </div>

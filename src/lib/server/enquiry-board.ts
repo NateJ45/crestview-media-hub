@@ -88,6 +88,10 @@ export async function enquiryBoard(locals: App.Locals, desk: LeaderTeam | 'band'
 	};
 }
 
+/** The desks whose sign-ups this person reads: `enquiries.read` asked for each team by name. */
+export const enquiryDesks = (roles: readonly AnyRole[]): LeaderTeam[] =>
+	(['av', 'creative'] as const).filter((t) => can(roles, 'enquiries.read', t));
+
 /**
  * Which desk the one board (`/admin/enquiries`, docs/LEADER-PAGES-PLAN.md step 3) shows: the one an
  * old address or a leaders' email asked for (`?team=`) when this person may read it, else the
@@ -98,7 +102,7 @@ export function boardDesk(
 	asked: string | null,
 	workspace: LeaderTeam | undefined
 ): LeaderTeam | null {
-	const may = (['av', 'creative'] as const).filter((t) => can(roles, 'enquiries.read', t));
+	const may = enquiryDesks(roles);
 	const pick = [asked, workspace].find((t): t is LeaderTeam => may.includes(t as LeaderTeam));
 	return pick ?? may[0] ?? null;
 }

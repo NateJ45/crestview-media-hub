@@ -286,6 +286,108 @@ describe('format drift (placeholder text only)', () => {
 		expect(order.items[4].notes).toEqual(['walk up']);
 	});
 
+	it('reads a heading with its title on the same line as its own item', () => {
+		const t = (x: number, ...s: string[]): PdfLine => ({ x, size: 14, segments: s });
+		const order = parseTraditionalPdf([
+			t(250, 'December 24, 2026'),
+			t(72, 'PRESERVICE MUSIC', 'In the Entrance/Hall'),
+			t(90, '- 4:05-4:40 - Placeholder Players'),
+			t(72, 'SONG OF PREPARATION - Placeholder Carol', 'Choir'),
+			t(72, 'LITANY', 'Pastor Sam'),
+			t(72, 'Leader:', 'Placeholder call'),
+			t(72, 'ALL:', 'Placeholder answer'),
+			t(72, 'HYMN OF PRAISE (173) -', 'O Placeholder Hymn', 'standing, ALL'),
+			t(170, 'Placeholder sung words,'),
+			t(72, 'CANDLE LIGHTING', 'Pat'),
+			t(72, 'Reader 1: Placeholder words at the margin'),
+			t(72, 'that go on. And on, over lines'),
+			t(72, 'Reader 2:'),
+			t(72, 'More placeholder words'),
+			t(72, 'LESSON 1 FROM THE OLD TESTAMENT - Isaiah 1:2-3', 'Pastor Sam'),
+			t(72, 'CAROL 1(162) -', 'The Placeholder Carol, vs 1, 2', 'seated, ALL'),
+			t(90, '- LED BY JORDAN'),
+			t(72, 'PRAYERS', 'Pastor Sam'),
+			t(72, 'HYMN OF RESPONSE(155) O Little Placeholder', 'ALL'),
+			t(72, 'QUIET PLACEHOLDER BY CANDLELIGHT (164)', 'standing, Organ + ALL')
+		])!;
+		expect(order.items.map((i) => [i.heading, i.kind, i.title, i.who, i.hymn])).toEqual([
+			['PRESERVICE MUSIC', 'song', '', '', null],
+			['SONG OF PREPARATION', 'song', 'Placeholder Carol', 'Choir', null],
+			['LITANY', 'talk', '', 'Pastor Sam', null],
+			['HYMN OF PRAISE', 'song', 'O Placeholder Hymn', 'standing, ALL', '173'],
+			['CANDLE LIGHTING', 'talk', '', 'Pat', null],
+			['LESSON 1 FROM THE OLD TESTAMENT', 'read', 'Isaiah 1:2-3', 'Pastor Sam', null],
+			['CAROL 1', 'song', 'The Placeholder Carol, vs 1, 2', 'seated, ALL', '162'],
+			['PRAYERS', 'talk', '', 'Pastor Sam', null],
+			['HYMN OF RESPONSE', 'song', 'O Little Placeholder', 'ALL', '155'],
+			['QUIET PLACEHOLDER BY CANDLELIGHT', 'song', '', 'standing, Organ + ALL', '164']
+		]);
+		// No reader's name or spoken line is a note, and nothing is left over.
+		expect(order.items.flatMap((i) => i.notes)).toEqual([]);
+		expect(order.left).toBeUndefined();
+		expect(order.items[0]).toMatchObject({
+			where: 'In the Entrance/Hall',
+			directions: ['4:05-4:40 - Placeholder Players']
+		});
+		expect(order.items[6].directions).toEqual(['LED BY JORDAN']);
+	});
+
+	it('does not take the document title, a date or a notice with a dash for an item', () => {
+		const t = (x: number, ...s: string[]): PdfLine => ({ x, size: 14, segments: s });
+		const order = parseTraditionalPdf([
+			t(72, 'ORDER OF WORSHIP - Placeholder Church'),
+			t(72, 'THE FOURTH SUNDAY OF ADVENT - December 20, 2026'),
+			t(72, 'WELCOME', 'Sam'),
+			t(72, 'NOTE - Please silence phones'),
+			t(72, 'CALL TO WORSHIP - Psalm 1', 'Sam'),
+			t(72, 'SERMON - A Placeholder', 'Sam'),
+			t(72, 'BLESSING', 'Sam')
+		])!;
+		expect(order.header).toHaveLength(2);
+		expect(order.items.map((i) => [i.heading, i.title])).toEqual([
+			['WELCOME', ''],
+			['CALL TO WORSHIP', 'Psalm 1'],
+			['SERMON', 'A Placeholder'],
+			['BLESSING', '']
+		]);
+	});
+
+	it('hands back a line in capitals after spoken words that it cannot read', () => {
+		const t = (x: number, ...s: string[]): PdfLine => ({ x, size: 14, segments: s });
+		const order = parseTraditionalPdf([
+			t(72, 'WELCOME', 'Sam'),
+			t(72, 'LITANY', 'Sam'),
+			t(72, 'Leader:', 'Placeholder call'),
+			t(72, 'SPECIAL MOMENT OF THANKS: 10%'),
+			t(72, 'SERMON', 'Sam'),
+			t(72, 'BLESSING', 'Sam')
+		])!;
+		expect(order.items).toHaveLength(4);
+		expect(order.left).toEqual(['SPECIAL MOMENT OF THANKS: 10%']);
+	});
+
+	it('keeps a Contemporary reading one item, with its reference and not its speakers', () => {
+		const order = parsePdfOrder([
+			line(54, 'Welcome Video'),
+			line(54, 'Responsive Reading', 'Pastor Sam + Congregation'),
+			line(54, 'Luke 1:1-2'),
+			line(54, 'Pastor'),
+			line(54, '“Placeholder words of a reading'),
+			line(54, 'Congregation'),
+			line(54, 'Placeholder answer. And more'),
+			line(54, 'Sermon - A Placeholder', 'Pastor Sam'),
+			line(54, 'Blessing -', 'Pastor Sam')
+		])!;
+		expect(order.items.map((i) => i.heading)).toEqual([
+			'WELCOME VIDEO',
+			'RESPONSIVE READING',
+			'SERMON',
+			'BLESSING'
+		]);
+		expect(order.items[1].notes).toEqual(['Luke 1:1-2']);
+		expect(order.left).toBeUndefined();
+	});
+
 	it('does not take a liturgy sheet with too few headings for an order', () => {
 		const t = (x: number, ...s: string[]): PdfLine => ({ x, size: 14, segments: s });
 		expect(

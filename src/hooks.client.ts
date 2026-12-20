@@ -8,6 +8,7 @@
 // live run, a quiz or exam, and never on Save-Data. docs/PERFORMANCE.md "Warm ahead" and
 // "Instant taps, 2026-12-10".
 import { invalidate, invalidateAll, preloadData } from '$app/navigation';
+import { version } from '$app/env';
 import { navigating } from '$app/state';
 import { createInstantFetch, keepsNoBackCopy, viewerMark } from '#lib/instant.js';
 import { deserialize } from '$app/forms';
@@ -31,7 +32,7 @@ if (typeof window !== 'undefined') {
 	const nativeFetch = window.fetch.bind(window);
 	// Page copies outlive the tab (instant-store.ts): a phone that dropped the app from memory
 	// still draws its first taps at once, once a response confirms it is the same person.
-	const kept = browserCopyStore();
+	const kept = browserCopyStore(version);
 	const instant = createInstantFetch({
 		kept,
 		fetch: nativeFetch,
@@ -82,6 +83,20 @@ if (typeof window !== 'undefined') {
 	let warmTimer: ReturnType<typeof setTimeout> | undefined;
 	let warmedAt = 0;
 
+	/** The first service date the page itself links to ("You are next on", the next date of the list):
+	 *  the page people press most and the heaviest to build (2026-12-19). As the link is written, its
+	 *  view with it, because that is the address the press asks for. */
+	const DATE_LINK = /^\/my\/schedule\/\d{4}-\d{2}-\d{2}(\?[^#]*)?$/;
+	function nextDateLink(): string[] {
+		for (const a of document.querySelectorAll<HTMLAnchorElement>(
+			'#main a[href^="/my/schedule/"]'
+		)) {
+			const path = a.getAttribute('href') ?? '';
+			if (DATE_LINK.test(path) && path.split('?')[0] !== location.pathname) return [path];
+		}
+		return [];
+	}
+
 	/** The places this person's frame (sidebar, phone bar, More) links to, the page they are on
 	 *  left out. Plain addresses only: a link with a query is one record, not a place. */
 	function warmTargets(): string[] {
@@ -97,7 +112,7 @@ if (typeof window !== 'undefined') {
 		// that frame too, so its copy is the one a menu round is least likely to hold already).
 		const homes = [...seen].filter((p) => WORKSPACE_HOMES.includes(p));
 		const rest = [...seen].filter((p) => !WORKSPACE_HOMES.includes(p));
-		return [...homes, ...rest].slice(0, WARM_MAX);
+		return [...homes, ...nextDateLink(), ...rest].slice(0, WARM_MAX);
 	}
 
 	async function warm() {

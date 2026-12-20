@@ -17,6 +17,7 @@
 	import { Badge, Button } from '#lib/components/ui/index.js';
 	import type { Action } from '#lib/components/ui/action.js';
 	import { SLOT_INFO } from '#lib/admin-info.js';
+	import { suggestedWords } from '#lib/cant-words.js';
 	import type { GapSlot } from '#lib/server/admin-data.js';
 	import type { AdminOffer } from '#lib/server/slot-offers.js';
 	import { fmtAgo, fmtDay } from '../../../routes/(admin)/admin/format.js';
@@ -113,6 +114,21 @@
 			: null
 	);
 	const suggested = $derived(gap.decline?.suggested ?? '');
+	/** Where the hub's own ask to the person suggested stands (suggested-asks.ts). */
+	const suggestLine = $derived.by(() => {
+		if (!gap.decline) return '';
+		const words = `${suggestedWords(gap.decline)}.`;
+		if (!gap.decline.told) return words;
+		const r = gap.request?.asked === suggested ? gap.request : null;
+		if (!r || r.outcome === 'Not asked') return `${words} The hub has not asked them.`;
+		return `${words} ${
+			r.status === 'no'
+				? 'They said no.'
+				: r.status === 'expired'
+					? 'They were asked and did not answer.'
+					: 'They have been asked.'
+		}`;
+	});
 	const running = $derived(gap.cascade?.status === 'running' ? gap.cascade : null);
 	const ended = $derived(gap.cascade && !running ? gap.cascade : null);
 	const hoursLeft = (iso: string) => Math.max(0, Math.round((Date.parse(iso) - now) / 3_600_000));
@@ -180,9 +196,11 @@
 		<div class="asked">
 			<p>
 				Asked <strong>{open.asked}</strong>
-				{fmtAgo(open.askedAt, now)}{open.askedBy ? ` (${open.askedBy})` : ''}. {hoursLeft(
-					open.expiresAt
-				)} hours left.
+				{fmtAgo(open.askedAt, now)}{open.suggestedBy
+					? `, suggested by ${open.suggestedBy}`
+					: open.askedBy
+						? ` (${open.askedBy})`
+						: ''}. {hoursLeft(open.expiresAt)} hours left.
 			</p>
 			{#if canEdit}
 				<form method="POST" action="?/withdraw" use:busyEnhance={settle('changed')}>
@@ -232,7 +250,7 @@
 			<div class="who agreed">
 				<div class="txt">
 					<strong>{suggested}</strong>
-					<span class="why">{gap.decline?.person} says {suggested} already said yes.</span>
+					<span class="why">{suggestLine}</span>
 				</div>
 				{#if canEdit}
 					<form

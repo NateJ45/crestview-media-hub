@@ -1,53 +1,74 @@
 <script lang="ts">
-	// The order editor for one service (docs/SERVICE-PAGE-PLAN.md section 4, slice 8), for people
-	// with `worship.manage`. Rows like a table: start time (worked out, never stored), length,
-	// title with its key, who leads. Section names are plain labels between rows. Each row moves
-	// with Move up and Move down in its menu or in the item's panel, and with Alt and the arrows on
-	// the keyboard, so a whole order is planned on a phone with no drag. Tapping a row opens the
-	// item beside the list on a wide screen, in a sheet on a phone, with Previous and Next.
+	// The order of one service as a leader changes it (DESIGN.md "The order list"): the list everyone
+	// reads, with its controls. It ends in a row that is always ready (ReadyRow), which can be moved
+	// up to add in the middle. Each row moves by its grip, by Move up and Move down, and with Alt and
+	// the arrows, so a whole order is planned on a phone with no drag. A row opens its item in the
+	// page's side panel with the order still in view; a heading is renamed where it stands.
 	//
 	// It saves as you go, one call at a time, with "Saved" in words. Every save names the version
 	// it was loaded at: a stale one changes nothing, says who changed it, and keeps these words
 	// until the person chooses. A working copy is a private draft until "Show on the page". "Send"
-	// (SendOrder, slice 9) only opens a review; a leader's press there is the only way an email goes.
-	import { tick, untrack } from 'svelte';
+	// (SendOrder) only opens a review; a leader's press there is the only way an email goes.
+	import { onDestroy, tick, untrack, type Snippet } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
-	import { deserialize } from '$app/forms';
-	import {
-		Button,
-		ConfirmSheet,
-		IconButton,
-		Menu,
-		Sheet,
-		StaleNote
-	} from '#lib/components/ui/index.js';
+	import { Button, ConfirmSheet, Menu, StaleNote } from '#lib/components/ui/index.js';
 	import { listFlip, rise } from '#lib/motion.js';
+	import { usePageKeys } from '#lib/page-keys.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { checkServiceItems, type ServiceItem } from '#lib/service-order.js';
+	import { colsOf, gridStyle, linesOf, orderTotal, viewWords } from '#lib/order-rows.js';
+	import { itemFromLeft, waitingLines, type LeftLine } from '#lib/order-from-doc.js';
+	import { receivedLabel } from '#lib/worship.js';
+	import { insertBefore, renameSection, typedItem, type Typed } from '#lib/order-typing.js';
+	import { twinIn } from '#lib/order-twins.js';
 	import {
-		blankItem,
-		clockWords,
-		insertAfter,
-		lengthWords,
+		checkServiceItems,
+		orderFromItems,
+		SERVICE_ORDER_LIMITS,
+		type ServiceItem
+	} from '#lib/service-order.js';
+	import {
 		liveItems,
 		moveItem,
 		moveItemTo,
 		moveKey,
-		runningTimes,
 		sectionsOf,
-		totalLength,
-		totalWords,
 		type EditorService,
 		type OrderEditorData
 	} from '#lib/service-order-edit.js';
+	import { servicePanel, type PanelContent } from '../service-panel.svelte.js';
+	import MusicEdit from '#lib/components/music/MusicEdit.svelte';
+	import type { MusicView } from '#lib/music.js';
+	import OrderCells from './OrderCells.svelte';
 	import OrderItemPanel from './OrderItemPanel.svelte';
-	import StartOrder from './StartOrder.svelte';
+	import NewerDocument from './NewerDocument.svelte';
+	import ReadyRow from './ReadyRow.svelte';
+	import WaitingLines from './WaitingLines.svelte';
 	import SendOrder from './SendOrder.svelte';
+	import { postOrder } from './order-post.js';
 	import { orderSig } from '#lib/order-send.js';
 
-	let { service, data, date }: { service: EditorService; data: OrderEditorData; date: string } =
-		$props();
+	let {
+		service,
+		data,
+		date,
+		late = [],
+		music = {},
+		sendMusic,
+		onread
+	}: {
+		service: EditorService;
+		data: OrderEditorData;
+		date: string;
+		/** Items changed late, marked on their rows. */
+		late?: string[];
+		/** The charts, lyrics and recordings on each item, by its id. */
+		music?: Record<string, MusicView[]>;
+		/** "Send the music", beside the order's own Send. */
+		sendMusic?: Snippet;
+		/** "As the team sees it". */
+		onread: () => void;
+	} = $props();
 
 	type SaveState =
 		'idle' | 'waiting' | 'saving' | 'saved' | 'naming' | 'invalid' | 'error' | 'stale';
@@ -72,15 +93,18 @@
 		sharedAt: string | null;
 	} | null>(null);
 	let openId = $state<string | null>(null);
-	let busy = $state<'' | 'start' | 'share' | 'unshare' | 'restart' | 'setlist'>('');
+	let busy = $state<'' | 'share' | 'unshare' | 'restart' | 'setlist' | 'twin'>('');
 	let confirmRestart = $state(false);
-	let wide = $state(false);
-	/** The phone's sheet is open (bound to the Sheet, so its own Close, Esc and drag close it). */
-	let sheetOpen = $state(false);
 	let root = $state<HTMLElement>();
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let inFlight: Promise<void> | null = null;
 	let again = false;
+	/** Something was typed after the save in flight was sent: it is still to save. */
+	let edited = false;
+	// A save or an Undo can finish after the person has moved on, so what it saves to never changes.
+	// svelte-ignore state_referenced_locally
+	const target = { date, serviceId: service.serviceId, service: service.service };
+	let gone = false;
 
 	$effect(() => {
 		const o = service.order;
@@ -93,47 +117,18 @@
 		}
 	});
 
-	// Wide enough for the list and the panel side by side: measured on the editor, not the window,
-	// so a narrow page beside the sidebar still gets the sheet.
-	$effect(() => {
-		if (!root) return;
-		const ro = new ResizeObserver(([e]) => (wide = e.contentRect.width >= 760));
-		ro.observe(root);
-		return () => ro.disconnect();
-	});
-
 	const live = $derived(liveItems(items));
 	const removed = $derived(items.filter((i) => i.archived));
-	const starts = $derived(runningTimes(items, service.startAt));
-	const total = $derived(totalLength(items));
-	// A column with nothing in it keeps its place but not its label.
-	const hasLength = $derived(live.some((i) => i.length > 0));
-	const hasWho = $derived(live.some((i) => i.who));
+	const keys = $derived(new Map(service.setlist.map((s) => [s.id, s.songKey])));
+	const order = $derived(orderFromItems(service.service, [], items, keys));
+	const lines = $derived(linesOf(order, service.startAt));
+	const cols = $derived(colsOf(lines));
+	const total = $derived(orderTotal(order, service.startAt));
 	const sections = $derived(sectionsOf(items));
 	const openAt = $derived(openId ? live.findIndex((i) => i.id === openId) : -1);
 	const open = $derived(openAt >= 0 ? live[openAt] : null);
-	const keyOf = (i: ServiceItem) =>
-		i.kind !== 'song'
-			? ''
-			: i.setlistId !== null
-				? (service.setlist.find((s) => s.id === i.setlistId)?.songKey ?? i.songKey)
-				: i.songKey;
-
-	const url = (name: string) => `/my/schedule/${date}?/${name}`;
-
-	async function post(name: string, fields: Record<string, string | number>) {
-		const body = new FormData();
-		body.set('date', date);
-		body.set('serviceId', service.serviceId);
-		body.set('service', service.service);
-		for (const [k, v] of Object.entries(fields)) body.set(k, String(v));
-		const res = await fetch(url(name), {
-			method: 'POST',
-			body,
-			headers: { accept: 'application/json', 'x-sveltekit-action': 'true' }
-		});
-		return deserialize(await res.text());
-	}
+	const post = (name: string, fields: Record<string, string | number>) =>
+		postOrder(name, { ...fields, ...target });
 
 	// ---------- saving ----------
 
@@ -159,11 +154,12 @@
 
 	function change(next: ServiceItem[]) {
 		items = next;
+		edited = true;
 		recheck();
 		if (saving === 'stale') return; // Kept here until the person chooses.
 		saving = 'waiting';
 		clearTimeout(timer);
-		timer = setTimeout(save, 700);
+		timer = setTimeout(() => save().then(() => (gone ? invalidateAll() : undefined)), 700);
 	}
 
 	async function save(): Promise<void> {
@@ -181,6 +177,7 @@
 			return;
 		}
 		saving = 'saving';
+		edited = false;
 		inFlight = (async () => {
 			try {
 				const r = await post('orderSave', {
@@ -190,7 +187,9 @@
 				if (r.type === 'success') {
 					version = Number(r.data?.version ?? version + 1);
 					if (sharedAt) changed = true;
-					saving = again ? 'waiting' : 'saved';
+					saving = again || edited ? 'waiting' : 'saved';
+					// The same item in another service took the change: the page reads its order again.
+					if (r.data?.others && saving === 'saved') void invalidateAll();
 				} else if (r.type === 'failure' && r.data?.stale) {
 					const s = r.data.stale as {
 						version: number;
@@ -221,12 +220,27 @@
 		}
 	}
 
+	// Leaving with something waiting: it still saves, and the page is told once it has.
+	onDestroy(() => {
+		gone = true;
+		const mine = version !== service.order?.version || saving === 'waiting' || !!inFlight;
+		if (servicePanel.content === itemPanel) servicePanel.close();
+		if (mine) void flush().then(() => invalidateAll());
+	});
+
 	/** Finish any save waiting before a step that needs the newest version. */
-	async function flush(): Promise<boolean> {
-		if (saving === 'waiting' || saving === 'saving') await save();
-		if (inFlight) await inFlight;
+	export async function flush(): Promise<boolean> {
+		while (saving === 'waiting' || saving === 'saving') {
+			// Joining the one on its way, never asking for another: that would never end.
+			if (inFlight) await inFlight;
+			else await save();
+			await tick();
+		}
 		return saving === 'saved' || saving === 'idle';
 	}
+
+	/** The version this copy was last saved or loaded at. */
+	export const savedVersion = () => version;
 
 	function loadTheirs() {
 		if (!stale) return;
@@ -249,9 +263,21 @@
 
 	// ---------- the list ----------
 
+	const openTitle = () => open?.title || 'Untitled item';
+	const itemPanel: PanelContent = {
+		get title() {
+			return openTitle();
+		},
+		get subtitle() {
+			return viewWords(service);
+		},
+		get body() {
+			return itemBody;
+		}
+	};
 	function openItem(id: string) {
 		openId = id;
-		if (!wide) sheetOpen = true;
+		if (!(servicePanel.open && servicePanel.content === itemPanel)) servicePanel.show(itemPanel);
 	}
 
 	// Leaving an item that is still being named: try again, so its problem shows beside it.
@@ -262,13 +288,13 @@
 		});
 	});
 
-	// The sheet closed itself (Done, Esc, a drag down): nothing is open any more.
+	// The panel was closed, or shows something else: no item is open any more.
 	$effect(() => {
-		if (!sheetOpen && !wide) untrack(() => (openId = null));
+		if (!servicePanel.open || servicePanel.content !== itemPanel) untrack(() => (openId = null));
 	});
-	// The open item went (removed, or their version loaded): the sheet closes with it.
+	// The open item went (removed, or their version loaded): the panel goes with it.
 	$effect(() => {
-		if (!open && sheetOpen) sheetOpen = false;
+		if (openId && !open && servicePanel.content === itemPanel) servicePanel.close();
 	});
 
 	async function focusRow(id: string) {
@@ -280,6 +306,106 @@
 		const next = moveItem(items, id, dir);
 		if (next.every((i, n) => i === items[n])) return;
 		change(next);
+	}
+
+	// ---------- the row that is always ready ----------
+
+	const READY = 'ready';
+	let ready = $state<ReadyRow>();
+	/** The item the ready row stands before; null is the end of the order. */
+	let readyBefore = $state<string | null>(null);
+	/** A heading just typed, waiting for its first item. */
+	let heading = $state('');
+	const readyAt = $derived.by(() => {
+		const at = readyBefore ? live.findIndex((i) => i.id === readyBefore) : -1;
+		return at < 0 ? live.length : at;
+	});
+	const readySection = $derived(
+		heading || live[readyAt - 1]?.section || live[readyAt]?.section || 'Worship'
+	);
+	/** The rows as drawn: every item, and the ready row in its place. */
+	const drawn = $derived.by(() => {
+		const rows = live.map((item, n) => ({
+			key: item.id,
+			section: item.section,
+			item: item as ServiceItem | null,
+			line: lines[n]
+		}));
+		rows.splice(readyAt, 0, { key: READY, section: readySection, item: null, line: lines[0] });
+		return rows;
+	});
+	const songTitles = $derived(
+		[...new Set([...service.setlist.map((s) => s.title), ...data.songs.map((s) => s.title)])].slice(
+			0,
+			400
+		)
+	);
+
+	function addTyped(t: Typed) {
+		if (t.kind === 'heading') {
+			// In the middle of a part it splits it: what follows goes under the new heading.
+			const next = live[readyAt];
+			if (next && live[readyAt - 1]?.section === next.section)
+				change(renameSection(items, next.id, t.title));
+			heading = t.title;
+			return;
+		}
+		const item = typedItem(t, readySection, data.songs, service.setlist);
+		change(insertBefore(items, live[readyAt]?.id ?? null, item));
+		heading = '';
+	}
+	function placeReady(before: string | null) {
+		readyBefore = before;
+		heading = '';
+		void tick().then(() => ready?.focus());
+	}
+	// The page's single keys while the order can be changed: the ready row, its kind already picked,
+	// and the line in focus (or under the pointer) taken away, with Undo as from its own menu.
+	function removeHere() {
+		const at =
+			document.activeElement?.closest<HTMLElement>('li.item[data-id]') ??
+			listEl?.querySelector<HTMLElement>('li.item[data-id]:hover');
+		if (!at || !listEl?.contains(at)) return false;
+		const id = at.dataset.id!;
+		const n = live.findIndex((i) => i.id === id);
+		const next = live[n + 1] ?? live[n - 1];
+		const inRow = at.contains(document.activeElement);
+		remove(id);
+		if (inRow && next) void focusRow(next.id);
+	}
+	usePageKeys(() => [
+		{ key: 'i', label: 'Add an item to the order', run: () => ready?.start('item') },
+		{ key: 's', label: 'Add a song', run: () => ready?.start('song') },
+		{ key: 'm', label: 'Add media', run: () => ready?.start('media') },
+		{ key: 'h', label: 'Add a heading', run: () => ready?.start('heading') },
+		{ key: 'x', label: 'Remove the line you are on', run: removeHere }
+	]);
+	function stepReady(dir: 'up' | 'down') {
+		const to = readyAt + (dir === 'up' ? -1 : 1);
+		if (to < 0 || to > live.length) return;
+		placeReady(live[to]?.id ?? null);
+	}
+
+	// ---------- headings ----------
+
+	let naming = $state('');
+	let nameText = $state('');
+	async function startNaming(id: string, section: string) {
+		naming = id;
+		nameText = section;
+		await tick();
+		const box = document.getElementById(`sec-${id}`) as HTMLInputElement | null;
+		box?.focus();
+		box?.select();
+	}
+	function doneNaming(keep: boolean) {
+		const id = naming;
+		if (!id) return;
+		naming = '';
+		if (!keep || !nameText.trim()) return;
+		if (id === READY) heading = nameText.trim();
+		else if (items.find((i) => i.id === id)?.section !== nameText.trim())
+			change(renameSection(items, id, nameText));
 	}
 
 	// A move from the row's menu: the menu closes, so focus goes to the moved row (not the page).
@@ -304,6 +430,15 @@
 	function dragMove(e: PointerEvent) {
 		if (!drag || !listEl) return;
 		let before: string | null = null;
+		// A waiting line let go away from the order goes back to where it was.
+		const box = listEl.getBoundingClientRect();
+		if (
+			drag.id.startsWith(LINE) &&
+			(e.clientX < box.left || e.clientX > box.right || e.clientY < box.top - 24)
+		) {
+			drag = { id: drag.id, before: drag.id };
+			return;
+		}
 		for (const li of listEl.querySelectorAll<HTMLElement>('li.item')) {
 			if (li.dataset.id === drag.id) continue;
 			const r = li.getBoundingClientRect();
@@ -319,6 +454,15 @@
 		drag = null;
 		(e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
 		if (!d || !commit) return;
+		if (d.id === READY) {
+			if (d.before !== READY) placeReady(d.before);
+			return;
+		}
+		if (d.id.startsWith(LINE)) {
+			const line = waiting.find((l) => LINE + l.id === d.id);
+			if (line && d.before !== d.id) placeLine(line, d.before);
+			return;
+		}
 		const next = moveItemTo(items, d.id, d.before);
 		if (next.every((i, n) => i === items[n])) return;
 		change(next);
@@ -330,17 +474,6 @@
 		e.preventDefault();
 		move(id, dir);
 		void focusRow(id);
-	}
-
-	function add(afterId: string | null) {
-		const after = afterId ? live.find((i) => i.id === afterId) : live[live.length - 1];
-		const item = blankItem(after?.section ?? '');
-		change(insertAfter(items, afterId ?? after?.id ?? null, item));
-		openItem(item.id);
-		// The new item is named next: focus goes to its Title, not back to the menu that added it.
-		void tick().then(() =>
-			requestAnimationFrame(() => document.getElementById(`oi-${item.id}-title`)?.focus())
-		);
 	}
 
 	function remove(id: string) {
@@ -371,6 +504,66 @@
 		if (n) openId = n.id;
 	}
 
+	// ---------- the other services of the day ----------
+
+	/** Each service of the day, and whether the open item is in it. */
+	const times = $derived.by(() => {
+		const it = open;
+		if (!it || data.services.length < 2) return [];
+		const others = data.services
+			.filter((s) => s.key !== service.key)
+			.map((s) => ({ s, on: !!twinIn(s.order?.items ?? [], it.twin) }));
+		const alone = !others.some((o) => o.on);
+		return data.services.map((s) => {
+			const other = others.find((o) => o.s === s);
+			return {
+				key: s.key,
+				words: viewWords(s),
+				on: other ? other.on : true,
+				disabled: busy === 'twin' || (other ? !s.order : alone),
+				why: other && !s.order ? 'Its own order has not been started yet.' : ''
+			};
+		});
+	});
+	async function setTime(key: string, on: boolean) {
+		const it = open;
+		if (!it) return;
+		if (key === service.key) return remove(it.id);
+		busy = 'twin';
+		try {
+			if (!(await flush())) return;
+			const r = await post('orderTwin', {
+				itemId: it.id,
+				other: key,
+				on: on ? 'yes' : 'no',
+				version
+			});
+			if (r.type === 'success') {
+				version = Number(r.data?.version ?? version);
+				if (Array.isArray(r.data?.items)) items = structuredClone(r.data.items as ServiceItem[]);
+				if (r.data?.message) toast.show({ message: String(r.data.message), tone: 'ok' });
+				await invalidateAll();
+			} else refused(r);
+		} finally {
+			busy = '';
+		}
+	}
+
+	/** A refusal: someone else's newer copy, or the hub's words. */
+	function refused(r: Awaited<ReturnType<typeof post>>) {
+		if (r.type === 'failure' && r.data?.stale) {
+			const s = r.data.stale as { version: number; items: ServiceItem[]; sharedAt: string | null };
+			stale = { words: String(r.data.message ?? ''), ...s };
+			saving = 'stale';
+		} else
+			toast.show({
+				message: String(
+					(r.type === 'failure' && r.data?.message) || 'That did not work. Try again.'
+				),
+				tone: 'error'
+			});
+	}
+
 	async function addToSetlist() {
 		const it = open;
 		if (!it) return;
@@ -388,10 +581,10 @@
 			});
 	}
 
-	// ---------- start, show, take off, start again ----------
+	// ---------- show, take off, start again ----------
 
 	async function step(
-		name: 'orderStart' | 'orderShare' | 'orderUnshare' | 'orderRestart',
+		name: 'orderShare' | 'orderUnshare' | 'orderRestart',
 		fields: Record<string, string | number>,
 		kind: typeof busy
 	) {
@@ -399,32 +592,14 @@
 		try {
 			const r = await post(name, fields);
 			if (r.type === 'success') {
-				// A new start brings its items with it; the page's data catches up after.
-				if (name === 'orderStart' && Array.isArray(r.data?.items))
-					items = structuredClone(r.data.items as ServiceItem[]);
 				if (r.data?.version) version = Number(r.data.version);
 				if (r.data && 'sharedAt' in r.data) sharedAt = (r.data.sharedAt as string | null) ?? null;
 				if (name === 'orderShare') changed = false;
-				if (name !== 'orderStart')
-					toast.show({ message: String(r.data?.message ?? 'Done.'), tone: 'ok' });
+				toast.show({ message: String(r.data?.message ?? 'Done.'), tone: 'ok' });
 				await invalidateAll();
 				return true;
 			}
-			if (r.type === 'failure' && r.data?.stale) {
-				const s = r.data.stale as {
-					version: number;
-					items: ServiceItem[];
-					sharedAt: string | null;
-				};
-				stale = { words: String(r.data.message ?? ''), ...s };
-				saving = 'stale';
-			} else
-				toast.show({
-					message: String(
-						(r.type === 'failure' && r.data?.message) || 'That did not work. Try again.'
-					),
-					tone: 'error'
-				});
+			refused(r);
 			return false;
 		} finally {
 			busy = '';
@@ -468,6 +643,69 @@
 			service.send.state === 'stopped' ||
 			(sentChanged && service.send.state === 'sent')
 	);
+	// ---------- the document that came in ----------
+
+	// What was left out or let back here, until the page's data says the same.
+	let outHere = $state<Record<string, boolean>>({});
+	const droppedIds = $derived(
+		(service.file?.left ?? [])
+			.map((l) => l.id)
+			.filter((id) => outHere[id] ?? service.file!.dropped.includes(id))
+	);
+	const waiting = $derived(waitingLines(service.file?.left ?? [], items, droppedIds));
+	const leftOut = $derived((service.file?.left ?? []).filter((l) => droppedIds.includes(l.id)));
+	/** A line being dragged in is named apart from the order's own items. */
+	const LINE = 'line:';
+
+	function placeLine(line: LeftLine, before: string | null) {
+		const section =
+			(before ? live.find((i) => i.id === before)?.section : live.at(-1)?.section) ?? readySection;
+		const was = items;
+		const item = itemFromLeft(line, section);
+		change(insertBefore(items, before, item));
+		toast.show({ message: 'Added to the order.', tone: 'ok', undo: () => change(was) });
+		void focusRow(item.id);
+	}
+	async function leaveOut(line: LeftLine, out: boolean) {
+		outHere = { ...outHere, [line.id]: out };
+		const r = await post('orderLine', { lineId: line.id, out: out ? 'yes' : 'no' });
+		if (r.type === 'success') return;
+		outHere = { ...outHere, [line.id]: !out };
+		refused(r);
+	}
+
+	let docBusy = $state('');
+	/** The list is about to be replaced by what the document says: nothing may be typed over it. */
+	let held = $state(false);
+	async function answerDoc(keys: string[], use: boolean) {
+		const file = service.file;
+		if (!file || docBusy) return;
+		docBusy = keys.length > 1 ? 'all' : keys[0];
+		try {
+			held = true;
+			if (!(await flush())) return;
+			const r = await post('orderDoc', {
+				docId: file.docId,
+				keys: keys.join(','),
+				use: use ? 'yes' : 'no',
+				version
+			});
+			if (r.type === 'success') {
+				if (r.data?.version) version = Number(r.data.version);
+				if (Array.isArray(r.data?.items)) {
+					items = structuredClone(r.data.items as ServiceItem[]);
+					if (sharedAt) changed = true;
+				}
+				toast.show({ message: String(r.data?.message ?? 'Done.'), tone: 'ok' });
+			} else refused(r);
+			held = false;
+			await invalidateAll();
+		} finally {
+			held = false;
+			docBusy = '';
+		}
+	}
+
 	const shareWords = $derived(
 		!sharedAt
 			? 'Draft: only leaders can see it.'
@@ -477,122 +715,200 @@
 	);
 </script>
 
-{#if !service.order}
-	<StartOrder
-		title={service.title}
-		starts={service.starts}
-		busy={busy === 'start'}
-		onstart={(source) => step('orderStart', { source }, 'start')}
-	/>
-{:else}
-	<div class="ed" class:wide bind:this={root}>
-		<div class="bar">
-			<div class="state">
-				<p class="share" class:draft={!sharedAt || changed}>{shareWords}</p>
-				<p class="saved" aria-live="polite">{saveWords}</p>
-			</div>
-			<div class="acts">
-				{#if !sharedAt || changed}
-					<Button
-						icon="eye"
-						variant={sendOffered ? 'secondary' : 'primary'}
-						busy={busy === 'share'}
-						busyLabel="Showing"
-						disabled={!live.length}
-						onclick={share}
-					>
-						{sharedAt ? 'Show the changes' : 'Show on the page'}
-					</Button>
-				{/if}
-				<SendOrder
-					{service}
-					{date}
-					mail={data.mail}
-					hasItems={live.length > 0}
-					changed={sentChanged}
-					{flush}
-				/>
-				<Menu
-					icon="more"
-					label="More for this order"
-					items={[
-						...(sharedAt ? [{ label: 'Take it off the page', onselect: unshare }] : []),
-						{ label: 'Start again', danger: true, onselect: () => (confirmRestart = true) }
-					]}
-				/>
-			</div>
+{#snippet itemMusic()}
+	{#if open}
+		{#key open.id}
+			<MusicEdit {...target} item={open} name={openTitle()} files={music[open.id] ?? []} {flush} />
+		{/key}
+	{/if}
+{/snippet}
+{#snippet itemBody()}
+	{#if open}
+		{@const at = open}
+		<div class="hold" inert={held}>
+			<OrderItemPanel
+				item={at}
+				index={openAt}
+				total={live.length}
+				{sections}
+				songs={data.songs}
+				setlist={service.setlist}
+				people={data.people}
+				problems={problems[at.id]}
+				setlistEdit={data.setlistEdit}
+				bandPlays={!!service.bandKey}
+				addingToSetlist={busy === 'setlist'}
+				{times}
+				ontime={setTime}
+				onchange={update}
+				onstep={walk}
+				onmove={(d) => move(at.id, d)}
+				onremove={() => remove(at.id)}
+				onsetlist={addToSetlist}
+				music={at.kind === 'song' || music[at.id]?.length ? itemMusic : undefined}
+			/>
 		</div>
+	{/if}
+{/snippet}
 
-		{#if saving === 'stale' && stale}
-			<div transition:rise>
-				<StaleNote title={stale.words} action="Load their version" onuse={loadTheirs}>
-					Your changes are still here and not saved.
-					<Button variant="quiet" size="sm" onclick={keepMine}>Keep mine and save</Button>
-				</StaleNote>
-			</div>
-		{:else if saving === 'invalid' || saving === 'error'}
-			<p class="err" role="alert" in:rise>{message}</p>
-		{/if}
-
-		<div class="grid">
-			<div class="list-wrap">
-				{#if live.length}
-					<div class="cols" aria-hidden="true">
-						<span>Start</span><span>{hasLength ? 'Length' : ''}</span><span>Item</span><span>
-							{hasWho ? 'Leads' : ''}
-						</span><span></span>
-					</div>
-				{/if}
-				<ol
-					class="list"
-					class:dragged={drag !== null}
-					bind:this={listEl}
-					aria-label="Order of service, {service.title}"
+<div class="ed" bind:this={root} inert={held}>
+	<div class="bar">
+		<div class="state">
+			<p class="share" class:draft={!sharedAt || changed}>{shareWords}</p>
+			<p class="saved" aria-live="polite">{saveWords}</p>
+		</div>
+		<div class="acts">
+			{#if !sharedAt || changed}
+				<Button
+					icon="eye"
+					variant={sendOffered ? 'secondary' : 'primary'}
+					busy={busy === 'share'}
+					busyLabel="Showing"
+					disabled={!live.length}
+					onclick={share}
 				>
-					{#each live as item, i (item.id)}
-						<li
-							class="item"
-							class:sec-start={i === 0 || live[i - 1].section !== item.section}
-							class:dragging={drag?.id === item.id}
-							class:drop-before={drag !== null && drag.id !== item.id && drag.before === item.id}
-							class:drop-end={drag !== null && drag.before === null && item.id === lastOther}
-							data-id={item.id}
-							animate:listFlip
-						>
-							{#if i === 0 || live[i - 1].section !== item.section}
-								<p class="sec">{item.section}</p>
-							{/if}
-							<div class="row" class:open={openId === item.id} class:bad={!!problems[item.id]}>
-								<span
-									class="grip"
-									aria-hidden="true"
-									role="presentation"
-									onpointerdown={(e) => dragStart(e, item.id)}
-									onpointermove={dragMove}
-									onpointerup={(e) => dragEnd(e, true)}
-									onpointercancel={(e) => dragEnd(e, false)}
-								>
-									<Icon name="grip" size={18} stroke={2.2} />
-								</span>
+					{sharedAt ? 'Show the changes' : 'Show on the page'}
+				</Button>
+			{/if}
+			<SendOrder
+				{service}
+				{date}
+				mail={data.mail}
+				hasItems={live.length > 0}
+				changed={sentChanged}
+				{flush}
+			/>
+			{@render sendMusic?.()}
+			<Menu
+				icon="more"
+				label="More for this order"
+				items={[
+					{ label: 'As the team sees it', onselect: onread },
+					...(sharedAt ? [{ label: 'Take it off the page', onselect: unshare }] : []),
+					{ label: 'Start again', danger: true, onselect: () => (confirmRestart = true) }
+				]}
+			/>
+		</div>
+	</div>
+
+	{#if saving === 'stale' && stale}
+		<div transition:rise>
+			<StaleNote title={stale.words} action="Load their version" onuse={loadTheirs}>
+				Your changes are still here and not saved.
+				<Button variant="quiet" size="sm" onclick={keepMine}>Keep mine and save</Button>
+			</StaleNote>
+		</div>
+	{:else if saving === 'invalid' || saving === 'error'}
+		<p class="err" role="alert" in:rise>{message}</p>
+	{/if}
+
+	{#if service.order?.source === 'document' && !sharedAt}
+		<p class="mark">
+			From the document that came in{service.file && !service.file.changes.length
+				? ` ${receivedLabel(service.file.receivedAt)}`
+				: ''}, check it.{service.file?.byAi ? ' A computer picked the items out of it.' : ''}
+		</p>
+	{/if}
+	{#if service.file?.changes.length && saving !== 'stale'}
+		<NewerDocument
+			file={service.file}
+			busy={docBusy}
+			onuse={(keys) => answerDoc(keys, true)}
+			onkeep={(keys) => answerDoc(keys, false)}
+		/>
+	{/if}
+
+	<div class="work" class:two={waiting.length > 0}>
+		{#if waiting.length || service.file?.uncounted}
+			<WaitingLines
+				lines={waiting}
+				uncounted={service.file?.uncounted}
+				dragging={drag?.id.startsWith(LINE) ? drag.id.slice(LINE.length) : null}
+				onadd={(line) => placeLine(line, live[readyAt]?.id ?? null)}
+				onout={(line) => leaveOut(line, true)}
+				ongrip={(e, id) => dragStart(e, LINE + id)}
+				ongripmove={dragMove}
+				ongripend={dragEnd}
+			/>
+		{/if}
+		<div class="list-wrap" style={gridStyle(cols)}>
+			{#if live.length && (cols.length || cols.who || cols.notes)}
+				<div class="cols" aria-hidden="true"><OrderCells {cols} /></div>
+			{/if}
+			<ol
+				class="list"
+				class:dragged={drag !== null}
+				bind:this={listEl}
+				aria-label="Order of service, {viewWords(service)}"
+			>
+				{#each drawn as row, i (row.key)}
+					{@const item = row.item}
+					<li
+						class={item ? 'item' : 'add'}
+						class:dragging={drag?.id === row.key}
+						class:drop-before={drag !== null && drag.id !== row.key && drag.before === row.key}
+						class:drop-end={drag !== null && drag.before === null && row.key === lastOther}
+						data-id={row.key}
+						animate:listFlip
+					>
+						{#if i === 0 ? item || heading : drawn[i - 1].section !== row.section}
+							<div class="sec">
+								{#if naming === row.key}
+									<input
+										id="sec-{row.key}"
+										aria-label="Name of this part"
+										maxlength={SERVICE_ORDER_LIMITS.section}
+										bind:value={nameText}
+										onblur={() => doneNaming(true)}
+										onkeydown={(e) => {
+											if (e.key === 'Enter') doneNaming(true);
+											else if (e.key === 'Escape') {
+												e.stopPropagation();
+												doneNaming(false);
+											}
+										}}
+									/>
+								{:else}
+									<button
+										type="button"
+										title="Rename this heading"
+										onclick={() => startNaming(row.key, row.section)}
+									>
+										{row.section}<span class="visually-hidden">, rename this heading</span>
+										<Icon name="edit" size={14} />
+									</button>
+								{/if}
+							</div>
+						{/if}
+						<div class="row" class:open={openId === row.key} class:bad={!!problems[row.key]}>
+							<span
+								class="grip"
+								aria-hidden="true"
+								role="presentation"
+								onpointerdown={(e) => dragStart(e, row.key)}
+								onpointermove={dragMove}
+								onpointerup={(e) => dragEnd(e, true)}
+								onpointercancel={(e) => dragEnd(e, false)}
+							>
+								<Icon name="grip" size={18} stroke={2.2} />
+							</span>
+							{#if item}
 								<button
 									type="button"
 									class="hit"
 									data-row={item.id}
+									data-tour={i === 0 ? 'order-item' : undefined}
 									aria-current={openId === item.id ? 'true' : undefined}
 									aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
 									onclick={() => openItem(item.id)}
 									onkeydown={(e) => onRowKey(e, item.id)}
 								>
-									<span class="t-start">{starts.get(item.id)}</span>
-									<span class="t-len">{lengthWords(item.length)}</span>
-									<span class="t-title">
-										<span class="name" class:empty={!item.title}>
-											{item.title || 'Untitled item'}
-										</span>
-										{#if keyOf(item)}<span class="k" title="Key">{keyOf(item)}</span>{/if}
-									</span>
-									<span class="t-who">{item.who}</span>
-									<span class="sr">. Alt and the arrow keys move it.</span>
+									<OrderCells
+										line={row.line}
+										{cols}
+										music={music[item.id]?.length}
+										late={late.includes(item.id)}
+									/>
 								</button>
 								<div class="menu">
 									<Menu
@@ -600,138 +916,88 @@
 										label="More for {item.title || 'this item'}"
 										items={[
 											{ label: 'Open', onselect: () => openItem(item.id) },
-											...(i > 0
+											...(live[0] !== item
 												? [{ label: 'Move up', onselect: () => moveAndFocus(item.id, 'up') }]
 												: []),
-											...(i < live.length - 1
+											...(live[live.length - 1] !== item
 												? [{ label: 'Move down', onselect: () => moveAndFocus(item.id, 'down') }]
 												: []),
-											{ label: 'Add an item below', onselect: () => add(item.id) },
+											{
+												label: 'Add an item below',
+												onselect: () =>
+													placeReady(live[live.findIndex((x) => x.id === item.id) + 1]?.id ?? null)
+											},
 											{ label: 'Remove', danger: true, onselect: () => remove(item.id) }
 										]}
 									/>
 								</div>
-							</div>
-						</li>
-					{/each}
-				</ol>
-				{#if !live.length}
-					<p class="none">No items yet. Add the first one.</p>
-				{/if}
-				<div class="foot">
-					<Button variant="secondary" icon="plus" onclick={() => add(null)}>Add an item</Button>
-					<p class="total">
-						<span>Total {totalWords(total)}</span>
-						{#if service.startAt !== null && live.length}
-							<span>Ends about {clockWords(service.startAt + total / 60)}</span>
-						{/if}
-					</p>
-				</div>
-				{#if removed.length}
-					<details class="removed">
-						<summary>Removed ({removed.length})</summary>
-						<ul>
-							{#each removed as r (r.id)}
-								<li>
-									<span>{r.title || 'Untitled item'}</span>
-									<Button variant="quiet" size="sm" onclick={() => putBack(r.id)}>Put back</Button>
-								</li>
-							{/each}
-						</ul>
-					</details>
-				{/if}
-			</div>
-
-			<!-- Drawn from the first paint and shown by the editor's own width, so a wide page never
-			     shifts when the script wakes; the panel itself fills in once it knows it is wide. -->
-			<aside class="side" aria-label="Item">
-				{#if wide && open}
-					{#key open.id}
-						<div class="side-in" in:rise={{ y: 4, duration: 160 }}>
-							<div class="side-head">
-								<h3>{open.title || 'Untitled item'}</h3>
-								<IconButton icon="close" label="Close the item" onclick={() => (openId = null)} />
-							</div>
-							<OrderItemPanel
-								item={open}
-								index={openAt}
-								total={live.length}
-								{sections}
-								songs={data.songs}
-								setlist={service.setlist}
-								people={data.people}
-								problems={problems[open.id]}
-								setlistEdit={data.setlistEdit}
-								bandPlays={!!service.bandKey}
-								addingToSetlist={busy === 'setlist'}
-								onchange={update}
-								onprev={() => walk(-1)}
-								onnext={() => walk(1)}
-								onmove={(d) => move(open.id, d)}
-								onremove={() => remove(open.id)}
-								onsetlist={addToSetlist}
-							/>
+							{:else}
+								<div class="ready-in">
+									<ReadyRow
+										bind:this={ready}
+										id="order-add"
+										songs={songTitles}
+										moved={readyBefore !== null}
+										onadd={addTyped}
+										onmove={stepReady}
+										onhome={() => placeReady(null)}
+									/>
+								</div>
+							{/if}
 						</div>
-					{/key}
-				{:else}
-					<p class="pick">
-						Choose an item to change it. Alt and the arrow keys move the item you are on.
-					</p>
-				{/if}
-			</aside>
+					</li>
+				{/each}
+			</ol>
+			{#if total}<p class="total">Total {total}</p>{/if}
+			{#if leftOut.length}
+				<details class="removed">
+					<summary>Left out of the document ({leftOut.length})</summary>
+					<ul>
+						{#each leftOut as line (line.id)}
+							<li>
+								<span>{line.text}</span>
+								<Button variant="quiet" size="sm" onclick={() => leaveOut(line, false)}>
+									Bring back
+								</Button>
+							</li>
+						{/each}
+					</ul>
+				</details>
+			{/if}
+			{#if removed.length}
+				<details class="removed">
+					<summary>Removed ({removed.length})</summary>
+					<ul>
+						{#each removed as r (r.id)}
+							<li>
+								<span>{r.title || 'Untitled item'}</span>
+								<Button variant="quiet" size="sm" onclick={() => putBack(r.id)}>Put back</Button>
+							</li>
+						{/each}
+					</ul>
+				</details>
+			{/if}
 		</div>
 	</div>
+</div>
 
-	{#if !wide}
-		<Sheet
-			bind:open={sheetOpen}
-			title={open?.title || 'Untitled item'}
-			subtitle={open ? `${service.title}, item ${openAt + 1} of ${live.length}` : undefined}
-			size="tall"
-			closeLabel="Done"
-		>
-			{#if open}
-				{#key open.id}
-					<OrderItemPanel
-						item={open}
-						index={openAt}
-						total={live.length}
-						{sections}
-						songs={data.songs}
-						setlist={service.setlist}
-						people={data.people}
-						problems={problems[open.id]}
-						setlistEdit={data.setlistEdit}
-						bandPlays={!!service.bandKey}
-						addingToSetlist={busy === 'setlist'}
-						heading={false}
-						onchange={update}
-						onprev={() => walk(-1)}
-						onnext={() => walk(1)}
-						onmove={(d) => move(open.id, d)}
-						onremove={() => remove(open.id)}
-						onsetlist={addToSetlist}
-					/>
-				{/key}
-			{/if}
-		</Sheet>
-	{/if}
-
-	<ConfirmSheet
-		bind:open={confirmRestart}
-		title="Start this order again?"
-		body="This order is put away, not deleted, and comes off the page if it is on it. Then you choose where to start again."
-		confirmLabel="Start again"
-		tone="danger"
-		busy={busy === 'restart'}
-		busyLabel="Putting away"
-		onconfirm={restart}
-	/>
-{/if}
+<ConfirmSheet
+	bind:open={confirmRestart}
+	title="Start this order again?"
+	body="This order is put away, not deleted, and comes off the page if it is on it. Then you choose where to start again."
+	confirmLabel="Start again"
+	tone="danger"
+	busy={busy === 'restart'}
+	busyLabel="Putting away"
+	onconfirm={restart}
+/>
 
 <style>
+	.hold {
+		display: contents;
+	}
 	.ed {
-		container: order-ed / inline-size;
+		container: order-work / inline-size;
 		display: grid;
 		gap: var(--s-4);
 		min-width: 0;
@@ -764,30 +1030,47 @@
 	.saved {
 		color: var(--ink2);
 	}
+	/* Beside the state while there is room, its own full row when there is not: never adrift. */
 	.acts {
+		flex: 1 1 24rem;
+		min-width: 0;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: flex-end;
 		gap: var(--s-2);
 	}
+	/* On a phone the buttons wrap, so they start at one edge. */
+	@media (max-width: 639.98px) {
+		.acts {
+			justify-content: flex-start;
+		}
+	}
 	.err {
 		margin: 0;
 		color: var(--badink);
 		font-size: var(--t-sm);
 	}
-	.grid {
+	.mark {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.work {
 		display: grid;
-		gap: var(--gutter);
+		gap: var(--s-4);
+		align-items: start;
 		min-width: 0;
 	}
-	@container order-ed (min-width: 760px) {
-		.grid {
-			grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
-			align-items: start;
+	/* The waiting lines stand beside the order once both have room, and over it before that. */
+	@container order-work (min-width: 720px) {
+		.work.two {
+			grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem);
 		}
-		.grid > .side {
-			display: block;
+		.work.two > :global(.waiting) {
+			order: 1;
+			position: sticky;
+			top: var(--s-4);
 		}
 	}
 	.list-wrap {
@@ -795,21 +1078,9 @@
 		display: grid;
 		min-width: 0;
 	}
-	.cols,
-	.hit {
-		display: grid;
-		grid-template-columns: 4.5rem 3.5rem minmax(0, 1fr) minmax(0, 8rem);
-		align-items: center;
-		gap: var(--s-3);
-	}
 	.cols {
 		padding: 0 calc(var(--tap) + var(--s-2)) var(--s-2) calc(var(--s-8) + var(--s-4));
 		border-bottom: 1px solid var(--ln);
-		color: var(--ink2);
-		font-size: var(--t-xs);
-		font-weight: var(--w-bold);
-		letter-spacing: var(--track-caps);
-		text-transform: uppercase;
 	}
 	.list {
 		display: grid;
@@ -817,7 +1088,8 @@
 		padding: 0;
 		list-style: none;
 	}
-	.item {
+	.item,
+	.add {
 		min-width: 0;
 	}
 	.grip {
@@ -840,7 +1112,7 @@
 	.list.dragged .grip {
 		cursor: grabbing;
 	}
-	.item.dragging .row {
+	.dragging .row {
 		opacity: 0.55;
 		background: var(--sf2);
 	}
@@ -849,8 +1121,8 @@
 	.row {
 		position: relative;
 	}
-	.item.drop-before .row::before,
-	.item.drop-end .row::after {
+	.drop-before .row::before,
+	.drop-end .row::after {
 		content: '';
 		position: absolute;
 		inset-inline: 0;
@@ -859,21 +1131,70 @@
 		background: var(--acc);
 		z-index: 1;
 	}
-	.item.drop-before .row::before {
+	.drop-before .row::before {
 		top: calc(var(--s-h) * -1);
 	}
-	.item.drop-end .row::after {
+	.drop-end .row::after {
 		bottom: calc(var(--s-h) * -1);
 	}
 	.sec {
-		margin: 0;
-		padding: var(--s-4) var(--s-2) var(--s-1);
+		padding: var(--s-3) var(--s-2) 0;
+		border-bottom: 1px solid var(--ln);
+	}
+	.sec button,
+	.sec input {
+		min-height: var(--s-8);
+		padding: 0;
+		border: 0;
+		background: none;
 		color: var(--ink2);
+		font: inherit;
 		font-size: var(--t-xs);
 		font-weight: var(--w-bold);
 		letter-spacing: var(--track-caps);
+		text-align: start;
 		text-transform: uppercase;
-		border-bottom: 1px solid var(--ln);
+	}
+	.sec button {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		max-width: 100%;
+		overflow-wrap: anywhere;
+		cursor: pointer;
+	}
+	.sec button > :global(svg) {
+		flex: none;
+		opacity: 0;
+		transition: opacity var(--dur-1) var(--ease-out);
+	}
+	.sec button:hover > :global(svg),
+	.sec button:focus-visible > :global(svg) {
+		opacity: 1;
+	}
+	.sec input {
+		width: 100%;
+		color: var(--ink);
+	}
+	.sec button:focus-visible,
+	.sec input:focus-visible {
+		outline: var(--ring-w-2) solid var(--acc);
+		outline-offset: var(--ring-w-2);
+	}
+	@media (pointer: coarse) {
+		.sec button,
+		.sec input {
+			min-height: var(--tap);
+		}
+		.sec button > :global(svg) {
+			opacity: 1;
+		}
+	}
+	.ready-in {
+		flex: 1;
+		min-width: 0;
+		padding-inline-end: var(--s-2);
+		padding-bottom: var(--s-2);
 	}
 	.row {
 		display: flex;
@@ -908,81 +1229,12 @@
 		flex: none;
 		padding-inline-end: var(--s-1);
 	}
-	.t-start,
-	.t-len {
-		color: var(--ink2);
-		font-size: var(--t-sm);
-		font-variant-numeric: tabular-nums;
-	}
-	.t-title {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-1) var(--s-2);
-		min-width: 0;
-	}
-	.name {
-		min-width: 0;
-		font-weight: var(--w-regular);
-		overflow-wrap: anywhere;
-	}
-	.row.open .name {
-		font-weight: var(--w-semi);
-	}
-	.name.empty {
-		color: var(--ink3);
-	}
-	.row.bad .name {
-		text-decoration: underline wavy var(--ink3);
-	}
-	.k {
-		padding: 0 var(--s-2);
-		border-radius: var(--r-pill);
-		box-shadow: var(--ring);
-		font-size: var(--t-sm);
-		font-weight: var(--w-bold);
-		white-space: nowrap;
-	}
-	.t-who {
-		min-width: 0;
-		color: var(--ink2);
-		font-size: var(--t-sm);
-		overflow-wrap: anywhere;
-	}
-	.sr {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
-	.none,
-	.pick {
-		margin: 0;
-		padding: var(--s-4) var(--s-2);
-		color: var(--ink2);
-	}
-	.foot {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-3);
-		padding-top: var(--s-3);
-	}
 	.total {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-1) var(--s-4);
 		margin: 0;
+		padding: var(--s-3) var(--s-2) 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
 		font-variant-numeric: tabular-nums;
-	}
-	.total span:first-child {
-		color: var(--ink);
-		font-weight: var(--w-bold);
 	}
 	.removed {
 		margin-top: var(--s-3);
@@ -1008,66 +1260,15 @@
 		gap: var(--s-3);
 		border-bottom: 1px solid var(--ln);
 	}
-	.side {
-		display: none;
-		position: sticky;
-		top: var(--s-4);
-		max-height: calc(100dvh - var(--s-8));
-		overflow: auto;
-		padding: var(--s-4);
-		border: 1px solid var(--ln);
-		border-radius: var(--r-lg);
-		background: var(--card);
-	}
-	.side-in {
-		display: grid;
-		gap: var(--s-3);
-	}
-	.side-head {
-		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
-		gap: var(--s-2);
-	}
-	.side-head h3 {
-		margin: 0;
-		font-size: var(--t-md);
-		font-weight: var(--w-bold);
-		line-height: var(--lh-head);
-		overflow-wrap: anywhere;
-	}
-	/* A narrow list (a phone, or beside the panel on a small screen): start time and length under
-	   each other at the left, the item and who leads it beside them. */
-	@container order-list (max-width: 559.98px) {
+	@container order-list (max-width: 479.98px) {
 		.cols {
 			display: none;
-		}
-		.hit {
-			grid-template-columns: 4rem minmax(0, 1fr);
-			grid-template-areas:
-				'start title'
-				'len who';
-			align-items: start;
-			row-gap: 0;
-		}
-		.t-start {
-			grid-area: start;
-		}
-		.t-len {
-			grid-area: len;
-			font-size: var(--t-xs);
-		}
-		.t-title {
-			grid-area: title;
-		}
-		.t-who {
-			grid-area: who;
-			font-size: var(--t-xs);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.row,
-		.grip {
+		.grip,
+		.sec button > :global(svg) {
 			transition: none;
 		}
 	}

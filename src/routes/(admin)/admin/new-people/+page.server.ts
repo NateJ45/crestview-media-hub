@@ -1,13 +1,12 @@
-// New people: everyone in their first eight weeks and where they are on the path
-// (newcomers.manage). Read only here; the day and buddy are set on the person's page.
-import { env } from 'cloudflare:workers';
-import { todayIso } from '#lib/server/db.js';
+// /admin/new-people moved onto Sign-ups: its "First eight weeks" part (docs/REFERENCE.md "Newcomer
+// path"). Same capability check as before, then a 308 with the query kept (`newPeopleForward`).
+// The page was read only, so there are no actions to keep.
+import { redirect } from '@sveltejs/kit';
+import { newPeopleForward } from '#lib/leader-forwards.js';
 import { requireCan } from '#lib/server/guards.js';
-import { newPeople } from '#lib/server/newcomer.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, url, depends }) => {
+export const load: PageServerLoad = ({ locals, url }) => {
 	requireCan(locals, 'newcomers.manage', url);
-	depends('rota:data');
-	return { people: await newPeople(env.DB, todayIso()) };
+	redirect(308, newPeopleForward(url));
 };

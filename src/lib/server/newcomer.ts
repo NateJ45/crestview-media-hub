@@ -154,7 +154,7 @@ export async function setPlan(
 		)
 		.run();
 	await audit(db, by, 'shadowPlan', { person: person.rota, date, job: input.job, buddy });
-	return { ok: true, message: 'Saved. They and their buddy see it on My Sundays.' };
+	return { ok: true, message: 'Saved. They and their buddy see it on My Schedule.' };
 }
 
 async function endPlan(db: D1Database, person: string, by: string, now: Date): Promise<boolean> {

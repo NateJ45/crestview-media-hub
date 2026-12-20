@@ -62,8 +62,10 @@ describe('tour registry', () => {
 
 	it('gives every leader tour five to seven steps, with its own titles', () => {
 		for (const t of adminTours) {
-			// Needs you is the queue and nothing else (calmer hub step 3), so its tour is three steps.
-			expect(t.steps.length, t.id).toBeGreaterThanOrEqual(t.id === 'admin-today' ? 3 : 5);
+			// Needs you is the queue and nothing else (calmer hub step 3), and Hub settings is one short
+			// list, so their tours are three steps.
+			const least = ['admin-today', 'admin-all'].includes(t.id) ? 3 : 5;
+			expect(t.steps.length, t.id).toBeGreaterThanOrEqual(least);
 			expect(t.steps.length, t.id).toBeLessThanOrEqual(7);
 		}
 		for (const t of tours) {
@@ -77,7 +79,7 @@ describe('tour registry', () => {
 		const invited = tours.flatMap((t) =>
 			t.steps.filter((s) => s.advance).map((s) => `${t.id}:${s.target}`)
 		);
-		expect(invited).toEqual(['order:cue-tile', 'help-cards:help-cards']);
+		expect(invited).toEqual(['help-cards:help-cards']);
 	});
 
 	it('keeps the copy short: two sentences a step at most, no long dashes', () => {

@@ -18,7 +18,7 @@
 	const problem = $derived(form && 'message' in form ? String(form.message) : null);
 	const current = $derived(form && 'current' in form ? (form.current as string | null) : null);
 	const typed = $derived(form && 'note' in form ? String(form.note ?? '') : '');
-	const suggested = $derived(!!form && 'suggested' in form && !!form.suggested);
+	const asked = $derived(form && 'asked' in form ? String(form.asked ?? '') : '');
 	let agreed = $state<Record<string, string>>({});
 	let sending = $state(false);
 </script>
@@ -34,9 +34,8 @@
 				<h1>Thanks for telling us</h1>
 				<p class="sub">
 					{coords || 'The leaders'}
-					{namesAreMany(coords) ? 'have' : 'has'} it, with who could cover{suggested
-						? ' and who said yes'
-						: ''}. Your job that day now shows as needed.
+					{namesAreMany(coords) ? 'have' : 'has'} it, with who could cover. {asked} Your job that day
+					now shows as needed.
 				</p>
 			</div>
 		</Card>
@@ -72,7 +71,9 @@
 					service={c.special && c.note
 						? c.note
 						: c.jobs
-								.map((j) => `${serviceName(j.service)}${j.time ? `, ${withAmPm(j.time)}` : ''}`)
+								.map(
+									(j) => `${serviceName(j.service, c.date)}${j.time ? `, ${withAmPm(j.time)}` : ''}`
+								)
 								.filter((v, i, a) => a.indexOf(v) === i)
 								.join('; ')}
 					jobs={c.jobs}

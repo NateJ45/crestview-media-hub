@@ -1,43 +1,15 @@
-// The coordinators' side of the library (library.manage): every document, what still needs
-// typing, and the archive. Archive, never delete.
-import { env } from 'cloudflare:workers';
-import { fail } from '@sveltejs/kit';
+// The document library list is a view of Academy editing now (/admin/wiki?kind=documents). Same capability check as before,
+// then a 308 with the query kept (`academyEditingForward`).
+// A tab left open on the old build still posts to its actions, so they stay (from the shared module).
+import { redirect } from '@sveltejs/kit';
+import { academyEditingForward } from '#lib/leader-forwards.js';
+import { documentActions } from '#lib/server/academy-editing-route.js';
 import { requireCan } from '#lib/server/guards.js';
-import { listLibrary, setLibraryArchived } from '#lib/server/library.js';
-import { answerFlags, openFlags } from '#lib/server/library-flags.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, url }) => {
+export const load: PageServerLoad = ({ locals, url }) => {
 	requireCan(locals, 'library.manage', url);
-	const [docs, archived] = await Promise.all([
-		listLibrary(env.DB, { priv: true }),
-		listLibrary(env.DB, { priv: true, archived: true })
-	]);
-	const titles = new Map(docs.map((d) => [d.id, d.title]));
-	// Documents a volunteer flagged as out of date, oldest first.
-	const flags = (await openFlags(env.DB)).flatMap((f) => {
-		const title = titles.get(f.docId);
-		return title ? [{ docId: f.docId, title, count: f.count, notes: f.notes }] : [];
-	});
-	return { docs, archived, flags };
+	redirect(308, academyEditingForward(url, 'documents'));
 };
 
-export const actions: Actions = {
-	// "It is still right": answers every open flag on the document and stamps its Checked date.
-	stillRight: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'library.manage', url);
-		const id = String((await request.formData()).get('id') ?? '');
-		const n = await answerFlags(env.DB, id, rota);
-		return n
-			? { message: 'Marked as checked.' }
-			: fail(404, { message: 'Nobody had flagged that one.' });
-	},
-	// Layout loads do not guard form actions, so check here too.
-	unarchive: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'library.manage', url);
-		const id = String((await request.formData()).get('id') ?? '');
-		return (await setLibraryArchived(env.DB, rota, id, false))
-			? { message: 'Back in the library.' }
-			: fail(404, { message: 'That document is not in the archive any more.' });
-	}
-};
+export const actions: Actions = documentActions;

@@ -24,6 +24,9 @@ import { can } from '#lib/capabilities.js';
 import { isBareEmail } from '#lib/contact-link.js';
 import { churchTime, isQuiet } from '#lib/push-rules.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
+import { gearHref } from '#lib/gear.js';
+import { OPEN_JOBS_PATH } from './hub-paths.js';
+import { serviceOn, weekdayOf } from './mail-words.js';
 import type { Person, SlotKey, Slots } from '#lib/rota-types.js';
 import { allSlots, isTeamSeat } from '#lib/slots.js';
 import { slotTeam } from '#lib/rota-teams.js';
@@ -254,6 +257,10 @@ export async function loadWeek(db: D1Database, from: string): Promise<Week> {
 
 const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ').trim();
 
+/** "Your Sundays", or "Your dates" when one is a special on another day. */
+const yoursWords = (dates: string[]) =>
+	`Your ${dates.every((d) => weekdayOf(d) === 'Sunday') ? 'Sunday' : 'date'}${dates.length === 1 ? '' : 's'}`;
+
 /** What a Creative email can also carry: a hero picture and the reader's "stop these" page. */
 export interface CreativeExtras {
 	hero?: HeroPicture | null;
@@ -386,17 +393,17 @@ export function shootWeekMail(
 		...(ics ? [fineprint('Your shoots are in the calendar file with this email.')] : []),
 		...(mine.length
 			? [
-					sectionTitle(mine.length === 1 ? 'Your Sunday' : 'Your Sundays'),
+					sectionTitle(yoursWords(mine.map((s) => s.date))),
 					para(mine.map((s) => `${SLOT_INFO[s.job].job} on ${monthDay(s.date)}`).join(', ') + '.')
 				]
 			: []),
 		...(open.length
 			? [
 					sectionTitle('Sundays that need someone'),
-					para(
-						open.map((s) => `${SLOT_INFO[s.job].job} on ${monthDay(s.date)}`).join(', ') +
-							'. If you can take one, say so on the hub.'
-					),
+					para(open.map((s) => `${SLOT_INFO[s.job].job} on ${monthDay(s.date)}`).join(', ') + '.'),
+					...(origin
+						? [button('See open jobs', `${origin}${OPEN_JOBS_PATH}`, { arrow: true })]
+						: []),
 					...(creativeLine(week.cover) ? [fineprint(creativeLine(week.cover) as string)] : [])
 				]
 			: []),
@@ -423,7 +430,13 @@ export function shootWeekMail(
 			tag: 'shoot-week',
 			child: reader.child,
 			extras,
-			action: board ? { url: board, name: n ? 'Open the shoot board' : 'Open the hub' } : undefined
+			action: !board
+				? undefined
+				: n
+					? { url: board, name: 'Open the shoot board' }
+					: open.length
+						? { url: `${origin}${OPEN_JOBS_PATH}`, name: 'See open jobs' }
+						: { url: `${origin}/my`, name: 'Open My Schedule' }
 		}
 	);
 	return ics
@@ -442,6 +455,8 @@ export interface Alert {
 	subject: string;
 	text: string;
 	path: string;
+	/** The button's words: the page it opens. */
+	button: string;
 }
 
 // The Schedule desk (the full rota's Edit switch; the old Creative Schedule page answers 308 there).
@@ -461,7 +476,8 @@ async function awayClashes(db: D1Database, today: string): Promise<Alert[]> {
 					ref: `${s.id}|${job}|${key(person)}`,
 					subject: `Away clash: ${SLOT_INFO[job].job}, ${monthDay(s.date)}`,
 					text,
-					path: SCHEDULE
+					path: SCHEDULE,
+					button: 'Open the Schedule'
 				}
 			];
 		})
@@ -477,20 +493,27 @@ export async function creativeAlerts(
 	const [cant, faults, away, forms] = await Promise.all([
 		db
 			.prepare(
-				`SELECT d.id, d.person, d.slot, s.date FROM declines d JOIN services s ON s.id = d.service_id
+				`SELECT d.id, d.person, d.slot, s.date, s.special, s.note FROM declines d JOIN services s ON s.id = d.service_id
 				 WHERE d.returned_at IS NULL AND d.at >= ? AND s.date >= ?
 				 ORDER BY d.at`
 			)
 			.bind(since, today)
-			.all<{ id: string; person: string; slot: SlotKey; date: string }>(),
+			.all<{
+				id: string;
+				person: string;
+				slot: SlotKey;
+				date: string;
+				special: number;
+				note: string;
+			}>(),
 		db
 			.prepare(
-				`SELECT f.id, g.name FROM faults f JOIN gear g ON g.id = f.gear_id
+				`SELECT f.id, f.gear_id, g.name FROM faults f JOIN gear g ON g.id = f.gear_id
 				 WHERE g.job IN ('photo','video') AND f.state != 'fixed' AND f.archived_at IS NULL
 				   AND f.created_at >= ? ORDER BY f.created_at`
 			)
 			.bind(since)
-			.all<{ id: string; name: string }>(),
+			.all<{ id: string; gear_id: string; name: string }>(),
 		awayClashes(db, today),
 		// Check-in and training answers a Creative-only person sent in the hub (creative-forms.ts).
 		db
@@ -505,13 +528,20 @@ export async function creativeAlerts(
 		...cant.results
 			.filter((d) => !isTeamSeat(d.slot))
 			.map((d) => {
-				const job = SLOT_INFO[d.slot].job;
+				const { job: name, service } = SLOT_INFO[d.slot];
+				const special = !!d.special;
+				// Photo and Video are for the whole day, so only a special or one service is named.
+				const job =
+					special || service !== 'Both services'
+						? `${name}, ${serviceOn(service, { date: d.date, special, note: d.note })}`
+						: name;
 				return {
 					kind: 'cant' as const,
 					ref: d.id,
 					subject: `Cover needed: ${job}, ${monthDay(d.date)}`,
 					text: `${firstName(d.person)} can't make ${job} on ${monthDay(d.date)}.`,
-					path: SCHEDULE
+					path: SCHEDULE,
+					button: 'Open the Schedule'
 				};
 			}),
 		...faults.results.map((f) => ({
@@ -519,15 +549,18 @@ export async function creativeAlerts(
 			ref: f.id,
 			subject: `Problem reported: ${f.name}`,
 			text: `A problem was reported with ${f.name}.`,
-			path: '/my/kit'
+			// The item's own page shows the fault; the kit bag's address went to the shoot board.
+			path: gearHref(f.gear_id),
+			button: 'See the problem'
 		})),
 		...away,
 		...forms.results.map((f) => ({
 			kind: 'form' as const,
 			ref: String(f.id),
 			subject: `${firstName(f.person)} sent ${f.kind === 'training' ? 'what they can do' : 'a check-in'}`,
-			text: `${firstName(f.person)} sent ${f.kind === 'training' ? `their ${jobName('photo')} and ${jobName('video')} training` : 'a check-in'} in the hub. Read it on Creative People.`,
-			path: '/admin/creative/people#answers'
+			text: `${firstName(f.person)} sent ${f.kind === 'training' ? `their ${jobName('photo')} and ${jobName('video')} training` : 'a check-in'} in the hub. It is with the Creative team on the People page.`,
+			path: '/my/team/people?team=creative&view=roster',
+			button: 'Open People'
 		}))
 	];
 }
@@ -552,7 +585,7 @@ export const alertMail = (
 			eyebrow(ALERT_WORDS[a.kind]),
 			title(a.subject),
 			para(a.text),
-			...(origin ? [button('Open the hub', `${origin}${a.path}`, { arrow: true })] : [])
+			...(origin ? [button(a.button, `${origin}${a.path}`, { arrow: true })] : [])
 		],
 		{
 			origin,
@@ -561,7 +594,7 @@ export const alertMail = (
 			footNote: 'You get this as a leader of the Crestview Creative team.',
 			tag: 'creative-alert',
 			extras,
-			action: { url: `${origin}${a.path}`, name: 'Open the hub' }
+			action: { url: `${origin}${a.path}`, name: a.button }
 		}
 	);
 

@@ -1,4 +1,4 @@
-// The leaders' glance at one person, inside the team directory's panel (/my/team?who=, read by
+// The leaders' glance at one person, inside the team directory's panel (/my/team/people?who=, read by
 // GET /my/team/leader; docs/REFERENCE.md "Profiles and team directory"). A slim cut of the
 // People page (`profileData`): training per job, the next few Sundays, the Training tab note and
 // the Roster email. Read only, `rota.read` (checked by the route), never a volunteer. Under-18

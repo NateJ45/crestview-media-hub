@@ -2,7 +2,7 @@
 // server in fixture mode, signed in as the seeded volunteer:
 //
 //   node scripts/context-menu-check.mjs --url http://127.0.0.1:4391 --volunteer <cookie>
-// With `--coord <cookie>` (the seeded leader) it also checks a Roster row and a sidebar item.
+// With `--coord <cookie>` (the seeded leader) it also checks a Roster row and a place in the menu.
 //
 // (the cookie is what `npm run dev:session` prints; run `npm run dev:seed` first so chat has a
 // room and messages). It proves, in Chromium:
@@ -345,7 +345,7 @@ try {
 			{ name: 'better-auth.session_token', value: decodeURIComponent(coord), url: base }
 		]);
 		const page = await lead.newPage();
-		await page.goto(`${base}/admin/people`, { waitUntil: 'load' });
+		await page.goto(`${base}/my/team/people?team=av&view=roster`, { waitUntil: 'load' });
 		const tr = page.locator('tbody tr[data-ctx]').first();
 		await tr.waitFor({ timeout: 10000 });
 		await tr.scrollIntoViewIfNeeded();
@@ -373,11 +373,11 @@ try {
 			.locator(MENU)
 			.waitFor({ timeout: 3000 })
 			.catch(() => {});
-		ok((await labels()).includes('Open in new tab'), 'a sidebar item opens the menu');
+		ok((await labels()).includes('Open in new tab'), 'a place in the menu opens the menu');
 		await page.keyboard.press('Escape');
 
 		// The hub-wide link rule: a tab is ours, the checklist keeps the browser's.
-		await page.goto(`${base}/admin/people`, { waitUntil: 'load' });
+		await page.goto(`${base}/my/team/people?team=av&view=roster`, { waitUntil: 'load' });
 		const tab = page
 			.locator('[role="tablist"] a, nav.tabs a, .tabs a')
 			.locator('visible=true')

@@ -43,11 +43,11 @@ describe('dates and addresses', () => {
 		expect(isServiceDate('2026-12-2')).toBe(false);
 		expect(isServiceDate('2026-12-20x')).toBe(false);
 	});
-	it('words a date and builds the path, keeping a tab that is not People', () => {
-		expect(dayTitle('2026-12-20')).toBe('Sunday 20 December');
-		expect(dayShort('2027-01-10')).toBe('10 January');
+	it('words a date and builds the path, keeping the tab it is given', () => {
+		expect(dayTitle('2026-12-20')).toBe('Sunday, December 20');
+		expect(dayShort('2027-01-10')).toBe('January 10');
 		expect(servicePath('2026-12-20')).toBe('/my/schedule/2026-12-20');
-		expect(servicePath('2026-12-20', 'people')).toBe('/my/schedule/2026-12-20');
+		expect(servicePath('2026-12-20', 'people')).toBe('/my/schedule/2026-12-20?tab=people');
 		expect(servicePath('2026-12-20', 'order')).toBe('/my/schedule/2026-12-20?tab=order');
 	});
 });
@@ -165,14 +165,30 @@ describe('names', () => {
 
 describe('tabs', () => {
 	const data = (over: Partial<ServicePageData> = {}) =>
-		({ people: {}, order: null, times: null, files: null, ...over }) as ServicePageData;
-	it('draws People alone while the later parts are null', () => {
-		expect(tabsFor(data()).map((t) => t.id)).toEqual(['people']);
+		({
+			people: {},
+			order: null,
+			times: null,
+			files: null,
+			shoots: null,
+			...over
+		}) as ServicePageData;
+	const ids = (over: Partial<ServicePageData>) => tabsFor(data(over)).map((t) => t.id);
+	it('draws Teams alone while the other parts are null', () => {
+		expect(tabsFor(data())).toEqual([{ id: 'people', label: 'Teams' }]);
 	});
-	it('draws a tab once its part exists, in the fixed order', () => {
-		expect(tabsFor({ ...data(), files: {} as never, times: {} as never }).map((t) => t.id)).toEqual(
-			['people', 'times', 'files']
-		);
+	it('draws a view once its part exists, in the menu order', () => {
+		expect(
+			ids({
+				files: { notes: [{}] } as never,
+				times: {} as never,
+				shoots: {} as never,
+				order: {} as never
+			})
+		).toEqual(['order', 'people', 'times', 'shoots', 'files', 'notes']);
+	});
+	it('has no Notes view on a date without a team note to show', () => {
+		expect(ids({ files: { notes: [] } as never })).toEqual(['people', 'files']);
 	});
 });
 

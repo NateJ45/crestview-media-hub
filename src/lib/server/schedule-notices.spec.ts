@@ -103,7 +103,7 @@ describe('the diff', () => {
 		expect(forPerson(rows, 'Pat').map((r) => r.title)).toEqual(['You are on 2 new Sundays']);
 	});
 
-	it('names a new special service on its own', () => {
+	it('tells nobody about a new special service, and still tells a person put on it', () => {
 		const next = base();
 		next.services.push({
 			...next.services[0],
@@ -111,10 +111,15 @@ describe('the diff', () => {
 			date: '2027-02-10',
 			special: true,
 			note: 'Christmas Eve',
-			slots: { ...next.services[0].slots }
-		});
+			away: [],
+			standby: '',
+			learning: '',
+			slots: Object.fromEntries(Object.keys(next.services[0].slots).map((k) => [k, '']))
+		} as unknown as (typeof next.services)[number]);
+		expect(scheduleNotices(side(base()), next, TODAY)).toEqual([]);
+		next.services.at(-1)!.slots.tradSound = 'Pat';
 		const rows = scheduleNotices(side(base()), next, TODAY);
-		expect(forPerson(rows, EVERYONE)[0].title).toContain('New special service');
+		expect(rows.map((r) => r.person)).toEqual(['Pat']);
 	});
 
 	it('caps what one run and one person can get', () => {

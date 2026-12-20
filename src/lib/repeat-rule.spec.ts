@@ -65,7 +65,7 @@ describe('words and choices', () => {
 		expect(ruleWords('weekly', START)).toBe('Every Sunday');
 		expect(ruleWords('fortnightly', START)).toBe('Every other Sunday');
 		expect(ruleWords('monthly:1,3', START)).toBe('The first and third Sunday of the month');
-		expect(ruleWords('yearly', '2027-12-24')).toBe('Every year on 24 December');
+		expect(ruleWords('yearly', '2027-12-24')).toBe('Every year on December 24');
 		expect(ruleWords('yearly:Good Friday', '2027-03-26')).toBe('Every year on Good Friday');
 	});
 

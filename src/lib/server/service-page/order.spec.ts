@@ -13,11 +13,11 @@ import { servicesInRange } from '../db';
 import { SAMPLE_ORDER, docx } from '../docx.testutil';
 import { saveHubSettings } from '../hub-settings';
 import { seedRota } from '../rota-seed.testutil';
-import { loadOrder, type OrderPageData } from '../team-order';
 import { loadThisSunday } from '../team-sundays';
 import { importDoc } from '../worship-docs';
 import type { ServiceDay, ServiceViewer } from './context';
-import { orderPart, trimOrder } from './order';
+import type { OrderView } from '#lib/order-rows.js';
+import { orderPart, trimView } from './order';
 
 const SUNDAY = '2026-12-06';
 const TODAY = '2026-11-30';
@@ -83,34 +83,20 @@ async function part(db: ReturnType<typeof memoryD1>, v: ServiceViewer, date = SU
 	return orderPart(db, v, day);
 }
 
-const cuesOf = (o: OrderPageData) =>
-	[...Object.values(o.usual), ...Object.values(o.week).map((w) => w!.order)].flatMap((x) =>
-		x.sections.flatMap((s) => s.items.flatMap((i) => Object.keys(i.cues)))
-	);
+const itemsOf = (views: OrderView[]) =>
+	views.flatMap((v) => (v.order?.sections ?? []).flatMap((s) => s.items));
+const cuesOf = (views: OrderView[]) => itemsOf(views).flatMap((i) => Object.keys(i.cues));
 
-describe('the Order tab and the old order page', () => {
-	it('show the same run of service for the same date and person', async () => {
-		const db = await ready();
-		const p = (await part(db, AV))!;
-		const t = await loadThisSunday(db, 'Lee', SUNDAY);
-		const old = await loadOrder(db, 'Lee', TODAY, { ...t, date: SUNDAY });
+describe('one order for each service', () => {
+	it('is earliest first, says where it came from, and holds the booth cues for the booth', async () => {
+		const p = (await part(await ready(), AV))!;
 		expect(p.booth).toBe(true);
-		expect(old.week.Traditional).toBeDefined();
-		for (const k of [
-			'date',
-			'served',
-			'mine',
-			'usual',
-			'week',
-			'docs',
-			'blocking',
-			'unread',
-			'changed',
-			'special',
-			'regular'
-		] as const)
-			expect(p.order[k], k).toEqual(old[k]);
-		expect(cuesOf(p.order).length).toBeGreaterThan(0);
+		expect(p.history).toBe(false);
+		expect(p.views.map((v) => v.service)).toEqual(['Contemporary', 'Traditional']);
+		expect(p.views.map((v) => v.from).sort()).toEqual(['document', 'usual']);
+		const starts = p.views.map((v) => v.startAt!);
+		expect(starts).toEqual([...starts].sort((a, b) => a - b));
+		expect(cuesOf(p.views).length).toBeGreaterThan(0);
 	});
 
 	it('reads one date only, and is not drawn for a date with no service', async () => {
@@ -120,12 +106,8 @@ describe('the Order tab and the old order page', () => {
 		expect(await part(db, AV, '2026-12-07')).toBeNull();
 	});
 
-	it('names people by first name, never a last name', async () => {
-		const db = await ready();
-		const p = (await part(db, AV))!;
-		const names = Object.values(p.order.teams).flatMap((t) => (t ?? []).map((m) => m.name));
-		expect(names).toContain('Jordan');
-		expect(JSON.stringify(p.order)).not.toContain('Rivera');
+	it('never holds a last name', async () => {
+		expect(JSON.stringify(await part(await ready(), AV))).not.toContain('Rivera');
 	});
 });
 
@@ -134,26 +116,17 @@ describe('what each viewer may read', () => {
 		const db = await ready();
 		const p = (await part(db, BAND))!;
 		expect(p.booth).toBe(false);
-		expect(cuesOf(p.order)).toEqual([]);
-		expect(p.order.served).toEqual([]);
-		expect(p.order.mine).toEqual([]);
-		expect(
-			Object.values(p.order.teams)
-				.flat()
-				.some((m) => m?.you)
-		).toBe(false);
-		expect(p.order.docs.Traditional.length).toBeGreaterThan(0);
+		expect(cuesOf(p.views)).toEqual([]);
+		expect(p.views.flatMap((v) => v.mine)).toEqual([]);
+		expect(p.views.flatMap((v) => v.docs).length).toBeGreaterThan(0);
 	});
 
 	it('gives a Creative person the run of service but no file and no cues', async () => {
 		const db = await ready();
 		const p = (await part(db, CREATIVE))!;
-		expect(cuesOf(p.order)).toEqual([]);
-		expect(p.order.docs).toEqual({ Traditional: [], Contemporary: [] });
-		expect(p.order.blocking).toBeNull();
-		const items = Object.values(p.order.week).flatMap((w) =>
-			w!.order.sections.flatMap((s) => s.items)
-		);
+		expect(cuesOf(p.views)).toEqual([]);
+		expect(p.views.flatMap((v) => v.docs)).toEqual([]);
+		const items = itemsOf(p.views.filter((v) => v.from === 'document'));
 		expect(items.length).toBeGreaterThan(0);
 		expect(items.some((i) => i.words || i.chart)).toBe(false);
 	});
@@ -162,42 +135,34 @@ describe('what each viewer may read', () => {
 		const db = await ready();
 		const p = (await part(db, who(['volunteer', 'acting'], 'Lee', { acting: true })))!;
 		expect(p.booth).toBe(true);
-		expect(p.order.blocking).toBeNull();
-		expect(cuesOf(p.order).length).toBeGreaterThan(0);
+		expect(p.editor).toBeNull();
+		expect(cuesOf(p.views).length).toBeGreaterThan(0);
 	});
 
 	it('trims by capability and keeps every state the page says in words', () => {
-		const states = {
-			date: SUNDAY,
-			teams: { Traditional: null, Contemporary: null },
-			served: [],
-			mine: [],
-			usual: {
-				Traditional: { service: 'Traditional', jobs: [], sections: [] },
-				Contemporary: { service: 'Contemporary', jobs: [], sections: [] }
-			},
-			week: {
-				Traditional: {
-					order: { service: 'Traditional', jobs: [], sections: [] },
-					receivedAt: '2026-11-18T18:13:10Z',
-					header: [],
-					unplaced: 2,
-					byAi: true,
-					from: 'document'
-				}
-			},
-			docs: { Traditional: [], Contemporary: [] },
-			hub: {},
-			blocking: null,
-			unread: ['Contemporary'],
-			changed: { Traditional: { note: 'Changed: Welcome moved up', at: '2026-11-20' } },
-			special: null,
-			regular: null
-		} as unknown as OrderPageData;
-		const out = trimOrder(states, { booth: false, files: false, acting: false });
-		expect(out.week.Traditional).toMatchObject({ unplaced: 2, byAi: true });
-		expect(out.unread).toEqual(['Contemporary']);
-		expect(out.changed.Traditional?.note).toBe('Changed: Welcome moved up');
+		const view = {
+			from: 'document',
+			byAi: true,
+			unplaced: 2,
+			changed: 'Welcome moved up',
+			mine: ['sound'],
+			docs: [{}],
+			order: {
+				service: 'Traditional',
+				jobs: [],
+				sections: [
+					{
+						title: 'Gathering',
+						items: [{ title: 'Welcome', kind: 'talk', cues: { sound: 'Mic' }, words: 'Hello' }]
+					}
+				]
+			}
+		} as unknown as OrderView;
+		const out = trimView(view, { booth: false, files: false });
+		expect(out).toMatchObject({ unplaced: 2, byAi: true, changed: 'Welcome moved up' });
+		expect(out).toMatchObject({ mine: [], docs: [] });
+		expect(JSON.stringify(out.order)).not.toMatch(/Mic|Hello/);
+		expect(trimView(view, { booth: true, files: true }).order).toEqual(view.order);
 	});
 });
 

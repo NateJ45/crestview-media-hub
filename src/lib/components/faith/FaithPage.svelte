@@ -70,7 +70,7 @@
 </script>
 
 <div class="page-wrap faith" data-season={SEASON_LOOK[season]} data-scene={scene}>
-	<PageHeader title="Today’s reading" back={{ href: '/my', label: 'Home' }} />
+	<PageHeader title="Today’s reading" back={{ href: '/my', label: 'My Schedule' }} />
 	<header class="hour-band" data-tour="faith-band">
 		<OfficeScene {scene} small />
 		<div class="band-words">

@@ -210,9 +210,12 @@ describe('the note and invitation editors', () => {
 		).toBe(403);
 	});
 
-	it('let a leader through', async () => {
+	it('forward a leader to Website and words: no page shows these words now', async () => {
 		const sam = locals('Sam', ['volunteer', 'coordinator']);
-		expect(await status(() => call(note.load, { locals: sam }))).toBe(200);
-		expect(await status(() => call(invites.load, { locals: sam }))).toBe(200);
+		for (const load of [note.load, invites.load])
+			await expect((async () => call(load, { locals: sam }))()).rejects.toMatchObject({
+				status: 308,
+				location: '/admin/content'
+			});
 	});
 });

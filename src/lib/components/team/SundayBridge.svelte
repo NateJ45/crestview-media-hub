@@ -6,7 +6,13 @@
 	// grid), the "Schedule of service" strip and the aside (with you, more help, also this week).
 	// Calling a service, the pre-flight taps and the problem report are shelved (sunday-shelf.ts):
 	// their components are still here and draw nothing while their feature is on that list.
-	import { isFirstService, serviceName, jobName, jobArrive } from '#lib/catalog.js';
+	import {
+		isFirstService,
+		serviceName,
+		jobName,
+		jobArrive,
+		SPECIAL_SERVICE
+	} from '#lib/catalog.js';
 	import { onMount, untrack } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -22,7 +28,8 @@
 	import { LiveRunClient, liveSocket } from '#lib/live-run-client.svelte.js';
 
 	import ServiceBoard from '#lib/components/team/ServiceBoard.svelte';
-	import ScheduleStrip from '#lib/components/team/ScheduleStrip.svelte';
+	import OrderList from '#lib/components/service/order/OrderList.svelte';
+	import { linesOf, orderTotal, viewWords } from '#lib/order-rows.js';
 	import HelpLinks from '#lib/components/team/HelpLinks.svelte';
 	import JobGuide from '#lib/components/team/JobGuide.svelte';
 	import BandSetlist from '#lib/components/team/BandSetlist.svelte';
@@ -49,6 +56,8 @@
 	import { coverWords } from '#lib/sunday-cover.js';
 	import { roomHref } from '#lib/chat-ui.js';
 	import { longDate, withAmPm } from '#lib/team.js';
+	import { runName } from '#lib/run-name.js';
+	import { editorKey } from '#lib/service-order-edit.js';
 	import { servicePath } from '#lib/service-page.js';
 	import { dayKind, noteHasTime } from '#lib/special-day.js';
 	import type { Action } from '#lib/components/ui/action.js';
@@ -78,6 +87,9 @@
 		if (seen && now !== seen) void invalidate('live:data');
 		seen = now;
 	});
+	/** What a station tap names: the row and the service, a special service as one. */
+	const callKey = (row: { id: string; special: boolean }, service: string) =>
+		editorKey(row.id, row.special ? SPECIAL_SERVICE : service);
 	// With the run shelved there is no pre-flight (its taps are for the caller): the board reads
 	// as it does the day before.
 	const dayOf = (rowId: string, service: string) => {
@@ -118,7 +130,7 @@
 		data.mineId ? `/my/checklist?id=${encodeURIComponent(data.mineId)}` : '/my/checklist'
 	);
 
-	// The phone bar (DESIGN.md "Cue grid and station tiles", "This Sunday on a phone"): the one
+	// The phone bar (DESIGN.md "Station tiles", "This Sunday on a phone"): the one
 	// action of the moment for a person with a job that day, by the thumb. Pre-flight: the same
 	// station step as the button under your board. Else the arrival tap while its window is open.
 	// Else the checklist. Never while a run is live (the live strip is there) or once the day is done.
@@ -136,7 +148,7 @@
 				if (!m || d?.phase !== 'preflight') continue;
 				const c = d.stations[m.role];
 				const step = !c?.here ? 'here' : !c.ready ? 'ready' : 'not-ready';
-				return { step, service: g.service } as const;
+				return { step, key: callKey(r, g.service), service: g.service } as const;
 			}
 		}
 		return null;
@@ -166,8 +178,8 @@
 	const bar = $derived.by((): { primary: Action; secondary?: Action; quiet?: boolean } | null => {
 		if (!hasBar) return null;
 		if (myStation) {
-			const { step, service } = myStation;
-			const say = () => void lr.say(step, { service });
+			const { step, key, service } = myStation;
+			const say = () => void lr.say(step, { key, service });
 			if (step === 'here')
 				return {
 					primary: { label: "I'm here", icon: 'hand', onclick: say, busy: lr.busy },
@@ -235,18 +247,12 @@
 		};
 	});
 
-	// The schedule strip follows your service, else the first one on the page. A service added in
-	// the hub has no order of service, so no strip.
-	const stripService = $derived.by(() => {
-		const service = (mine[0] ?? groups[0])?.service ?? 'Traditional';
-		return isFirstService(service) ? service : null;
-	});
+	// The order under the boards follows your service, else the first one that has an order.
+	const orderView = $derived(
+		data.orders.find((v) => v.order && v.mine.length) ?? data.orders.find((v) => v.order) ?? null
+	);
 	/** Station count per board, in page order, for the proportional columns. */
 	const boards = $derived(groups.map((g) => g.members.length));
-	const weekIn = $derived(
-		!!stripService && (data.worship?.ordered.includes(stripService) ?? false)
-	);
-
 	// A station lamp that changes because the rota did (a person put in, a confirmation, a gap
 	// closed by the Sheet) glows once. The first load never glows.
 	const keyOf = (rowId: string, g: string, role: string) => rowId + '|' + g + '|' + role;
@@ -285,7 +291,7 @@
 					longDate(t.date),
 					// "Is Sunday covered?" in the words Needs you and the Schedule use (sunday-cover.ts).
 					run
-						? `${serviceName(run.service)} is live`
+						? `${runName(run)} is live`
 						: allDone
 							? 'Done'
 							: t.cover
@@ -435,7 +441,7 @@
 									<Button icon="check" href={checklistHref}>Open my checklist</Button>
 								</span>
 							</div>
-							<!-- The way into the order page (cue grid, list, the planner's document) stays in reach
+							<!-- The way into the order page (the list, the planner's document) stays in reach
 							     for everyone with a job: quiet, under the checklist. -->
 							<div class="lead-more">
 								<Button variant="secondary" size="sm" icon="list" href={orderHref}>
@@ -525,7 +531,8 @@
 									lit={litRoles(row.id, g.title)}
 									day={dayOf(row.id, g.service)}
 									busy={lr.busy}
-									onstation={(step) => lr.say(step, { service: g.service })}
+									onstation={(step) =>
+										lr.say(step, { key: callKey(row, g.service), service: g.service })}
 									docked={hasBar}
 								/>
 							{/each}
@@ -534,15 +541,22 @@
 
 					{#if lr.message && !run}<p class="oops" role="alert">{lr.message}</p>{/if}
 
-					<!-- The schedule strip is Sunday's order: under a concert on another day it would read as
-					     the concert's, so it stays off (the inspector keeps "Sunday's order"). -->
-					{#if !kind.special && stripService}
-						<ScheduleStrip
-							service={stripService}
-							order={data.usual[stripService]}
-							{weekIn}
-							href={orderHref}
-						/>
+					{#if orderView}
+						<section class="order-under" aria-labelledby="order-under-h">
+							<header>
+								<h2 id="order-under-h">Order of service</h2>
+								<p>{viewWords(orderView)}</p>
+								<Button variant="secondary" size="sm" href={orderHref} iconEnd="arrow-right">
+									Full order
+								</Button>
+							</header>
+							<OrderList
+								lines={linesOf(orderView.order, orderView.startAt)}
+								total={orderTotal(orderView.order, orderView.startAt)}
+								mine={orderView.mine}
+								label="Order of service, {viewWords(orderView)}"
+							/>
+						</section>
 					{/if}
 				{/if}
 			</div>
@@ -751,6 +765,32 @@
 {/if}
 
 <style>
+	.order-under {
+		display: grid;
+		gap: var(--s-3);
+		min-width: 0;
+		padding: var(--s-3) var(--s-4) var(--s-4);
+		border: 1px solid var(--ln);
+		border-radius: var(--r-md);
+		background: var(--sf);
+	}
+	.order-under header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-4);
+	}
+	.order-under h2 {
+		margin: 0;
+		font-size: var(--t-md);
+		font-weight: var(--w-bold);
+	}
+	.order-under header p {
+		flex: 1;
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
 	/* Live on a phone: the Now panel says which service is live, so the header's status line
 	   gives its height to "On now". */
 	@media (max-width: 719.98px) {

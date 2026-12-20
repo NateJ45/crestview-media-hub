@@ -47,7 +47,7 @@
 		[
 			r.special && r.note
 				? r.note
-				: `${serviceName(r.service)}${r.time ? `, ${r.service === 'Both services' ? 'from ' : ''}${nb(r.time)}` : ''}`,
+				: `${serviceName(r.service, r.date)}${r.time ? `, ${r.service === 'Both services' ? 'from ' : ''}${nb(r.time)}` : ''}`,
 			r.arrive ? `Arrive by ${nb(r.arrive)}` : '',
 			r.room
 		].filter(Boolean);
@@ -68,11 +68,12 @@
 				<li class="ask" in:rise>
 					<div class="what">
 						<p class="line">
-							<strong>{r.askedBy}</strong> asked if you can do
+							<strong>{r.askedBy}</strong>
+							{r.suggested ? 'suggested you. Can you do' : 'asked if you can do'}
 							<Badge tone={r.tone} dot>{r.job}</Badge>
 							on <strong>{dayDate(r.date)}</strong><span class="visually-hidden">
 								({longDate(r.date)})
-							</span>.
+							</span>{r.suggested ? '?' : '.'}
 						</p>
 						<ul class="facts">
 							{#each facts(r) as f (f)}<li>{f}</li>{/each}
@@ -82,7 +83,9 @@
 						{/if}
 						{#if !a}
 							<p class="sub">
-								If you haven't answered by {dayDate(r.answerBy)}, {r.askedBy} will ask someone else.
+								If you haven't answered by {dayDate(r.answerBy)}, {r.suggested
+									? 'the leaders'
+									: r.askedBy} will ask someone else.
 							</p>
 						{/if}
 					</div>

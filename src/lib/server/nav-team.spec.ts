@@ -1,7 +1,7 @@
 // nav_team over the real migrations (node:sqlite): the team workspace a person last switched to,
 // no row = no choice, a switch updates the row, and only a workspace team is ever stored.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { AUDIENCES, audienceTeam } from '../announcements';
+import { fixedAudiences, audienceTeam } from '../announcements';
 import { rolesOf, type AnyRole } from '../capabilities';
 import { setTeamFeatures } from '../team-features';
 import { setTeamNames } from '../team-names';
@@ -55,7 +55,7 @@ describe('workspaceFor and audienceTeam', () => {
 	});
 
 	it('sorts news audiences into a team workspace, or none for shared ones', () => {
-		expect(AUDIENCES.map((a) => [a.value, audienceTeam(a.value)])).toEqual([
+		expect(fixedAudiences().map((a) => [a.value, audienceTeam(a.value)])).toEqual([
 			['all', null],
 			['worship', null],
 			['creative', 'creative'],
@@ -65,8 +65,8 @@ describe('workspaceFor and audienceTeam', () => {
 			['Camera', 'av'],
 			['Photo', 'creative'],
 			['Video', 'creative'],
-			['Traditional', 'av'],
-			['Contemporary', 'av']
+			['Contemporary', 'av'],
+			['Traditional', 'av']
 		]);
 	});
 });
@@ -111,7 +111,7 @@ describe('the remembered tab of a hub-added team', () => {
 		};
 	}
 	const opensOn = async (roles: AnyRole[]) => {
-		const route = await import('../../routes/(team)/my/team/+page.server.js');
+		const route = await import('../../routes/(team)/my/tools/+page.server.js');
 		const off = roles[0] === 'guest';
 		const data = (await route.load({
 			locals: {
@@ -121,7 +121,7 @@ describe('the remembered tab of a hub-added team', () => {
 				roles,
 				onRota: !off
 			},
-			url: new URL('https://hub.example/my/team'),
+			url: new URL('https://hub.example/my/tools'),
 			parent: async () => ({})
 		} as never)) as { first?: string };
 		return data.first;
@@ -138,7 +138,7 @@ describe('the remembered tab of a hub-added team', () => {
 		setTeamNames(null);
 	});
 
-	it('opens the Team page on it, and the workspace pages on the first workspace', async () => {
+	it('opens the Tools page on it, and the workspace pages on the first workspace', async () => {
 		expect((await post(ON_ROTA, 'xyz')).status).toBe(200);
 		expect(stored()).toBe('xyz');
 		expect(await opensOn(ON_ROTA)).toBe('xyz');
@@ -172,6 +172,6 @@ describe('the remembered tab of a hub-added team', () => {
 
 	it('sends the older form to the tab', async () => {
 		const r = await post(ON_ROTA, 'xyz', true);
-		expect([r.status, r.location]).toEqual([303, '/my/team?team=xyz']);
+		expect([r.status, r.location]).toEqual([303, '/my/tools?team=xyz']);
 	});
 });

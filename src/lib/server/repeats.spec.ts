@@ -170,7 +170,8 @@ describe('which Sundays a regular service is on', () => {
 		).toMatchObject({ ok: true });
 		const type = () => loadCatalog(h.db).then((c) => c.types.find((t) => t.name === 'Evening')!);
 		const key = (await type()).key;
-		const on = () => list.filter((s) => servicesOn(seats(h.db, s.service_id)).includes(key));
+		const on = () =>
+			list.filter((s) => servicesOn(seats(h.db, s.service_id), s.date).includes(key));
 		return { ...h, list, type, key, on };
 	}
 
@@ -219,7 +220,9 @@ describe('which Sundays a regular service is on', () => {
 			)
 			.all() as { service_id: string; date: string }[];
 		expect(later.length).toBeGreaterThan(50);
-		const withIt = later.filter((s) => servicesOn(seats(h.db, s.service_id)).includes(h.key));
+		const withIt = later.filter((s) =>
+			servicesOn(seats(h.db, s.service_id), s.date).includes(h.key)
+		);
 		expect(withIt.every((s) => Number(s.date.slice(8)) <= 7)).toBe(true);
 		expect(withIt).toHaveLength(12);
 	});

@@ -8,6 +8,6 @@
 	let { data, children }: LayoutProps = $props();
 </script>
 
-<ListPane label="Brand kit" noun="list" items={data.pane} current={page.params.list ?? 'files'}>
+<ListPane label="Brand kit" noun="list" items={data.pane} current={page.params.list ?? ''}>
 	<PaneStack>{@render children()}</PaneStack>
 </ListPane>

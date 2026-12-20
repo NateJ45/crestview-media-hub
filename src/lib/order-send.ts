@@ -59,7 +59,7 @@ export function sentRows(items: readonly ServiceItem[], startAt: number | null):
 			length: lengthWords(i.length),
 			title: i.title,
 			key: i.kind === 'song' ? i.songKey : '',
-			who: i.who,
+			who: [i.who, i.where].filter(Boolean).join(', '),
 			notes: NOTE_TEAMS.filter((t) => (i.notes[t] ?? '').trim()).map((t) => ({
 				team: NOTE_WORDS[t],
 				text: (i.notes[t] ?? '').trim()
@@ -179,7 +179,8 @@ export const orderSig = (items: readonly ServiceItem[]) =>
 			i.who,
 			i.length,
 			i.notes,
-			i.songId
+			i.songId,
+			...(i.where ? [i.where] : [])
 		])
 	);
 

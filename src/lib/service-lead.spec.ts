@@ -5,14 +5,18 @@ import { rolesOf, type AnyRole } from '#lib/capabilities.js';
 import {
 	askedTodayWords,
 	bannerWords,
+	canStep,
+	canStepDown,
 	leadTeams,
 	messageWords,
 	nudgeWords,
 	nudgedWords,
+	placeOf,
 	putOnWords,
 	rankCandidates,
 	sharePicks,
-	undoStopWords
+	undoStopWords,
+	type LeadSeat
 } from './service-lead';
 
 const roles = (...r: Parameters<typeof rolesOf>): AnyRole[] => rolesOf(...r);
@@ -104,5 +108,32 @@ describe('the fixed words', () => {
 			messageWords({ team: 'A', day: 'B', names: [] })
 		].join(' ');
 		expect(all).not.toContain('—');
+	});
+});
+
+describe('how many are needed', () => {
+	const band = (seat: number, person = '', key = '2026-12-06:cont') =>
+		({
+			slot: null,
+			person,
+			band: { serviceKey: key, positionId: 'drums', seat, version: 0 }
+		}) as unknown as LeadSeat;
+	const rota = (slot: string, person = '') => ({ slot, person, band: null }) as unknown as LeadSeat;
+	it('names the job a place is for', () => {
+		expect(placeOf(rota('tradPro'))).toEqual({ part: 'trad', job: 'pro' });
+		expect(placeOf(rota('trad:pro:2'))).toEqual({ part: 'trad', job: 'pro' });
+		expect(placeOf(band(1))).toEqual({ part: '2026-12-06:cont', job: 'drums' });
+	});
+	it('is a number of its own for any rota date, and for the band on a Sunday', () => {
+		expect(canStep(rota('tradPro'), '2026-12-24')).toBe(true);
+		expect(canStep(band(1), '2026-12-06')).toBe(true);
+		expect(canStep(band(1), '2026-12-24')).toBe(false);
+	});
+	it('goes down only over an open place, for the band the last one', () => {
+		expect(canStepDown([rota('tradPro', 'Sam'), rota('trad:pro:2')])).toBe(true);
+		expect(canStepDown([rota('tradPro', 'Sam')])).toBe(false);
+		expect(canStepDown([band(1, 'Sam'), band(2)])).toBe(true);
+		expect(canStepDown([band(1), band(2, 'Sam')])).toBe(false);
+		expect(canStepDown([])).toBe(false);
 	});
 });

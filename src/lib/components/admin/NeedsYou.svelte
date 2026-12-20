@@ -58,7 +58,6 @@
 	let {
 		items: ownItems,
 		allTeams = null,
-		here = 'av',
 		cover = null,
 		coverHref = '',
 		clear = 'Every job for the next eight weeks has a name, and nobody is waiting on you.',
@@ -70,6 +69,7 @@
 		enquiries = [],
 		canEdit = false,
 		canApprove = false,
+		may = () => ({ edit: canEdit, approve: canApprove }),
 		inTurn = false,
 		dayOf = null,
 		snoozes = {},
@@ -81,8 +81,6 @@
 		items: QueueItem[];
 		/** Every team's rows, for someone who leads two or more (mergeDesks); null = one team. */
 		allTeams?: TeamQueueItem[] | null;
-		/** The page's own desk: the "only this team" chip's name. */
-		here?: QueueTeam;
 		/** The next service day's cover: the card's first line. */
 		cover?: SundayCover | null;
 		/** Where "See who" opens (that Sunday on the Schedule). */
@@ -97,6 +95,8 @@
 		enquiries?: QueueEnquiry[];
 		canEdit?: boolean;
 		canApprove?: boolean;
+		/** What may be changed on a row of these teams, where the list holds more than one team's. */
+		may?: (teams: readonly QueueTeam[]) => { edit: boolean; approve: boolean };
 		/** "Ask in turn" is switched on (hub setting). */
 		inTurn?: boolean;
 		/** Today (yyyy-mm-dd) on a service day: only today's rows until "Later" is opened. */
@@ -111,11 +111,21 @@
 		class?: string;
 	} = $props();
 
-	/** All teams (the default for someone who leads several) or only this desk. */
-	let scope = $state<'all' | 'here'>('all');
+	/** All teams (the default for someone who leads several) or one of them. */
+	let scope = $state<'all' | QueueTeam>('all');
 	const multi = $derived(!!allTeams);
 	const everyRow = $derived<(QueueItem & { teams?: QueueTeam[] })[]>(
-		multi && scope === 'all' ? allTeams! : ownItems
+		!multi
+			? ownItems
+			: scope === 'all'
+				? allTeams!
+				: allTeams!.filter((i) => i.teams.includes(scope as QueueTeam))
+	);
+	/** The teams that have rows, in desk order: one choice each in the Show menu. */
+	const teamsHere = $derived(
+		(['av', 'creative', 'worship'] as const).filter((t) =>
+			allTeams?.some((i) => i.teams.includes(t))
+		)
 	);
 	// Rows this leader put off leave the list (and the count) until their day, or the row's own day.
 	const away = (i: QueueItem) => !!today && hiddenNow(i, snoozes[i.id], today);
@@ -304,7 +314,7 @@
 	export function restore(s: ReturnType<typeof capture> | undefined) {
 		if (!s) return;
 		only = s.only;
-		scope = s.scope ?? 'all';
+		scope = s.scope && teamsHere.some((t) => t === s.scope) ? s.scope : 'all';
 		opened = s.opened ?? [];
 		picked = s.picked;
 		if (s.sheet && items.some((i) => i.id === s.picked)) sheetOpen = true;
@@ -323,7 +333,8 @@
 	);
 </script>
 
-{#snippet decision(q: QueueItem)}
+{#snippet decision(q: QueueItem & { teams?: QueueTeam[] })}
+	{@const rights = may(q.teams ?? [])}
 	<QueueDecision
 		item={q}
 		{weeks}
@@ -332,8 +343,8 @@
 		{faults}
 		{chatReports}
 		{enquiries}
-		{canEdit}
-		{canApprove}
+		canEdit={rights.edit}
+		canApprove={rights.approve}
 		{inTurn}
 		{now}
 		bind:actions
@@ -367,27 +378,23 @@
 	<ViewMenu
 		label="Show"
 		short
-		value={only ? `when:${only}` : scope === 'here' ? 'here' : 'all'}
+		value={only ? `when:${only}` : scope !== 'all' ? `team:${scope}` : 'all'}
 		options={[
 			{
 				value: 'all',
 				label: multi ? 'All teams' : 'Everything',
 				count: multi ? (allTeams ?? []).filter((i) => !away(i)).length : inPlay.length
 			},
-			...(multi
-				? [
-						{
-							value: 'here',
-							label: QUEUE_TEAM_LABELS[here],
-							count: ownItems.filter((i) => !away(i)).length
-						}
-					]
-				: []),
+			...teamsHere.map((t) => ({
+				value: `team:${t}`,
+				label: QUEUE_TEAM_LABELS[t],
+				count: (allTeams ?? []).filter((i) => i.teams.includes(t) && !away(i)).length
+			})),
 			...live.map((c) => ({ value: `when:${c.when}`, label: c.label, count: c.n }))
 		]}
 		onpick={(v) => {
 			if (v === 'all') ((scope = 'all'), (only = null));
-			else if (v === 'here') ((scope = 'here'), (only = null));
+			else if (v.startsWith('team:')) ((scope = v.slice(5) as QueueTeam), (only = null));
 			else only = v.slice(5) as QueueWhen;
 		}}
 	/>

@@ -60,7 +60,7 @@ describe('the overview queue', () => {
 		expect(by.clips).toEqual(['later', 'Clip']);
 		expect(items.find((i) => i.key === 'clips')).toMatchObject({
 			title: "3 sermon clips waiting for the preacher's OK",
-			href: '/admin/clips'
+			href: '/admin/staff#clips'
 		});
 		// A caller with only counts gets one row for the soonest Sunday, which carries its date.
 		expect(items.find((i) => i.key === 'open')?.date).toBe('2026-11-29');
@@ -156,7 +156,7 @@ describe('the overview queue', () => {
 			]
 		});
 		expect(items.map((i) => i.title)).toEqual(['2 new enquiries', '2 sign-offs coming up']);
-		expect(items[1].href).toBe('/admin/training?view=board');
+		expect(items[1].href).toBe('/my/learn/team?view=board');
 	});
 });
 
@@ -250,7 +250,7 @@ describe('one row per piece of work', () => {
 			]
 		]);
 		expect(open[0].gap).toBe('r1:tradCamera');
-		expect(open[3].href).toBe('#later');
+		expect(open[3].href).toBe('/admin#later');
 	});
 
 	it('a job someone gave up is the cover row only, with the ask and who agreed', () => {
@@ -409,7 +409,7 @@ describe('events short of crew', () => {
 			when: 'later',
 			title: 'Event a needs 2 more people',
 			detail: '2026-12-10. Put someone in, or ask the team.',
-			href: '/admin/events?crew=a'
+			href: '/my/events?tab=manage&crew=a'
 		});
 	});
 
@@ -422,7 +422,7 @@ describe('events short of crew', () => {
 		expect(row).toMatchObject({
 			title: '2 events still need crew',
 			detail: 'Soonest: Event a, 2026-12-05.',
-			href: '/admin/events',
+			href: '/my/events?tab=manage',
 			when: 'sunday'
 		});
 	});

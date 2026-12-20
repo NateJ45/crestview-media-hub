@@ -125,7 +125,9 @@
 
 <ContentEditor
 	title={data.list.title}
-	back={{ href: '/admin/content/social', label: 'Social lists' }}
+	back={data.fromWords
+		? { href: '/admin/content?show=social', label: 'Social lists' }
+		: { href: '/my/social?account=youth', label: 'Youth board' }}
 	bar={{
 		state: doc,
 		actions,

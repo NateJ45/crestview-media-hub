@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Appearance: System, Light or Dark. Applies at once (attribute + cookie, no reload).
 	// Without JavaScript the same radios post to /theme, which sets the cookie and comes back.
-	// Lives in the signed-in sidebar, the phone "More" sheet and the public footer.
+	// Lives in the person menu, Settings and the public footer.
 	import { page } from '$app/state';
 	import Segmented from './ui/Segmented.svelte';
 	import { parseTheme, setTheme, type ThemeChoiceValue } from '#lib/theme.js';
@@ -12,9 +12,9 @@
 		onDark = false,
 		hideLabel = false
 	}: {
-		/** Tighter label and padding, for the sidebar foot. */
+		/** Tighter label and padding, for a tight row. */
 		compact?: boolean;
-		/** Sits on the navy chrome (sidebar): the segmented control takes its tones from there. */
+		/** Sits on the navy chrome: the segmented control takes its tones from there. */
 		onDark?: boolean;
 		/** The label is read aloud only: a settings row names the control already. */
 		hideLabel?: boolean;

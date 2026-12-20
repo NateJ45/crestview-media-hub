@@ -7,6 +7,7 @@ import fixture from '../../../../fixtures/snapshot.json';
 import type { AnyRole } from '#lib/capabilities.js';
 import { HUB_SETTINGS_DEFAULTS } from '#lib/hub-settings.js';
 import type { Snapshot } from '#lib/rota-types.js';
+import { typedItem } from '#lib/order-typing.js';
 import type { ServiceItem } from '#lib/service-order.js';
 import { ensureBandServices, setBandMember } from '../band-rota';
 import { listSetlist } from '../band-setlist';
@@ -141,7 +142,7 @@ describe('starting an order', () => {
 		const cont = ed!.services.find((s) => s.service === 'Contemporary')!;
 		const copy = cont.starts.find((s) => s.source === 'copy')!;
 		expect(copy.label).toBe("Copy last week's");
-		expect(copy.detail).toContain('29 November');
+		expect(copy.detail).toContain('November 29');
 		expect(copy.count).toBe(2);
 		const t = await firstTarget(db);
 		const out = await run(db, LEAD, { kind: 'start', ...t, source: 'copy' });
@@ -186,7 +187,7 @@ describe('starting an order', () => {
 		// The file is first: it is what "Plan this order" picks unless the person chooses another.
 		expect(cont.starts[0]).toMatchObject({ source: 'document', count: 2 });
 		expect(cont.starts[0].detail).toBe(
-			'Came on 2 December. 2 lines could not be placed, check them.'
+			'Came on December 2. 2 lines could not be placed, check them.'
 		);
 		const t = await firstTarget(db);
 		const out = await run(db, LEAD, { kind: 'start', ...t, source: 'document' });
@@ -272,7 +273,7 @@ describe('showing it on the page', () => {
 		expect((await sharedOrdersFor(db, [t.serviceId])).length).toBe(1);
 		// The read-only tab now reads the hub's order.
 		const p = await orderPart(db, viewer(['volunteer']), await dayOf(db));
-		expect(p!.order.week.Contemporary?.from).toBe('hub');
+		expect(p!.views.find((v) => v.service === 'Contemporary')?.from).toBe('hub');
 		const off = await run(db, LEAD, {
 			kind: 'unshare',
 			...t,
@@ -319,5 +320,154 @@ describe("the band's setlist", () => {
 		expect(cont.setlist).toEqual([
 			{ id: out.ok ? out.setlistId : 0, title: 'Amber Hills', songKey: 'G' }
 		]);
+	});
+});
+
+describe('9:00, 11:00 or both', () => {
+	const other = (t: { serviceId: string }) => `${t.serviceId}|Traditional`;
+	async function both(db: Db) {
+		const { t, r } = await started(db, 'blank');
+		const trad = { ...t, service: 'Traditional' };
+		await run(db, LEAD, { kind: 'start', ...trad, source: 'blank' });
+		const items = [
+			{
+				...typedItem({ kind: 'item', length: 300, title: 'Welcome' }, 'Gathering'),
+				cues: { sound: 'Pastor mic' }
+			},
+			typedItem({ kind: 'song', length: 0, title: 'Amber Hills' }, 'Gathering')
+		];
+		const saved = await run(db, LEAD, { kind: 'save', ...t, items, version: r.version! });
+		if (!saved.ok) throw new Error('not saved');
+		return { t, trad, items: saved.items!, version: saved.version! };
+	}
+	const titles = async (db: Db, t: { serviceId: string; service: string }) =>
+		(await getServiceOrder(db, t.serviceId, t.service))!.items
+			.filter((i) => !i.archived)
+			.map((i) => i.title);
+
+	it('puts an item in the other order, lets a change follow, and takes it out again', async () => {
+		const db = await ready();
+		const { t, trad, items, version } = await both(db);
+		const on = { kind: 'twin' as const, ...t, itemId: items[0].id, other: other(t), on: true };
+		const put = await run(db, LEAD, { ...on, version });
+		if (!put.ok) throw new Error(put.message);
+		expect(put).toMatchObject({ others: true, version: version + 1 });
+		expect(await titles(db, trad)).toEqual(['Welcome']);
+
+		const next = put.items!.map((i) => (i.title === 'Welcome' ? { ...i, length: 240 } : i));
+		const saved = await run(db, LEAD, { kind: 'save', ...t, items: next, version: put.version! });
+		expect(saved).toMatchObject({ ok: true, others: true });
+		const there = (await getServiceOrder(db, trad.serviceId, 'Traditional'))!;
+		expect(there.items[0]).toMatchObject({ length: 240, cues: { sound: 'Pastor mic' } });
+
+		const off = await run(db, LEAD, {
+			...on,
+			on: false,
+			version: saved.ok ? saved.version! : 0
+		});
+		expect(off.ok).toBe(true);
+		expect(await titles(db, trad)).toEqual([]);
+		expect(await titles(db, t)).toEqual(['Welcome', 'Amber Hills']);
+	});
+
+	it('never adds a second copy when only the other half of it saved', async () => {
+		const db = await ready();
+		const { t, trad, items, version } = await both(db);
+		const on = { kind: 'twin' as const, ...t, itemId: items[0].id, other: other(t), on: true };
+		const put = await run(db, LEAD, { ...on, version });
+		if (!put.ok) throw new Error(put.message);
+		// As if this order's own save had failed: its item has no link, the copy is there.
+		const bare = put.items!.map(({ twin: _, ...i }) => i);
+		const back = await run(db, LEAD, { kind: 'save', ...t, items: bare, version: put.version! });
+		if (!back.ok) throw new Error(back.message);
+		const again = await run(db, LEAD, { ...on, version: back.version! });
+		expect(again).toMatchObject({ ok: true, others: true });
+		expect(await titles(db, trad)).toEqual(['Welcome']);
+		const here = (await getServiceOrder(db, t.serviceId, t.service))!.items[0];
+		const there = (await getServiceOrder(db, trad.serviceId, 'Traditional'))!.items[0];
+		expect(here.twin).toBe(there.twin);
+	});
+
+	it('refuses a stale copy, an order not started, and someone without the job', async () => {
+		const db = await ready();
+		const { t, trad, items, version } = await both(db);
+		const on = { kind: 'twin' as const, ...t, itemId: items[0].id, other: other(t), on: true };
+		expect(await run(db, LEAD, { ...on, version: version - 1 })).toMatchObject({ status: 409 });
+		expect(await run(db, ['volunteer'], { ...on, version })).toMatchObject({ status: 404 });
+		const row = (await getServiceOrder(db, trad.serviceId, 'Traditional'))!;
+		await run(db, LEAD, { kind: 'restart', ...trad, version: row.version });
+		expect(await run(db, LEAD, { ...on, version })).toMatchObject({ status: 400 });
+	});
+});
+
+describe('the history of an order', () => {
+	const at = (m: number) => new Date(Date.UTC(2026, 10, 25, 10, m));
+	const as = (db: Db, by: string, m: number, i: Parameters<typeof applyOrderAction>[3]) =>
+		applyOrderAction(db, LEAD, by, i, { today: TODAY, now: at(m) });
+
+	it('joins one person at work, names who and what, and puts a version back as a new line', async () => {
+		const db = await ready();
+		const t = await firstTarget(db);
+		await as(db, 'Pat Example', 0, { kind: 'start', ...t, source: 'blank' });
+		const a = typedItem({ kind: 'item', length: 300, title: 'Welcome' }, 'Gathering');
+		const b = typedItem({ kind: 'item', length: 0, title: 'Prayer' }, 'Gathering');
+		await as(db, 'Pat Example', 1, { kind: 'save', ...t, items: [a], version: 1 });
+		await as(db, 'Pat Example', 3, { kind: 'save', ...t, items: [a, b], version: 2 });
+		await as(db, 'Jordan Example', 5, { kind: 'save', ...t, items: [b], version: 3 });
+
+		const read = async () => {
+			const out = await as(db, 'Pat Example', 6, { kind: 'history', ...t });
+			if (!out.ok) throw new Error(out.message);
+			return out.history!;
+		};
+		const h = await read();
+		expect(h.version).toBe(4);
+		expect(h.entries.map((e) => [e.kind, e.by])).toEqual([
+			['save', 'Jordan'],
+			['save', 'Pat'],
+			['start', 'Pat']
+		]);
+		expect(h.entries[0].changes).toEqual(['Removed Welcome']);
+		expect(h.entries[0].current).toBe(true);
+		expect(h.entries[1].changes).toEqual(['Added Welcome (5:00)', 'Added Prayer']);
+
+		const back = { kind: 'restore' as const, ...t, historyId: h.entries[1].id };
+		expect(await as(db, 'Pat Example', 7, { ...back, version: 3 })).toMatchObject({ status: 409 });
+		const done = await as(db, 'Pat Example', 7, { ...back, version: 4 });
+		expect(done.ok && done.items!.filter((i) => !i.archived).map((i) => i.title)).toEqual([
+			'Welcome',
+			'Prayer'
+		]);
+		const after = await read();
+		expect(after.entries).toHaveLength(4);
+		expect(after.entries[0]).toMatchObject({ kind: 'restore', changes: ['Added Welcome (5:00)'] });
+	});
+
+	it('never changes what the team sees, reads on a past day, and is closed to everyone else', async () => {
+		const db = await ready();
+		const { t, r } = await started(db);
+		await run(db, LEAD, { kind: 'share', ...t, version: r.version! });
+		const seen = JSON.stringify(await sharedOrdersFor(db, [t.serviceId]));
+		await run(db, LEAD, { kind: 'save', ...t, items: [], version: 2 });
+		const h = await run(db, LEAD, { kind: 'history', ...t });
+		const first = h.ok ? h.history!.entries.at(-1)!.id : 0;
+		await run(db, LEAD, { kind: 'restore', ...t, historyId: first, version: 3 });
+		expect(JSON.stringify(await sharedOrdersFor(db, [t.serviceId]))).toBe(seen);
+
+		const later = { today: '2026-12-20' };
+		expect((await applyOrderAction(db, LEAD, 'Pat', { kind: 'history', ...t }, later)).ok).toBe(
+			true
+		);
+		expect(
+			await applyOrderAction(
+				db,
+				LEAD,
+				'Pat',
+				{ kind: 'restore', ...t, historyId: first, version: 4 },
+				later
+			)
+		).toMatchObject({ status: 404 });
+		for (const roles of [['volunteer'], ['pastor'], ['worship:member']] as AnyRole[][])
+			expect(await run(db, roles, { kind: 'history', ...t })).toMatchObject({ status: 404 });
 	});
 });

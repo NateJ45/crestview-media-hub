@@ -36,7 +36,7 @@
 	const factsOf = (j: OpenJob) => [
 		j.special
 			? j.note || 'Special service'
-			: `${serviceName(j.service)}${j.time ? `, ${withAmPm(j.time)}` : ''}`,
+			: `${serviceName(j.service, j.date)}${j.time ? `, ${withAmPm(j.time)}` : ''}`,
 		j.arrive ? `Arrive by ${withAmPm(j.arrive)}` : ''
 	];
 

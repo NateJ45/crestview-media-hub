@@ -1,0 +1,184 @@
+<script lang="ts">
+	// "Try a Sunday" enquiries as a board: New, Contacted, Tried a Sunday, Joined, and a folded
+	// "Not going ahead". Drag a card, or use its Move menu. A card shows the name, what they
+	// are interested in and when; the contact details are only in the panel a card opens.
+	// Moving never emails anyone, and any column can go to any other, so a move happens at
+	// once with Undo in a toast. Above the board: how many are joined or closed (a meter with
+	// words) and an All or Mine choice (Mine = cards you last moved; a card has no other owner).
+	// One board for two parts of the Sign-ups page (AV and Creative; band and choir), so the page
+	// says which action a move posts to (`moveAction`: `?/move` or `?/bandMove`).
+	import EnquiryCard from './EnquiryCard.svelte';
+	import { onMount } from 'svelte';
+	import EnquiryPanel from './EnquiryPanel.svelte';
+	import SignupSteps from './SignupSteps.svelte';
+	import BoardBar from './BoardBar.svelte';
+	import { EmptyState, StageBoard, ViewMenu } from '../ui/index.js';
+	import { invalidateAll } from '$app/navigation';
+	import { postMove } from '#lib/stage-board-client.js';
+	import type { Stage } from '#lib/stage-board.js';
+	import type { SignupBoard } from '#lib/server/enquiries-route.js';
+	import { fmtAgo, fmtStamp } from '../../../routes/(admin)/admin/format.js';
+
+	let {
+		board,
+		moveAction = '?/move',
+		stepsOpen = $bindable(false)
+	}: {
+		board: Pick<SignupBoard, 'enquiries' | 'emailOn' | 'firstSunday'>;
+		moveAction?: string;
+		/** "What happens when someone signs up": opened from the page's header. */
+		stepsOpen?: boolean;
+	} = $props();
+	type Card = (typeof board.enquiries)[number];
+
+	const stages: Stage[] = [
+		{ id: 'new', label: 'New', sem: 'stage-new', hint: 'Waiting for a first reply' },
+		{
+			id: 'contacted',
+			label: 'Contacted',
+			sem: 'stage-contacted',
+			hint: 'A leader has replied'
+		},
+		{
+			id: 'tried',
+			label: 'Tried a Sunday',
+			sem: 'stage-tried',
+			hint: 'Came and saw the team'
+		},
+		{ id: 'joined', label: 'Joined', sem: 'stage-joined', hint: 'On the team now' },
+		{
+			id: 'closed',
+			label: 'Not going ahead',
+			collapsed: true,
+			sem: 'stage-closed',
+			hint: 'Not now, or no reply'
+		}
+	];
+	const stageWord = (id: string) => stages.find((s) => s.id === id)?.label ?? id;
+	const now = Date.now();
+
+	// Under 720px (the board's own phone width) the cards show one to-do line.
+	let narrow = $state(false);
+	onMount(() => {
+		const mq = window.matchMedia('(max-width: 719.98px)');
+		const set = () => (narrow = mq.matches);
+		set();
+		mq.addEventListener('change', set);
+		return () => mq.removeEventListener('change', set);
+	});
+	// The whole board as it shows (a move counts at once), for the meter.
+	let shown = $state<Card[]>([]);
+	let moved = $state<string[]>([]);
+	let who = $state('all');
+	const isMine = (c: Card) => c.mine || moved.includes(c.id);
+	const done = $derived(shown.filter((c) => c.stage === 'joined' || c.stage === 'closed').length);
+	const save = async (c: Card, to: string) => {
+		await postMove(moveAction, { id: c.id, stage: to });
+		if (!moved.includes(c.id)) moved = [...moved, c.id];
+	};
+
+	// The open record follows the data, so a move made from the panel shows in it at once.
+	let selectedId = $state<Card['id'] | null>(null);
+	const selected = $derived(board.enquiries.find((c) => c.id === selectedId) ?? null);
+	let panel = $state(false);
+	const open = (c: Card) => {
+		selectedId = c.id;
+		panel = true;
+	};
+	// The panel's own buttons: the same move the card menu makes, then the board reads it back.
+	let moving = $state(false);
+	let moveProblem = $state('');
+	const nextOf = (id: string) => stages[stages.findIndex((s) => s.id === id) + 1];
+	async function moveSelected(to: string) {
+		if (!selected) return;
+		moving = true;
+		moveProblem = '';
+		try {
+			await save(selected, to);
+			await invalidateAll();
+		} catch (e) {
+			moveProblem = e instanceof Error ? e.message : 'That did not save.';
+		}
+		moving = false;
+	}
+</script>
+
+<SignupSteps bind:open={stepsOpen} emailOn={board.emailOn} />
+{#if board.enquiries.length}
+	<BoardBar
+		label="Enquiries dealt with"
+		value={done}
+		max={shown.length || board.enquiries.length}
+		unit="joined or closed"
+	>
+		<ViewMenu
+			label="Show"
+			options={[
+				{ value: 'all', label: 'All' },
+				{ value: 'mine', label: 'Mine' }
+			]}
+			value={who}
+			onpick={(v) => (who = v as typeof who)}
+		/>
+	</BoardBar>
+{/if}
+
+<StageBoard
+	tour="enquiry-board"
+	label="Try a Sunday enquiries"
+	{stages}
+	cards={board.enquiries}
+	undo
+	fit
+	cardLabel={(c: Card) => c.name}
+	cardmenu={(c: Card) => [[{ label: 'Open', icon: 'arrow-right', onselect: () => open(c) }]]}
+	onmove={save}
+	onshown={(all: Card[]) => (shown = all)}
+	filter={who === 'mine' ? isMine : undefined}
+>
+	{#snippet card(c: Card)}
+		<EnquiryCard
+			name={c.name}
+			job={c.job}
+			ago={c.when ? fmtAgo(c.when, now) : ''}
+			emailed={c.emailed}
+			todo={c.stage === 'tried' || c.stage === 'joined' ? c.todo : null}
+			short={narrow}
+			onopen={() => open(c)}
+		/>
+	{/snippet}
+	{#snippet nothingYet()}
+		<EmptyState compact title="No enquiries yet" icon="mail">
+			When someone fills in the Try a Sunday form, they appear here.
+		</EmptyState>
+	{/snippet}
+</StageBoard>
+
+{#if selected}
+	<EnquiryPanel
+		bind:open={panel}
+		id={String(selected.id)}
+		name={selected.name}
+		contact={selected.contact}
+		question={selected.question}
+		job={selected.job}
+		asked={fmtStamp(selected.when)}
+		stage={stageWord(selected.stage)}
+		movedBy={selected.movedBy
+			? `${selected.movedBy}${selected.movedAt ? `, ${fmtStamp(selected.movedAt)}` : ''}`
+			: ''}
+		emailed={selected.emailed}
+		todo={selected.stage === 'tried' || selected.stage === 'joined' ? selected.todo : null}
+		plan={selected.plan}
+		suggested={selected.suggested}
+		firstSunday={board.firstSunday}
+		bring={selected.stage === 'joined' ? selected.bring : null}
+		next={selected.stage === 'joined' || selected.stage === 'closed'
+			? null
+			: nextOf(selected.stage)}
+		closed={selected.stage === 'closed'}
+		busy={moving}
+		problem={moveProblem}
+		onmove={moveSelected}
+	/>
+{/if}

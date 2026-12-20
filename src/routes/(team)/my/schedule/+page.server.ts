@@ -4,6 +4,8 @@
 // a guest who is not on the rota gets first names only.
 import { bothDesksActions } from '#lib/server/schedule-desk.js';
 import { loadManyWeeks } from '#lib/server/many-weeks.js';
+import { suggestActions } from '#lib/server/draft-route.js';
+import { serviceMakeActions } from '#lib/server/service-make-actions.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
@@ -11,4 +13,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	return loadManyWeeks(locals, url, 'service.read');
 };
 
-export const actions = bothDesksActions();
+export const actions = {
+	...bothDesksActions(),
+	...suggestActions(),
+	...(serviceMakeActions() as ReturnType<typeof bothDesksActions>)
+};

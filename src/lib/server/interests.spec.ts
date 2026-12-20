@@ -319,18 +319,11 @@ describe('the leaders note, stored', () => {
 });
 
 describe('the content registry', () => {
-	it('lists the note under news.edit and the invitations under pages.edit', () => {
-		const note = CONTENT_REGISTRY.find((c) => c.id === 'note')!;
-		const invites = CONTENT_REGISTRY.find((c) => c.id === 'invites')!;
-		expect(note).toMatchObject({ cap: 'news.edit', status: { from: 'documents', kind: 'note' } });
-		expect(invites).toMatchObject({
-			cap: 'pages.edit',
-			status: { from: 'documents', kind: 'invite' }
-		});
-		expect(editLinkFor('note', ['volunteer', 'editor'])).toBe('/admin/content/note');
-		expect(editLinkFor('note', ['volunteer'])).toBeNull();
-		expect(editLinkFor('invites', ['volunteer', 'coordinator'])).toBe('/admin/content/invites');
-		expect(editLinkFor('invites', ['guest', 'worshipLead'])).toBeNull();
+	it('no longer lists the note or the invitations: no page shows them (2026-12-19)', () => {
+		for (const id of ['note', 'invites', 'verses']) {
+			expect(CONTENT_REGISTRY.find((c) => c.id === id)).toBeUndefined();
+			expect(editLinkFor(id, ['volunteer', 'coordinator', 'admin'])).toBeNull();
+		}
 	});
 });
 

@@ -21,6 +21,11 @@ export interface HubPlace {
 	path: `/${string}`;
 	/** Any one of these opens the page (the same check its load makes). */
 	caps: readonly Capability[];
+	/**
+	 * Teams whose own leaders open the page too, as its load asks it per team (a Creative leader's
+	 * Sign-ups). Left out, a leaders' capability means a lead of AV.
+	 */
+	teams?: readonly string[];
 	/** Match the words only with this exact capitalisation ("For you", not "for you"). */
 	exact?: boolean;
 }
@@ -93,7 +98,7 @@ export const HUB_PLACES: readonly HubPlace[] = [
 	// Sundays
 	{
 		id: 'my',
-		words: ['Home', 'My Sundays', "I'll be there"],
+		words: ['My Schedule', 'Home', 'My Sundays', "I'll be there"],
 		path: '/my',
 		caps: ['team.enter'],
 		exact: true
@@ -151,7 +156,7 @@ export const HUB_PLACES: readonly HubPlace[] = [
 	{
 		id: 'away',
 		words: ['Mark away', 'your away dates', 'Availability page'],
-		path: '/my/availability',
+		path: '/my#away',
 		caps: ['team.enter']
 	},
 	{ id: 'swap', words: ['ask for a swap', 'swap request'], path: '/my/swap', caps: ['swaps.use'] },
@@ -207,18 +212,29 @@ export const HUB_PLACES: readonly HubPlace[] = [
 	},
 	// Leaders
 	{ id: 'needs-you', words: ['Needs you'], path: '/admin', caps: ['rota.read'], exact: true },
-	{ id: 'roster', words: ['Roster page'], path: '/admin/people', caps: ['rota.read'] },
-	{ id: 'training', words: ['Training board'], path: '/admin/training', caps: ['rota.read'] },
+	{
+		id: 'roster',
+		words: ['Roster page'],
+		path: '/my/team/people?team=av&view=roster',
+		caps: ['rota.read']
+	},
+	{
+		id: 'training',
+		words: ['Training board'],
+		path: '/my/learn/team?view=board',
+		caps: ['rota.read']
+	},
 	{
 		id: 'enquiries',
 		words: ['enquiries board'],
 		path: '/admin/enquiries',
-		caps: ['enquiries.read']
+		caps: ['enquiries.read'],
+		teams: ['av', 'creative']
 	},
 	{
 		id: 'health',
 		words: ['Rota health'],
-		path: '/admin/health',
+		path: '/admin/report?show=health',
 		caps: ['health.read'],
 		exact: true
 	}
@@ -231,7 +247,10 @@ export function placesFor(
 	places: readonly HubPlace[] = HUB_PLACES
 ): HubPlace[] {
 	if (!roles?.length) return [];
-	return places.filter((p) => p.path !== here && p.caps.some((c) => can(roles, c)));
+	return places.filter(
+		(p) =>
+			p.path !== here && p.caps.some((c) => (p.teams ?? [undefined]).some((t) => can(roles, c, t)))
+	);
 }
 
 // ---------- finding places in text ----------

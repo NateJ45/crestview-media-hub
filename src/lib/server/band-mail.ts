@@ -1,5 +1,5 @@
 // Worship band emails and phone notices (docs/REFERENCE.md "Worship band rota" step 5 and "Band
-// emails", docs/SWITCH.md "Band emails"). Three emails and one phone notice, all dark:
+// emails", docs/SWITCH.md "Band emails"), all dark until switched on:
 //
 // - `band-week`: Wednesday from 9 in church time, to each band member holding a seat in the next
 //   seven days (their seat, the call, the rehearsal, the set in their own key, who is with them by
@@ -7,8 +7,11 @@
 // - `band-friday`: Friday from 9, only for a seat in the next seven days the person has not
 //   answered, and one phone notice for it (`band-seat`, For you, words that carry only the place).
 // - `band-alert`: to worship leaders and admins when a band member says "I can't make it", offers
-//   for an open seat, asks for a swap or sends a check-in. First names only. No cover-ask flow
-//   exists for the band, so there is no email for one.
+//   for an open seat, asks for a swap or sends a check-in. First names only. An "I can't" carries the reason and
+//   who they suggested when the form said so: in the body only, never in a subject or a round-up.
+// - `band-cover`: once, to the person someone suggested when they said "I can't make it" (Nathan,
+//   2026-12-19). It asks if they can do it and says who suggested them, never why, and puts nobody on
+//   unless they say yes (suggested-asks.ts).
 //
 // Off unless the hub setting `bandRota` is on AND the Worker secret BAND_EMAILS is exactly "on" AND
 // the hub has a mail sender. Called only from the 5-minute pull; never throws. Every email goes
@@ -25,7 +28,13 @@ import { addDays } from './db.js';
 import { serviceIdOf } from '#lib/catalog.js';
 import { orderLines } from '#lib/service-order.js';
 import { sharedOrdersBetween } from './service-orders.js';
-import { leaderInbox, mySundays, recentBandCheckIns } from './band-member.js';
+import {
+	coverPeople,
+	coverWishes,
+	leaderInbox,
+	mySundays,
+	recentBandCheckIns
+} from './band-member.js';
 import {
 	bandMonthSummary,
 	bandOn,
@@ -55,6 +64,7 @@ import {
 	type BandSeatMail
 } from './member-blocks.js';
 import { accessByEmail } from './sign-in-access.js';
+import { askSuggestedWorship } from './suggested-asks.js';
 import { memberEmail } from './sunday-mail.js';
 import type { MailDeps } from './mail.js';
 
@@ -70,8 +80,10 @@ export const PER_RUN = 20;
 /** A phone notice is listed for this long after the pull made it. */
 const NOTICE_DAYS = 4;
 const BAND_PATH = '/worship-team/band';
-const DESK_PATH = '/admin/worship/band';
-const PEOPLE_PATH = '/admin/worship/band/people';
+/** The band's seats on one service; a swap is settled on the band's page. */
+const seatPath = (date: string) => `/my/schedule/${date}?tab=people`;
+
+const PEOPLE_PATH = '/my/team/people?team=worship&view=band';
 
 // ---------- the table: guarded once-only claims ----------
 
@@ -105,6 +117,10 @@ interface Alert {
 	subject: string;
 	line: string;
 	path: string;
+	/** The button's words: the page it opens. */
+	button: string;
+	/** For the email's body only: the reason and who they suggested. */
+	rows?: [string, string][];
 	/** An ISO moment when the thing happened, when the source says; else null (judged by ref). */
 	at: string | null;
 }
@@ -121,29 +137,37 @@ async function collectAlerts(
 		...inbox.declines.map((d) => ({
 			ref: `decline|${d.serviceKey}|${d.positionId}|${d.first.toLowerCase()}`,
 			subject: `${d.first} can't make ${positionName(d.positionId)} on ${monthDay(d.date)}`,
-			line: `${d.first} can't make ${positionName(d.positionId)} on ${monthDay(d.date)}. A leader decides who fills the seat.`,
-			path: DESK_PATH,
+			line: `${d.first} can't make ${positionName(d.positionId)} on ${monthDay(d.date)}. The seat is open until someone has it.`,
+			path: seatPath(d.date),
+			button: 'Open the service',
+			rows: [
+				...(d.reason ? ([['Reason', d.reason]] as [string, string][]) : []),
+				...(d.suggested ? ([['They suggested', d.suggested]] as [string, string][]) : [])
+			],
 			at: null
 		})),
 		...inbox.offers.map((o) => ({
 			ref: `offer|${o.slotId}|${o.first.toLowerCase()}`,
 			subject: `${o.first} can do ${positionName(o.positionId)} on ${monthDay(o.date)}`,
 			line: `${o.first} offered to fill ${positionName(o.positionId)} on ${monthDay(o.date)}.`,
-			path: DESK_PATH,
+			path: seatPath(o.date),
+			button: 'Open the service',
 			at: null
 		})),
 		...inbox.swaps.map((s) => ({
 			ref: `swap|${s.id}`,
 			subject: `${s.first} asked for a swap`,
 			line: `${s.first} asked to swap ${positionName(s.positionId)} on ${monthDay(s.date)} with ${s.withFirst} on ${monthDay(s.withDate)}. Nothing changes until a leader approves.`,
-			path: DESK_PATH,
+			path: BAND_PATH,
+			button: 'Answer the swap',
 			at: null
 		})),
 		...forms.map((f) => ({
 			ref: `form|${f.id}`,
 			subject: `${f.first} sent a band check-in`,
-			line: `${f.first} sent a check-in in the hub. Read it on Band People.`,
+			line: `${f.first} sent a check-in in the hub. It is with the band on the People page.`,
 			path: PEOPLE_PATH,
+			button: 'Open People',
 			at: null
 		}))
 	];
@@ -261,7 +285,13 @@ async function runAlerts(
 						preheader: a.line,
 						label: 'Worship band',
 						heading: a.subject,
-						blocks: bandAlertBlocks({ origin: links.origin, line: a.line, path: a.path }),
+						blocks: bandAlertBlocks({
+							origin: links.origin,
+							line: a.line,
+							path: a.path,
+							button: a.button,
+							rows: a.rows
+						}),
 						why: 'You get this as a leader of the worship band.',
 						links
 					})
@@ -552,6 +582,9 @@ export async function runBandMail(
 		const left = { n: PER_RUN };
 
 		total += await runAlerts(run, env, since, positionName, left);
+
+		if (run.controls['band-cover'].enabled)
+			total += await askSuggestedWorship(run, env, 'band', left);
 
 		const week = run.controls['band-week'];
 		if (week.enabled && dueNow('band-week', week, t) && t.hour < SEND_TO_HOUR)

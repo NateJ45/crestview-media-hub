@@ -137,7 +137,7 @@
 	title="Nobody fits"
 	figure={unfilled.length ? plural(unfilled.length, 'job', 'jobs') : 'None'}
 	figureTone={unfilled.length ? 'warn' : 'default'}
-	link={{ href: '/admin/draft?weeks=8', label: 'Draft' }}
+	link={{ href: '/my/schedule?view=weeks&suggest=1&weeks=8', label: 'Suggestions' }}
 	pad={unfilled.length ? 'flush' : 'line'}
 >
 	{#if unfilled.length === 0}
@@ -163,7 +163,7 @@
 			{/each}
 		</ul>
 		{#if unfilled.length > SHOWN}
-			<p class="more">And {unfilled.length - SHOWN} more on the Draft rota.</p>
+			<p class="more">And {unfilled.length - SHOWN} more in Suggestions.</p>
 		{/if}
 	{/if}
 </Card>

@@ -248,6 +248,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			...COMMON,
 			'academy.guest',
 			'band.read',
+			'music.read',
 			// Served like the other teams (2026-12-09): chat, the directory, feedback and the library.
 			'chat.ai',
 			'chat.post',
@@ -279,6 +280,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'band.manage',
 			'band.people',
 			'band.read',
+			'music.read',
 			'choir.manage',
 			// A chat leader (2026-12-05): the same chat capabilities as a coordinator.
 			'chat.ai',
@@ -403,7 +405,7 @@ describe('the team layout allow list for people off the rota', () => {
 		'/my/requests',
 		'/my/series',
 		'/my/insights',
-		'/my/team',
+		'/my/tools',
 		'/my/team/people',
 		// To-dos too, since they are keyed by person (round 2 of the flow audit).
 		'/my/todos'

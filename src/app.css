@@ -46,7 +46,7 @@
 	color-scheme: light;
 
 	/* Frame and surfaces */
-	--chrome: #032868; /* sidebar, phone header, the frame around the page panel */
+	--chrome: #032868; /* dark stages: the video player, team preview */
 	--bg: #f7f6f3; /* public pages */
 	--page: #f2f1ee; /* the signed-in page panel: one flat step darker than --sf, so white cards with their --edge hairline read as sheets on it */
 	--sf: #ffffff; /* cards */
@@ -321,7 +321,8 @@
 	--dur-stagger: 30ms; /* the step between rows arriving one after another (first six only) */
 
 	/* Layout */
-	--side-w: 240px;
+	--frame-rail: 3.5rem; /* the right rail of the navy frame, from 1024px */
+	--frame-side: var(--s-2); /* the navy edge left of the page panel */
 	/* Full bleed (2026-11-21): no max width, one small even gutter at every width. */
 	--gutter: clamp(12px, 1.25vw, 20px);
 	/* Measures (M25, DESIGN.md "Measures"): forms, detail and reading pages get one; tables,
@@ -358,8 +359,10 @@
 	   the docked ActionBar or BulkBar, set by the bar itself while it is fixed. */
 	--tabbar-h: 0px;
 	--action-clear: 0px;
+	--player-clear: 0px; /* the music bar's height while something plays (MusicBar) */
 	--above-bar: calc(
-		var(--tabbar-h) + env(safe-area-inset-bottom) + var(--strip-clear) + var(--action-clear)
+		var(--tabbar-h) + env(safe-area-inset-bottom) + var(--strip-clear) + var(--action-clear) +
+			var(--player-clear)
 	);
 	--moment-bottom: calc(var(--above-bar) + var(--s-2));
 	/* Public pages (no sidebar, no bar): reading content keeps to --pub-max in the
@@ -451,16 +454,24 @@
 	--k-read: #8a5600;
 	--k-word: #032868;
 	--k-talk: #a3256a;
+	--k-media: #4a5568;
 	--kink: #ffffff;
-	/* Cue grid (order page, This Sunday): the tile face, and six section colours (g1..g6) that the group strip and run list cycle through. Ink on each is --kink, 4.8:1 or better in light and 8.7:1 in dark; always beside a word. */
+	/* The face of a console tile (the live page, the booth screens). */
 	--face: #0a2a66;
 	--faceink: #ffffff;
-	--sec-1: #1f5fbf;
-	--sec-2: #7a3fc2;
-	--sec-3: #b3541a;
-	--sec-4: #0e7d86;
-	--sec-5: #a3256a;
-	--sec-6: #5b6b1a;
+
+	/* The branded band (docs/DESIGN.md "The branded band"): Home's next date and the top of the
+	   service page, nowhere else. The logo's navy, its blue cross mark behind the words. */
+	--brand-band: #1f3b47;
+	--brand-band-ink: #ffffff;
+	--brand-band-ink2: #c9d8de; /* second lines: 8.1:1, 5.5 over the mark */
+	--brand-band-well: #18313b; /* chips and outline buttons */
+	--brand-band-hover: rgba(255, 255, 255, 0.12);
+	--brand-band-on: rgba(255, 255, 255, 0.18); /* the lit place or tool in the frame */
+	--brand-band-line: rgba(255, 255, 255, 0.22);
+	--brand-band-firm: rgba(255, 255, 255, 0.38);
+	--brand-mark: #1a95d3; /* the logo's own blue */
+	--brand-mark-k: 0.3;
 
 	/* Older names, mapped onto the tokens above */
 	--band: var(--chrome);
@@ -568,7 +579,8 @@
 		--card-pad: 1.25rem;
 		--rail-top: var(--rail-h);
 		--moment-bottom: calc(
-			var(--frame) + var(--gutter) + var(--strip-clear) + var(--action-foot, 0px)
+			var(--frame) + var(--gutter) + var(--strip-clear) + var(--action-foot, 0px) +
+				var(--player-clear)
 		);
 	}
 }
@@ -616,7 +628,7 @@
 	--row-list: 3.5rem;
 	--side-row: 3rem;
 	--card-pad: 1.25rem;
-	--side-w: 272px;
+	--frame-rail: 4rem;
 	--gutter: clamp(16px, 1.25vw, 24px);
 	--top-h: 76px;
 	--rail-h: 4rem;
@@ -639,7 +651,6 @@
 	--lh-read: 1.55;
 	--t-read: 1rem;
 	--card-pad: 0.75rem;
-	--side-w: 216px;
 	--gutter: clamp(8px, 0.9vw, 14px);
 	--top-h: 56px;
 	--rail-h: 3rem;
@@ -829,16 +840,11 @@
 	--k-read: #f0bf55;
 	--k-word: #9fd3f7;
 	--k-talk: #f59ac6;
+	--k-media: #b8c2d0;
 	--kink: #04102a;
-	/* Cue grid (order page, This Sunday): the tile face, and six section colours (g1..g6) that the group strip and run list cycle through. Ink on each is --kink, 4.8:1 or better in light and 8.7:1 in dark; always beside a word. */
+	/* The face of a console tile (the live page, the booth screens). */
 	--face: #16294f;
 	--faceink: #f3f4f7;
-	--sec-1: #8fb3ff;
-	--sec-2: #c4a0f5;
-	--sec-3: #ffb07a;
-	--sec-4: #62d6d9;
-	--sec-5: #f59ac6;
-	--sec-6: #cddc7a;
 
 	--bar: #0d1d3d;
 	--avatar: #262b36;
@@ -957,16 +963,11 @@
 		--k-read: #f0bf55;
 		--k-word: #9fd3f7;
 		--k-talk: #f59ac6;
+		--k-media: #b8c2d0;
 		--kink: #04102a;
-		/* Cue grid (order page, This Sunday): the tile face, and six section colours (g1..g6) that the group strip and run list cycle through. Ink on each is --kink, 4.8:1 or better in light and 8.7:1 in dark; always beside a word. */
+		/* The face of a console tile (the live page, the booth screens). */
 		--face: #16294f;
 		--faceink: #f3f4f7;
-		--sec-1: #8fb3ff;
-		--sec-2: #c4a0f5;
-		--sec-3: #ffb07a;
-		--sec-4: #62d6d9;
-		--sec-5: #f59ac6;
-		--sec-6: #cddc7a;
 		--bar: #0d1d3d;
 		--avatar: #262b36;
 		--card: #171a21;
@@ -1339,32 +1340,22 @@
 	--k-read: #bd9a4e;
 	--k-word: #7ea6c2;
 	--k-talk: #bd819f;
+	--k-media: #98a1ad;
 	--side-ink: #9a9a96;
 	--side-label: #85857f;
 	--side-ink-strong: #c8c8c4;
 }
 
-/* ---------- The quiet frame (docs/DESIGN.md "Frame") ----------
-   On everyday signed-in pages the sidebar and the phone header wear the page's own pale surface
-   in light, and its dark one in dark. Only the frame: `--chrome` and `--side-*` keep their values
-   elsewhere (the video player and other dark stages use them), and booth dim keeps the console's
-   dark frame. */
+/* ---------- The frame's colour (docs/DESIGN.md "Frame") ----------
+   What shows behind the page (overscroll, a page change): the page's own surface on a phone, the
+   navy frame from 1024px in every theme. */
 :root[data-look='app']:not([data-booth]) {
 	--frame-bg: var(--page);
 }
-:root[data-look='app']:not([data-booth]) [data-quiet-chrome] {
-	--chrome: var(--page);
-	--side-ink: var(--ink2);
-	--side-ink-strong: var(--ink);
-	--side-label: var(--ink3);
-	--side-hover: var(--sf2);
-	--side-on: var(--accbg);
-	--side-line: var(--ln);
-	--side-mark: var(--acc);
-	--side-focus: var(--acc);
-	--side-count: var(--btn);
-	--side-count-ink: var(--btnink);
-	--side-edge: var(--ctl);
+@media (min-width: 1024px) {
+	:root[data-look='app']:has([data-app-shell]) {
+		--frame-bg: var(--brand-band);
+	}
 }
 
 /* ---------- Base ---------- */
@@ -1662,7 +1653,7 @@ a {
 	animation-name: vt-in-back;
 }
 /* Chrome holds still; indicators and shared elements morph. */
-::view-transition-group(sidebar),
+::view-transition-group(frame-rail),
 ::view-transition-group(site-header),
 ::view-transition-group(tabbar),
 ::view-transition-group(topline-left),
@@ -2065,7 +2056,7 @@ a {
 
 /* ---------- Console feel (docs/DESIGN.md "Console feel") ---------- */
 
-/* The live run and This Sunday (LiveNow, LiveDock, BigCue, SundayBridge, OrderSheet) draw their
+/* The live run and This Sunday (LiveNow, LiveDock, BigCue, SundayBridge) draw their
    times and counts in JetBrains Mono, in the hub look only: a booth readout earns a mono face;
    everywhere else figures stay in Geist with tabular figures. */
 :root[data-look='app'] .num-mono {

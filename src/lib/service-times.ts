@@ -45,11 +45,45 @@ export interface CallTimeRow {
 	edit: (CallTimeTarget & { version: number }) | null;
 }
 
+/** One band service of the date, as the band section of Times draws it (server/service-page/band-times.ts). */
+export interface BandDetail {
+	/** The band service key (`parseServiceKey`). */
+	key: string;
+	/** "Contemporary", "Traditional", or a special service's own name. */
+	title: string;
+	needed: boolean;
+	/** The version the viewer saw: a write is refused if the service moved on. */
+	version: number;
+	/** The rehearsal in the leader's own words, for everyone who reads the band; '' when a rehearsal row says it. */
+	words: string;
+	/** The rehearsal words as stored, for the form (band.manage only). */
+	rehearsalAt: string;
+	/** Band notes: the people who plan the band, and whoever holds a seat in that service. */
+	notes: string;
+	/** What the service is still short of ("leader", "voice", "rhythm"), as the desk's "Short:" chip said. */
+	short: string[];
+	/** Who is away that day, with the reasons a worship leader may read (band.manage only). */
+	away: string;
+}
+
+/** The band section of Times: its services and, for a worship leader, the rest of what the old desk did. */
+export interface BandPart {
+	services: BandDetail[];
+	/** band.manage: change the words and notes, and turn the band on or off for a service. */
+	edit: boolean;
+	/** Worship team people not on the band yet, to put on a seat by picking (band.manage, coming dates). */
+	addable: { key: string; label: string }[];
+	/** The open seats of the needed services, for that pick. */
+	open: { value: string; label: string }[];
+}
+
 export interface TimesPart {
 	services: TimeService[];
 	/** Only for `band.read`; empty otherwise. */
 	rehearsals: TimeRehearsal[];
 	callTimes: CallTimeRow[];
+	/** The band's words, notes and switch (band.read; the form for band.manage). Absent when it has nothing to show. */
+	band?: BandPart;
 }
 
 const CLOCK = /^(\d{1,2}):(\d{2})\s*([ap]m?)?$/i;

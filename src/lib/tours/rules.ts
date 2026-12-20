@@ -14,9 +14,9 @@ export function trimPath(path: string): string {
 
 const FIXED: Record<string, string[]> = {
 	'/my/schedule/[date]': ['/my/schedule/month', '/my/schedule/next'],
-	'/admin/people/[name]': ['/admin/people/roles', '/admin/people/under-18'],
+	'/admin/people/[name]': ['/admin/people/roles', '/admin/people/safeguarding'],
 	'/admin/wiki/[id]': ['/admin/wiki/library'],
-	'/admin/emails/[kind]': ['/admin/emails/history']
+	'/admin/emails/[kind]': ['/admin/emails/history'] // forwards now; still not a kind
 };
 
 export function matchRoute(pattern: string, path: string): boolean {
@@ -29,12 +29,15 @@ export function matchRoute(pattern: string, path: string): boolean {
 export const onRoute = (t: { routes?: string[] }, path: string) =>
 	!t.routes?.length || t.routes.some((r) => matchRoute(r, path));
 
+const isFor = (t: Tour, roles: readonly AnyRole[] | undefined) =>
+	(t.teams ?? [undefined]).some((team) => can(roles, t.cap, team));
+
 /** The page tours of this address that this person may see. */
 export function toursFor(path: string, roles: readonly AnyRole[] | undefined): Tour[] {
 	if (NEVER.some((r) => r.test(path))) return [];
 	return (
 		tours
-			.filter((t) => t.kind === 'page' && can(roles, t.cap) && onRoute(t, path))
+			.filter((t) => t.kind === 'page' && isFor(t, roles) && onRoute(t, path))
 			// The one that waits for something on screen goes first: it is only there on the day.
 			.sort((a, b) => Number(!!b.needs) - Number(!!a.needs))
 	);

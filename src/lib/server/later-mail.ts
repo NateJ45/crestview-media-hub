@@ -3,14 +3,17 @@
 // The summary carries counts and kinds only, never a name.
 import { recentHousekeeping } from './av-housekeeping.js';
 import { awayBlocks, datesBlocks, leadersBlocks, yearBlocks } from './member-blocks.js';
-import { monthDay } from './email-kit.js';
 import { dueNow, type ControlKey } from '#lib/email-controls.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { churchTime } from '#lib/push-rules.js';
+import { myYear } from '#lib/my-year.js';
+import type { Service } from '#lib/rota-types.js';
+import { servicesOn } from '#lib/slots.js';
 import { jobsOf } from '#lib/team.js';
 import { addDays, servicesInRange } from './db.js';
 import { type MailBlock } from './email-kit.js';
+import { serviceOn, weekdayOf } from './mail-words.js';
 import {
 	kindOn,
 	sendToMember,
@@ -46,6 +49,8 @@ async function post(
 		setting: Outgoing['setting'];
 		essential?: boolean;
 		subject: string;
+		/** The preview line, and the line in the Monday summary. */
+		line: string;
 		label: string;
 		blocks: (origin: string) => MailBlock[] | Promise<MailBlock[]>;
 		why: string;
@@ -57,11 +62,11 @@ async function post(
 		person: n.person,
 		setting: n.setting,
 		essential: n.essential,
-		digest: { title: n.subject, line: '', path: '/my' },
+		digest: { title: n.subject, line: n.line, path: '/my' },
 		build: async (links) =>
 			memberEmail({
 				subject: n.subject,
-				preheader: n.subject,
+				preheader: n.line,
 				label: n.label,
 				heading: n.subject,
 				blocks: await n.blocks(links.origin),
@@ -81,6 +86,14 @@ async function leaders(run: Run, env: LaterEnv) {
 			out.push({ rota: p.rota, roles: access.roles });
 	}
 	return out;
+}
+
+/** "Coming up this month: 9 services on the rota." A Sunday's row holds each of its services. */
+async function monthLine(db: D1Database, day: string): Promise<string> {
+	const rows = await servicesInRange(db, day, `${day.slice(0, 7)}-31`);
+	const count = (s: Service) => (s.special ? 1 : servicesOn(s.slots, s.date).length);
+	const n = rows.reduce((sum, s) => sum + count(s), 0);
+	return `Coming up this month: ${n} ${n === 1 ? 'service' : 'services'} on the rota.`;
 }
 
 /** This Monday's report as summary lines (open jobs are already in the queue's own count). */
@@ -115,11 +128,7 @@ async function summary(run: Run, env: LaterEnv): Promise<number> {
 		if (!items.length && !checks.length && !day.endsWith('-01')) continue;
 		const counts = new Map<string, number>();
 		for (const i of items) counts.set(i.kind, (counts.get(i.kind) ?? 0) + 1);
-		let month = '';
-		if (day.endsWith('-01')) {
-			const rows = await servicesInRange(db, day, addDays(day, 31));
-			month = `Coming up this month: ${rows.length} services on the rota.`;
-		}
+		const month = day.endsWith('-01') ? await monthLine(db, day) : '';
 		sent += await post(run, {
 			kind: 'leaders',
 			ref: day,
@@ -131,6 +140,11 @@ async function summary(run: Run, env: LaterEnv): Promise<number> {
 				: found
 					? 'Rota checks for this week'
 					: 'The month ahead',
+			line: items.length
+				? 'What needs a leader, as counts.'
+				: found
+					? 'What the Monday check found on the rota.'
+					: month,
 			label: 'Leaders',
 			blocks: (origin) => leadersBlocks({ origin, counts: [...counts, ...checks], month }),
 			why: 'You get this as a leader, on mornings when something is waiting.'
@@ -145,10 +159,10 @@ async function extraSummary(run: Run, day: string, hour: number): Promise<number
 	const control = run.controls.leaders;
 	if (!day.endsWith('-01') || hour < control.hour || !control.enabled) return 0;
 	const { db, env, origin } = run;
-	const [extras, stopped, rows] = await Promise.all([
+	const [extras, stopped, month] = await Promise.all([
 		listExtra(db),
 		stoppedFor(db, 'leaders'),
-		servicesInRange(db, day, addDays(day, 31))
+		monthLine(db, day)
 	]);
 	const kind = env.MAIL_TEST_TO?.trim() ? 'leaders-extra-test' : 'leaders-extra';
 	let sent = 0;
@@ -166,13 +180,14 @@ async function extraSummary(run: Run, day: string, hour: number): Promise<number
 		const unsubscribe = await stopLink(env, origin, person, 'leaders');
 		const mail = memberEmail({
 			subject: 'The month ahead on the media rota',
-			preheader: 'The month ahead.',
+			preheader: month,
 			label: 'Rota',
 			heading: 'The month ahead',
 			blocks: leadersBlocks({
 				origin,
 				counts: [],
-				month: `Coming up this month: ${rows.length} services on the rota.`
+				month,
+				extra: true
 			}),
 			why: 'You get this because a leader added your address.',
 			links: { origin, unsubscribe, oneClick: oneClickLink(env, unsubscribe) }
@@ -209,7 +224,14 @@ async function dates(run: Run, env: LaterEnv, forced: boolean): Promise<number> 
 		const lines = rows.flatMap((r) => {
 			const jobs = jobsOf(r, p.rota);
 			return jobs.length
-				? [{ date: r.date, jobs: jobs.map((j) => SLOT_INFO[j.slot].job).join(', ') }]
+				? [
+						{
+							date: r.date,
+							jobs: jobs
+								.map((j) => `${SLOT_INFO[j.slot].job}, ${serviceOn(j.service, r)}`)
+								.join(' and ')
+						}
+					]
 				: [];
 		});
 		const withDates = mine && lines.length > 0;
@@ -221,6 +243,7 @@ async function dates(run: Run, env: LaterEnv, forced: boolean): Promise<number> 
 			setting: 'week',
 			essential: true,
 			subject: withDates ? 'Your next three months' : 'Next month on the rota',
+			line: withDates ? 'Where you are down to serve.' : 'The month is ready to print.',
 			label: 'Rota',
 			blocks: (origin) => {
 				return datesBlocks({
@@ -248,6 +271,7 @@ async function away(run: Run): Promise<number> {
 			setting: 'week',
 			essential: true,
 			subject: 'Any dates you will be away?',
+			line: 'Press the days on the month on My Schedule.',
 			label: 'Rota',
 			blocks: (origin) => awayBlocks({ origin }),
 			why: 'You get this four times a year while you are on the rota.'
@@ -262,8 +286,10 @@ async function yearEnd(run: Run): Promise<number> {
 	const rows = await servicesInRange(run.db, `${year}-01-01`, day);
 	let sent = 0;
 	for (const p of onRota(run)) {
-		const served = new Set(rows.filter((r) => jobsOf(r, p.rota).length).map((r) => r.date)).size;
-		if (!served) continue;
+		if (!rows.some((r) => jobsOf(r, p.rota).length)) continue;
+		// The number "Your year" shows (the button's page): today is not served yet at nine.
+		const served = myYear(rows, p.rota, day).days.filter((d) => d.state === 'served');
+		const otherDays = served.some((d) => weekdayOf(d.date) !== 'Sunday');
 		sent += await post(run, {
 			kind: 'year-end',
 			ref: year,
@@ -271,8 +297,9 @@ async function yearEnd(run: Run): Promise<number> {
 			setting: 'week',
 			essential: true,
 			subject: `Thank you for ${year}`,
+			line: 'Your year with the team.',
 			label: 'Thank you',
-			blocks: (origin) => yearBlocks({ origin, year, served }),
+			blocks: (origin) => yearBlocks({ origin, year, served: served.length, otherDays }),
 			why: 'You get this once a year.'
 		});
 	}

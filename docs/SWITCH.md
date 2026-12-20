@@ -130,11 +130,15 @@ Setting up the sender (done 2026-12-08: the Resend domain is verified, with a DK
 
 Way back for a bad sender: delete `MAIL_API_KEY`; nothing is sent and sign-in codes then print only in the dev log, so fix it quickly.
 
+## Order of service and music emails (`MAIL_ORDER`, on since 2026-12-19)
+
+`MAIL_ORDER` set to exactly `on` (a Worker secret) lets two emails be switched on, and sends neither by itself. Each then needs its own switch on Emails, off until it is turned on: "Order of service" and "Music for a service". All three have been on since 2026-12-19, so Send and "Send the music" email real people. An email goes only when a worship leader presses Send and confirms who gets it. Try it with `MAIL_TEST_TO` first. Way back: the leaders' switch, or delete `MAIL_ORDER`; a press still waiting is stopped for good.
+
 ## Creative emails (`CREATIVE_EMAILS`, built 2026-12-06, off)
 
 The Creative week email (every Wednesday) and Creative leader alerts (docs/REFERENCE.md "Creative emails"). Needs a sender first ("Hub mail" above).
 
-1. Check `/admin/creative/emails`.
+1. Check `/admin/emails?view=creative`.
 2. Set `MAIL_TEST_TO` to your own address, then `npx wrangler secret put CREATIVE_EMAILS` and enter `on`. Everything arrives tagged `[TEST]`. A test send counts as sent, so that week's shoot email does not go again once test mode is off: switch test mode off before the Wednesday you want it to reach people. `MAIL_TEST_TO` also redirects enquiry emails the hub sends (never sign-in).
 3. `npx wrangler secret delete MAIL_TEST_TO`.
 
@@ -159,7 +163,9 @@ The band week email, the Friday reminder for an unanswered seat (with a phone no
 2. Set `MAIL_TEST_TO` to your own address, then `npx wrangler secret put BAND_EMAILS` and enter `on`. Everything arrives tagged `[TEST]`. A test send counts as sent for that week, so switch test mode off before the Wednesday you want it to reach people. The first run marks anything already waiting for the leaders as seen, so old declines are never sent.
 3. `npx wrangler secret delete MAIL_TEST_TO`.
 
-The choir emails ride on the same two switches (no new secret): "Choir welcome", "Choir this Sunday" (Thursday from 9) and "Choir month" (the 1st from 9), sent as "Crestview Worship" to the people on the choir list (`/admin/worship/band/choir`, kept by worship leads). Send yourself a test of each at `/admin/emails` first. People already on the list when the first run happens are noted as welcomed. They are emails only, never a phone notice. People stop them with the stop link ("Choir" in My settings for anyone on the Roster).
+The choir emails ride on the same two switches (no new secret): "Choir welcome", "Choir this Sunday" (Thursday from 9) and "Choir month" (the 1st from 9), sent as "Crestview Worship" to the people on the choir list (`/my/team/people?team=worship&view=choir`, kept by worship leads). Send yourself a test of each at `/admin/emails` first. People already on the list when the first run happens are noted as welcomed. They are emails only, never a phone notice. People stop them with the stop link ("Choir" in My settings for anyone on the Roster).
+
+Since 2026-12-19 two more ride on the same switches: "Can you cover a band seat?" and "Can you sing that Sunday?", one email to a person somebody suggested when they said "I can't" (docs/REFERENCE.md "Asking the person suggested"). Each has its own switch at `/admin/emails`. The AV rota's, "Can you cover an AV job?" (`av-cover`), rides on `MAIL_COVER`.
 
 Way back: `npx wrangler secret delete BAND_EMAILS` (or leave `bandRota` off). People can stop their own with "Worship band" in My settings.
 
@@ -210,7 +216,7 @@ Special-service reminders are another trigger (`sendSpecialReminders`) and stay.
 
 1. Test: set `MAIL_TEST_TO` to your own address and `MAIL_FRIDAY` = `on`, on a Friday between 9 and 8. The script's own reminders still go as usual; the hub's arrive tagged `[TEST]`. A test does not use up the real send.
 2. On a Saturday to Thursday, delete the trigger `sendFridayReminders` (Apps Script, Triggers), then `npx wrangler secret delete MAIL_TEST_TO`. Running `installTriggers` later puts the trigger back: delete it again.
-3. On Friday check `/admin/emails/history` (people tried, emails sent).
+3. On Friday check `/admin/emails?view=history` (people tried, emails sent).
 
 Way back: `npx wrangler secret delete MAIL_FRIDAY`, then recreate the Friday 9 am trigger for `sendFridayReminders`.
 
@@ -218,7 +224,7 @@ Way back: `npx wrangler secret delete MAIL_FRIDAY`, then recreate the Friday 9 a
 
 The script and its triggers are retired, so any "delete the trigger" step below is moot. Only the switches matter now.
 
-**Never both.** For each kind: delete the script trigger (Apps Script, Triggers), then run the command. Do them one at a time and check `/admin/emails/history` after the next send. Nothing that touches a Sunday email moves within three weeks of a special service.
+**Never both.** For each kind: delete the script trigger (Apps Script, Triggers), then run the command. Do them one at a time and check `/admin/emails?view=history` after the next send. Nothing that touches a Sunday email moves within three weeks of a special service.
 
 **Done 2026-12-08.** The script (contract 1.17) is pushed, web app Version 22, and the hub reads "Gets rota". `MAIL_TEST_TO` is set. A sample of every email was sent to a leader in test mode; that checks the sender and the look, not what each switch picks up from live data. No kind switch has been on yet.
 
@@ -275,13 +281,13 @@ To turn it on:
 
 1. Make a long random value and run `npx wrangler secret put BRIDGE_SECRET --config workers/realtime/wrangler.jsonc`, pasting it at the prompt. Without it `/bridge` answers 401 to everyone.
 2. Put the same value in the bridge's `config.json` on the booth PC (or `BOOTH_BRIDGE_SECRET`), fill in the gear addresses there, run `node bridge.mjs --check`, then `.\install-windows.ps1` as administrator.
-3. An admin opens Setup, "Booth links" (`/admin/setup/integrations`): "Last heard" shows the bridge is there. Switch on each link wanted; the lamps appear on This Sunday and the order page within a minute.
+3. An admin opens Switches, "Booth links" (`/admin/switches?show=booth`): "Last heard" shows the bridge is there. Switch on each link wanted; the lamps appear on This Sunday and the order page within a minute.
 
 Way back: switch a link off (its last state is forgotten at once), or `npx wrangler secret delete BRIDGE_SECRET --config workers/realtime/wrangler.jsonc` to shut the door, or `.\install-windows.ps1 -Uninstall` on the booth PC.
 
 ## Outside services (built 2026-12-05, all off)
 
-docs/REFERENCE.md "Hub integrations" has what each does. Nothing posts to chat yet: each only fills an outbox the chat build will read. An admin switches each on at Setup, "Outside services" (`/admin/setup/integrations`); the ones with secrets do nothing until Nathan sets them (`npx wrangler secret put NAME`, or the Worker's variables for the two weather values; never in chat or the repo).
+docs/REFERENCE.md "Hub integrations" has what each does. Nothing posts to chat yet: each only fills an outbox the chat build will read. An admin switches each on at Switches, "Outside services" (`/admin/switches?show=booth`); the ones with secrets do nothing until Nathan sets them (`npx wrangler secret put NAME`, or the Worker's variables for the two weather values; never in chat or the repo).
 
 | Service (switch)                                    | What Nathan must set                                                                                                                                | Notes                                                                                                                                  |
 | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -301,7 +307,7 @@ Way back: switch a service off; a stage message line already up is cleared with 
 
 ## Subsplash feed (built 2026-12-04, off; waiting on Subsplash)
 
-Two halves: the Worker secrets `SUBSPLASH_CLIENT_ID` and `SUBSPLASH_CLIENT_SECRET`, and the Hub setting "Subsplash feed" (Hub settings, `/admin/content/settings`). Both on, the Watch page shows the latest sermons and the next live stream from Subsplash (docs/REFERENCE.md "Subsplash feed"). Either off: no request to Subsplash, and `/watch` is as it was. Who owns Subsplash and the stream schedule is on the Dec 8 planning meeting agenda.
+Two halves: the Worker secrets `SUBSPLASH_CLIENT_ID` and `SUBSPLASH_CLIENT_SECRET`, and the Hub setting "Subsplash feed" (Switches, `/admin/switches?show=links`). Both on, the Watch page shows the latest sermons and the next live stream from Subsplash (docs/REFERENCE.md "Subsplash feed"). Either off: no request to Subsplash, and `/watch` is as it was. Who owns Subsplash and the stream schedule is on the Dec 8 planning meeting agenda.
 
 1. **Jess asks Subsplash** (her Client Success Manager) for API access for the church, and someone with the church's say-so fills in the documents form at developer.subsplash.com/form. The form gives the API documents only; the credentials come from the account manager.
 2. **Finish the reader** (a session in this repo): read the documents, fill in `readFromSubsplash` and `WEBHOOK_SCHEME` in `src/lib/server/subsplash-api.ts` (its top note lists what), rename the secrets if Subsplash calls them something else (`src/app.d.ts`, `docs/OWNERSHIP.md`, this step), add any picture host that is not on `subsplash.com` to `img-src` in `src/lib/csp.ts`, and test with placeholder fixtures. Merge.
@@ -332,7 +338,7 @@ No switch on the hub: `/admin/roster` and `/admin/setup` show their edit buttons
 ## Availability picker and swaps (rota tools)
 
 - **Before deploying:** apply migration `0060` (`npm run db:migrate`).
-- **Availability saving** (`/my/availability`) is read only until the Worker secret `FORMS_IN_APP` = `on` (the same switch as the in-app check-in).
+- **Days away** are pressed on the month on My Schedule and need no switch (2026-12-19; `/my/availability` forwards there). The check-in still needs the Worker secret `FORMS_IN_APP` = `on`.
 - **Swaps and the draft rota helper** need no switch. The hub writes the rota only through `setSlot` when a coordinator approves or accepts. No email is sent by the hub.
 
 ## Before step 1
@@ -422,7 +428,7 @@ To remove the keys as well: `npx wrangler secret delete VAPID_PRIVATE_KEY`.
 
 ## Youth account (default off)
 
-- **Where:** `/admin/content/settings`, the yes/no control "Youth account" (hub setting
+- **Where:** `/admin/switches?show=links`, the yes/no control "Youth account" (hub setting
   `youthAccount`, saved and live at once, with history). Default **off**.
 - **Turn on only after** church leadership has approved the youth Instagram and TikTok account,
   the account lead and the child protection lead are named, and the approvers have been told how
@@ -440,7 +446,7 @@ To remove the keys as well: `npx wrangler secret delete VAPID_PRIVATE_KEY`.
 
 ## Ask in turn (default off; on since 2026-12-03, 24 hours a turn)
 
-- **Where:** `/admin/content/settings`, the group "Ask in turn" (hub setting `coverCascade`, and
+- **Where:** `/admin/switches?show=links`, the group "Ask in turn" (hub setting `coverCascade`, and
   "Hours each person gets", `coverCascadeHours`, 1 to 48, default 24). Only someone with
   `rota.edit` (coordinators, admins) can change it; saving writes an audit row
   (`coverCascadeSetting`) as well as the settings history. Default **off**.
@@ -454,9 +460,18 @@ To remove the keys as well: `npx wrangler secret delete VAPID_PRIVATE_KEY`.
   switched off"); the ask already open stays an ordinary ask and runs out by itself, or take it
   back on `/admin`. Nothing else changes: the screens are exactly as before.
 
+## Order change alerts (on since they were built, 2026-12-19)
+
+- **What sends:** a leader pressing "Show the changes" on an order people have already seen. The
+  people on that service get an alert in the hub, and on their phone if they turned push on.
+  Never an email. There is no switch of its own: phones stay under the Notifications switch.
+- **The late hour:** `/admin/switches?show=links`, "When an order change is late"
+  (`orderLateHour`, 18 is 6pm, the evening before the service). Leaders with `worship.manage`.
+- **The release sent nothing:** the tables start empty and only a later press adds to them.
+
 ## Team focus (default off)
 
-- **Where:** `/admin/content/settings`, the yes/no control "Team focus" (hub setting `teamFocus`,
+- **Where:** `/admin/switches?show=links`, the yes/no control "Team focus" (hub setting `teamFocus`,
   saved and live at once, with history). Default **off**; `teamFocusOnFor` reads any error as off.
 - **What it does** (`docs/TEAMS-PLAN.md`): each person's teams order the sidebar, the phone bar and
   the home (`/my`); pages they may open but that are not their teams sit under More, "Other
@@ -640,7 +655,7 @@ Audio-only calls in the team rooms, Leaders and each Sunday crew room, through C
 
 1. Admin, Content, Hub settings, Team chat: tick "Voice rooms" and Save. "Voice minutes a month" (`voiceMinutesCap`) starts at 20000 participant-minutes, far inside the free 1,000 GB a month of SFU traffic for audio.
 2. Open Chat, a team room, Join voice, allow the microphone; a second person joins from another device and you hear each other.
-3. Check `/admin/chat` shows the month's voice minutes.
+3. Check `/admin/feedback?show=chat` shows the month's voice minutes.
 
 Under-18s follow chat: out while `chatMinors` is off. Once the month reaches the cap, voice says "Voice is resting until the 1st." until the next month (raise the cap in Hub settings if needed, after checking the Realtime usage in the Cloudflare dashboard). Off again: untick the setting; Join voice, the bar and `/my/chat/voice` go (404), and calls end at their next beat.
 
@@ -671,7 +686,7 @@ Gear faults (`faults` table, `/admin/faults`) and the Sheet's `reportProblem` fo
 
 - **State (2026-12-05):** Nathan turned `teamChat` on (Hub settings, note "Turned on team chat"). `chatMinors` stays off, so under-18s are in no room or thread yet; the church safeguarding questions in `docs/CHAT-PLAN.md` are still open.
 
-- **Where:** `/admin/content/settings`, the group "Team chat": "Team chat" (hub setting `teamChat`) and "Include under-18s" (`chatMinors`). Leaders only (`settings.safeguarding`), saved and live at once, with history and an audit row. Both default **off**; an error reads as off.
+- **Where:** `/admin/switches?show=links`, the group "Team chat": "Team chat" (hub setting `teamChat`) and "Include under-18s" (`chatMinors`). Leaders only (`settings.safeguarding`), saved and live at once, with history and an audit row. Both default **off**; an error reads as off.
 - **What it does** (`docs/CHAT-PLAN.md`, steps 1 and 2): adds "Talk about this" to shoots and events (a conversation beside the thing, for the people who can already see it), and the Chat place (`/my/chat`, a "Chat" item in the Team area and More): a room per Team (AV, Creative, Worship; Youth social only while the youth account is on), a Leaders room, rooms team leads make inside their team and Everyone rooms leaders make, with threads, @mentions, pins, reactions, an emoji picker, team emoji and the team GIF shelf. Step 3 adds a crew room per service each Sunday (the people on that service's slots and leaders, open from the Wednesday before, read only after pack-down) with calm lines for open jobs, linked from This Sunday and the My Sundays ticket. Step 5 adds pictures in rooms (location stripped, served only to people who can open the room, kept out of search and public pages; a leader may move one to the media library as a draft), "Ask the leaders" (a private room per person read by every leader together, with a Needs you row while it waits; never pushed or emailed) and the crew room in a sheet over the cue screen during a live run. Leaders can read every room. Nothing is emailed. A mention is the one thing that may go to a phone, with words that name nobody ("You were mentioned in AV"), under the usual quiet hours and daily cap.
 - **Before turning it on:** the church should have agreed the safeguarding section of the plan (questions 1 and 2). Leave "Include under-18s" off until it has: young people are then in no conversation at all, "Ask the leaders" included. Once the church agrees, turning "Include under-18s" on is the first thing to do (it opens Ask the leaders to young people too; their picture button still follows the "team area" photo answer). Realtime needs the sidecar deployed with the `CHAT` Durable Object (the deploy workflow does it when `workers/realtime` changes); without it screens still refresh every 20 seconds.
 - **Off again:** untick and save. Every chat page and door answers 404 and every button goes; messages stay in the database for leaders' records.

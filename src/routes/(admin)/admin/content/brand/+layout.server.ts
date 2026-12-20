@@ -1,15 +1,13 @@
-// The list pane beside the brand kit editors (ui/ListPane): the six lists and the Files shelf,
-// each live or built-in. Layout guards do not cover loads: this checks 'brand.edit' itself.
+// The list pane beside the brand kit editors (ui/ListPane): the six lists, each live or built-in
+// (the files shelf is a section of the Logos list, not a row here). Layout guards do not cover loads: this checks 'brand.edit' itself.
 import { env } from 'cloudflare:workers';
 import { BRAND_LISTS } from '#lib/brand.js';
-import { getBrandDoc, listBrandFiles } from '#lib/server/brand.js';
+import { getBrandDoc } from '#lib/server/brand.js';
 import { requireCan } from '#lib/server/guards.js';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'brand.edit', url);
-	const filesP = listBrandFiles(env.DB);
-	filesP.catch(() => {});
 	const lists = await Promise.all(
 		BRAND_LISTS.map(async (l) => {
 			const doc = await getBrandDoc(env.DB, l.key);
@@ -26,16 +24,5 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 			};
 		})
 	);
-	const files = await filesP;
-	return {
-		pane: [
-			...lists,
-			{
-				key: 'files',
-				href: '/admin/content/brand/files',
-				title: 'Files',
-				badge: { label: String(files.length), tone: 'neutral' } as const
-			}
-		]
-	};
+	return { pane: lists };
 };

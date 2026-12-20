@@ -37,9 +37,11 @@
 
 		{#each t.rows as row (row.id)}
 			{#each row.groups as g (g.title)}
-				<Card pad="flush" label="{serviceName(g.title)} team">
+				<Card pad="flush" label="{serviceName(g.title, t.date ?? undefined)} team">
 					<div class="svc-head">
-						<h2 class="h2"><Badge tone={g.kind}>{serviceName(g.title)}</Badge></h2>
+						<h2 class="h2">
+							<Badge tone={g.kind}>{serviceName(g.title, t.date ?? undefined)}</Badge>
+						</h2>
 						<p class="svc-meta">{g.time ? withAmPm(g.time) : 'Time in the note'}, {g.room}</p>
 					</div>
 					<ul class="ui-list">

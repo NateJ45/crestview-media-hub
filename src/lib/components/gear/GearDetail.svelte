@@ -268,7 +268,7 @@
 				{/if}
 			</div>
 		{:else}
-			No help card, guide or manual names this item yet. A leader links them under Setup.
+			No help card, guide or manual names this item yet. A leader adds them.
 		{/if}
 	</Card>
 </div>

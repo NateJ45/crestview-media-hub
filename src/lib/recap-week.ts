@@ -46,7 +46,7 @@ function heavyRows(heavy: HeavyMonth[]): WatchItem[] {
 	return [...rows.values()].map(({ h, n }) => ({
 		title: `${n === 1 ? 'Someone is' : `${n} people are`} down for ${h.count} in ${monthName(h.month)}`,
 		meta: h.beyondAsked ? 'More than they asked for' : 'More than two in a month',
-		href: '/admin/health'
+		href: '/admin/report?show=health'
 	}));
 }
 
@@ -68,7 +68,7 @@ export function weekStrip(
 			.map((s) => ({
 				title: `${TRAINING_INFO[s.job].job}: ${s.solo} can do it alone`,
 				meta: `Under ${SOLO_MIN}`,
-				href: '/admin/health'
+				href: '/admin/report?show=health'
 			})),
 		...heavyRows(watch.heavy),
 		...(watch.unfilled.length
@@ -76,7 +76,7 @@ export function weekStrip(
 					{
 						title: `${watch.unfilled.length} open ${watch.unfilled.length === 1 ? 'job' : 'jobs'} nobody fits`,
 						meta: 'Next eight weeks',
-						href: '/admin/draft?weeks=8'
+						href: '/my/schedule?view=weeks&suggest=1&weeks=8'
 					}
 				]
 			: [])

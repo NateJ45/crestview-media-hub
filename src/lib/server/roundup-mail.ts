@@ -247,7 +247,7 @@ async function meetings(run: Run, env: RoundupEnv): Promise<number> {
 	for (const { rota, reader } of await readers(run, env.ADMIN_EMAILS)) {
 		for (const m of items) {
 			if (!fitsReader(m.audience, reader)) continue;
-			const when = `${m.date}, ${timeRange(m)}${m.place ? `, ${m.place}` : ''}`;
+			const when = `${monthDay(m.date)}, ${timeRange(m)}${m.place ? `, ${m.place}` : ''}`;
 			const path = `/my/for-you?item=${encodeURIComponent(`meeting:${m.slug}`)}`;
 			const outcome = await sendToMember(run, {
 				kind: 'meeting',

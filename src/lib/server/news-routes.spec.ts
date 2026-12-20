@@ -22,9 +22,9 @@ const env: { DB: ReturnType<typeof memoryD1>; PUBLIC_ORIGIN: string } = {
 const list = await import('../../routes/(admin)/admin/news/+page.server.js');
 const editor = await import('../../routes/(admin)/admin/news/[slug]/+page.server.js');
 const mine = await import('../../routes/(team)/my/news/+page.server.js');
+const worshipMine = await import('../../routes/worship-team/news/+page.server.js');
 const post = await import('../../routes/(team)/my/news/[slug]/+page.server.js');
 const words = await import('../../routes/(admin)/admin/emails/[kind]/+page.server.js');
-const history = await import('../../routes/(admin)/admin/emails/history/+page.server.js');
 
 const locals = (roles: AnyRole[], rota = 'Pat'): App.Locals => ({
 	user: { id: 'u1', email: 'pat@example.com', name: rota },
@@ -35,6 +35,7 @@ const locals = (roles: AnyRole[], rota = 'Pat'): App.Locals => ({
 	onRota: true
 });
 const url = new URL('https://hub.example/admin/news');
+const myUrl = new URL('https://hub.example/my/news');
 const form = (o: Record<string, string>) => {
 	const f = new FormData();
 	for (const [k, v] of Object.entries(o)) f.set(k, v);
@@ -42,6 +43,10 @@ const form = (o: Record<string, string>) => {
 };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const call = (fn: any, ev: Record<string, unknown>) => fn({ url, depends: () => {}, ...ev });
+
+/** The leaders' list, as /my/news now sends it (the old address only forwards). */
+const manageOf = async (roles: AnyRole[]) =>
+	(await call(mine.load, { locals: locals(roles), url: myUrl })).manage;
 
 async function expectStatus(p: Promise<unknown>, status: number) {
 	try {
@@ -76,7 +81,11 @@ afterEach(() => vi.useRealTimers());
 describe('/admin/news', () => {
 	it('is closed to a volunteer and church staff, load and actions alike', async () => {
 		for (const roles of [['volunteer'], ['volunteer', 'viewer']] as AnyRole[][]) {
-			await expectStatus(call(list.load, { locals: locals(roles) }), 403);
+			// The old address only forwards now, after the same check.
+			await expectStatus((async () => call(list.load, { locals: locals(roles) }))(), 403);
+			expect('manage' in (await call(mine.load, { locals: locals(roles), url: myUrl }))).toBe(
+				false
+			);
 			await expectStatus(
 				call(list.actions.start, { locals: locals(roles), request: form({ title: 'x' }) }),
 				403
@@ -122,7 +131,7 @@ describe('/admin/news', () => {
 		const doc = await getBySlug(env.DB as unknown as D1Database, 'announcement', slug);
 		expect(doc?.published?.meta).toEqual({ audience: 'Sound', pinUntil: '2099-01-01' });
 
-		const rows = await call(list.load, { locals: locals(ed) });
+		const rows = await manageOf(ed);
 		expect(rows.items[0]).toMatchObject({
 			slug,
 			state: 'live',
@@ -131,9 +140,9 @@ describe('/admin/news', () => {
 		});
 
 		await call(editor.actions.archive, { locals: locals(ed), params: { slug } });
-		expect((await call(list.load, { locals: locals(ed) })).archived).toHaveLength(1);
+		expect((await manageOf(ed)).archived).toHaveLength(1);
 		await call(editor.actions.unarchive, { locals: locals(ed), params: { slug } });
-		expect((await call(list.load, { locals: locals(ed) })).items).toHaveLength(1);
+		expect((await manageOf(ed)).items).toHaveLength(1);
 	});
 
 	it('refuses an empty title, a past pin date and an unknown audience', async () => {
@@ -222,7 +231,8 @@ describe('/my/news/<slug>', () => {
 	});
 });
 
-describe('/admin/emails words and history', () => {
+// The send history view is in emails-route.spec.ts.
+describe('/admin/emails words', () => {
 	it('is closed to editors, who may not see rota data', async () => {
 		const ed = locals(['volunteer', 'editor']);
 		await expectStatus(call(words.load, { locals: ed, params: { kind: 'wednesday' } }), 403);
@@ -230,7 +240,6 @@ describe('/admin/emails words and history', () => {
 			call(words.actions.save, { locals: ed, params: { kind: 'wednesday' }, request: form({}) }),
 			403
 		);
-		await expectStatus(call(history.load, { locals: ed }), 403);
 	});
 
 	it('previews unsaved words, saves a draft, then publishes', async () => {
@@ -296,10 +305,5 @@ describe('/admin/emails words and history', () => {
 				}),
 				403
 			);
-	});
-
-	it('shows an empty send history until the emails are switched on', async () => {
-		const h = await call(history.load, { locals: locals(['coordinator']) });
-		expect(h).toEqual({ rows: [], sent: 0 });
 	});
 });

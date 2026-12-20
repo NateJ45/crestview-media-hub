@@ -97,6 +97,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 		'creative:lead',
 		'pastor'
 	],
+	'music.read': ['worship:member', 'worship:lead', 'coordinator', 'admin', 'pastor'],
 	'band.manage': ['worship:lead', 'admin'],
 	'band.people': ['worship:lead', 'admin'],
 	'band.enquiries': ['worship:lead', 'admin'],
@@ -534,84 +535,41 @@ describe('the leaders area sub-navigation', () => {
 			'/admin/first-sunday',
 			'/admin/paths',
 			'/admin/courses',
-			'/admin/courses/review',
 			'/admin/checklists',
 			'/admin/news',
+			// Links and checks, the one part of Switches an editor sees.
+			'/admin/switches',
 			'/admin/wiki',
 			'/admin/media',
 			'/admin/pages',
 			'/admin/content',
 			'/admin/content/links',
 			'/admin/content/terms',
-			'/admin/content/verses',
-			'/admin/content/settings',
 			'/admin/content/order',
-			'/admin/content/jobs',
-			'/admin/content/note',
-			'/admin/content/invites'
+			'/admin/content/jobs'
 		]);
 	});
-	it('puts the leaders note behind news.edit and the invitations behind pages.edit, on the page and in the nav', () => {
-		const locals = (roles: AnyRole[]): App.Locals => ({
-			user: { id: 'u1', email: 'sam@example.com', name: 'Sam' },
-			rota: 'Sam',
-			role: 'volunteer',
-			roles,
-			shared: false,
-			onRota: true
-		});
-		const url = new URL('https://hub.example/admin/content');
-		const need = {
-			'/admin/content/note': 'news.edit',
-			'/admin/content/invites': 'pages.edit'
-		} as const;
-		for (const [href, cap] of Object.entries(need)) {
-			const entry = adminPagesFor(['admin', 'coordinator', 'editor', 'volunteer']).find(
-				(p) => p.href === href
-			);
-			expect(entry?.cap, href).toBe(cap);
-			for (const roles of [
-				['volunteer'],
-				['volunteer', 'worship'],
-				['volunteer', 'viewer']
-			] as AnyRole[][]) {
-				expect(hrefs(roles), `${href} for ${roles}`).not.toContain(href);
-				expect(() => requireCan(locals(roles), cap, url), `${href} for ${roles}`).toThrow();
-			}
-			for (const roles of [
-				['volunteer', 'editor'],
-				['volunteer', 'coordinator']
-			] as AnyRole[][]) {
-				expect(hrefs(roles), `${href} for ${roles}`).toContain(href);
-				expect(requireCan(locals(roles), cap, url).myRoles).toEqual(roles);
-			}
-		}
-	});
-	it('shows church staff only the church overview, the worship documents, the clip approvals and the report', () => {
-		const staff = [
-			'/admin/all',
-			'/admin/staff',
-			'/admin/requests',
-			'/admin/worship',
-			'/admin/clips',
-			'/admin/report'
-		];
+	it('shows church staff only the church overview and the report (the files and clips are on the overview)', () => {
+		const staff = ['/admin/all', '/admin/staff', '/admin/report'];
 		expect(hrefs(['volunteer', 'viewer'])).toEqual(staff);
 		expect(hrefs(['guest', 'viewer'])).toEqual(staff);
 	});
-	it('shows Roles to admins only', () => {
-		expect(hrefs(['coordinator'])).not.toContain('/admin/people/roles');
-		expect(hrefs(['admin'])).toContain('/admin/people/roles');
+	// The page joined Your team and Teams (2026-12-19); its Roles part stays with admins.
+	it('shows Roles and teams to whoever has a part of it, and the Roles part to admins only', () => {
+		for (const roles of [['admin'], ['coordinator'], ['guest', 'creative:lead']] as AnyRole[][])
+			expect(hrefs(roles), roles.join()).toContain('/admin/people/roles');
+		expect(hrefs(['editor'])).not.toContain('/admin/people/roles');
+		expect(can(['coordinator'], 'roles.manage')).toBe(false);
+		expect(can(['admin'], 'roles.manage')).toBe(true);
 	});
 	it('shows a volunteer nothing', () => {
 		expect(hrefs(['volunteer'])).toEqual([]);
 	});
-	it('gives church staff three destinations in the sidebar and no empty one', () => {
+	it('gives church staff two destinations in the sidebar and no empty one', () => {
 		const groups = adminGroupsFor(['guest', 'viewer']);
 		expect(groups.map((g) => [g.label, g.href])).toEqual([
 			['Today', '/admin/staff'],
-			['Order of worship', '/admin/worship'],
-			['Insights', '/admin/report']
+			['Reports', '/admin/report']
 		]);
 		for (const g of groups) expect(g.tabs.length).toBeGreaterThan(0);
 	});

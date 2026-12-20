@@ -90,7 +90,7 @@ export async function runMonthlyMail(
 			const mail = reader.child ? forGuardian(base, reader.child) : base;
 			if (await deliver(db, env, kind, month, person.rota, mail, deps)) sent++;
 		}
-		// Counts only, never who: /admin/emails/history.
+		// Counts only, never who: /admin/emails?view=history.
 		if (tried)
 			await db
 				.prepare(

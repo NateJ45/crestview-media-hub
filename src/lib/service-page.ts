@@ -6,19 +6,31 @@ import type { OrderEditorData } from './service-order-edit.js';
 import type { ServiceName } from '#lib/team.js';
 import { addedJobTeams } from '#lib/team-reach.js';
 import type { YourPart } from './your-part.js';
-import type { OrderPageData } from '#lib/server/team-order.js';
+import type { OrderView } from './order-rows.js';
+import type { ServiceMusic } from './music.js';
+import type { MusicSendView } from './music-send.js';
+import type { LateChange } from './order-late.js';
 import type { LeadPart } from '#lib/service-lead.js';
 
 import type { FilesPart } from './service-files.js';
+import type { ShootsPart } from './service-shoots.js';
 import type { TimesPart } from './service-times.js';
 
-/** The four tabs, in the order they are drawn. A tab whose part is not built yet is not drawn. */
+/**
+ * The views of one service, in the order the phone's menu lists them. From 1024px Order and Teams
+ * share the middle and the others are sections of the left column. A view whose part the viewer does
+ * not have is not drawn. `people` is the address people already have; it is called Teams on screen.
+ */
 export const SERVICE_TABS = [
-	{ id: 'people', label: 'People' },
 	{ id: 'order', label: 'Order' },
+	{ id: 'people', label: 'Teams' },
 	{ id: 'times', label: 'Times' },
-	{ id: 'files', label: 'Files' }
+	{ id: 'shoots', label: 'Shoots' },
+	{ id: 'files', label: 'Files' },
+	{ id: 'notes', label: 'Notes' }
 ] as const;
+/** The views that take the middle of the page at a computer. */
+export const MIDDLE_TABS: readonly ServiceTab[] = ['order', 'people'];
 export type ServiceTab = (typeof SERVICE_TABS)[number]['id'];
 export const SERVICE_TAB_IDS: readonly ServiceTab[] = SERVICE_TABS.map((t) => t.id);
 
@@ -48,9 +60,9 @@ export function isServiceDate(v: string): boolean {
 	return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
 }
 
-/** The path of one date's page, keeping the tab when it is not the first. */
+/** The path of one date's page, on one view; without one it opens on the order. */
 export function servicePath(date: string, tab?: string | null): string {
-	return `/my/schedule/${date}${tab && tab !== 'people' ? `?tab=${tab}` : ''}`;
+	return `/my/schedule/${date}${tab ? `?tab=${tab}` : ''}`;
 }
 
 /**
@@ -60,6 +72,10 @@ export function servicePath(date: string, tab?: string | null): string {
 export function orderPath(date: string, service?: ServiceName | null): string {
 	return `/my/schedule/${date}?tab=order${service ? `&service=${service}` : ''}`;
 }
+
+/** The order on paper: one service by its key, or every service of the day. */
+export const printPath = (date: string, key = ''): string =>
+	`/my/schedule/${date}/print${key ? `?service=${encodeURIComponent(key)}` : ''}`;
 
 /** `?service=` words ("Traditional", "trad", "contemporary", "cont") to a service name, else null. */
 export function serviceFromParam(raw: string | null | undefined): ServiceName | null {
@@ -139,6 +155,8 @@ export interface PeoplePart {
 	learning: string;
 	/** Away names and the count, for `rota.read` only; null for everyone else. */
 	away: { count: number; names: string[] } | null;
+	/** Reasons leaders may read, by the name shown in `away`. Left out for everyone else. */
+	awayWhy?: Record<string, string>;
 }
 
 export interface YouChip {
@@ -151,12 +169,14 @@ export interface YouChip {
 
 export interface ServiceHeader {
 	date: string;
-	/** "Sunday 20 December". */
+	/** "Sunday, December 20". */
 	title: string;
 	/** The special service's name, else the prep series' title, else ''. */
 	line: string;
 	prev: string | null;
 	next: string | null;
+	/** Service dates around this one, oldest first: the dots in the date button's calendar. */
+	days: string[];
 	you: YouChip[];
 	/** Jobs past the two chips: "and 1 more". */
 	youMore: number;
@@ -194,16 +214,27 @@ export interface OrderSetlist {
 	playlistUrl: string;
 }
 
-/** The Order tab (slice 2): the run of service as `loadOrder` reads it, cut to what the viewer may read. */
+/** The Order tab: each service's order, cut to what the viewer may read. */
 export interface OrderPart {
-	order: OrderPageData;
-	/** Booth cues are in the data: `live.follow` and an AV side. False is the worship reading. */
+	/** One for each service on the date, earliest first. */
+	views: OrderView[];
+	/** Booth cues are in the data: `live.follow` and an AV side. */
 	booth: boolean;
-	/** The tab offers the songs reading (setlists, with keys). */
+	/** The band's songs are under the order (setlists, with keys). */
 	songs: boolean;
 	setlists: OrderSetlist[];
 	/** The order editor (slice 8): `worship.manage`, a date still to come; null for everyone else. */
 	editor: OrderEditorData | null;
+	/** Charts, lyrics, recordings and links, by the view's key: only services this person may open. */
+	music: Record<string, ServiceMusic>;
+	/** The latest "Send the music" of each service, for `worship.manage`; empty for everyone else. */
+	musicSends: Record<string, MusicSendView>;
+	/** Sending the music is switched on (always false for everyone who may not send it). */
+	musicOn: boolean;
+	/** Changes made after the late hour, by the view's key (order-alerts.ts). */
+	late: Record<string, LateChange>;
+	/** May read who changed the order and put a version back (`worship.manage`). */
+	history: boolean;
 }
 
 /** The way to the live page of the date: "Live now" while a run is live, "Go live" for a caller on the day. */
@@ -229,17 +260,44 @@ export interface ServicePageData {
 	order: OrderPart | null;
 	times: TimesPart | null;
 	files: FilesPart | null;
+	/** Creative's shoots on the date: null without `shoots.read`. */
+	shoots: ShootsPart | null;
 	/** The leader part (slice 6): null for anyone who leads nothing here, else it streams in. */
 	lead: Promise<LeadPart | null> | null;
+	/** The choir's answers for a Sunday, for `choir.manage` only: absent for everyone else, and in a tab from before. */
+	choir?: Promise<ChoirPart | null> | null;
 	/** The person's own part for the date (slice 5), streamed: the sheet draws it with {#await}. */
 	yours: Promise<YourPart | null>;
+	/** May add, copy and change services (`services.edit`, every team's). Absent in a tab from before step 7. */
+	mayMake?: boolean;
+	/** Leads a team here, so may read the history of people and times. */
+	history?: boolean;
 }
 
-/** The tabs to draw: People is always there, a later tab only once its part is not null. */
+/** The choir on one date: who can sing, who can't and each member's answer (first name and last initial). */
+export interface ChoirPart {
+	date: string;
+	yes: string[];
+	no: string[];
+	waiting: number;
+	people: {
+		key: string;
+		label: string;
+		answer: 'yes' | 'no' | '';
+		own: boolean;
+		recordedBy?: string;
+		reason?: string;
+		suggested?: string;
+	}[];
+}
+
+/** The views to draw: one whose part the viewer does not have is left out. */
 export function tabsFor(
-	data: Pick<ServicePageData, 'people' | 'order' | 'times' | 'files'>
+	data: Pick<ServicePageData, 'people' | 'order' | 'times' | 'files' | 'shoots'>
 ): { id: ServiceTab; label: string }[] {
-	return SERVICE_TABS.filter((t) => data[t.id] !== null).map(({ id, label }) => ({ id, label }));
+	return SERVICE_TABS.filter((t) =>
+		t.id === 'notes' ? !!data.files?.notes.length : data[t.id] !== null
+	).map(({ id, label }) => ({ id, label }));
 }
 
 // ---------- counting and folding ----------
@@ -387,17 +445,17 @@ const MONTHS = [
 	'December'
 ];
 
-/** "Sunday 20 December". */
+/** "Sunday, December 20". */
 export function dayTitle(date: string): string {
 	const [y, m, d] = date.split('-').map(Number);
 	const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-	return `${DAYS[dow]} ${d} ${MONTHS[m - 1]}`;
+	return `${DAYS[dow]}, ${MONTHS[m - 1]} ${d}`;
 }
 
-/** "20 December", for "You are next on ...". */
+/** "December 20", for "You are next on ...". */
 export function dayShort(date: string): string {
 	const [, m, d] = date.split('-').map(Number);
-	return `${d} ${MONTHS[m - 1]}`;
+	return `${MONTHS[m - 1]} ${d}`;
 }
 
 /** The answer in words, on the chip and in the sheet. */

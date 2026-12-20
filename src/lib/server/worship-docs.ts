@@ -15,10 +15,15 @@
 //
 // Who may read: `worship.read` (the team and church staff); change: `worship.manage`. These
 // helpers do not check; every route does first.
-import { getMeta } from './db.js';
+import { getMeta, servicesInRange } from './db.js';
+import { fillFromDoc, placesFromChart } from './order-fill.js';
 import { readDocx } from './docx.js';
 import { readPdfLines } from './pdf-text.js';
 import { docxText, pdfText } from '#lib/worship-text.js';
+import { serviceName } from '#lib/catalog.js';
+import { specialName } from '#lib/day-services.js';
+import { targetsOf, type OrderTarget } from '#lib/order-targets.js';
+import { editorKey } from '#lib/service-order-edit.js';
 import { needsAi, WORSHIP_AI_LIMITS, type OrderAi } from './worship-ai.js';
 import {
 	classify,
@@ -30,6 +35,7 @@ import {
 	WORSHIP_KINDS,
 	WORSHIP_SERVICES,
 	type Classified,
+	type FileTarget,
 	type Parsed,
 	type WorshipFile,
 	type WorshipKind,
@@ -73,6 +79,12 @@ export interface WorshipDoc {
 	updatedAt: string;
 	updatedBy: string;
 	archivedAt: string | null;
+	/**
+	 * Whose file it is when a leader said so: a special service, or one added in the hub
+	 * (`editorKey`: the row and the service). '' = it goes by its date and `service`, which then only
+	 * says how it is read.
+	 */
+	target: string;
 	/** Who pressed "Looks right" since it was last read (worship-watch.ts); null when nobody. */
 	checkedBy: string | null;
 }
@@ -95,6 +107,7 @@ type Row = {
 	updated_by: string;
 	archived_at: string | null;
 	checked_by?: string | null;
+	target: string;
 };
 
 function fromRow(r: Row): WorshipDoc {
@@ -121,7 +134,8 @@ function fromRow(r: Row): WorshipDoc {
 		updatedAt: r.updated_at,
 		updatedBy: r.updated_by,
 		archivedAt: r.archived_at,
-		checkedBy: r.checked_by ?? null
+		checkedBy: r.checked_by ?? null,
+		target: r.target
 	};
 }
 
@@ -243,6 +257,8 @@ export type ImportResult =
 			id: string;
 			sunday: string;
 			service: ServiceName;
+			/** Whose file it is, in words. */
+			title: string;
 			kind: WorshipKind;
 			replaced: boolean;
 			parsed: boolean;
@@ -280,6 +296,8 @@ export interface ImportOptions {
 	fix?: Partial<Classified>;
 	/** The AI fallback reader, when it is switched on (`orderAiFor`); absent = code readers only. */
 	ai?: OrderAi | null;
+	/** The one service it is for, when a leader picked a special or an added one. */
+	target?: OrderTarget | null;
 }
 
 /**
@@ -315,8 +333,16 @@ export async function importDoc(
 	};
 	if (c.kind !== first.kind || c.service !== first.service)
 		read = await readFile(input.fileName, c.kind, bytes, c.service);
+	if (opts.target && !fix.service) {
+		const other = await readOther(input.fileName, c.kind, bytes, c.service, read);
+		if (other) {
+			read = other.read;
+			c.service = other.service;
+		}
+	}
 	read = await withAi(read, c.kind, c.service, opts.ai);
 	const { parsed, text } = read;
+	const target = opts.target ? editorKey(opts.target.serviceId, opts.target.service) : '';
 
 	const existing = await db
 		.prepare(`SELECT id FROM worship_docs WHERE message_id = ? AND file_name = ?`)
@@ -334,7 +360,7 @@ export async function importDoc(
 				`UPDATE worship_docs SET status = 'active', sunday = ?, service = ?, kind = ?, mime = ?,
 				 bytes = ?, sha256 = ?, parsed = ?, text = ?, received_at = ?, updated_at = ?,
 					 updated_by = ?, archived_at = NULL, archived_by = NULL, checked_at = NULL,
-					 checked_by = NULL WHERE id = ?`
+					 checked_by = NULL, target = ? WHERE id = ?`
 			)
 			.bind(
 				c.sunday,
@@ -348,6 +374,7 @@ export async function importDoc(
 				input.receivedAt,
 				at,
 				by,
+				target,
 				id
 			)
 			.run();
@@ -355,8 +382,8 @@ export async function importDoc(
 		await db
 			.prepare(
 				`INSERT INTO worship_docs (id, sunday, service, kind, file_name, mime, bytes, sha256, parsed,
-				 text, received_at, message_id, imported_at, updated_at, updated_by)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+				 text, received_at, message_id, imported_at, updated_at, updated_by, target)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 			)
 			.bind(
 				id,
@@ -373,14 +400,74 @@ export async function importDoc(
 				input.messageId,
 				at,
 				at,
-				by
+				by,
+				target
 			)
 			.run();
 	}
-	if (c.kind === 'order')
-		await worshipOrderLine(db, { id, date: c.sunday, service: c.service, version: sha }, now);
-	return { ok: true, id, ...c, replaced: !!existing, parsed: !!parsed, text: !!text };
+	if (c.kind === 'order') {
+		await worshipOrderLine(
+			db,
+			{
+				id,
+				date: c.sunday,
+				service: c.service,
+				version: sha,
+				...(opts.target ? { named: specialName(opts.target.title) } : {})
+			},
+			now
+		);
+		// Last, and never in the way of keeping the file: a date with no order yet takes this one.
+		await fillFromDoc(db, id, now);
+	}
+	if (c.kind === 'blocking') await placesFromChart(db, id, now);
+	const title = opts.target?.title ?? serviceName(c.service);
+	return { ok: true, id, ...c, title, replaced: !!existing, parsed: !!parsed, text: !!text };
 }
+
+/**
+ * A special service's file can be laid out like either of the usual two. When the layout its name
+ * suggests finds no items, the other one is tried; null = no better.
+ */
+async function readOther(
+	fileName: string,
+	kind: WorshipKind,
+	bytes: Uint8Array,
+	service: ServiceName,
+	read: FileRead
+): Promise<{ read: FileRead; service: ServiceName } | null> {
+	if (kind !== 'order' || read.parsed || extOf(fileName) !== 'pdf') return null;
+	const other = WORSHIP_SERVICES.find((s) => s !== service)!;
+	const again = await readFile(fileName, kind, bytes, other);
+	return again.parsed ? { read: again, service: other } : null;
+}
+
+/**
+ * Which service a form's "Service" answer names on a date. One of the usual two is an id; a special
+ * service, or one added in the hub, is its own key (`editorKey`), and must be on that date.
+ * 'invalid' when it is neither.
+ */
+async function serviceAnswer(
+	db: D1Database,
+	answer: string,
+	date: string
+): Promise<{ service: ServiceName } | { target: OrderTarget } | 'invalid'> {
+	if ((WORSHIP_SERVICES as string[]).includes(answer)) return { service: answer };
+	const target = targetsOf(await servicesInRange(db, date, date)).find(
+		(t) => editorKey(t.serviceId, t.service) === answer && ownsFiles(t)
+	);
+	return target ? { target } : 'invalid';
+}
+
+/** The services a file has to be given to by name: every special one, and those added in the hub. */
+export const ownsFiles = (t: Pick<OrderTarget, 'special' | 'service'>): boolean =>
+	t.special || !(WORSHIP_SERVICES as string[]).includes(t.service);
+
+/** The choices "Service" offers on these dates beside the usual two. */
+export const fileTargets = (targets: readonly OrderTarget[]): FileTarget[] =>
+	targets
+		.filter(ownsFiles)
+		.map((t) => ({ key: editorKey(t.serviceId, t.service), title: t.title, date: t.date }));
 
 export function toBase64(bytes: Uint8Array): string {
 	let bin = '';
@@ -394,6 +481,7 @@ export interface UploadInput {
 	bytes: Uint8Array;
 	/** Blank = work it out from the file, as the import does. */
 	sunday?: string;
+	/** One of the usual two, or a special or added service's key on that date (`fileTargets`). */
 	service?: string;
 	kind?: string;
 }
@@ -410,6 +498,10 @@ export function looksLikeItsName(fileName: string, b: Uint8Array): boolean {
 	if (ext === 'doc') return starts(0xd0, 0xcf, 0x11, 0xe0);
 	return false;
 }
+
+/** A service's key in the letters a message id may hold. */
+const uploadMark = (t: OrderTarget) =>
+	editorKey(t.serviceId, t.service).replace(/[^\w-]/g, (c) => `=${c.charCodeAt(0)}=`);
 
 /**
  * A coordinator's own upload on /admin/worship, for the week the email did not arrive or came
@@ -430,9 +522,13 @@ export async function uploadWorshipDoc(
 			return bad('sunday');
 		fix.sunday = input.sunday;
 	}
+	let target: OrderTarget | null = null;
 	if (input.service) {
-		if (!(WORSHIP_SERVICES as string[]).includes(input.service)) return bad('service');
-		fix.service = input.service as ServiceName;
+		// A special service is on one date, so its key needs the date beside it.
+		const a = await serviceAnswer(db, input.service, input.sunday ?? '');
+		if (a === 'invalid') return bad('service');
+		if ('target' in a) target = a.target;
+		else fix.service = a.service;
 	}
 	if (input.kind) {
 		if (!(WORSHIP_KINDS as string[]).includes(input.kind)) return bad('kind');
@@ -446,14 +542,15 @@ export async function uploadWorshipDoc(
 		db,
 		bucket,
 		{
-			messageId: `upload-${nyDay(now)}`,
+			// Two services' files can share a name: the same name replaces only its own service's.
+			messageId: `upload-${nyDay(now)}${target ? `-${uploadMark(target)}` : ''}`,
 			receivedAt: now.toISOString(),
 			subject: '',
 			fileName: input.fileName,
 			data: toBase64(input.bytes)
 		},
 		now,
-		{ by, fix, ai }
+		{ by, fix, ai, target }
 	);
 }
 
@@ -467,6 +564,19 @@ export async function docsForSunday(db: D1Database, sunday: string): Promise<Wor
 	const { results } = await db
 		.prepare(
 			`SELECT * FROM worship_docs WHERE sunday = ? AND status = 'active'
+			 ORDER BY service DESC, CASE kind WHEN 'order' THEN 0 WHEN 'blocking' THEN 1 ELSE 2 END,
+			 file_name`
+		)
+		.bind(sunday)
+		.all<Row>();
+	return results.map(fromRow);
+}
+
+/** Every document filed under one date, archived ones too: a manager's view of that date's Files. */
+export async function docsOnDate(db: D1Database, sunday: string): Promise<WorshipDoc[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT * FROM worship_docs WHERE sunday = ?
 			 ORDER BY service DESC, CASE kind WHEN 'order' THEN 0 WHEN 'blocking' THEN 1 ELSE 2 END,
 			 file_name`
 		)
@@ -509,12 +619,19 @@ export function weekDocs(docs: WorshipDoc[]): WeekDocs {
 			: a;
 	for (const d of docs) {
 		if (d.status !== 'active') continue;
-		files[d.service].push(d);
+		// A service added in the hub, or a special one, can have a file too.
+		(files[d.service] ??= []).push(d);
 		if (d.kind === 'blocking' && d.parsed?.type === 'blocking') blocking = newer(blocking, d);
 		if (d.kind === 'order' && d.parsed?.type === 'order')
 			order[d.service] = newer(order[d.service], d);
 	}
 	return { order, files, blocking };
+}
+
+/** The newest of these that read as an order, whichever of the two layouts it has. */
+export function newestOrder(docs: readonly WorshipDoc[]): WorshipDoc | null {
+	const own = weekDocs(docs.map((d) => ({ ...d, service: 'one' }))).order.one;
+	return docs.find((d) => d.id === own?.id) ?? null;
 }
 
 /** One document as the order page shows it: what it is and its full words. */
@@ -552,7 +669,7 @@ export function pageDocs(w: WeekDocs, service: ServiceName): PageDoc[] {
 		[...new Set(list.map((d) => stem(d.fileName)))]
 			.map((key) => newest(list.filter((d) => stem(d.fileName) === key)))
 			.sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
-	const mine = w.files[service];
+	const mine = w.files[service] ?? [];
 	const out: WorshipDoc[] = [];
 	// The order the run of service was read from leads. Anything else filed as an order stays
 	// on the page (a sheet the file name got wrong, an order that did not read), unless it is
@@ -587,6 +704,13 @@ export function pageDocs(w: WeekDocs, service: ServiceName): PageDoc[] {
 	}));
 }
 
+/** The same for a service whose files are a list of their own: a special one (`docsOf`). */
+export function pageDocsOf(docs: readonly WorshipDoc[]): PageDoc[] {
+	const of = new Map(docs.map((d) => [d.id, d.service]));
+	const one = weekDocs(docs.map((d) => ({ ...d, service: 'one' })));
+	return pageDocs(one, 'one').map((d) => ({ ...d, service: of.get(d.id)! }));
+}
+
 export const fileOf = (d: WorshipDoc): WorshipFile => ({
 	id: d.id,
 	kind: d.kind,
@@ -595,24 +719,80 @@ export const fileOf = (d: WorshipDoc): WorshipFile => ({
 	ext: extOf(d.fileName),
 	bytes: d.bytes,
 	receivedAt: d.receivedAt,
-	status: d.status
+	status: d.status,
+	target: d.target
 });
+
+/**
+ * The documents that belong to one service. The usual two: those filed under them with no other
+ * service named. A special or added service: those given to it. A special service also takes the
+ * date's files that no ordinary service there claims, as long as it is the only special on the date:
+ * with two, nothing says which was meant (`sure`). Nobody's file is ever another service's. Pure.
+ */
+export function docsOf(
+	t: Pick<OrderTarget, 'serviceId' | 'service' | 'special'>,
+	docs: readonly WorshipDoc[],
+	targets: readonly Pick<OrderTarget, 'service' | 'special'>[]
+): { own: WorshipDoc[]; loose: WorshipDoc[]; sure: boolean } {
+	const key = editorKey(t.serviceId, t.service);
+	const own = docs.filter((d) =>
+		d.target ? d.target === key : !t.special && d.service === t.service
+	);
+	if (!t.special) return { own, loose: [], sure: true };
+	const taken = new Set(targets.filter((x) => !x.special).map((x) => x.service));
+	return {
+		own,
+		loose: docs.filter((d) => !d.target && !taken.has(d.service)),
+		sure: targets.filter((x) => x.special).length === 1
+	};
+}
 
 /** The documents card on /my/schedule/next. */
 export async function worshipWeek(db: D1Database, sunday: string): Promise<WorshipWeek> {
-	return weekOf(await docsForSunday(db, sunday), sunday);
+	const [docs, rows] = await Promise.all([
+		docsForSunday(db, sunday),
+		servicesInRange(db, sunday, sunday)
+	]);
+	return weekOf(docs, sunday, targetsOf(rows));
 }
 
 /** The same card from documents already read (the service page reads them once for two uses). */
-export function weekOf(docs: WorshipDoc[], sunday: string): WorshipWeek {
-	const w = weekDocs(docs);
-	const all = [...w.files.Traditional, ...w.files.Contemporary];
+export function weekOf(
+	docs: WorshipDoc[],
+	sunday: string,
+	targets: readonly OrderTarget[]
+): WorshipWeek {
+	// Under its own name: a file given to a special or added service, and the only special's loose ones.
+	const own: { key: string; title: string; mine: WorshipDoc[] }[] = [];
+	const left = new Set(docs);
+	const take = (key: string, title: string, mine: WorshipDoc[]) => {
+		if (mine.length) own.push({ key, title, mine });
+		for (const d of mine) left.delete(d);
+	};
+	let loose: WorshipDoc[] = [];
+	for (const t of targets.filter(ownsFiles)) {
+		const d = docsOf(t, docs, targets);
+		take(editorKey(t.serviceId, t.service), t.title, [...d.own, ...(d.sure ? d.loose : [])]);
+		if (!d.sure) loose = d.loose;
+	}
+	// Two special services and nothing says which was meant: a leader gives it to one.
+	take('loose', 'Not given to a service yet', loose);
+	// A service that has since been taken off the date: its files stay.
+	take(
+		'lost',
+		'A service that was removed',
+		[...left].filter((d) => d.target)
+	);
+	const rest = [...left];
+	const w = weekDocs(rest);
+	const all = docs.filter((d) => d.status === 'active');
 	return {
 		sunday,
 		files: {
 			Traditional: w.files.Traditional.map(fileOf),
 			Contemporary: w.files.Contemporary.map(fileOf)
 		},
+		own: own.map((o) => ({ key: o.key, title: o.title, files: o.mine.map(fileOf) })),
 		ordered: WORSHIP_SERVICES.filter((s) => w.order[s]),
 		latest: all.reduce<string | null>((m, d) => (!m || d.receivedAt > m ? d.receivedAt : m), null)
 	};
@@ -641,6 +821,7 @@ export async function setWorshipStatus(
 
 export interface MoveInput {
 	sunday: string;
+	/** As `UploadInput.service`. */
 	service: string;
 	kind: string;
 }
@@ -657,28 +838,42 @@ export async function moveWorshipDoc(
 ): Promise<'ok' | 'invalid' | 'not_found'> {
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(to.sunday) || Number.isNaN(Date.parse(to.sunday)))
 		return 'invalid';
-	if (!(WORSHIP_SERVICES as string[]).includes(to.service)) return 'invalid';
-	if (!(WORSHIP_KINDS as string[]).includes(to.kind)) return 'invalid';
 	const doc = await getWorshipDoc(db, id);
 	if (!doc) return 'not_found';
-	const read = await reparse(bucket, doc, to.kind as WorshipKind, to.service as ServiceName, ai);
+	// Left where it is, its service may have gone from the date since: the file still keeps it.
+	const stays = !!doc.target && to.service === doc.target && to.sunday === doc.sunday;
+	const a = stays ? null : await serviceAnswer(db, to.service, to.sunday);
+	if (a === 'invalid') return 'invalid';
+	if (!(WORSHIP_KINDS as string[]).includes(to.kind)) return 'invalid';
+	// A special service's file keeps the layout it was read with.
+	const service = a && 'service' in a ? a.service : doc.service;
+	const target = !a
+		? doc.target
+		: 'target' in a
+			? editorKey(a.target.serviceId, a.target.service)
+			: '';
+	const read = await reparse(bucket, doc, to.kind as WorshipKind, service, ai);
 	const parsed = read ? read.parsed : doc.parsed;
 	await db
 		.prepare(
 			`UPDATE worship_docs SET sunday = ?, service = ?, kind = ?, parsed = ?, text = ?,
-			 updated_at = ?, updated_by = ?, checked_at = NULL, checked_by = NULL WHERE id = ?`
+			 updated_at = ?, updated_by = ?, checked_at = NULL, checked_by = NULL, target = ?
+			 WHERE id = ?`
 		)
 		.bind(
 			to.sunday,
-			to.service,
+			service,
 			to.kind,
 			parsed ? JSON.stringify(parsed) : null,
 			read ? read.text : doc.text,
 			now.toISOString(),
 			by,
+			target,
 			id
 		)
 		.run();
+	if (to.kind === 'order') await fillFromDoc(db, id, now);
+	if (to.kind === 'blocking') await placesFromChart(db, id, now);
 	return 'ok';
 }
 

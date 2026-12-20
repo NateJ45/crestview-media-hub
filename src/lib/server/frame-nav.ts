@@ -1,5 +1,5 @@
 // What the signed-in frame's navigation needs from the server: the team focus, the team workspace
-// switch, the Team area's folded groups, chat's unread count and the sidebar's one card. Shared
+// switch, the Team area's folded groups and chat's unread count. Shared
 // by the team layout and the leaders' layout, since a leader page that runs a team is drawn in the
 // team's own frame with its Lead group (lead-nav.ts). Each part never throws.
 import { env } from 'cloudflare:workers';
@@ -14,9 +14,6 @@ import { getNavTeam } from '#lib/server/nav-team.js';
 import { teamInputsFor } from '#lib/server/team-members.js';
 import { creativeHasSundays, showEverythingFor, workspaceTeams } from '#lib/team-focus.js';
 import { personKey } from '#lib/server/person-key.js';
-import { firstRunFor } from '#lib/server/first-run.js';
-import { nextLearningStep } from '#lib/server/my-dashboard.js';
-import { sideCardFrom, type SideCard } from '#lib/side-card.js';
 import { chatOpenFor, chatCounts, viewerOf } from '#lib/server/chat.js';
 import { streamedLater } from '#lib/server/stream.js';
 
@@ -80,28 +77,31 @@ export async function loadTeamSwitch(
 }
 
 /**
- * The sidebar foot's one card (side-card.ts): Get set up while it has steps, else the next step of
- * the person's job path. People with Sundays only; their own row only. Never throws.
+ * Which switched parts this person has: chat, the youth account and the band rota. The frame and
+ * the pages that list destinations (Tools and settings) ask here, so they can never disagree.
  */
-export async function loadSideCard(locals: App.Locals): Promise<SideCard | null> {
-	const rota = locals.rota;
-	if (!rota || !can(locals.roles, 'team.enter')) return null;
-	try {
-		const firstRun = await firstRunFor(env.DB, rota);
-		const feedOn = !!env.LINK_SECRET;
-		const early = sideCardFrom(firstRun, feedOn, null);
-		if (early) return early;
-		return sideCardFrom(firstRun, feedOn, await nextLearningStep(env.DB, rota));
-	} catch (e) {
-		console.error('[side-card] load failed', (e as Error).message);
-		return null;
-	}
+export async function frameSwitches(
+	locals: App.Locals
+): Promise<{ chatOn: boolean; youthOn: boolean; bandOn: boolean }> {
+	const [chatOn, youthOn, band] = await Promise.all([
+		can(locals.roles, 'chat.read')
+			? chatOpenFor(env.DB, viewerOf(locals)).catch(() => false)
+			: false,
+		youthAccountOn(env.DB),
+		// The Worship frame's Band item (the band desk draws in that frame: lead-nav.ts).
+		can(locals.roles, 'band.read')
+			? getHubSettings(env.DB)
+					.then((s) => bandOn(s))
+					.catch(() => false)
+			: false
+	]);
+	return { chatOn, youthOn, bandOn: band };
 }
 
 /**
  * Everything the frame's navigation reads. What decides which items exist (focus, the team switch,
- * folded groups, whether chat is open, the Band item) is awaited, read together; the counts and the
- * sidebar card stream (`streamedLater`) and the frame draws them in place when they arrive
+ * folded groups, whether chat is open, the Band item) is awaited, read together; the counts
+ * stream (`streamedLater`) and the frame draws them in place when they arrive
  * (docs/PERFORMANCE.md "The frame load, 2026-12-10").
  */
 export async function loadFrameNav(locals: App.Locals, rota: string | null | undefined) {
@@ -109,18 +109,11 @@ export async function loadFrameNav(locals: App.Locals, rota: string | null | und
 	// One read of the room list serves both counts.
 	let once: ReturnType<typeof chatCounts> | null = null;
 	const counts = () => (once ??= chatCounts(env.DB, viewer));
-	const [focus, youthOn, chatOn, navGroups, teamSwitch, band] = await Promise.all([
+	const [focus, { chatOn, youthOn, bandOn: band }, navGroups, teamSwitch] = await Promise.all([
 		loadFocus(locals, rota),
-		youthAccountOn(env.DB),
-		can(locals.roles, 'chat.read') ? chatOpenFor(env.DB, viewer).catch(() => false) : false,
+		frameSwitches(locals),
 		getNavGroups(env.DB, personKey(locals)),
-		loadTeamSwitch(locals, rota),
-		// The Worship frame's Band item (the band desk draws in that frame: lead-nav.ts).
-		can(locals.roles, 'band.read')
-			? getHubSettings(env.DB)
-					.then((s) => bandOn(s))
-					.catch(() => false)
-			: false
+		loadTeamSwitch(locals, rota)
 	]);
 	return {
 		focus,
@@ -132,8 +125,6 @@ export async function loadFrameNav(locals: App.Locals, rota: string | null | und
 		chatMentions: chatOn ? streamedLater(() => counts().then((c) => c?.mentions ?? 0), 0) : 0,
 		bandOn: band,
 		navGroups,
-		...teamSwitch,
-		/** Streamed: the sidebar foot's one card. */
-		sideCard: streamedLater(() => loadSideCard(locals), null)
+		...teamSwitch
 	};
 }

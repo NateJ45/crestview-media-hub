@@ -181,7 +181,7 @@ export function sameBox(a: Box, b: Box): boolean {
 }
 
 /**
- * `use:slideMark={{ key, mark, glide }}` on a navigation (sidebar, phone bar, tab strip) whose
+ * `use:slideMark={{ key, mark, glide }}` on a navigation (top bar, phone bar, tab strip) whose
  * current item holds one marker element (`mark`, a selector). A page change moves the marker
  * inside the View Transition (it is a named element). But the frame marks the pressed item at
  * once, before the page's data is in (nav-pending.ts), and that happens outside any transition:
@@ -680,7 +680,7 @@ export function morphOpen(
  * the headed cards rise in turn, lines draw, bars grow, rings fill and numbers count. app.html
  * holds the same list for a full page load (motion.spec.ts keeps them equal).
  */
-export const BUILD_PAGES = ['/admin', '/my', '/admin/report', '/admin/health'] as const;
+export const BUILD_PAGES = ['/admin', '/my', '/admin/report'] as const;
 /** How long the build may run before the page settles to `still` (app.html uses the same). */
 export const BUILD_MS = 1800;
 /** When the data inside a card starts moving, after the card begins to rise (app.css

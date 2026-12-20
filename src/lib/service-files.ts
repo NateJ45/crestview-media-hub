@@ -3,7 +3,8 @@
 // src/lib/server/service-page/files.ts and the one writer is src/lib/server/service-notes.ts.
 import type { NeedStatus } from './prep.js';
 import type { PageTeam } from './service-page.js';
-import type { WorshipWeek } from './worship.js';
+import type { FileTarget, WorshipWeek } from './worship.js';
+import type { ListFile } from './worship-files.js';
 
 export const NOTE_MAX = 500;
 
@@ -48,23 +49,24 @@ export interface PlaylistLink {
 	url: string;
 }
 
-export interface FilesShoot {
-	id: string;
-	title: string;
-	start: string;
-	place: string;
-	shots: string[];
-	spots: { mapId: string; names: string[] } | null;
-	albumUrl: string | null;
-	uploadBy: string | null;
-}
-
 export interface FilesNeed {
 	id: string;
 	what: string;
 	from: string;
 	service: string;
 	status: NeedStatus;
+	/** When it is due, yyyy-MM-ddTHH:mm (added in step 11 for the edit form). */
+	dueAt: string;
+}
+
+/** What a manager of the files (`worship.manage`) holds beyond the readers' list. */
+export interface FilesManage {
+	/** Every file filed under the date, archived ones too, each with how it was read and who looked. */
+	files: ListFile[];
+	/** The early warning about this date's order, with the file it is about (null: none came). */
+	alerts: { title: string; detail: string; docId: string | null }[];
+	/** The special and added services a file can be moved to, by date (five weeks back to a year on). */
+	targets: FileTarget[];
 }
 
 /**
@@ -83,12 +85,20 @@ export interface FilesPart {
 	series: { title: string; preachers: string } | null;
 	/** The band's playlist links (`band.read`, band switch on). */
 	playlists: PlaylistLink[];
-	/** The date's shoots with shot list, spots, album and upload day (`shoots.read`). */
-	shoots: FilesShoot[] | null;
 	/** The Sunday prep list for the date (`prep.manage`). */
 	prep: FilesNeed[] | null;
 	/** May add a file (`worship.manage`). */
 	canAddFile: boolean;
+	/** The services on the date a file can be given to (`worship.manage`). */
+	fileServices: FileTarget[];
+	/** A manager's extras (`worship.manage`); null for everyone else. */
+	manage: FilesManage | null;
+	/** May add, change and remove what we need for the date (`prep.manage`). */
+	prepEdit: boolean;
+	/** The services on the date, as the prep form names them (the empty choice is every service). */
+	prepServices: string[];
+	/** Where else a leader goes from here: the usual order (`order.edit`), the slides (`loop.manage`). */
+	links: { usualOrder: boolean; loop: boolean };
 }
 
 /** True when nothing at all would be drawn, so the tab is not offered as empty furniture. */
@@ -99,6 +109,5 @@ export const filesEmpty = (f: FilesPart): boolean =>
 	!f.readings.length &&
 	!f.series &&
 	!f.playlists.length &&
-	!f.shoots &&
 	!f.prep &&
 	!f.canAddFile;

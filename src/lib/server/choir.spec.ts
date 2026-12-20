@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
 import { can } from '#lib/capabilities.js';
-import { adminPages } from '#lib/admin-nav.js';
+import { MOVED_SCREENS } from '#lib/moved-screens.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { seedRota } from './rota-seed.testutil';
 import {
@@ -75,8 +75,8 @@ describe('who may keep the list', () => {
 			expect(can(roles as never, 'choir.manage')).toBe(false);
 	});
 
-	it('sits in the Band destination behind its own capability', () => {
-		const page = adminPages.find((p) => p.href === '/admin/worship/band/choir');
+	it('is found by search at its new place behind its own capability', () => {
+		const page = MOVED_SCREENS.find((p) => p.href === '/my/team/people?team=worship&view=choir');
 		expect(page?.cap).toBe('choir.manage');
 	});
 

@@ -3,7 +3,7 @@
 	// answer to a meeting (the chosen one stays marked and can be changed).
 	import { Button } from '../ui/index.js';
 	import type { NoticeAction } from '#lib/notices.js';
-	import { noWords, runAction, yesWords } from './send.js';
+	import { noWords, oneAnswer, runAction, yesWords } from './send.js';
 
 	let {
 		action,
@@ -29,8 +29,8 @@
 </script>
 
 <span class="acts" role="group" aria-label="Answer: {title}">
-	{#if action.type === 'confirm'}
-		<Button busy={busy === 'yes'} onclick={() => go('yes')}>I'll be there</Button>
+	{#if oneAnswer(action)}
+		<Button busy={busy === 'yes'} onclick={() => go('yes')}>{yesWords(action)}</Button>
 	{:else}
 		<Button
 			variant={action.type === 'rsvp' && chosen !== 'yes' && chosen ? 'secondary' : 'primary'}

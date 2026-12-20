@@ -8,6 +8,7 @@
 import { serviceName } from './catalog.js';
 import { onTeamNames, teamNameIn } from './team-names.js';
 import { SLOT_INFO } from './admin-info.js';
+import { suggestedWords } from './cant-words.js';
 import { SERVICE_KIND_LABELS, isServiceKind } from './band.js';
 
 const bandKindLabel = (k: string) => (isServiceKind(k) ? SERVICE_KIND_LABELS[k] : 'Band');
@@ -300,8 +301,9 @@ export interface QueueInput {
 		service?: string;
 		/** When they said so. */
 		at?: string;
-		/** Who they say already agreed to cover. */
+		/** Who they suggested; `told` when the hub asks them, else they say the person agreed. */
 		suggested?: string;
+		told?: boolean;
 		ask?: OpenAsk | null;
 	}[];
 	/** Asks sent from the hub that nobody has answered yet. */
@@ -433,7 +435,7 @@ export interface QueueInput {
 	 */
 	swaps?: { id?: string; title: string; agreedAt?: string | null; lapses?: string }[];
 	/** Early warnings about the coming day's order of worship (worship-watch.ts, worship.manage). */
-	orderAlerts?: { title: string; detail: string }[];
+	orderAlerts?: { title: string; detail: string; day?: string }[];
 	/**
 	 * People who pressed "I'm interested" on an invitation and nobody has picked up (rota.read):
 	 * first name, the Roster name for the link (null off the Roster), the job or team in words.
@@ -524,7 +526,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 					: q.sync === 'stale'
 						? 'Planned publishes and cover asks wait until they run. Logs shows when they last ran.'
 						: 'Changes still save. Reload to see the latest; it keeps trying.',
-			href: q.sync === 'stale' ? '/admin/logs' : '/admin/setup',
+			href: q.sync === 'stale' ? '/admin/feedback?show=logs' : '/admin/setup',
 			icon: 'clock'
 		});
 	}
@@ -538,7 +540,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			ago: shortAge(f.at, now),
 			title: `${f.title || 'A fault'} is stopping someone`,
 			detail: from ? `${f.what} ${from}.` : f.what,
-			href: '/admin/faults',
+			href: '/my/gear/faults',
 			icon: 'alert'
 		});
 	}
@@ -550,7 +552,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			ago: shortAge(r.at, now),
 			title: `A message ${r.place} was reported`,
 			detail: r.reason ? `Reason given: ${r.reason}` : 'No reason given. Read it and decide.',
-			href: '/admin/chat',
+			href: '/admin/feedback?show=chat',
 			icon: 'alert'
 		});
 	}
@@ -576,7 +578,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				? `${first.title || 'A fault'} is stopping someone`
 				: `${bareFaults.length} faults are stopping people`,
 			detail: one ? first.what : 'New reports. Open the fault list.',
-			href: '/admin/faults',
+			href: '/my/gear/faults',
 			icon: 'alert'
 		});
 	}
@@ -589,7 +591,9 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				? `${first} has no guardian contact`
 				: `${q.noGuardian.length} under-18s have no guardian contact`,
 			detail: one ? 'Marked under 18. Add who to call.' : 'Add who to call for each.',
-			href: one ? `/admin/people/${encodeURIComponent(first)}#under-18` : '/admin/people/under-18',
+			href: one
+				? `/admin/people/${encodeURIComponent(first)}#under-18`
+				: '/admin/people/safeguarding?view=under-18',
 			icon: 'user'
 		});
 	}
@@ -608,7 +612,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 						.map((m) => `${m.first}: ${m.words}`)
 						.join('. ') + (q.milestones.length > 3 ? ' and others.' : '.'),
 			// Thanks are given from a person's page; /admin/thanks only takes the form's POST.
-			href: '/admin/people',
+			href: '/my/team/people?team=av&view=roster',
 			icon: 'calendar'
 		});
 	}
@@ -647,13 +651,14 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			key: 'order',
 			title: one ? first.title : `${q.orderAlerts.length} things to check on the order of worship`,
 			detail: one ? first.detail : `Starting with: ${first.title}.`,
-			href: '/admin/worship',
+			// The day's own Files, where it is read and fixed.
+			href: `/my/schedule/${one && first.day ? first.day : 'next'}?tab=files`,
 			icon: 'book'
 		});
 	}
 	for (const c of q.cant) {
 		const where = [c.job, c.service && serviceName(c.service)].filter(Boolean).join(', ');
-		const agreed = c.suggested ? ` ${c.person} says ${c.suggested} said yes.` : '';
+		const agreed = c.suggested ? ` ${suggestedWords(c)}.` : '';
 		out.push({
 			key: 'cant',
 			ref: c.gap ?? `${c.date ?? c.day}:${c.person}`,
@@ -681,7 +686,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				[agreed ? `Agreed ${agreed}.` : '', s.lapses ? `Lapses ${s.lapses}.` : '']
 					.filter(Boolean)
 					.join(' ') || 'Approve it to change the rota.',
-			href: '#queue',
+			href: '/admin#queue',
 			icon: 'user'
 		});
 	}
@@ -707,7 +712,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			ago: shortAge(l.at, now),
 			title: `${l.person} asked to learn ${l.job}`,
 			detail: `${l.day}. Asked ${agoWords(l.at, now)}.`,
-			href: jobWordTeam(l.job) === 'creative' ? '/admin/creative#queue' : '/admin#queue',
+			href: '/admin#queue',
 			date: l.date,
 			icon: 'book'
 		});
@@ -777,7 +782,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				when: 'later',
 				title: `${q.laterOpen}${q.open?.length ? ' more' : ''} open ${q.laterOpen === 1 ? 'job' : 'jobs'} on later Sundays`,
 				detail: 'Each one is listed under Later Sundays.',
-				href: '#later',
+				href: '/admin#later',
 				icon: 'calendar'
 			});
 		}
@@ -807,7 +812,9 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			detail: one
 				? `${first.day}. Put someone in, or ask the team.`
 				: `Soonest: ${first.title}, ${first.day}.`,
-			href: one ? `/admin/events?crew=${encodeURIComponent(first.id)}` : '/admin/events',
+			href: one
+				? `/my/events?tab=manage&crew=${encodeURIComponent(first.id)}`
+				: '/my/events?tab=manage',
 			date: first.date,
 			icon: 'calendar'
 		});
@@ -823,7 +830,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			detail: one
 				? `${first.from ? `From ${first.from}. ` : ''}Due within a day. Tick it when it is in.`
 				: `Soonest: ${first.what}, ${first.day}. Each is due within a day.`,
-			href: '/admin/prep',
+			href: `/my/schedule/${first.sunday}?tab=files`,
 			date: first.sunday,
 			icon: 'clock'
 		});
@@ -852,7 +859,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				: `${q.band.length} band services are not complete`,
 			detail: one ? first.words.join('. ') : `Soonest: ${first.label}, ${first.day}.`,
 			date: first.date,
-			href: '/admin/worship/band',
+			href: `/my/schedule/${first.date}?tab=people`,
 			icon: 'calendar'
 		});
 	}
@@ -865,7 +872,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			detail: one
 				? 'Someone has asked the Media Team for help. Accept it, or say why not.'
 				: `Oldest: ${first.title}. Accept each one, or say why not.`,
-			href: '/admin/requests',
+			href: '/my/requests?view=board',
 			icon: 'mail'
 		});
 	}
@@ -909,9 +916,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				? `${first.person} is ready for a sign-off`
 				: `${q.signOffs.length} sign-offs coming up`,
 			detail: one ? `${first.job}. Their next step is yours.` : 'Their next step is yours to tick.',
-			href: one
-				? `/admin/people/${encodeURIComponent(first.person)}`
-				: '/admin/training?view=board',
+			href: one ? `/admin/people/${encodeURIComponent(first.person)}` : '/my/learn/team?view=board',
 			icon: 'route'
 		});
 	}
@@ -929,7 +934,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			href:
 				one && first.rota
 					? `/admin/people/${encodeURIComponent(first.rota)}#interests`
-					: '/admin/people',
+					: '/my/team/people?team=av&view=roster',
 			icon: 'plus'
 		});
 	}
@@ -946,7 +951,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			detail: one
 				? 'Read it on Creative People.'
 				: `Starting with ${first.person.split(' ')[0]}. Read them on Creative People.`,
-			href: '/admin/creative/people#answers',
+			href: '/my/team/people?team=creative&view=roster#answers',
 			icon: 'mail'
 		});
 	}
@@ -979,7 +984,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				ago: shortAge(c.at, now),
 				title: `${c.name.split(' ')[0]} has turned 18`,
 				detail: 'Do they have their own email now? Nothing changes until you keep or end the link.',
-				href: '/admin/people/children',
+				href: '/admin/people/safeguarding?view=children',
 				icon: 'user'
 			});
 			continue;
@@ -990,7 +995,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			ago: shortAge(c.at, now),
 			title: `A guardian asked to link ${c.name.split(' ')[0]}`,
 			detail: "Pick the child's row on the Roster, then say yes. Nobody is emailed.",
-			href: '/admin/people/children',
+			href: '/admin/people/safeguarding?view=children',
 			icon: 'user'
 		});
 	}
@@ -1008,7 +1013,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			key: 'flags',
 			title: n(q.flags, 'document flagged as out of date', 'documents flagged as out of date'),
 			detail: 'Someone says it looks wrong or old. Check it.',
-			href: '/admin/wiki/library',
+			href: '/admin/wiki?kind=documents',
 			icon: 'book'
 		});
 	}
@@ -1021,7 +1026,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				"sermon clips waiting for the preacher's OK"
 			),
 			detail: 'The Creative team marked them. A post from a clip cannot be ready without the OK.',
-			href: '/admin/clips',
+			href: '/admin/staff#clips',
 			icon: 'clock'
 		});
 	}
@@ -1105,7 +1110,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				q.misses.length === 1
 					? `Searched on ${first.devices} devices in two weeks, with nothing found.`
 					: `Starting with "${first.words}".`,
-			href: '/admin/search',
+			href: '/admin/feedback?show=search',
 			icon: 'search'
 		});
 	}
@@ -1121,7 +1126,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				q.gaps.length === 1
 					? `Asked on ${first.devices} devices in two weeks without a helpful answer.`
 					: `Starting with "${first.words}".`,
-			href: '/admin/search#gaps',
+			href: '/admin/feedback?show=search#gaps',
 			icon: 'book'
 		});
 	}
@@ -1277,7 +1282,7 @@ export interface QueueSource {
 			/** The service row's id (`GapSlot.id`). */
 			id?: string;
 			slot: string;
-			decline?: { person: string; at?: string; suggested?: string } | null;
+			decline?: { person: string; at?: string; suggested?: string; told?: boolean } | null;
 			request?: { status: string; asked?: string; expiresAt?: string } | null;
 			/** "Ask in turn" for this open job (rota.read pages only). */
 			cascade?: { status: string; steps: { name: string; status: string }[] } | null;
@@ -1333,7 +1338,7 @@ export interface QueueSource {
 	/** Only read for people with `swaps.approve`. */
 	swaps?: { id?: string; title: string; agreedAt?: string | null; expiresAt?: string }[];
 	/** Only read for people with `worship.manage`. */
-	orderAlerts?: { title: string; detail: string }[];
+	orderAlerts?: { title: string; detail: string; day?: string }[];
 	/** Only read for people with `events.manage`: their teams' events still short of crew. */
 	events?: { id: string; title: string; date: string; open: number }[];
 	/** Only read for people with `prep.manage`: Sunday prep things waiting and due within a day. */
@@ -1440,6 +1445,7 @@ export function queueInputFrom(
 					...where(s.slot),
 					at: s.decline!.at,
 					suggested: s.decline!.suggested || undefined,
+					told: s.decline!.told || undefined,
 					ask: openAsk(s, now)
 				})),
 			...cants.map((p) => ({

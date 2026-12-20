@@ -9,7 +9,7 @@
 //   traced back to one person (no "busiest", no shares, no per-person rows).
 // Never red, never a streak, nothing that counts down, never an away date.
 import { NOT_NEEDED, type Service } from '#lib/rota-types.js';
-import { orderedServiceIds } from './catalog.js';
+import { orderedServiceIds } from './service-sort.js';
 import { allSlots, serviceSlots } from '#lib/slots.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
 import { firstNames } from '#lib/next-sunday.js';

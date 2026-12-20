@@ -1,19 +1,26 @@
 <script lang="ts">
 	// Team news: short updates from the leaders. Pinned posts lead as featured cards, then rows
 	// under date headings; the filters, search and sort live in the address (NewsFeed, DESIGN.md
-	// "Team news page"). "Write team news" is in the header menu (by capability).
-	import { PageHeader } from '#lib/components/ui/index.js';
+	// "Team news page"). A leader who may write news also has the list of every item (drafts and
+	// the archive) one step away at `?manage=1`, with "Write news" in the header.
+	import { page } from '$app/state';
+	import { Button, PageHeader } from '#lib/components/ui/index.js';
 	import NewsFeed from '#lib/components/team/NewsFeed.svelte';
+	import NewsManage from '#lib/components/team/NewsManage.svelte';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
+	const managing = $derived(!!data.manage && page.url.searchParams.get('manage') === '1');
+	let startOpen = $state(false);
 	const fresh = $derived(data.items.filter((n) => n.unread).length);
 	const status = $derived(
-		!data.items.length
-			? undefined
-			: fresh
-				? `${fresh} new`
-				: `${data.items.length} ${data.items.length === 1 ? 'update' : 'updates'}`
+		managing
+			? `${data.manage?.items.length ?? 0} published or drafted${data.manage?.archived.length ? `, ${data.manage.archived.length} archived` : ''}.`
+			: !data.items.length
+				? undefined
+				: fresh
+					? `${fresh} new`
+					: `${data.items.length} ${data.items.length === 1 ? 'update' : 'updates'}`
 	);
 </script>
 
@@ -23,10 +30,30 @@
 	<PageHeader
 		title="Team news"
 		{status}
-		menu={data.canEdit
-			? [{ label: 'Write team news', href: '/admin/news', icon: 'edit' }]
+		back={managing
+			? { href: '/my/news', label: 'Team news' }
+			: page.data.chatOn
+				? { href: '/my/chat', label: 'Chat' }
+				: undefined}
+		menu={data.manage && !managing
+			? [{ label: 'Manage team news', href: '?manage=1', icon: 'edit' }]
 			: undefined}
-	/>
+	>
+		{#snippet actions()}
+			{#if managing && data.manage?.canStart}
+				<Button type="button" icon="plus" onclick={() => (startOpen = true)}>Write news</Button>
+			{/if}
+		{/snippet}
+	</PageHeader>
 
-	<NewsFeed items={data.items} today={data.today} showMine={data.showMine} myTeams={data.myTeams} />
+	{#if managing && data.manage}
+		<NewsManage manage={data.manage} {form} bind:startOpen />
+	{:else}
+		<NewsFeed
+			items={data.items}
+			today={data.today}
+			showMine={data.showMine}
+			myTeams={data.myTeams}
+		/>
+	{/if}
 </div>

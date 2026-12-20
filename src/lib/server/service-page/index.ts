@@ -20,17 +20,36 @@ import { addDays, servicesInRange, sundaysFor } from '../db.js';
 import { listSeries } from '../prep.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
 import { filesPart } from './files.js';
+import { shootsPart } from './shoots.js';
 import { orderPart } from './order.js';
 import { leadPart } from './lead.js';
+import { choirPart } from './choir.js';
 import { ensureBandDay, loadPeople } from './people.js';
 import { rosterName } from '../own-place.js';
 import { isGuestKey } from '#lib/worship-access.js';
-import { leadTeams } from '#lib/service-lead.js';
+import { leadTeams, type LeadPart } from '#lib/service-lead.js';
 import { timesPart } from './times.js';
 import { loadYourPart } from './your-part.js';
 import { streamed } from '../stream.js';
 import { seatTeams } from '../team-part.js';
 import { currentRun } from '../live.js';
+import { reachesAll } from '#lib/team-reach.js';
+import { seesHistory } from './history.js';
+
+/** How far the header's calendar reaches either side of the date, in days. */
+const CALENDAR_DAYS = 370;
+
+/** The service dates around this one, for the dots in the header's calendar. */
+export async function daysAround(db: D1Database, date: string): Promise<string[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT DISTINCT substr(date, 1, 10) AS day FROM services
+			 WHERE date >= ? AND date < ? ORDER BY day`
+		)
+		.bind(addDays(date, -CALENDAR_DAYS), addDays(date, CALENDAR_DAYS + 1))
+		.all<{ day: string }>();
+	return results.map((r) => r.day);
+}
 
 async function neighbour(
 	db: D1Database,
@@ -76,12 +95,28 @@ export async function liveLinkFor(
 	return null;
 }
 
+/**
+ * One date's leader part by itself, for Many weeks' fill panel: the same function, so who may fill
+ * what is decided in one place. Null for anyone who leads nothing, on a past date, or while acting.
+ */
+export async function leadOn(
+	db: D1Database,
+	viewer: ServiceViewer,
+	date: string,
+	today: string
+): Promise<LeadPart | null> {
+	const leads = leadTeams(viewer.roles as AnyRole[], true).length || seatTeams(viewer.roles).length;
+	if (!leads || viewer.acting || date < today) return null;
+	const rows = await servicesInRange(db, date, date);
+	return leadPart(db, viewer, { date, today, rows, team: null });
+}
+
 export async function loadServicePage(
 	db: D1Database,
 	asked: ServiceViewer,
 	date: string,
 	today: string,
-	opts: { arrivals?: boolean } = {}
+	opts: { arrivals?: boolean; bandSalt?: string } = {}
 ): Promise<ServicePageData> {
 	// Off the rota the name is only what someone typed: "you" is their own Roster row, or nobody.
 	const viewer = isGuestKey(asked.person)
@@ -90,31 +125,41 @@ export async function loadServicePage(
 	const roles = viewer.roles as AnyRole[];
 	const rowsP = servicesInRange(db, date, date);
 	const seriesP = can(roles, 'prep.read') ? listSeries(db).catch(() => []) : Promise.resolve([]);
-	const [prev, next] = await Promise.all([
-		neighbour(db, date, 'before'),
-		neighbour(db, date, 'after')
-	]);
-	const rows = await rowsP;
+	const aroundP = Promise.all([neighbour(db, date, 'before'), neighbour(db, date, 'after')]);
+	// The band's services for the date exist for everyone, not only after a leader opens the desk.
+	// Beside the rota rows, which it neither reads nor changes: one wait, not three.
+	const [rows] = await Promise.all([rowsP, ensureBandDay(db, date, today, viewer)]);
 	const team = PAGE_TEAM_IDS.find((t) => yourTeams(roles, []).has(t)) ?? null;
 	const day: ServiceDay = { date, today, rows, team };
-	// The band's services for the date exist for everyone, not only after a leader opens the desk.
-	await ensureBandDay(db, date, today, viewer);
 	// Your part reads the person's own rows beside everything else and never holds the page up.
 	const yours = streamed(() => loadYourPart(db, viewer, day, opts), null);
-	const [peopleRead, series, order, times, files, live] = await Promise.all([
-		loadPeople(db, viewer, day),
-		seriesP,
-		orderPart(db, viewer, day),
-		timesPart(db, viewer, day),
-		filesPart(db, viewer, day, seriesP),
-		liveLinkFor(db, viewer, date, today)
-	]);
+	const peopleP = loadPeople(db, viewer, day);
+	const [peopleRead, series, order, times, files, shoots, live, days, [prev, next], nextDate] =
+		await Promise.all([
+			peopleP,
+			seriesP,
+			orderPart(db, viewer, day),
+			timesPart(db, viewer, day, { bandSalt: opts.bandSalt }),
+			filesPart(db, viewer, day, seriesP),
+			shootsPart(db, viewer, day),
+			liveLinkFor(db, viewer, date, today),
+			// A guardian opens only their child's own days, so the calendar offers them none.
+			viewer.acting ? [] : daysAround(db, date),
+			aroundP,
+			// Only for someone with no job here, and it starts as soon as that is known.
+			peopleP.then(({ you }) => (you.length ? null : nextOn(db, viewer.rota, date)))
+		]);
 	const { people, you } = peopleRead;
 	// The leader part starts now and streams: null for anyone who leads nothing, so it is never in
 	// their data. A failure leaves the page as a plain read (`streamed`).
 	const lead =
 		(leadTeams(roles, true).length || seatTeams(roles).length) && !viewer.acting && date >= today
 			? streamed(() => leadPart(db, viewer, day), null)
+			: null;
+	// The choir's answers (choir.manage, a Sunday not yet past) stream too: null for anyone else.
+	const choir =
+		can(roles, 'choir.manage') && !viewer.acting && date >= today
+			? streamed(() => choirPart(db, viewer, date, today, opts.bandSalt ?? ''), null)
 			: null;
 	const line = rows.find((r) => r.special && r.note)?.note ?? seriesFor(series, date)?.title ?? '';
 	const header: ServiceHeader = {
@@ -123,22 +168,27 @@ export async function loadServicePage(
 		line,
 		prev,
 		next,
+		days,
 		you: you.slice(0, 2),
 		youMore: Math.max(0, you.length - 2),
-		nextOn: you.length ? null : await nextOn(db, viewer.rota, date)
+		nextOn: nextDate
 	};
 	return {
 		date,
 		today,
 		header,
-		empty: !rows.length && !people.events.length,
-		back: { href: MANY_WEEKS_HREF, label: 'Schedule' },
+		empty: !rows.length && !people.events.length && !shoots?.list.length,
+		back: { href: MANY_WEEKS_HREF, label: 'Services' },
 		live,
 		people,
 		order,
 		times,
 		files,
+		shoots,
 		lead,
-		yours
+		choir,
+		yours,
+		mayMake: !viewer.acting && reachesAll(roles, 'services.edit'),
+		history: !viewer.acting && seesHistory(roles)
 	};
 }

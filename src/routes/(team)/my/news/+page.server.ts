@@ -11,13 +11,17 @@ import { coverViews } from '#lib/server/news-cover.js';
 import { todayIso } from '#lib/server/db.js';
 import type { NewsTeam } from '#lib/news-view.js';
 import { requireCan } from '#lib/server/guards.js';
+import { loadNewsManage, newsListActions } from '#lib/server/news-list-route.js';
 import { personKey } from '#lib/server/person-key.js';
-import type { PageServerLoad } from './$types';
+import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	// Everyone on a team, on the rota or off it (news.read, flow audit 2026-12-11). The "seen" marker
 	// and unread are keyed by personKey: off the rota that is guest:<sign-in id>, never a typed name.
 	requireCan(locals, 'news.read', url);
+	// The leaders' list (drafts, archive, "Write news") is read beside the feed and only for someone
+	// who may write news: for anyone else it is not in the data at all (news-list-route.ts).
+	const manage = loadNewsManage(locals, url);
 	const rota = personKey(locals);
 	const today = todayIso();
 	const reader = await readerFor(env.DB, rota, locals.roles, today);
@@ -25,7 +29,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	await markSeen(env.DB, rota);
 	// A cover is drawn only while its picture still passes the rule (one query for all of them).
 	const covers = await coverViews(env.DB, found);
+	const managed = await manage;
 	return {
+		...(managed ? { manage: managed } : {}),
 		canEdit: can(locals.roles, 'news.edit'),
 		today,
 		/** "For me" means a job or service of yours; leaders who see everything have none. */
@@ -35,3 +41,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		items: found.map((n) => listRow(n, reader, covers.get(n.slug) ?? null))
 	};
 };
+
+// "Write news" from the leaders' list: starts a draft and opens its editor. Checks 'news.write' again.
+export const actions: Actions = newsListActions;

@@ -10,14 +10,15 @@ import type { JobTone, ServiceName } from '#lib/team.js';
 
 export const orderChecked = false;
 
-export type ItemKind = 'song' | 'read' | 'word' | 'talk';
+export type ItemKind = 'song' | 'read' | 'word' | 'talk' | 'media';
 
 /** The label bar's word for each kind, in the order the key lists them. */
 export const KINDS: { key: ItemKind; label: string }[] = [
 	{ key: 'song', label: 'Music' },
 	{ key: 'read', label: 'Reading' },
 	{ key: 'word', label: 'Sermon' },
-	{ key: 'talk', label: 'Spoken' }
+	{ key: 'talk', label: 'Spoken' },
+	{ key: 'media', label: 'Media' }
 ];
 
 export const kindLabel = (k: ItemKind) => KINDS.find((x) => x.key === k)!.label;

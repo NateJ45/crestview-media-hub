@@ -45,6 +45,7 @@ import {
 	type StoredTeam,
 	type TeamId
 } from '#lib/teams.js';
+import { keptWhile } from './timing.js';
 import { trainingRow } from './training-paths.js';
 
 export interface Profile extends ProfileText {
@@ -422,7 +423,16 @@ async function publishedStaff(db: D1Database): Promise<StaffMember[]> {
  * with no picture of their own who is on the published Church staff list gets that photo
  * (`staff` face). Never for anyone the minors list holds, nor over a hidden picture.
  */
-export async function loadFaces(db: D1Database, today = todayIso()): Promise<Faces> {
+export function loadFaces(db: D1Database, today = todayIso()): Promise<Faces> {
+	// Nearly every page asks for it: kept until a picture, a young person's answers, the Roster or
+	// the staff page changes (timing.ts `keptWhile`), so a hidden picture is gone at the next request.
+	return keptWhile(db, `faces:${today}`, FACE_TABLES, () => readFaces(db, today));
+}
+
+/** Every table `readFaces` reads; chat-people-kept.spec.ts fails when one is missing. */
+export const FACE_TABLES = ['profiles', 'minors', 'people', 'documents'] as const;
+
+async function readFaces(db: D1Database, today: string): Promise<Faces> {
 	const out: Faces = {};
 	const [profiles, minors, people, staff] = await Promise.all([
 		listProfiles(db),
@@ -482,7 +492,14 @@ const onRota = (p: Person) => p.status.trim().toLowerCase() === 'on rota';
  */
 export async function loadDirectory(
 	db: D1Database,
-	viewer: { person: string; moderate: boolean },
+	viewer: {
+		person: string;
+		moderate: boolean;
+		/** Teams added in the hub whose people this viewer may see (people-teams.ts). Left out: none. */
+		added?: readonly TeamId[];
+		/** Teams whose members this viewer may take off: their row numbers come with the people. */
+		manages?: readonly TeamId[];
+	},
 	today = todayIso()
 ): Promise<DirectoryPerson[]> {
 	const [people, training, meta, profiles, grants, minors, teamRows, services] = await Promise.all([
@@ -496,6 +513,7 @@ export async function loadDirectory(
 		// The schedule rows teamsFor derives from, so a Photo or Video slot holder is Creative.
 		servicesInRange(db, derivedSince(today), '9999-12-31')
 	]);
+	const teamOrder = [...TEAM_ORDER, ...(viewer.added ?? [])];
 	const coordinators = parseCoordinators(meta?.setup?.coordinators);
 	const byPerson = new Map(profiles.map((p) => [faceKey(p.person), p]));
 	const live = grants.filter((g) => !g.revokedAt);
@@ -537,10 +555,14 @@ export async function loadDirectory(
 				held.filter((m) => m.level === 'lead').map((m) => `${m.team}:lead`)
 			);
 			if (coordinator) leads.add('av:lead');
-			return { p, row, coordinator, mine, teams, leads };
+			const rows = memberRows(
+				teamRows.filter((m) => isThem(p, m) && !held.find((h) => h.team === m.team)?.derived),
+				viewer.manages
+			);
+			return { p, row, coordinator, mine, teams, leads, rows };
 		})
 		.filter(({ p, coordinator, teams }) => onRota(p) || coordinator || teams.size > 0)
-		.map(({ p, row, coordinator, mine, teams, leads }): DirectoryPerson => {
+		.map(({ p, row, coordinator, mine, teams, leads, rows }): DirectoryPerson => {
 			const prof = byPerson.get(faceKey(p.rota)) ?? blankProfile(p.rota);
 			const tags = [
 				...(coordinator ? ['AV leader'] : []),
@@ -558,8 +580,9 @@ export async function loadDirectory(
 				you: faceKey(p.rota) === faceKey(viewer.person),
 				coordinator,
 				tags,
-				teams: TEAM_ORDER.filter((t) => teams.has(t)),
-				leads: TEAM_ORDER.filter((t) => leads.has(`${t}:lead`)),
+				teams: teamOrder.filter((t) => teams.has(t)),
+				leads: teamOrder.filter((t) => leads.has(`${t}:lead`)),
+				...rows,
 				jobs: TRAINING_JOBS.flatMap((job) => {
 					const level = (row?.[job] ?? '').trim().toLowerCase();
 					if (level !== 'trained' && level !== 'training') return [];
@@ -579,28 +602,46 @@ export async function loadDirectory(
 					: null
 			};
 		})
-		.concat(offRosterTeam(people, teamRows, live))
+		.concat(offRosterTeam(people, teamRows, live, teamOrder, viewer.manages))
 		.sort(byDirectoryOrder);
+}
+
+/** `{ rows }` for the teams a viewer may change: each member row's number. A lead's row never. */
+function memberRows(
+	rows: readonly { id: number; team: TeamId; level: string }[],
+	manages: readonly TeamId[] = []
+): Pick<DirectoryPerson, 'rows'> {
+	const mine = rows.filter((m) => m.level === 'member' && manages.includes(m.team));
+	return mine.length ? { rows: Object.fromEntries(mine.map((m) => [m.team, m.id])) } : {};
 }
 
 /**
  * People on a team who are not on the Roster (a band or choir member who signs in off it: a stored
  * team row of kind 'email'). Their whole name, as Roster people show (Nathan, 2026-12-14), never an
  * email, phone or profile words: they have no Roster row, so nothing else about them is held here.
+ * The directory tells people apart by `rota`, so a name somebody already has gets a number there
+ * ("Jordan Lee (2)"), never in the shown name: else the page breaks on two people with one name, and
+ * this one would be given the other's picture and leaders' notes.
  */
 function offRosterTeam(
 	people: readonly Person[],
 	rows: readonly {
+		id: number;
 		kind: string;
 		subject: string;
 		team: TeamId;
 		level: string;
 		name: string | null;
 	}[],
-	grants: readonly { kind: string; subject: string; role: string; name: string | null }[]
+	grants: readonly { kind: string; subject: string; role: string; name: string | null }[],
+	order: readonly TeamId[],
+	manages?: readonly TeamId[]
 ): DirectoryPerson[] {
 	const rostered = new Set(people.map((p) => p.email.trim().toLowerCase()).filter(Boolean));
-	const byEmail = new Map<string, { name: string; teams: Set<TeamId>; leads: Set<TeamId> }>();
+	const byEmail = new Map<
+		string,
+		{ subject: string; name: string; teams: Set<TeamId>; leads: Set<TeamId> }
+	>();
 	// A team grant off the Roster counts like a stored team row. Youth is never listed here: a young
 	// person off the Roster has no under-18 record to check, so they stay out of the directory.
 	const fromGrants = grants.flatMap((g) => {
@@ -611,6 +652,7 @@ function offRosterTeam(
 	for (const m of [...rows, ...fromGrants].filter((x) => x.team !== 'youth')) {
 		if (m.kind !== 'email' || rostered.has(m.subject.trim().toLowerCase())) continue;
 		const e = byEmail.get(m.subject) ?? {
+			subject: m.subject,
 			name: m.name ?? '',
 			teams: new Set<TeamId>(),
 			leads: new Set<TeamId>()
@@ -620,12 +662,19 @@ function offRosterTeam(
 		if (m.level === 'lead') e.leads.add(m.team);
 		byEmail.set(m.subject, e);
 	}
+	const taken = new Set(people.map((p) => faceKey(p.rota)));
+	const ownKey = (name: string) => {
+		let key = name;
+		for (let n = 2; taken.has(faceKey(key)); n++) key = `${name} (${n})`;
+		taken.add(faceKey(key));
+		return key;
+	};
 	return [...byEmail.values()]
 		.filter((e) => e.name.trim())
 		.map((e): DirectoryPerson => {
 			const shown = e.name.trim().replace(/\s+/g, ' ');
 			return {
-				rota: shown,
+				rota: ownKey(shown),
 				name: shown,
 				you: false,
 				coordinator: false,
@@ -633,8 +682,12 @@ function offRosterTeam(
 					...(e.leads.has('worship') ? ['Worship leader'] : []),
 					...(e.leads.has('creative') ? ['Creative leader'] : [])
 				],
-				teams: TEAM_ORDER.filter((t) => e.teams.has(t)),
-				leads: TEAM_ORDER.filter((t) => e.leads.has(t)),
+				teams: order.filter((t) => e.teams.has(t)),
+				leads: order.filter((t) => e.leads.has(t)),
+				...memberRows(
+					rows.filter((m) => m.kind === 'email' && m.subject === e.subject && !e.leads.has(m.team)),
+					manages
+				),
 				jobs: [],
 				bio: '',
 				does: '',

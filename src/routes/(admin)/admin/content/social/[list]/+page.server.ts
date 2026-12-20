@@ -44,6 +44,8 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 	const { def } = await listOr404(locals, url, params.list);
 	const doc = await getSocialDoc(env.DB, def.key);
 	return {
+		/** Website and words is behind them; a youth approver has only these lists. */
+		fromWords: can(locals.roles, 'content.list'),
 		list: { key: def.key, title: def.title, hint: def.hint, where: def.where, fields: def.fields },
 		items: editorItems(def.key, doc),
 		builtIn: defaultItems(def.key),

@@ -140,7 +140,7 @@
 	<form id="{uid}-keep" method="POST" action="?/refuseSwap" use:busyEnhance={settle('keep')}>
 		<input type="hidden" name="swap" value={swap.id} />
 	</form>
-	<p class="foot"><a href="/admin/logs">Swaps decided lately</a></p>
+	<p class="foot"><a href="/admin/feedback?show=logs">Swaps decided lately</a></p>
 </div>
 
 <style>

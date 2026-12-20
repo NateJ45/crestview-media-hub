@@ -11,6 +11,7 @@ import { isSlotKey } from '#lib/slots.js';
 import { askExpiry, daysUntil, mayAskNow, waitHours } from '#lib/cover-cascade.js';
 import { rowState } from '#lib/service-day.js';
 import { longDate } from '#lib/team.js';
+import { placeOn } from './mail-words.js';
 import { askableFor } from './admin-data.js';
 import { audit, getMeta, getService, todayIso } from './db.js';
 import { cascadeOn, getHubSettings } from './hub-settings.js';
@@ -166,7 +167,9 @@ async function step(db: D1Database, c: Row, now: Date): Promise<StepResult> {
 	const { results: before } = await db
 		.prepare(
 			`SELECT asked FROM slot_requests WHERE service_id = ? AND slot = ?
-			 AND status IN ('no', 'expired', 'failed')`
+			 AND (status IN ('no', 'expired', 'failed')
+			   -- Somebody a teammate suggested has had their one message (suggested-asks.ts).
+			   OR (suggested_by IS NOT NULL AND outcome <> 'Not asked'))`
 		)
 		.bind(c.service_id, slot)
 		.all<{ asked: string }>();
@@ -331,7 +334,7 @@ export async function startCascade(
 	}
 	await audit(db, by, 'startCascade', { id: c.id, serviceId, slot });
 	const r = await safeStep(db, c, now);
-	const what = `${slotWords(slot)} on ${longDate(s.date)}`;
+	const what = `${slotWords(slot, placeOn(s))} on ${longDate(s.date)}`;
 	if (r.asked)
 		return {
 			ok: true,

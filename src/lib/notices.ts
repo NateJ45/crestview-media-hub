@@ -78,6 +78,10 @@ export type ForYouKind =
 	// Borrowed kit is past its due day: a calm heads-up to the borrower, hub only, never pushed.
 	| 'kit-due'
 	| 'worship-order'
+	// The order of a service you are on changed after it was shown (order-alerts.ts). A late one
+	// asks for "Seen it". Pushed with the day and how many of each change, never an item or a name.
+	| 'order-change'
+	| 'music-sent'
 	// Youth approvers (social.youth.approve, youth switch on): a youth post waiting for a check,
 	// or a posted one that picks someone no longer on the OK-to-post list. Never pushed.
 	| 'youth-check'
@@ -203,6 +207,9 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	// The coming day's order has not come in or did not read well (worship-watch.ts): a
 	// heads-up, in the hub only, never pushed.
 	'worship-order': coord('requests', 'heads', 'book', 'pp', 'Order of worship'),
+	'order-change': meta('schedule', 'heads', 'edit', 'pp', 'Order changed', true),
+	// Only beside the email a worship leader sent (music-sends.ts): adding a file tells nobody.
+	'music-sent': meta('schedule', 'heads', 'book', 'pp', 'Music', true),
 	// Not a coordinator mark: most youth approvers are not coordinators. In the hub only.
 	'youth-check': meta('requests', 'answer', 'check', 'photo', 'Youth check'),
 	// Someone asked for you by name: it needs the person, so it may go to a phone (fixed words).
@@ -245,6 +252,7 @@ export type NoticeAction =
 	| { type: 'confirm'; serviceId: string }
 	| { type: 'cover'; requestId: string }
 	| { type: 'shoot-ask'; askId: string }
+	| { type: 'order-seen'; date: string; alertId: number; change: number }
 	| { type: 'swap'; swapId: string }
 	| { type: 'rsvp'; meeting: string; answer: 'yes' | 'no' | null };
 
@@ -263,6 +271,8 @@ export interface NoticeItem {
 	action?: NoticeAction;
 	/** More for the detail pane, one line each. */
 	lines?: string[];
+	/** Words safe for a phone, when the detail is not (push-rules.ts). */
+	phone?: string;
 	/** The day the thing is about, in words, shown instead of when it was posted. */
 	when?: string;
 	/** Whose work it is, so a workspace can list its own first. Absent: everyone's. */
@@ -280,6 +290,7 @@ export const KIND_TEAM: Partial<Record<ForYouKind, NoticeTeam>> = {
 	'request-given': 'creative',
 	'band-seat': 'worship',
 	'band-cover': 'worship',
+	'music-sent': 'worship',
 	review: 'creative',
 	'kit-due': 'creative',
 	fault: 'av',
@@ -326,6 +337,7 @@ const RANK: Record<NoticePriority, number> = { answer: 0, heads: 1, fyi: 2 };
 const URGENT: readonly ForYouKind[] = [
 	'ask',
 	'swap-ask',
+	'order-change',
 	'confirm',
 	'cant',
 	'band-cover',

@@ -19,8 +19,23 @@ const PROSEMIRROR = [
 	'prosemirror-view'
 ];
 
+/**
+ * The UI kit's index only passes components on. Without this the bundler keeps everything it names
+ * together, so every signed-in page downloaded every chart, table and board in one 50 KB file
+ * (docs/PERFORMANCE.md "Full pass, 2026-12-19"). With it a page takes what it uses.
+ */
+const uiKitByPiece = {
+	name: 'hub:ui-kit-by-piece',
+	transform(code: string, id: string) {
+		return /[\\/]src[\\/]lib[\\/]components[\\/]ui[\\/]index\.ts$/.test(id.split('?')[0])
+			? { code, map: null, moduleSideEffects: false }
+			: null;
+	}
+};
+
 export default defineConfig({
 	plugins: [
+		uiKitByPiece,
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.

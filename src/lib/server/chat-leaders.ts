@@ -21,23 +21,29 @@ export async function guestLeaders(db: D1Database, adminEmails?: string): Promis
 	try {
 		const { results } = await db
 			.prepare(
-				`SELECT lower(trim(subject)) AS email FROM team_members WHERE kind = 'email' AND revoked_at IS NULL
+				`SELECT lower(trim(subject)) AS email, team || ':' || level AS role
+				 FROM team_members WHERE kind = 'email' AND revoked_at IS NULL
 				 UNION
-				 SELECT lower(trim(subject)) FROM role_grants WHERE kind = 'email' AND revoked_at IS NULL`
+				 SELECT lower(trim(subject)), role FROM role_grants WHERE kind = 'email' AND revoked_at IS NULL`
 			)
-			.all<{ email: string }>();
-		const out: GuestLeader[] = [];
-		for (const { email } of results) {
-			if (!email) continue;
-			const acc = await accessByEmail(db, email, adminEmails);
-			if (!acc || acc.role !== 'guest' || !can(acc.roles, 'chat.oversee')) continue;
-			const u = await db
-				.prepare(`SELECT id FROM "user" WHERE lower(email) = ? LIMIT 1`)
-				.bind(email)
-				.first<{ id: string }>();
-			if (u?.id) out.push({ key: `guest:${u.id}`, name: acc.name, roles: acc.roles });
-		}
-		return out;
+			.all<{ email: string; role: string }>();
+		// Only someone with a row that could give the capability is worth the full sign-in check (about
+		// eight reads each): a band or choir member off the Roster never is. The check still decides.
+		const maybe = new Set(
+			results.filter((r) => r.email && can([r.role as AnyRole], 'chat.oversee')).map((r) => r.email)
+		);
+		const found = await Promise.all(
+			[...maybe].map(async (email): Promise<GuestLeader | null> => {
+				const acc = await accessByEmail(db, email, adminEmails);
+				if (!acc || acc.role !== 'guest' || !can(acc.roles, 'chat.oversee')) return null;
+				const u = await db
+					.prepare(`SELECT id FROM "user" WHERE lower(email) = ? LIMIT 1`)
+					.bind(email)
+					.first<{ id: string }>();
+				return u?.id ? { key: `guest:${u.id}`, name: acc.name, roles: acc.roles } : null;
+			})
+		);
+		return found.filter((g) => g !== null);
 	} catch (e) {
 		console.error('chat guest leaders failed', (e as Error).message);
 		return [];

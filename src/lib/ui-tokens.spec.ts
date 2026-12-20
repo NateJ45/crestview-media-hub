@@ -202,12 +202,13 @@ describe('ui tokens: the ratchet', () => {
 describe('ui tokens: areas', () => {
 	it('puts each folder in one area', () => {
 		expect(areaOf('src/app.css')).toBe('kit');
-		expect(areaOf('src/lib/components/Sidebar.svelte')).toBe('kit');
+		expect(areaOf('src/lib/components/AppShell.svelte')).toBe('kit');
 		expect(areaOf('src/lib/components/ui/Card.svelte')).toBe('kit');
+		expect(areaOf('src/lib/components/frame/FrameRail.svelte')).toBe('kit');
 		expect(areaOf('src/lib/editor/rich/Bubble.svelte')).toBe('kit');
 		expect(areaOf('src/lib/components/blocks/parts/HeroPhoto.svelte')).toBe('public');
 		expect(areaOf('src/routes/(public)/sign-in/+page.svelte')).toBe('public');
-		expect(areaOf('src/lib/components/team/OrderSheet.svelte')).toBe('team');
+		expect(areaOf('src/lib/components/team/SundayBridge.svelte')).toBe('team');
 		expect(areaOf('src/routes/(team)/my/+page.svelte')).toBe('team');
 		expect(areaOf('src/routes/(team)/my/learn/desk/+page.svelte')).toBe('academy');
 		expect(areaOf('src/lib/components/desk/Desk3D.svelte')).toBe('academy');

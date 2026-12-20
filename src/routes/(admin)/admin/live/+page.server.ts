@@ -19,6 +19,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			id: r.id,
 			date: r.date,
 			service: r.service,
+			name: r.name,
 			state: r.state,
 			reported: !!r.report
 		})),

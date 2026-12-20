@@ -143,8 +143,8 @@ describe('the pure rules', () => {
 	it('counts a day once per service', () => {
 		expect(servedDates(rows, 'Pat', '2026-01-20')).toEqual(['2026-01-04', '2026-01-11']);
 		expect(servicesServed(rows, 'Pat', '2026-01-20')).toEqual([
-			{ name: 'Traditional', count: 2 },
-			{ name: 'Contemporary', count: 2 }
+			{ name: 'Contemporary', count: 2 },
+			{ name: 'Traditional', count: 2 }
 		]);
 	});
 

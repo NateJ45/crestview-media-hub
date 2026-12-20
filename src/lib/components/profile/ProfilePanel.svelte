@@ -8,6 +8,7 @@
 	import JobChips from './JobChips.svelte';
 	// `peopleLink` (rota.read) adds "For leaders" (LeaderGlance), fetched only for them.
 	import LeaderGlance from './LeaderGlance.svelte';
+	import { TEAM_LABELS } from '#lib/teams.js';
 
 	let {
 		person,
@@ -15,6 +16,9 @@
 		peopleLink
 	}: { person: DirectoryPerson; moderate: boolean; peopleLink: boolean } = $props();
 
+	// "Take off" asks once more in place: putting an off-Roster person back means typing them again.
+	let leaving = $state('');
+	let taking = $state(false);
 	let busy = $state<'picture' | 'text' | null>(null);
 	const rows = $derived([
 		{ what: 'picture' as const, noun: 'picture' },
@@ -23,7 +27,7 @@
 </script>
 
 <div class="head">
-	<Avatar name={person.name} face={faceFor(person.rota)} size={96} />
+	<Avatar name={person.name} face={person.offRoster ? null : faceFor(person.rota)} size={96} />
 	<div class="who">
 		{#if person.name !== person.rota}<p class="sub">{person.rota} on the rota</p>{/if}
 		{#if person.tags.length}
@@ -75,9 +79,31 @@
 	{/if}
 </section>
 
-{#if peopleLink && !person.you}
+{#if peopleLink && !person.you && !person.offRoster}
 	<LeaderGlance rota={person.rota} />
 {/if}
+
+{#each Object.entries(person.rows ?? {}) as [team, id] (team)}
+	<section class="mod">
+		{#if leaving === team}
+			<p>Take {person.name} off {TEAM_LABELS[team]}? Dates they are already on stay as they are.</p>
+			<form
+				class="tags"
+				method="POST"
+				action="?/teamRemove"
+				use:busyEnhance={{ busy: (b) => (taking = b), toast: true }}
+			>
+				<input type="hidden" name="id" value={id} />
+				<Button type="submit" variant="danger" busy={taking}>Take off</Button>
+				<Button type="button" variant="quiet" onclick={() => (leaving = '')}>Keep</Button>
+			</form>
+		{:else}
+			<Button type="button" variant="quiet" onclick={() => (leaving = team)}>
+				Take off the {TEAM_LABELS[team]} team
+			</Button>
+		{/if}
+	</section>
+{/each}
 
 {#if moderate && person.has && person.hidden && !person.you}
 	<section class="mod">

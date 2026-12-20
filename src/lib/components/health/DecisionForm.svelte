@@ -41,7 +41,7 @@
 <form
 	class="dec-form"
 	method="POST"
-	action="?/decision"
+	action="?show=health&/decision"
 	use:busyEnhance={{
 		busy: (b) => (saving = b),
 		reset: false,
