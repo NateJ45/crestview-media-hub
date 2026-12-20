@@ -196,11 +196,8 @@ export async function recapLine(db: D1Database, date: string, now = new Date()) 
 async function dayCrewRooms(db: D1Database, date: string): Promise<string[]> {
 	const { crewRoomsOn } = await import('./chat-hub.js').catch(() => ({ crewRoomsOn: null }));
 	if (!crewRoomsOn) return [];
-	const rooms = crewRoomsOn(date);
-	if (!addedServices().length) return rooms;
 	const row = (await servicesInRange(db, date, date).catch(() => [])).find((r) => !r.special);
-	const added = row ? servicesOn(row.slots).filter((s) => !isFirstService(s)) : [];
-	return [...rooms, ...added.flatMap((s) => crewRoomsOn(date, s))];
+	return row ? servicesOn(row.slots, date).flatMap((s) => crewRoomsOn(date, s)) : crewRoomsOn(date);
 }
 
 /** How the day's stream ran (counts only, from the booth bridge): that Sunday's crew rooms. */

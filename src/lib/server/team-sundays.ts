@@ -84,7 +84,7 @@ function wholeSundayJob(
 	s: Service,
 	setup: Setup | null
 ): MyJob {
-	const on = servicesOn(s.slots, s.date);
+	const on = s.special ? storedServices(s.slots) : servicesOn(s.slots, s.date);
 	const times = on
 		.map((n) => serviceTime(setup, n, s.date, s.special))
 		.filter((t): t is string => !!t)
@@ -482,7 +482,7 @@ export async function loadThisSunday(
 	const confirms = around.filter((c) => dayIds.has(c.serviceId));
 	const mine = (s: Service) => confirms.filter((c) => c.serviceId === s.id);
 	const rows: TeamRow[] = day.map((s) => {
-		const added = servicesOn(s.slots).slice(2);
+		const added = storedServices(s.slots).slice(2);
 		const of = (service: ServiceName, title?: string) =>
 			group(s, mine(s), service, rota, setup, title);
 		const groups = s.special

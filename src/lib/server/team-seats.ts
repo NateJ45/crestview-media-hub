@@ -155,7 +155,7 @@ export async function teamSeatDays(
 				]
 			};
 		});
-		const parts = r.special ? servicesOn(r.slots).slice(0, 1) : servicesOn(r.slots);
+		const parts = r.special ? storedServices(r.slots).slice(0, 1) : servicesOn(r.slots, r.date);
 		const add = jobs.flatMap((j) =>
 			j.dayWide
 				? freeSeat(r.teamSlots ?? {}, 'day', j.key)

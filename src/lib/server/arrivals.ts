@@ -93,7 +93,7 @@ export async function windowFor(
 		}
 		if (s.standby === rota) {
 			found = true;
-			const times = servicesOn(s.slots)
+			const times = servicesOn(s.slots, s.date)
 				.map((n) => serviceTime(setup, n, s.date, s.special))
 				.map((t) => (t ? timeMinutes(t) : null))
 				.filter((n): n is number => n !== null);

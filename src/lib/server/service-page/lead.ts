@@ -177,7 +177,7 @@ export function jobsToAdd(
 	team: string,
 	slots: Record<string, string | undefined>
 ): AddJob[] {
-	const parts = row.special ? servicesOn(row.slots).slice(0, 1) : servicesOn(row.slots, row.date);
+	const parts = row.special ? storedServices(row.slots).slice(0, 1) : servicesOn(row.slots, row.date);
 	const has = (part: string, job: string) =>
 		Object.entries(slots).some(([k, v]) => {
 			const p = parseSlot(k);

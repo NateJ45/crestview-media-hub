@@ -65,7 +65,7 @@ function timesFor(
 	slots: Slots
 ): (ChoirService & { key: ServiceName })[] {
 	const out: (ChoirService & { key: ServiceName; at: number })[] = [];
-	for (const key of servicesOn(slots)) {
+	for (const key of servicesOn(slots, date)) {
 		const time = serviceTime(setup, key, date);
 		if (time)
 			out.push({ key, name: serviceName(key), time: withAmPm(time), at: timeMinutes(time) ?? 0 });

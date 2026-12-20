@@ -14,7 +14,6 @@ import {
 import { servicesOn as servicesOfRow } from '#lib/slots.js';
 import { jobsOf, serviceTime, type ServiceName } from '#lib/team.js';
 
-const NAMES: ServiceName[] = ['Contemporary', 'Traditional'];
 
 function nextDay(iso: string): string {
 	const d = new Date(`${iso}T12:00:00Z`);
@@ -37,11 +36,10 @@ export function servicesOn(
 	for (const r of rows) {
 		if (r.date.slice(0, 10) !== date) continue;
 		// Photo and Video cover every service, so the day runs until the last one is over.
+		const on = servicesOfRow(r.slots, date);
 		const names: ServiceName[] = rota
-			? jobsOf(r, rota).flatMap((j) =>
-					j.service === 'Both services' ? servicesOfRow(r.slots) : [j.service]
-				)
-			: [...new Set([...NAMES, ...servicesOfRow(r.slots)])];
+			? jobsOf(r, rota).flatMap((j) => (j.service === 'Both services' ? on : [j.service]))
+			: on;
 		for (const name of names) {
 			const time = serviceTime(setup, name, date, r.special);
 			if (time) out.set(name, time);

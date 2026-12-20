@@ -203,14 +203,14 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 			continue;
 		}
 		// A service only an added team has a place at still has its block.
-		const names = new Set([...servicesOn(row.slots), ...rota.flatMap((r) => r.part ?? [])]);
+		const names = new Set([...servicesOn(row.slots, row.date), ...rota.flatMap((r) => r.part ?? [])]);
 		const blocks: RawBlock[] = [...names].map((name) => {
 			const time = serviceTime(i.setup, name, row.date, false);
 			const kind = (['cont', 'trad'] as const).find((k) => BAND_KIND_SERVICE[k] === name);
 			return {
 				rowId: row.id,
 				id: `${row.id}:${name}`,
-				title: serviceName(name),
+				title: serviceName(name, row.date),
 				time: time ? withAmPm(time) : null,
 				room: roomFor(name, row),
 				special: false,
