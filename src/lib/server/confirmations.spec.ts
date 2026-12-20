@@ -16,6 +16,7 @@ import {
 	selfFreed,
 	slotStates,
 	swapDateMatches,
+	swapEntries,
 	unconfirm
 } from './confirmations';
 
@@ -250,5 +251,37 @@ describe('on the team pages', () => {
 			.run();
 		const mine = await loadMySundays(db, 'Pat', TODAY);
 		expect(mine.next?.confirmed).toBe(false);
+	});
+});
+
+describe('swapEntries', () => {
+	it('reads both logs at once, each newest first and to its own limit', async () => {
+		const add = (kind: string, pos: number, data: object) =>
+			db.raw
+				.prepare('INSERT INTO logs (kind, pos, data) VALUES (?, ?, ?)')
+				.run(kind, pos, JSON.stringify(data));
+		db.raw.prepare("DELETE FROM logs WHERE kind IN ('swaps', 'changes')").run();
+		for (const pos of [0, 1, 2]) add('swaps', pos, { name: `Swap ${pos}` });
+		// Sam freed their own job (folded in); Pat changed someone else's (left out).
+		add('changes', 1, {
+			when: 'b',
+			was: 'Sam',
+			now: '',
+			by: 'Sam (app)',
+			job: 'Camera',
+			date: 'd'
+		});
+		add('changes', 0, { when: 'a', was: 'Jordan', now: '', by: 'Pat', job: 'Sound', date: 'd' });
+		add('changes', 2, { when: 'c', was: 'Alex', now: '', by: 'Alex', job: 'Stream', date: 'd' });
+		const two = await swapEntries(db, 2);
+		expect(two.map((e) => e.name)).toEqual(['Sam', 'Swap 0', 'Swap 1']);
+		expect(two[0]).toMatchObject({ freed: 'Camera', submitted: 'b' });
+		expect((await swapEntries(db)).map((e) => e.name)).toEqual([
+			'Sam',
+			'Alex',
+			'Swap 0',
+			'Swap 1',
+			'Swap 2'
+		]);
 	});
 });

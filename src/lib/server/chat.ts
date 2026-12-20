@@ -4257,16 +4257,34 @@ export interface RoomPref {
 	muteUntil: string | null;
 }
 
+type PrefRow = {
+	room_id: string;
+	level: string | null;
+	mute_until: string | null;
+	pinned_at: string | null;
+	hidden_after: number | null;
+};
+
+/**
+ * Every room choice the viewer made, in one read: the notification choices and the rail places
+ * both come from it, so a page that wants both asks once (timing.ts shares identical reads).
+ */
+const prefRows = (db: D1Database, key: string) =>
+	db
+		.prepare(
+			`SELECT room_id, level, mute_until, pinned_at, hidden_after FROM chat_room_prefs WHERE person = ?`
+		)
+		.bind(key)
+		.all<PrefRow>()
+		.then((r) => r.results);
+
 /** The viewer's own per-room notification choices, by room id. */
 export async function roomPrefsFor(
 	db: D1Database,
 	v: ChatViewer
 ): Promise<Record<string, RoomPref>> {
 	if (!v.key) return {};
-	const { results } = await db
-		.prepare(`SELECT room_id, level, mute_until FROM chat_room_prefs WHERE person = ?`)
-		.bind(v.key)
-		.all<{ room_id: string; level: string | null; mute_until: string | null }>();
+	const results = await prefRows(db, v.key);
 	return Object.fromEntries(
 		results.map((r) => [
 			r.room_id,
@@ -4318,15 +4336,9 @@ interface RoomPlace {
 async function roomPlacesFor(db: D1Database, v: ChatViewer): Promise<Map<string, RoomPlace>> {
 	const out = new Map<string, RoomPlace>();
 	if (!v.key) return out;
-	const { results } = await db
-		.prepare(
-			`SELECT room_id, pinned_at, hidden_after FROM chat_room_prefs
-			 WHERE person = ? AND (pinned_at IS NOT NULL OR hidden_after IS NOT NULL)`
-		)
-		.bind(v.key)
-		.all<{ room_id: string; pinned_at: string | null; hidden_after: number | null }>();
-	for (const r of results)
-		out.set(r.room_id, { pinned: !!r.pinned_at, hiddenAfter: r.hidden_after });
+	for (const r of await prefRows(db, v.key))
+		if (r.pinned_at || r.hidden_after != null)
+			out.set(r.room_id, { pinned: !!r.pinned_at, hiddenAfter: r.hidden_after });
 	return out;
 }
 
