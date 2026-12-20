@@ -260,7 +260,7 @@
 		new Map<string, StationState>(
 			t.rows.flatMap((r) =>
 				r.groups.flatMap((g) =>
-					g.members.map((m) => [keyOf(r.id, g.title, m.role), stationState(m)] as const)
+					g.members.map((m) => [keyOf(r.id, g.service, m.role), stationState(m)] as const)
 				)
 			)
 		)
@@ -520,7 +520,7 @@
 						style:--bc={boards.map((b) => 'minmax(16rem, ' + boardColumns(b) + 'fr)').join(' ')}
 					>
 						{#each t.rows as row (row.id)}
-							{#each row.groups as g (g.title)}
+							{#each row.groups as g (g.service)}
 								{@const title = row.special && t.rows.length > 1 ? row.note || g.title : g.title}
 								<ServiceBoard
 									{title}
@@ -528,7 +528,7 @@
 									room={g.room}
 									kind={g.kind}
 									members={g.members}
-									lit={litRoles(row.id, g.title)}
+									lit={litRoles(row.id, g.service)}
 									day={dayOf(row.id, g.service)}
 									busy={lr.busy}
 									onstation={(step) =>

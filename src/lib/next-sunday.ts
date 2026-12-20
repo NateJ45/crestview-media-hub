@@ -6,7 +6,7 @@ import type { CreativeSlotKey, Service, Setup } from '#lib/rota-types.js';
 import { isCreativeSlot, NOT_NEEDED } from '#lib/rota-types.js';
 import { serviceMinutes } from '#lib/service-status.js';
 import { jobRoom } from '#lib/catalog.js';
-import { servicesOn } from '#lib/slots.js';
+import { servicesOn, specialRoom } from '#lib/slots.js';
 import { serviceTime } from '#lib/team.js';
 
 export interface NextJob {
@@ -72,7 +72,7 @@ export function nextSunday(
 				return {
 					service,
 					time: whole ? null : serviceTime(setup, service, d.date, d.special),
-					room: jobRoom(service, d),
+					room: d.special ? specialRoom(rows[i]) : jobRoom(service, d),
 					jobs: d.jobs
 						.filter(
 							(j) =>

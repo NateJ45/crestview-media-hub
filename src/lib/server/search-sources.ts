@@ -50,7 +50,7 @@ import { gearHref, GEAR_KIND_WORDS, jobWords } from '#lib/gear.js';
 import { libraryForSearch, seesPrivate } from './library.js';
 import { datedWords, libraryHref, LIBRARY_KIND_WORDS, LIBRARY_STATUS_WORDS } from '#lib/library.js';
 import { scheduleWeek } from '#lib/schedule-link.js';
-import { serviceOn } from './mail-words.js';
+import { serviceOn, jobWordsOn } from '#lib/service-words.js';
 
 export interface SearchViewer {
 	roles: readonly AnyRole[];
@@ -288,7 +288,7 @@ const sundaysSource: SearchSource = {
 			const seats = allSlots(s.slots, s.date);
 			const who = seats
 				.filter((k) => s.slots[k] && s.slots[k] !== NOT_NEEDED)
-				.map((k) => `${jobName(JOBS[k].role)}, ${serviceWords(JOBS[k].service)}: ${s.slots[k]}`);
+				.map((k) => `${jobWordsOn(k, s)}: ${s.slots[k]}`);
 			// An empty Photo or Video is nobody doing it, not an open job.
 			const open = seats.filter((k) => !isCreativeSlot(k) && !s.slots[k]).length;
 			return {
@@ -771,7 +771,7 @@ const coverAskSource: SearchSource = {
 				kind: 'action',
 				key: 'action:ask-cover',
 				href: '/admin#attn',
-				title: `Ask someone to cover ${jobName(j.role)}, ${serviceName(j.service)}`,
+				title: `Ask someone to cover ${jobName(j.role)}, ${serviceOn(j.service, first)}`,
 				where: `${shortDay(first.date)}, the next open job`,
 				text: 'Pick who to ask from the overview. It lands on their My Schedule.',
 				keywords: ['ask', 'cover', 'gap', 'fill', 'open job']

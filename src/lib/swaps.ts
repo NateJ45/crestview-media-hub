@@ -76,8 +76,8 @@ export type TradeProblem =
 	| 'two-places';
 
 export const TRADE_PROBLEM_WORDS: Record<TradeProblem, string> = {
-	gone: 'That Sunday is no longer on the rota.',
-	past: 'That Sunday has already happened.',
+	gone: 'That service is no longer on the rota.',
+	past: 'That service has already happened.',
 	moved: 'The rota has changed since this was asked.',
 	'same-person': 'You cannot swap with yourself.',
 	'same-job': 'That is the same job on the same Sunday.',

@@ -2,6 +2,7 @@
 	// The checklist from an email link. Each step is its own form, so ticking works without
 	// scripts; with scripts a tick shows at once (DESIGN.md "Saves that show at once") and goes
 	// back with an error toast if the hub refuses it.
+	import { serviceOn } from '#lib/service-words.js';
 	import { serviceName, jobName } from '#lib/catalog.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { Overlay } from '#lib/forms/overlay.svelte.js';
@@ -66,11 +67,11 @@
 			<Card
 				pad="flush"
 				job={l.tone}
-				label="{jobName(l.role)} checklist, {serviceName(l.service, card.date)}"
+				label="{jobName(l.role)} checklist, {serviceOn(l.service, card)}"
 			>
 				<h2 class="list-h">
 					<Badge tone={l.tone}>{jobName(l.role)}</Badge>
-					<span>{serviceName(l.service, card.date)}</span>
+					<span>{serviceOn(l.service, card)}</span>
 				</h2>
 				<ul class="steps">
 					{#each l.steps as s (s.key)}

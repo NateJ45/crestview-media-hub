@@ -36,7 +36,7 @@
 		</header>
 
 		{#each t.rows as row (row.id)}
-			{#each row.groups as g (g.title)}
+			{#each row.groups as g (g.service)}
 				<Card pad="flush" label="{serviceName(g.title, t.date ?? undefined)} team">
 					<div class="svc-head">
 						<h2 class="h2">

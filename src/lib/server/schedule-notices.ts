@@ -9,7 +9,7 @@ import type { Service, Setup, Snapshot } from '#lib/rota-types.js';
 import { quietBefore } from '#lib/service-acts.js';
 import { shortDay } from '#lib/search/dates.js';
 import { JOBS, serviceTime, type ServiceName } from '#lib/team.js';
-import { placeOn } from './mail-words.js';
+import { placeOn } from '#lib/service-words.js';
 import { isSlotKey } from '#lib/slots.js';
 import { byDesk } from '#lib/team-pick.js';
 import { addDays, todayIso } from './db.js';

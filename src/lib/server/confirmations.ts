@@ -3,7 +3,7 @@
 //
 // A yes only COUNTS while the slots stored with it equal the slots the person holds on that
 // row now: if a coordinator moves them to another job they are "not yet" again.
-import { placeOn } from './mail-words.js';
+import { placeOn } from '#lib/service-words.js';
 import { jobName } from '#lib/catalog.js';
 import { isFirstService, serviceKeyOf, serviceNamed } from '#lib/catalog.js';
 import {
@@ -131,8 +131,8 @@ export async function confirm(
 	via: ConfirmVia = 'app'
 ): Promise<Outcome> {
 	const s = await getService(db, serviceId);
-	if (!s) return { ok: false, message: 'That Sunday is no longer on the rota.' };
-	if (s.date < today) return { ok: false, message: 'That Sunday has already happened.' };
+	if (!s) return { ok: false, message: 'That service is no longer on the rota.' };
+	if (s.date < today) return { ok: false, message: 'That service has already happened.' };
 	if (s.away.includes(person)) {
 		return { ok: false, message: `You are marked away on ${longDate(s.date)}.` };
 	}

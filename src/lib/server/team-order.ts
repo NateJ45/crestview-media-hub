@@ -5,7 +5,7 @@
 // A Planning Center plan for that Sunday and service (planning-center.ts, only while switched
 // on) wins over the planner's document; the document stays the fallback and is still shown.
 import { inTimeOrder } from '#lib/service-sort.js';
-import { specialName } from '#lib/day-services.js';
+import { specialName } from '#lib/service-words.js';
 import type { JobTone, ServiceName } from '#lib/team.js';
 import { loadThisSunday, type ThisSundayData, type TeamMember } from './team-sundays.js';
 import {

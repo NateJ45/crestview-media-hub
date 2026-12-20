@@ -5,7 +5,7 @@
 	// phone and are sent when it is back online. Built for a dim booth on a Sunday morning:
 	// whole-row tap targets, a tick that pops, and the count always in view.
 	import { serviceName, jobName } from '#lib/catalog.js';
-	import { specialName } from '#lib/day-services.js';
+	import { placeOn } from '#lib/service-words.js';
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -164,8 +164,7 @@
 	});
 	const roles = $derived([...new Set(lists.map((l) => jobName(l.role)))].join(' and '));
 	// A special service goes by its own name, not the seat its jobs sit on.
-	const placeName = (service: string) =>
-		c.card?.special ? specialName(c.card.note) : serviceName(service);
+	const placeName = (service: string) => placeOn(c.card) ?? serviceName(service);
 	const arrive = $derived(c.card?.jobs.find((j) => j.arrive)?.arrive ?? null);
 	const brush = $derived(
 		brushUpFor(c.card?.jobs.map((j) => j.role) ?? [], linksOf(page.data).brushUp)

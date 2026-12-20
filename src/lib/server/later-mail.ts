@@ -13,7 +13,8 @@ import { servicesOn } from '#lib/slots.js';
 import { jobsOf } from '#lib/team.js';
 import { addDays, servicesInRange } from './db.js';
 import { type MailBlock } from './email-kit.js';
-import { serviceOn, weekdayOf } from './mail-words.js';
+import { weekdayOf } from './mail-words.js';
+import { serviceOn } from '#lib/service-words.js';
 import {
 	kindOn,
 	sendToMember,

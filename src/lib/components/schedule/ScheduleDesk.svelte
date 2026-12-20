@@ -14,6 +14,7 @@
 	// One page, two Leaders desks (docs/CREATIVE-SPLIT-PLAN.md step 2): `data.desk` 'av' is the six
 	// service jobs with Standby, Learning, Away and the note; 'creative' (/admin/creative/schedule)
 	// is Photo and Video only, where an empty one is open and has a Creative rota cover list.
+	import { serviceOn } from '#lib/service-words.js';
 	import {
 		addedServices,
 		isFirstService,
@@ -149,6 +150,9 @@
 			: // A whole-day seat belongs to both services.
 				slotKeys.filter((k) => [svcPick, 'Both services'].includes(SLOT_INFO[k].service as string))
 	);
+	/** "Traditional Sound", or "Christmas Eve 5:00 pm Sound" on a special service. */
+	const placeWords = (s: Svc, k: SlotKey) =>
+		`${serviceOn(SLOT_INFO[k].service, s)} ${SLOT_INFO[k].job}`;
 	/** The gaps the grid can see: all this desk's jobs, or the picked service's. */
 	const gapsShown = (s: Svc) =>
 		gridKeys.filter((k) => openKeys.includes(k) && s.slots[k] === '').length;
@@ -575,7 +579,7 @@
 										{@const st = data.states[s.id]?.[k]}
 										<td
 											class:none={!hasSeat(s, k)}
-											data-label="{serviceName(SLOT_INFO[k].service)} {SLOT_INFO[k].job}"
+											data-label={placeWords(s, k)}
 											class:edge={groupStart.has(k)}
 											class:quiet={v === NOT_NEEDED || (v === '' && !openKeys.includes(k))}
 										>
@@ -636,7 +640,7 @@
 						{counted
 							.map(
 								(c) =>
-									`${c.part === 'day' ? '' : `${serviceName(serviceIdOf(c.part))} `}${jobName(c.job)} ${c.filled} of ${c.needed}`
+									`${c.part === 'day' || sel.special ? '' : `${serviceName(serviceIdOf(c.part))} `}${jobName(c.job)} ${c.filled} of ${c.needed}`
 							)
 							.join(', ')}
 					</p>
@@ -649,7 +653,7 @@
 					<div class="slot" id="job-{k}" style:scroll-margin-block="var(--s-6)">
 						<span class="slot-head">
 							<JobCell job={SLOT_INFO[k].tone as Job} name={SLOT_INFO[k].job} />
-							<span class="adm-meta">{serviceName(SLOT_INFO[k].service)}</span>
+							<span class="adm-meta">{serviceOn(SLOT_INFO[k].service, sel)}</span>
 							{#if st}<span class="st">
 									{#if st.status === 'confirmed'}
 										<StatusMark>Confirmed</StatusMark>
@@ -665,7 +669,7 @@
 							key={cellKey.slot(sel.id, k)}
 							server={sel.slots[k] ?? ''}
 							action="?/slot"
-							label="{serviceName(SLOT_INFO[k].service)} {SLOT_INFO[k].job}, {day}"
+							label="{placeWords(sel, k)}, {day}"
 							fields={{ id: sel.id, slot: k }}
 							options={options[k].map((o) =>
 								// The chosen name reads plainly: its reason is the chip underneath.

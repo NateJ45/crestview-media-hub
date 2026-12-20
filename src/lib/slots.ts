@@ -11,6 +11,7 @@ import {
 	jobOn,
 	jobRecord,
 	offOn,
+	roomFor,
 	serviceIdOf,
 	serviceKeyOf,
 	type DateChange,
@@ -322,6 +323,29 @@ export function servicesOn(slots: SlotsLike, date: string): ServiceName[] {
 		storedServices(slots).filter((id) => !offOn(serviceKeyOf(id), date)),
 		date
 	);
+}
+
+/**
+ * The room of a special service. It is ONE service whichever seats its jobs sit on, so it has one room:
+ * its own place, else the first service's usual room, or the room of the only service it has seats of.
+ */
+export function specialRoom(row: {
+	date?: string;
+	placeId?: string | null;
+	placeOther?: string | null;
+	slots: SlotsLike;
+}): string {
+	const s = row.slots as Record<string, string | undefined>;
+	const used = new Set(
+		allSlots(row.slots)
+			.filter((k) => s[k] !== undefined && s[k] !== NOT_NEEDED)
+			.map((k) => parseSlot(k)?.part ?? '')
+	);
+	const seats = storedServices(row.slots);
+	return roomFor(seats.find((id) => used.has(serviceKeyOf(id))) ?? seats[0], {
+		...row,
+		special: true
+	});
 }
 
 /** The seats a person holds on a row. */

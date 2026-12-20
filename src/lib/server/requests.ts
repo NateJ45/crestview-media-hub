@@ -8,7 +8,7 @@
 // No email or text is sent from here. App-owned tables; the Sheet stays the master for the slot.
 import { creativeTeam, slotTeam } from '#lib/rota-teams.js';
 import { creativeRoleRows } from './creative-team.js';
-import { placeOn } from './mail-words.js';
+import { placeOn } from '#lib/service-words.js';
 import {
 	NOT_NEEDED,
 	isCreativeSlot,
@@ -335,7 +335,7 @@ export async function askToCover(
 	if (!isSlotKey(slot)) return { ok: false, message: 'That job is not one the Schedule has.' };
 	await expireRequests(db, now);
 	const s = await getService(db, serviceId);
-	if (!s || s.date < today) return { ok: false, message: 'That Sunday is no longer ahead.' };
+	if (!s || s.date < today) return { ok: false, message: 'That service is no longer ahead.' };
 	if (s.slots[slot] !== '') {
 		return { ok: false, message: `That job is already filled: ${s.slots[slot]}.` };
 	}

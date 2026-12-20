@@ -1,6 +1,7 @@
 // One person's page for coordinators (/admin/people/<rota name>): jobs, learning paths,
 // wishes from the Roster, upcoming Sundays, recent swaps and can't-make-its, last sign-in
 // and how often they say "I'll be there". Reads the mirror and app tables only.
+import { heldWordsOn } from '#lib/service-words.js';
 import { TRAINING_JOBS, TRAINING_INFO, type TrainingJob } from '#lib/admin-info.js';
 import type { Person } from '#lib/rota-types.js';
 import { jobsOf, jobWords } from '#lib/team.js';
@@ -139,7 +140,7 @@ export async function profileData(db: D1Database, name: string, today: string) {
 			date: u.service.date,
 			special: u.service.special,
 			note: u.service.special ? u.service.note : '',
-			jobs: jobWords(jobsOf(u.service, rota)),
+			jobs: heldWordsOn(jobsOf(u.service, rota), u.service),
 			standby: u.standby,
 			learning: u.learning,
 			away: u.away

@@ -144,7 +144,8 @@
 					</button>
 					{#each groups as g (g.service)}
 						<!-- An added service's heading only on a date that has a seat of it. -->
-						{#if isFirstService(g.service) || g.service === 'Both services' || g.keys.some( (k) => hasSeat(s, k) )}
+						<!-- A special service is named in the column's head; its seats' service is not its name. -->
+						{#if !s.special && (isFirstService(g.service) || g.service === 'Both services' || g.keys.some( (k) => hasSeat(s, k) ))}
 							<h3>
 								<Badge
 									tone={g.service === 'Traditional'

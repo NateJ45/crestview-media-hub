@@ -4,7 +4,8 @@
 // looks exactly like what is sent.
 import { serviceName, jobName } from '#lib/catalog.js';
 import { OPEN_JOBS_PATH } from './hub-paths.js';
-import { specialWords, weekdayOf } from './mail-words.js';
+import { weekdayOf } from './mail-words.js';
+import { specialWords } from '#lib/service-words.js';
 import type { MyJob } from './team-sundays.js';
 import {
 	EMAIL_DEFAULTS,

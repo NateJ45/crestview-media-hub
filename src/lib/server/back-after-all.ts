@@ -13,7 +13,7 @@ import { backWords } from '#lib/cant-words.js';
 import { jobName } from '#lib/catalog.js';
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
 import { JOBS, dayDate, longDate } from '#lib/team.js';
-import { heldWordsOn } from './mail-words.js';
+import { heldWordsOn } from '#lib/service-words.js';
 import { bySlotOn, isSlotKey } from '#lib/slots.js';
 import { storeConfirmation, heldSlots } from './confirmations.js';
 import { audit, getMeta, getService, listPeople } from './db.js';
@@ -60,8 +60,8 @@ export async function backAfterAll(
 	now = new Date().toISOString()
 ): Promise<Outcome> {
 	const s = await getService(d.db, id);
-	if (!s) return { ok: false, message: 'That Sunday is no longer on the rota.' };
-	if (s.date < today) return { ok: false, message: 'That Sunday has already happened.' };
+	if (!s) return { ok: false, message: 'That service is no longer on the rota.' };
+	if (s.date < today) return { ok: false, message: 'That service has already happened.' };
 	const mine = await handedBack(d.db, rota, id);
 	if (!mine.length) {
 		return { ok: false, message: 'That is not a Sunday you handed back, so nothing was changed.' };

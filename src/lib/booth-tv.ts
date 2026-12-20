@@ -6,7 +6,7 @@
 import { serviceName } from './catalog.js';
 import { firstName } from '#lib/recap.js';
 import { timeIn } from '#lib/special-services.js';
-import { specialName } from '#lib/day-services.js';
+import { specialName } from '#lib/service-words.js';
 import type { DayService } from '#lib/day-services.js';
 import { numbered, type ServiceOrder } from '#lib/content/order.js';
 import type { JobTone } from '#lib/team.js';
