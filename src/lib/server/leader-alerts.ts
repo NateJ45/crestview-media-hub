@@ -28,7 +28,7 @@ export interface Alert {
 const first = (rota: string) => rota.trim().split(/\s+/)[0] ?? '';
 
 export function cantAlert(date: string, jobs: { role: string; service: string }[]): Alert {
-	const what = jobs.map((j) => `${jobName(j.role)}, ${serviceName(j.service)}`).join(' and ');
+	const what = jobs.map((j) => `${jobName(j.role)}, ${serviceName(j.service, date)}`).join(' and ');
 	return {
 		subject: `A job is open on ${monthDay(date)}`,
 		lines: [`${what} is open on ${monthDay(date)}. The leaders area lists who could cover.`],

@@ -18,7 +18,7 @@
 // The email carries the whole order in its body (start, title and key, who leads, length, each
 // team's note), the sender's own line, and one button, "Print version" (/go/order/<token>). Only
 // what was typed into the order: never the file's words, never lyrics, never cues.
-import { serviceName } from '#lib/catalog.js';
+import { offOn, serviceKeyOf, serviceName } from '#lib/catalog.js';
 import { churchTime } from '#lib/push-rules.js';
 import { minutesOf } from '#lib/service-order-edit.js';
 import { sentRows, totalLine, type OrderMail, type StopReason } from '#lib/order-send.js';
@@ -124,10 +124,12 @@ export async function aboutOf(
 	const [row, meta] = await Promise.all([getService(db, serviceId), getMeta(db)]);
 	if (!row) return null;
 	const date = row.date.slice(0, 10);
+	// Deleted from that date (docs/REFERENCE.md "Title, clear and delete"): nothing is sent about it.
+	if (!row.special && offOn(serviceKeyOf(service), date)) return null;
 	if (service === SPECIAL_SERVICE)
 		return { title: row.note || 'Special service', date, time: null };
 	const t = serviceTime(meta?.setup ?? null, service as ServiceName, date, false);
-	return { title: serviceName(service), date, time: t ? withAmPm(t) : null };
+	return { title: serviceName(service, date), date, time: t ? withAmPm(t) : null };
 }
 
 export const orderSubject = (a: OrderAbout) => `Order of service: ${a.title}, ${monthDay(a.date)}`;

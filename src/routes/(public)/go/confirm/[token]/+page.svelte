@@ -73,7 +73,7 @@
 						<div>
 							<dt>Service</dt>
 							<dd>
-								{c.special && c.note ? c.note : serviceName(job.service)}{job.time
+								{c.special && c.note ? c.note : serviceName(job.service, c.date)}{job.time
 									? `, ${withAmPm(job.time)}`
 									: ''}
 							</dd>

@@ -153,7 +153,7 @@
 											? 'svcC'
 											: 'info'}
 								>
-									{serviceName(g.service)}
+									{serviceName(g.service, s.date)}
 								</Badge>
 							</h3>
 						{/if}

@@ -76,10 +76,10 @@ export async function loadManyWeeks(locals: App.Locals, url: URL, cap: Capabilit
 				.filter((r) => !r.special)
 				.map((r) => [
 					r.id,
-					servicesOn(r.slots)
+					servicesOn(r.slots, r.date)
 						.map((s) => ({ s, t: serviceTime(meta?.setup ?? null, s, r.date, false) }))
 						.sort((a, b) => minutes(a.t && withAmPm(a.t)) - minutes(b.t && withAmPm(b.t)))
-						.map(({ s, t }) => `${serviceName(s)}${t ? ` ${withAmPm(t)}` : ''}`)
+						.map(({ s, t }) => `${serviceName(s, r.date)}${t ? ` ${withAmPm(t)}` : ''}`)
 				])
 		) as Record<string, string[]>,
 		mayMake: !locals.actor && reachesAll(locals.roles, 'services.edit'),

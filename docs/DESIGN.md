@@ -5058,6 +5058,7 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 - **Groups** fold from their heading (plain count beside it). Each shows eight rows, then "Show all 53"; focus moves to the ninth.
 - **A row** is one link in five columns: date, services and times, "You: Sound", places open, chevron. Under 40rem of its own width it stacks, with the places open at the top right. Regular weight, the date and your jobs semibold, no tint and no coloured count.
 - **Add a service** is the one solid button. The panel's sentence says "Every place arrives open. Nobody is asked or told."
+- **Edit the title, Clear this service, Delete this service** (2026-12-19) each open the same panel: which service (only when the date has more than one), what is in it as a short list, one shaded line for how many people will not be told, then the button in `danger` with "Cancel" beside it. No second confirm: the panel is the confirm, and the toast has Undo.
 - **Change this service** is two steps in the panel: the fields, then the dates. The second step's heading takes focus and says how many dates change; its button says "Save 12 dates".
 
 ## Service page on a phone (2026-12-15)

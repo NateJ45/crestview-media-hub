@@ -309,11 +309,11 @@ export function badge(origin: string | undefined, file: string, size = 32): stri
  * A job's details one to a line (2026-12-03, Nathan: one long line read badly): the service and
  * time, when to arrive, then the room.
  */
-export function jobLines(j: MyJob): string[] {
+export function jobLines(j: MyJob, date?: string): string[] {
 	const lines = [
 		j.time
-			? `${serviceName(j.service)}, ${clock(j.time)}${j.also ? ` and ${clock(j.also)}` : ''}`
-			: serviceName(j.service)
+			? `${serviceName(j.service, date)}, ${clock(j.time)}${j.also ? ` and ${clock(j.also)}` : ''}`
+			: serviceName(j.service, date)
 	];
 	if (j.arrive) lines.push(`Arrive by ${clock(j.arrive)}`);
 	if (j.room) lines.push(j.room);
@@ -322,8 +322,8 @@ export function jobLines(j: MyJob): string[] {
 }
 
 /** "Sound, Traditional, 9:30 am" */
-export function jobLine(j: MyJob, withRoom = false): string {
-	const parts = [`${jobName(j.role)}, ${serviceName(j.service)}`];
+export function jobLine(j: MyJob, withRoom = false, date?: string): string {
+	const parts = [`${jobName(j.role)}, ${serviceName(j.service, date)}`];
 	if (j.time) parts.push(clock(j.time));
 	if (withRoom) parts.push(j.room);
 	return parts.join(', ');
@@ -344,7 +344,7 @@ export function sundayCard(iso: string, jobs: MyJob[], origin?: string, text?: s
 	const rows = jobs
 		.map((j, n) => {
 			const icon = badge(origin, `job-${j.tone}`);
-			const lines = jobLines(j)
+			const lines = jobLines(j, iso)
 				.map((l) => `<div class="k-ink2" style="${META}padding-top:2px;">${esc(l)}</div>`)
 				.join('');
 			const rule = n
@@ -360,7 +360,9 @@ export function sundayCard(iso: string, jobs: MyJob[], origin?: string, text?: s
 		),
 		text:
 			text ??
-			[monthDay(iso), ...jobs.map((j) => `- ${jobLine(j, true)}`), ...arriveLines(jobs)].join('\n')
+			[monthDay(iso), ...jobs.map((j) => `- ${jobLine(j, true, iso)}`), ...arriveLines(jobs)].join(
+				'\n'
+			)
 	};
 }
 
@@ -436,7 +438,7 @@ export function rotaGrid(days: GridDay[], origin?: string): MailBlock {
 		const titles = [...new Set(d.jobs.map((j) => j.service))];
 		const parts = titles.map((t) =>
 			group(
-				serviceName(t),
+				serviceName(t, d.date),
 				d.jobs.filter((j) => j.service === t)
 			)
 		);

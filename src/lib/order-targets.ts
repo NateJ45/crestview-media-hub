@@ -31,7 +31,7 @@ export function targetsOf(rows: readonly Service[]): OrderTarget[] {
 			: servicesOn(r.slots, r.date).map((name) => ({
 					serviceId: r.id,
 					service: name,
-					title: serviceName(name),
+					title: serviceName(name, r.date),
 					date: r.date.slice(0, 10),
 					special: false
 				}))

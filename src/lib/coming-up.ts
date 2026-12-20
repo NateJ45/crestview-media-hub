@@ -145,7 +145,7 @@ export function bandDays(band: BandSeatIn[]): BandDay[] {
 		.map(([date, d]) => ({
 			key: `band:${date}`,
 			date,
-			services: and(inTimeOrder(d.names, date).map(serviceName)),
+			services: and(inTimeOrder(d.names, date).map((s) => serviceName(s, date))),
 			seats: d.seats.join(', '),
 			toAnswer: d.toAnswer
 		}));

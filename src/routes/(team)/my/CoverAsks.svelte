@@ -47,7 +47,7 @@
 		[
 			r.special && r.note
 				? r.note
-				: `${serviceName(r.service)}${r.time ? `, ${r.service === 'Both services' ? 'from ' : ''}${nb(r.time)}` : ''}`,
+				: `${serviceName(r.service, r.date)}${r.time ? `, ${r.service === 'Both services' ? 'from ' : ''}${nb(r.time)}` : ''}`,
 			r.arrive ? `Arrive by ${nb(r.arrive)}` : '',
 			r.room
 		].filter(Boolean);

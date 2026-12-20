@@ -43,7 +43,7 @@ export function dayServices(
 			});
 			continue;
 		}
-		for (const name of servicesOn(r.slots ?? {})) {
+		for (const name of servicesOn(r.slots ?? {}, r.date)) {
 			if (!out.some((s) => s.name === name && !s.special))
 				out.push({
 					name,

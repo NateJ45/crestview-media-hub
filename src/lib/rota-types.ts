@@ -350,6 +350,20 @@ export type Action =
 			stamp: string;
 	  } & ServiceChangeAsk)
 	| { action: 'undoServiceChange'; by: string; id: number }
+	/** A service's title on its date, '' for none; `was` is the one the form showed. */
+	| { action: 'setServiceTitle'; by: string; key: string; title: string; was: string }
+	| {
+			/** `teams` (whose people and times) and `order` come from the leader's roles, never a form. */
+			action: 'clearService';
+			by: string;
+			key: string;
+			parts: string[];
+			teams: string[];
+			order: boolean;
+			stamp: string;
+	  }
+	| { action: 'deleteService'; by: string; key: string; stamp: string }
+	| { action: 'undoServiceAct'; by: string; id: number }
 	| { action: 'addPlace'; by: string; name: string }
 	| { action: 'renamePlace'; by: string; id: string; name: string; expected?: string }
 	| { action: 'movePlace'; by: string; id: string; dir: -1 | 1 }

@@ -416,16 +416,16 @@ export async function ensureBandServices(
 		const kinds: { kind: ServiceKind; name: string; slug?: string }[] = r.special
 			? [{ kind: 'special', name: clip(r.note || 'Special service', 60) }]
 			: [
-					{ kind: 'cont', name: '' },
-					{ kind: 'trad', name: '' },
 					// An added service: a special row keyed by its type, so a rename keeps it.
-					...servicesOn(r.slots)
-						.filter((s) => !isFirstService(s))
-						.map((s) => ({
-							kind: 'special' as const,
-							name: clip(serviceName(s), 60),
-							slug: serviceKeyOf(s)
-						}))
+					...servicesOn(r.slots, r.date).map((s) =>
+						isFirstService(s)
+							? { kind: serviceKeyOf(s) as 'cont' | 'trad', name: '' }
+							: {
+									kind: 'special' as const,
+									name: clip(serviceName(s), 60),
+									slug: serviceKeyOf(s)
+								}
+					)
 				];
 		for (const k of kinds) {
 			const kept = r.special ? ofSpecial.get(r.id) : undefined;

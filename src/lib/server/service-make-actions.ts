@@ -3,7 +3,7 @@
 // service's own page. Every rota write goes through `callAction`. Any leader who may change the
 // services every team shares (`services.edit`) may add one; the numbers need each job's own team;
 // an order is brought along only for someone who plans orders (`worship.manage`), and it arrives
-// not shown. Nobody is asked to serve, put on, or told.
+// not shown. A title, a clear and a delete are here too (service-acts.ts). Nobody is asked to serve, put on, or told.
 import { error, fail, type Actions } from '@sveltejs/kit';
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { catalog } from '#lib/catalog.js';
@@ -18,7 +18,11 @@ import { audit } from './db.js';
 import { callAction } from './sheet.js';
 import { deskDeps } from './schedule-desk.js';
 import { mayOrder, numberTeams, readTemplates, sourceByKey } from './service-make.js';
+import { actReach, readAct } from './service-acts.js';
+import { clearTeams } from './service-acts-read.js';
 import { planChange } from './service-change.js';
+import { bandOn } from './band-rota.js';
+import { getHubSettings } from './hub-settings.js';
 import { getServiceOrder, startServiceOrder } from './service-orders.js';
 
 interface Event {
@@ -158,6 +162,18 @@ export function serviceMakeActions(deps: (rota: string) => RosterDeps = deskDeps
 			...(r.ok ? {} : { reason: r.reason })
 		});
 		return r;
+	};
+
+	const acted = async (by: string, action: Action, detail: object) => {
+		const d = deps(by);
+		const r = await call(d, by, action, detail);
+		if (!r.ok)
+			return fail(r.reason === 'stale' ? 409 : 400, {
+				message: r.message ?? 'The hub could not save that.',
+				stale: r.reason === 'stale'
+			});
+		await refresh(d);
+		return { undo: r.undo, message: r.message ?? 'Saved.' };
 	};
 
 	return {
@@ -334,6 +350,50 @@ export function serviceMakeActions(deps: (rota: string) => RosterDeps = deskDeps
 			if (!r.ok) return no(r.message ?? 'The hub could not undo that.', undefined, 409);
 			await refresh(d);
 			return { message: r.message ?? 'Undone.' };
+		},
+		/** A service's title, where it is named in the hub. */
+		setTitle: async ({ request, locals, url }: Event) => {
+			const { rota: by } = requireShared(locals, 'services.edit', url);
+			const f = await request.formData();
+			const at = { key: text(f, 'key'), title: text(f, 'title') };
+			return acted(by, { action: 'setServiceTitle', by, ...at, was: text(f, 'was') }, at);
+		},
+		/** Empties what was ticked, of the teams this leader leads. Nobody is told. */
+		clearService: async ({ request, locals, url }: Event) => {
+			const { rota: by } = requireShared(locals, 'services.edit', url);
+			const f = await request.formData();
+			const at = { key: text(f, 'key'), parts: f.getAll('parts').join(',').split(',') };
+			const teams = clearTeams(locals.roles, bandOn(await getHubSettings(deps(by).db)));
+			const order = mayOrder(locals.roles);
+			const stamp = text(f, 'stamp');
+			return acted(by, { action: 'clearService', by, ...at, teams, order, stamp }, at);
+		},
+		/** Takes one service off its date; it can be brought back. Nobody is told. */
+		deleteService: async ({ request, locals, url }: Event) => {
+			const { rota: by } = requireShared(locals, 'services.edit', url);
+			const f = await request.formData();
+			const key = text(f, 'key');
+			return acted(by, { action: 'deleteService', by, key, stamp: text(f, 'stamp') }, { key });
+		},
+		undoAct: async ({ request, locals, url }: Event) => {
+			const { rota: by } = requireShared(locals, 'services.edit', url);
+			const d = deps(by);
+			const id = Number(text(await request.formData(), 'id'));
+			const row = await readAct(d.db, Number.isInteger(id) ? id : 0);
+			if (!row) error(404, 'Not found');
+			// People and times go back by the teams' own leaders, or by whoever cleared them.
+			const { teams, order } = actReach(row);
+			const mine = clearTeams(locals.roles, true);
+			if (
+				row.who !== by &&
+				(teams.some((t) => !mine.includes(t)) || (order && !mayOrder(locals.roles)))
+			)
+				return no(
+					'That cleared another team too, so one of its leaders undoes it.',
+					undefined,
+					403
+				);
+			return acted(by, { action: 'undoServiceAct', by, id }, { id });
 		}
 	} satisfies Actions;
 }

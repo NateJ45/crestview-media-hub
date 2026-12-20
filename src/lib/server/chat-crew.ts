@@ -65,7 +65,7 @@ export async function crewFacts(
 	if (!p) return null;
 	const [rows, meta] = await Promise.all([servicesInRange(db, p.date, p.date), getMeta(db)]);
 	const row = regular(rows, p.date);
-	return row && servicesOn(row.slots).includes(p.service)
+	return row && servicesOn(row.slots, p.date).includes(p.service)
 		? factsFor(row, p.service, meta?.setup ?? null, now)
 		: null;
 }
@@ -93,7 +93,7 @@ export async function crewFactsMany(
 	]);
 	for (const x of parsed) {
 		const row = regular(rows, x.date);
-		if (row && servicesOn(row.slots).includes(x.service))
+		if (row && servicesOn(row.slots, x.date).includes(x.service))
 			out.set(x.id, factsFor(row, x.service, meta?.setup ?? null, now));
 	}
 	return out;
@@ -112,7 +112,7 @@ export async function crewRoomsNow(db: D1Database, now = new Date()): Promise<Cr
 		const date = row.date.slice(0, 10);
 		if (row.special || seen.has(date)) continue;
 		seen.add(date);
-		for (const s of servicesOn(row.slots)) {
+		for (const s of servicesOn(row.slots, date)) {
 			const f = factsFor(row, s, meta?.setup ?? null, now);
 			if (f.phase === 'open' || f.phase === 'over') out.push(f);
 		}

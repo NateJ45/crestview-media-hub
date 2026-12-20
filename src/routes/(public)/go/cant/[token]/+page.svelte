@@ -71,7 +71,9 @@
 					service={c.special && c.note
 						? c.note
 						: c.jobs
-								.map((j) => `${serviceName(j.service)}${j.time ? `, ${withAmPm(j.time)}` : ''}`)
+								.map(
+									(j) => `${serviceName(j.service, c.date)}${j.time ? `, ${withAmPm(j.time)}` : ''}`
+								)
 								.filter((v, i, a) => a.indexOf(v) === i)
 								.join('; ')}
 					jobs={c.jobs}

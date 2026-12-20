@@ -24,7 +24,7 @@ import type { ServiceOrder } from '#lib/content/order.js';
 import type { UsualOrders } from '#lib/order-doc.js';
 import { getUsualOrders, recentOrderChanges } from './order-docs.js';
 import { addDays, servicesInRange } from './db.js';
-import { isFirstService } from '#lib/catalog.js';
+import { isFirstService, offOn, serviceKeyOf } from '#lib/catalog.js';
 import { pcoPlansFor } from './planning-center.js';
 import { planToOrder } from '#lib/planning-center.js';
 import { orderJobs } from '#lib/order-doc.js';
@@ -186,7 +186,11 @@ export async function loadOrder(
 			),
 			servicesInRange(db, t.date, t.date)
 		]);
-		shared = got;
+		shared = got.filter(
+			(o) =>
+				t.rows.find((r) => r.id === o.serviceId)?.special ||
+				!offOn(serviceKeyOf(o.service), t.date!)
+		);
 		const targets = targetsOf(rows);
 		// A file given to a special or added service is that one's alone.
 		const w = weekDocs(all.filter((d) => !d.target));
@@ -195,6 +199,8 @@ export async function loadOrder(
 		if (chart && w.blocking)
 			blocking = { chart, receivedAt: w.blocking.receivedAt, id: w.blocking.id };
 		for (const s of inTimeOrder(['Traditional', 'Contemporary'] as const, t.date)) {
+			// A service deleted from this date has no order here, wherever one might come from.
+			if (offOn(serviceKeyOf(s), t.date)) continue;
 			// A shared hub order is first: shared hub order, then the plan, then the file, then the
 			// usual order (docs/SERVICE-PAGE-PLAN.md section 4). A working copy never gets here.
 			const hubOrder = shared.find((o) => o.service === s && o.serviceId === idOf[s]);

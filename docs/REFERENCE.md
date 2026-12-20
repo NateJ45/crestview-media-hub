@@ -710,6 +710,19 @@ A new time, place or number on a service's sheet asks **This date only** (the de
 - **Name and Livestreamed** are not dated: they apply everywhere.
 - **Not covered:** specials and repeating specials have their own numbers and place; a date's own time or place is set from the service's sheet, not from the date's panel.
 
+### Title, clear and delete (2026-12-19)
+
+Three entries in a service page's Actions, for whoever may already change services (`services.edit`), never on a past date. `ServiceActs.svelte` draws them, `GET /my/schedule/acts` is read only when one opens, `src/lib/server/service-acts.ts` writes them through `callAction` (`setServiceTitle`, `clearService`, `deleteService`, `undoServiceAct`), posted to `/my/schedule`. A service is its row id plus which service, never a date alone.
+
+- **Title.** Words for one service on one date ("Lessons and Carols"): a `title` row in `date_changes`. `serviceName(service, date)` says "Traditional: Lessons and Carols"; without a date it is the plain name (checklists, insights, chat crew rooms and the public pages stay plain). A special service's title stands in front of its stored words, which are kept.
+- **Clear.** The leader ticks what goes: the order, the people (only of the teams they lead), the times set for that date. Places stay and open again; files stay. Standby and Learning belong to the day, so they stay unless it is the date's only service.
+- **Delete.** For a usual service, an `off` row in `date_changes` for that date and service: `withoutDeleted` (`slots.ts`) leaves its places out of the rota mirror, so every page, reminder, request, calendar feed and email that reads the mirror stops knowing it. The stored places are not touched, and neither is the other service of the day. With both deleted the date itself is gone. Nothing puts it back by itself: the Monday jobs only add dates that have no row. A special service has its row archived. Its band service is archived with it.
+- **What was waiting** on cleared or deleted places (cover asks, offers, "ask in turn", swaps, worship asks) is closed and not sent again, also after an undo; the message says so.
+- **Nobody is told.** No email, alert, push or rota notice: `quietBefore` hides exactly what the act moved from the comparison `schedule-notices.ts` makes. The panel says how many people will not be told.
+- **Undo** is in the toast and in the page's History, until the date has passed; "Deleted services" with "Bring it back" is at the end of "Add a service" and on a date left with none. `service_acts` (migration 0252) holds what was there. After a clear, a place filled since, or a person who has since said they are away, is left alone, and the message says how many.
+- **Guards.** A service that is over, has started or is live is refused, and so is one that changed after the panel read it (`stamp`). A press from an older page on a deleted service is refused in plain words (`seatGone`).
+- Tests: `service-acts.spec.ts`.
+
 ## Seats (2026-12-14, `docs/FLEXIBLE-SERVICES-PLAN.md` step 5)
 
 A date can have any number of jobs and any number of seats on each. A **seat** is one row of `assignments`; its `slot` key is permanent.

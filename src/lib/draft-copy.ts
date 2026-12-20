@@ -51,7 +51,7 @@ export function copyPreview(draft: CopyRow[], schedule: CopyRow[], until: string
 			if (!named(v)) continue;
 			const { service } = SLOT_INFO[k];
 			// Someone on a whole-day seat is at both services.
-			for (const at of service === 'Both services' ? servicesOn(s.slots) : [service])
+			for (const at of service === 'Both services' ? servicesOn(s.slots, s.date) : [service])
 				(onService[at] ??= []).push(v!);
 		}
 		// The draft holds only the six columns, so an extra seat counts as one it has no name for.
