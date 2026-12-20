@@ -68,7 +68,12 @@ function timesFor(
 	for (const key of servicesOn(slots, date)) {
 		const time = serviceTime(setup, key, date);
 		if (time)
-			out.push({ key, name: serviceName(key), time: withAmPm(time), at: timeMinutes(time) ?? 0 });
+			out.push({
+				key,
+				name: serviceName(key, date),
+				time: withAmPm(time),
+				at: timeMinutes(time) ?? 0
+			});
 	}
 	return out.sort((a, b) => a.at - b.at).map(({ at: _at, ...s }) => s);
 }

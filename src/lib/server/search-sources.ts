@@ -322,7 +322,7 @@ const mySundaysSource: SearchSource = {
 				where: m.away
 					? 'You are away'
 					: jobs.length
-						? `You: ${jobs.map((j) => `${jobName(j.role)}, ${serviceName(j.service)}`).join(' and ')}`
+						? `You: ${jobs.map((j) => `${jobName(j.role)}, ${serviceName(j.service, m.service.date)}`).join(' and ')}`
 						: m.standby
 							? 'You are standing by'
 							: 'You are learning',
@@ -678,7 +678,7 @@ const myActionsSource: SearchSource = {
 				href: '/my',
 				title: 'My next Sunday',
 				where: `${shortDay(next.service.date)}, ${jobsOf(next.service, viewer.rota)
-					.map((j) => `${jobName(j.role)}, ${serviceName(j.service)}`)
+					.map((j) => `${jobName(j.role)}, ${serviceName(j.service, next.service.date)}`)
 					.join(' and ')}`,
 				text: '',
 				keywords: ['next', 'when am i on', 'my sunday', 'shift']
@@ -705,7 +705,7 @@ const myActionsSource: SearchSource = {
 					// #answer: My Sundays puts focus on the answer buttons (+page.svelte).
 					href: '/my#answer',
 					title: 'Confirm my next Sunday',
-					where: `${shortDay(next.service.date)}, ${jobs.map((j) => `${jobName(j.role)}, ${serviceName(j.service)}`).join(' and ')}`,
+					where: `${shortDay(next.service.date)}, ${jobs.map((j) => `${jobName(j.role)}, ${serviceName(j.service, next.service.date)}`).join(' and ')}`,
 					text: "Say you'll be there.",
 					keywords: ['confirm', "i'll be there", 'yes', 'attend']
 				});
