@@ -412,6 +412,8 @@ Not built: the Setup C12 extra addresses as a hub setting, and an "Ask everyone"
 
 **The unusual days are tests** (2026-12-20, `src/lib/server/unusual-days.spec.ts`, harness `unusual-days.testutil.ts`): a weekday evening special from adding it to the recap, one deleted and brought back, dropouts the night before and an hour before, two services on one special day, two jobs, a team added in the hub and someone on no rota. Each runs the real five-minute job with the clock moved and reads the built emails, bell, phone notices, home, service page, "Needs you", search and calendar. Nothing is sent: the mail call is caught.
 
+**"Will you be there?" on a day with two services** (Nathan, 2026-12-20, `confirmNext` in `for-you.ts`): the bell asks about every service the person is on that day, one line and one answer each, not only the first. When both are new at once the phone gets one notice ("2 things need you"). An ordinary Sunday is one row, so it is still one question.
+
 **Answering without signing in** (`/go/ask/<token>`, `server/ask-link.ts`, signed `ask1.`): the GET shows Yes and No and writes nothing; the POST is `answerRequest`, so the claim, the "expected empty" write and the 48-hour expiry are the same as Home.
 
 ## Email controls (2026-12-08)
