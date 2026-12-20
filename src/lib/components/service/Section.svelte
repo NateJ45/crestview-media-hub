@@ -117,6 +117,10 @@
 		.head {
 			display: none;
 		}
+		/* Two parts share a view (Times, Band, Be there by): the next one's heading stands off. */
+		.sec.shown + :global(.sec.shown) {
+			margin-top: var(--s-5);
+		}
 	}
 	@media (min-width: 1024px) {
 		.sec {
