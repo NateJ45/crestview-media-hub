@@ -215,6 +215,38 @@ export function cleanShootInput(
 	};
 }
 
+const minutesOf = (hhmm: string) => {
+	const [h, m] = hhmm.split(':').map(Number);
+	return h * 60 + m;
+};
+
+/** How far from a special service's start a shoot may begin and still be that service's shoot. */
+const BEFORE = 3 * 60;
+const AFTER = 90;
+
+/**
+ * Someone holds this job on a shoot of the same service, so the rota's empty Photo or Video place
+ * is not a gap (2026-12-20: a leader put on the Christmas Eve shoot still read "Video is open").
+ * The shoot board and the rota stay two records; this only compares them. The shoot must belong to
+ * the service: it starts in the morning on an ordinary Sunday, or near a special service's own
+ * start (`at`, "17:00"; with no time known, the same day is enough).
+ */
+export function coveredByShoot(
+	shoots: readonly Pick<Shoot, 'date' | 'start' | 'status' | 'claims'>[],
+	service: { date: string; special: boolean; at: string | null },
+	job: string
+): boolean {
+	return shoots.some((s) => {
+		if (s.status === 'archived' || s.date !== service.date.slice(0, 10)) return false;
+		if (!s.claims.some((c) => c.job === job)) return false;
+		const start = minutesOf(s.start);
+		if (!service.special) return start < 12 * 60;
+		if (!service.at) return true;
+		const at = minutesOf(service.at);
+		return start >= at - BEFORE && start <= at + AFTER;
+	});
+}
+
 /** The day plus a number of days, as a date ("2026-12-24" plus 3 is "2026-12-27"). */
 export function addDays(date: string, n: number): string {
 	return new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);

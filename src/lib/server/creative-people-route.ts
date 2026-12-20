@@ -11,6 +11,7 @@ import { fail } from '@sveltejs/kit';
 import { can, mayView } from '#lib/capabilities.js';
 import { isTrainingJob } from './training-paths.js';
 import { jobTeam } from '#lib/rota-teams.js';
+import { trainingRow } from '#lib/training-row.js';
 import { listPeople, listTraining, todayIso } from './db.js';
 import { callAction } from './sheet.js';
 import { requestPull } from './sync.js';
@@ -123,6 +124,15 @@ export const creativeOldActions = {
 				message: 'Marks only go up here. Ask an admin to lower one.'
 			});
 		if (!sheetBy) return fail(409, { message: NO_SHEET_BY });
+		// The page knows people by rota name; a mark is kept under the training row's own (full) name.
+		const name = String(f.get('name') ?? '');
+		const [people, training] = await Promise.all([listPeople(env.DB), listTraining(env.DB)]);
+		const row = trainingRow(training, people.find((p) => p.rota === name) ?? { rota: name });
+		if (!row)
+			return fail(409, {
+				message: `Add ${name || 'them'} to the Creative rota first, then mark them.`
+			});
+		f.set('name', row.name);
 		const r = await runEdit('training', f, rota, { ...deps(rota), sheetBy });
 		return r.ok
 			? { message: 'Saved to the Training tab.' }

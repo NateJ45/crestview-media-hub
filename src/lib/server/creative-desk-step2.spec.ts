@@ -19,6 +19,7 @@ import { fillCandidates } from './admin-fill';
 import { sheetByFor } from './sheet-by';
 import type { EditDeps } from './admin-actions';
 import { upsertSnapshot } from './db';
+import { seedRota } from './rota-seed.testutil.js';
 
 const env: { DB: ReturnType<typeof memoryD1>; PUBLIC_ORIGIN: string } = {
 	DB: null as never,
@@ -298,6 +299,26 @@ describe('each desk writes only its own cells', () => {
 			}
 		);
 		expect(r).toMatchObject({ status: 400 });
+	});
+
+	it('a mark sent with the rota name, as the page sends it, lands on the full-name row', async () => {
+		await seedRota(env.DB, structuredClone(fixture) as unknown as Snapshot);
+		const mark = (name: string) =>
+			call(creativePeoplePage.actions.mark, locals(admin, 'Pat'), '/admin/creative/people', {
+				request: post('/admin/creative/people', {
+					name,
+					job: 'video',
+					value: 'Training',
+					expected: 'Not trained'
+				})
+			});
+		expect(await mark('Sam')).toEqual({ message: 'Saved to the Training tab.' });
+		expect(
+			await env.DB.prepare(
+				`SELECT value FROM creative_marks WHERE name = 'Sam Example' AND job = 'video'`
+			).first()
+		).toEqual({ value: 'Training' });
+		expect(await mark('Nobody')).toMatchObject({ status: 409 });
 	});
 });
 
