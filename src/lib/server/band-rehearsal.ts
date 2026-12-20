@@ -345,11 +345,13 @@ export async function rehearsalResponses(
 		: new Map<string, string>();
 	for (const key of serviceKeys) out.set(key, { mine: '', yes: [], no: [], notYet: [] });
 	const answered = new Set<string>();
+	const onIt = new Set((seated.results ?? []).map((r) => `${r.service_key}|${r.person}`));
 	for (const r of answers.results ?? []) {
 		const e = out.get(r.service_key);
 		if (!e) continue;
 		if (r.rota === viewer) e.mine = r.answer;
-		if (!leader) continue;
+		// Seated people only: an answer from someone since taken off the service is not counted.
+		if (!leader || !onIt.has(`${r.service_key}|${r.rota}`)) continue;
 		answered.add(`${r.service_key}|${r.rota}`);
 		(r.answer === 'yes' ? e.yes : e.no).push(bandFirst(names, r.rota));
 	}
