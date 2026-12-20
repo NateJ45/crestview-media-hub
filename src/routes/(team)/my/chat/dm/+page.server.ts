@@ -7,16 +7,18 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { MAX_DM_PEOPLE } from '#lib/chat.js';
 import { requireCan } from '#lib/server/guards.js';
-import { openDm, viewerOf } from '#lib/server/chat.js';
+import { listRooms, openDm, viewerOf } from '#lib/server/chat.js';
 import { chatPeople, resolvePid } from '#lib/server/chat-people.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const salt = () => env.BETTER_AUTH_SECRET ?? '';
 
-export const load: PageServerLoad = async ({ locals, url, parent }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'chat.post', url);
-	const { chatRooms } = await parent();
-	if (!chatRooms.dms) error(404, 'Not found');
+	// The same list the Chat layout reads, never `await parent()` (it runs the whole frame again).
+	const list = await listRooms(env.DB, viewerOf(locals));
+	if (!list) error(404, 'Not found');
+	if (!list.dms) error(404, 'Not found');
 	return {};
 };
 

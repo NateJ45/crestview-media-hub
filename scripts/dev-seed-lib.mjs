@@ -842,7 +842,7 @@ export function seedSql(now = new Date()) {
 	out.push(...featureSql(now));
 
 	// Documents are kept by the Workers between requests (data-version-lib.mjs).
-	return [...out, ...bumpSql('documents')];
+	return [...out, ...bumpSql('documents', 'wiki_pages')];
 }
 
 /**

@@ -6,6 +6,13 @@
 import { deviceName } from '#lib/devices.js';
 import { audit, personByEmail, personByRota } from './db.js';
 import { turnedAdults } from './minors.js';
+import { stampTable } from './timing.js';
+
+/**
+ * The table's name, for a copy that must be rebuilt when a link changes (`keptWhile`). Adding it
+ * here, in the one module that writes it, means every write raises its counter.
+ */
+export const GUARDIAN_TABLE = stampTable('guardian_links');
 
 export type LinkState = 'asked' | 'linked' | 'ended';
 

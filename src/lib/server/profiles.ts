@@ -45,6 +45,7 @@ import {
 	type StoredTeam,
 	type TeamId
 } from '#lib/teams.js';
+import { keptWhile } from './timing.js';
 import { trainingRow } from './training-paths.js';
 
 export interface Profile extends ProfileText {
@@ -422,7 +423,16 @@ async function publishedStaff(db: D1Database): Promise<StaffMember[]> {
  * with no picture of their own who is on the published Church staff list gets that photo
  * (`staff` face). Never for anyone the minors list holds, nor over a hidden picture.
  */
-export async function loadFaces(db: D1Database, today = todayIso()): Promise<Faces> {
+export function loadFaces(db: D1Database, today = todayIso()): Promise<Faces> {
+	// Nearly every page asks for it: kept until a picture, a young person's answers, the Roster or
+	// the staff page changes (timing.ts `keptWhile`), so a hidden picture is gone at the next request.
+	return keptWhile(db, `faces:${today}`, FACE_TABLES, () => readFaces(db, today));
+}
+
+/** Every table `readFaces` reads; chat-people-kept.spec.ts fails when one is missing. */
+export const FACE_TABLES = ['profiles', 'minors', 'people', 'documents'] as const;
+
+async function readFaces(db: D1Database, today: string): Promise<Faces> {
 	const out: Faces = {};
 	const [profiles, minors, people, staff] = await Promise.all([
 		listProfiles(db),

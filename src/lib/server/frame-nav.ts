@@ -77,6 +77,28 @@ export async function loadTeamSwitch(
 }
 
 /**
+ * Which switched parts this person has: chat, the youth account and the band rota. The frame and
+ * the pages that list destinations (Tools and settings) ask here, so they can never disagree.
+ */
+export async function frameSwitches(
+	locals: App.Locals
+): Promise<{ chatOn: boolean; youthOn: boolean; bandOn: boolean }> {
+	const [chatOn, youthOn, band] = await Promise.all([
+		can(locals.roles, 'chat.read')
+			? chatOpenFor(env.DB, viewerOf(locals)).catch(() => false)
+			: false,
+		youthAccountOn(env.DB),
+		// The Worship frame's Band item (the band desk draws in that frame: lead-nav.ts).
+		can(locals.roles, 'band.read')
+			? getHubSettings(env.DB)
+					.then((s) => bandOn(s))
+					.catch(() => false)
+			: false
+	]);
+	return { chatOn, youthOn, bandOn: band };
+}
+
+/**
  * Everything the frame's navigation reads. What decides which items exist (focus, the team switch,
  * folded groups, whether chat is open, the Band item) is awaited, read together; the counts
  * stream (`streamedLater`) and the frame draws them in place when they arrive
@@ -87,18 +109,11 @@ export async function loadFrameNav(locals: App.Locals, rota: string | null | und
 	// One read of the room list serves both counts.
 	let once: ReturnType<typeof chatCounts> | null = null;
 	const counts = () => (once ??= chatCounts(env.DB, viewer));
-	const [focus, youthOn, chatOn, navGroups, teamSwitch, band] = await Promise.all([
+	const [focus, { chatOn, youthOn, bandOn: band }, navGroups, teamSwitch] = await Promise.all([
 		loadFocus(locals, rota),
-		youthAccountOn(env.DB),
-		can(locals.roles, 'chat.read') ? chatOpenFor(env.DB, viewer).catch(() => false) : false,
+		frameSwitches(locals),
 		getNavGroups(env.DB, personKey(locals)),
-		loadTeamSwitch(locals, rota),
-		// The Worship frame's Band item (the band desk draws in that frame: lead-nav.ts).
-		can(locals.roles, 'band.read')
-			? getHubSettings(env.DB)
-					.then((s) => bandOn(s))
-					.catch(() => false)
-			: false
+		loadTeamSwitch(locals, rota)
 	]);
 	return {
 		focus,

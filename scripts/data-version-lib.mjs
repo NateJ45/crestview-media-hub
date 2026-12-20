@@ -26,13 +26,32 @@ export const SHARED_TABLES = [
 	'teams',
 	'team_features',
 	// Who can do a job added in the hub: the same kind of row as `training`.
-	'job_marks'
+	'job_marks',
+	// The guides (wiki.ts).
+	'wiki_pages'
+];
+
+/**
+ * Tables with a counter whose rows are never kept as they are (STAMPED_TABLES in timing.ts): a
+ * script that writes one must raise it too, or chat's list of people stays as it was.
+ */
+export const STAMPED_TABLES = [
+	'profiles',
+	'role_grants',
+	'team_members',
+	'minors',
+	'guardian_links',
+	'away_dates',
+	'newcomer_welcome',
+	'av_people',
+	'user'
 ];
 
 /** One statement per table: raises its data_version counter, creating the row the first time. */
 export function bumpSql(...tables) {
 	return tables.map((t) => {
-		if (!SHARED_TABLES.includes(t)) throw new Error(`${t} is not a shared table`);
+		if (![...SHARED_TABLES, ...STAMPED_TABLES].includes(t))
+			throw new Error(`${t} is not a shared table`);
 		return `INSERT INTO data_version (name, v) VALUES ('${t}', 1) ON CONFLICT (name) DO UPDATE SET v = v + 1;`;
 	});
 }

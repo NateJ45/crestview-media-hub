@@ -201,7 +201,8 @@ Design (all in `src/lib/server/timing.ts`, inside the existing D1 wrapper, so no
 
 - **What is kept.** A plain `SELECT` whose every table is in `SHARED_TABLES`: `documents`,
   `people`, `services`, `away`, `draft`, `training`, `checklists`, `meta`, and the sign-in list
-  and switch `av_leaders`, `av_access` (AV rota step A4), and the teams' own words `teams`. The result is kept in
+  and switch `av_leaders`, `av_access` (AV rota step A4), the teams' own words `teams`, and the
+  guides `wiki_pages` (2026-12-19). The result is kept in
   the Worker's memory, keyed by SQL plus bound values, handed out as a copy. A read that joins
   or selects from any other table (a person's confirmations, ticks, progress, roles, `role_grants`)
   is never kept, so nothing about one person's own rows crosses to another. Limits: 300 entries,
@@ -412,7 +413,8 @@ and the observer records no shift.
 Live after that deploy: a room opened before, 36 to 46 ms; a room never opened in the tab, 350
 to 1,000 ms; no shift in either. The slow case was only that the tab got six rooms ready. It
 now gets every room in the list ready (up to 36, 250 ms apart, again every 20 minutes), three
-GETs a room, so a first open is the same as a revisit.
+GETs a room, so a first open is the same as a revisit. (Since 2026-12-19 one GET a room, and spread
+out after the first dozen: "Full pass, 2026-12-19".)
 
 ## The slow request in four, 2026-12-05
 
@@ -1526,3 +1528,36 @@ before, 148 ms after, and the rebuild's own `sync` audit row lands about 40 ms a
 An away save went from 58 ms to 126 ms and a Creative slot save from 51 ms to 118 ms (those two
 never rebuilt before). Live D1 round trips are slower than local, so expect a few hundred ms on a
 write, never on a read.
+
+## Full pass, 2026-12-19
+
+Nathan asked for every page to be fast again. Everything was measured first: 190 addresses on a local
+build with `D1_SIM_MS=30`, the live site gently from a signed-in browser, 14 days of real phones and
+computers, and Cloudflare's own figures. What had made it slower since the 11 December pass:
+
+- **The guide list went to the database on every page.** `listTraining` was changed on 14 December to
+  one `db.batch`. A batch skips the shared cache, and it also emptied the request's own read cache, so
+  everything read before it was read again. Two plain reads in a `Promise.all` are kept; a read-only
+  batch no longer clears anything (`timing.ts`).
+- **The sign-in check was a chain in front of every page**: the counters, the session, the account, the
+  Roster row, then roles, teams and linked children, four to six waits. It is one now (below).
+- **Opening chat asked for about 100 things at once**, and those bursts are what made D1 answer
+  "overloaded" (328 error lines on 19 December).
+
+### Rules that came out of it
+
+- **`keptWhile(db, key, tables, load)`** (`timing.ts`) keeps something BUILT from several tables (the
+  list of people chat may draw, everyone's chosen faces) until one of `tables` changes. Every table it
+  reads must be in `SHARED_TABLES` or `STAMPED_TABLES`, or it throws. `STAMPED_TABLES` hold people's
+  own rows: their counter moves on every write, but a read of them is never kept by itself. The value
+  is for everyone, so cut it to what a viewer may see on the way out, never inside `load`.
+- **The sign-in check starts with the page** (`expectViewer`, `sessionOf` in `viewer.ts`). A Worker
+  remembers only which address and rota name a sign-in had, and uses that to START the access reads
+  beside the session check. What those reads say NOW is what decides, on every request; signing out, a
+  role taken away and a paused person count at the next request (`viewer-early.spec.ts`).
+- **Never `await parent()` in a page load.** It runs the whole frame again on every tap: Tools and
+  settings took 388 ms, 138 without. Read the one thing you need (`frameSwitches`, `getHubSettings`,
+  `listRooms`); the request shares it with the layout anyway.
+- **Never `db.batch` for reads.** Use `Promise.all`.
+- **Getting chat rooms ready is spread out**: still every room (Nathan, 2026-12-05), but one request a
+  room instead of three, the first dozen 250 ms apart and the rest 1.2 s apart.
