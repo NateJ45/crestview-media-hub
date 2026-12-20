@@ -6,11 +6,13 @@
 import { serviceName } from '#lib/catalog.js';
 import { partOf, partWords } from '#lib/part-words.js';
 import type { Service, Setup, Snapshot } from '#lib/rota-types.js';
+import { quietBefore } from '#lib/service-acts.js';
 import { shortDay } from '#lib/search/dates.js';
 import { JOBS, serviceTime, type ServiceName } from '#lib/team.js';
 import { isSlotKey } from '#lib/slots.js';
 import { byDesk } from '#lib/team-pick.js';
 import { addDays, todayIso } from './db.js';
+import { recentActs } from './service-acts.js';
 
 /** The most rows one pull may write, and the most for one person. */
 export const RUN_CAP = 200;
@@ -252,8 +254,13 @@ export async function recordScheduleNotices(
 ): Promise<number> {
 	try {
 		const at = now.toISOString();
-		const rows = before
-			? await withoutRecorded(db, scheduleNotices(before, next, todayIso(now)), now)
+		// A leader who clears or deletes a service tells people themself, so neither is news.
+		const was = before && {
+			...before,
+			services: quietBefore(before.services, next.services, await recentActs(db, now))
+		};
+		const rows = was
+			? await withoutRecorded(db, scheduleNotices(was, next, todayIso(now)), now)
 			: [];
 		// The same change seen twice in a day (two pulls at once) is stored once.
 		const statements = rows.map((r) =>

@@ -14,6 +14,7 @@ import {
 	parseSlot,
 	personIn,
 	servicesOn,
+	storedServices,
 	slotTeam,
 	teamSeats
 } from '#lib/slots.js';
@@ -140,7 +141,10 @@ export async function teamSeatDays(
 				saidNo,
 				record: rec(r.id, slot, person || saidNo, [team]).record,
 				job: SLOT_INFO[slot].job,
-				when: s.part === 'day' ? 'All day' : serviceName(serviceIdOf(s.part)),
+				when:
+					s.part === 'day'
+						? 'All day'
+						: serviceName(serviceIdOf(s.part), r.special ? undefined : r.date),
 				person,
 				yes: !!person && saidYes(confirms, r.id, person, slot),
 				busy: !!person && isBusy(r, person, slot),
@@ -155,7 +159,7 @@ export async function teamSeatDays(
 				]
 			};
 		});
-		const parts = r.special ? servicesOn(r.slots).slice(0, 1) : servicesOn(r.slots);
+		const parts = r.special ? storedServices(r.slots).slice(0, 1) : servicesOn(r.slots, r.date);
 		const add = jobs.flatMap((j) =>
 			j.dayWide
 				? freeSeat(r.teamSlots ?? {}, 'day', j.key)
@@ -165,7 +169,7 @@ export async function teamSeatDays(
 						.filter((name) => freeSeat(r.teamSlots ?? {}, serviceKeyOf(name), j.key))
 						.map((name) => ({
 							value: `${serviceKeyOf(name)} ${j.key}`,
-							label: r.special ? j.name : `${j.name}, ${serviceName(name)}`
+							label: r.special ? j.name : `${j.name}, ${serviceName(name, r.date)}`
 						}))
 		);
 		return {

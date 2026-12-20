@@ -99,7 +99,7 @@ export async function loadPublicSunday(db: D1Database, today: string): Promise<P
 		const next = rows.find((r) => !r.special && isSunday(r.date));
 		if (!meta?.setup || !next) return fallbackSunday();
 		const services: Service[] = [];
-		for (const name of servicesOn(next.slots)) {
+		for (const name of servicesOn(next.slots, next.date)) {
 			const time = serviceTime(meta.setup, name, next.date);
 			if (time)
 				services.push({
@@ -236,7 +236,7 @@ export async function loadShadowSundays(
 			const services: ShadowSunday['services'] = [];
 			// One ordinary Sunday row per date (specials were left out above).
 			const row = rows.find((r) => !r.special && r.date === iso)!;
-			for (const name of servicesOn(row.slots)) {
+			for (const name of servicesOn(row.slots, iso)) {
 				const time = serviceTime(meta.setup, name, iso);
 				if (time) services.push({ name, time: cardTime(time) });
 			}

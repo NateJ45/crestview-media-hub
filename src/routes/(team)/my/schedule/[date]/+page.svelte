@@ -27,6 +27,7 @@
 	import ChangeService from '#lib/components/service/ChangeService.svelte';
 	import DayHistory from '#lib/components/service/DayHistory.svelte';
 	import ServiceHeader from '#lib/components/service/ServiceHeader.svelte';
+	import DeletedServices from '#lib/components/service/DeletedServices.svelte';
 	import EmptyDate from '#lib/components/service/EmptyDate.svelte';
 	import ChoirCard from '#lib/components/service/ChoirCard.svelte';
 	import PeopleTab from '#lib/components/service/PeopleTab.svelte';
@@ -37,6 +38,7 @@
 	import OrderTab from '#lib/components/service/OrderTab.svelte';
 	import Section from '#lib/components/service/Section.svelte';
 	import ServiceLayout from '#lib/components/service/ServiceLayout.svelte';
+	import ServiceActs from '#lib/components/service/ServiceActs.svelte';
 	import ShootsTab from '#lib/components/service/ShootsTab.svelte';
 	import PartPanel from '#lib/components/service/PartPanel.svelte';
 	import { servicePanel } from '#lib/components/service/service-panel.svelte.js';
@@ -123,6 +125,9 @@
 	const changePanel = made('Change this service', changeBody);
 	const copyPanel = made('Copy to another date', copyBody);
 	const templatePanel = made('Save as a template', templateBody);
+	const titlePanel = made('Edit the title', titleBody);
+	const clearPanel = made('Clear this service', clearBody);
+	const deletePanel = made('Delete this service', deleteBody);
 
 	type Add = { label: string; onselect: () => void };
 	/** What each view's Add does; a view with nothing for this person to add has none. */
@@ -159,10 +164,19 @@
 		...(data.mayMake && !data.empty
 			? [
 					...(data.date >= data.today
-						? [{ label: 'Change this service', onselect: () => servicePanel.show(changePanel) }]
+						? [
+								{ label: 'Change this service', onselect: () => servicePanel.show(changePanel) },
+								{ label: 'Edit the title', onselect: () => servicePanel.show(titlePanel) }
+							]
 						: []),
 					{ label: 'Copy to another date', onselect: () => servicePanel.show(copyPanel) },
-					{ label: 'Save as a template', onselect: () => servicePanel.show(templatePanel) }
+					{ label: 'Save as a template', onselect: () => servicePanel.show(templatePanel) },
+					...(data.date >= data.today
+						? [
+								{ label: 'Clear this service', onselect: () => servicePanel.show(clearPanel) },
+								{ label: 'Delete this service', onselect: () => servicePanel.show(deletePanel) }
+							]
+						: [])
 				]
 			: []),
 		...(data.order?.views.some((v) => v.order)
@@ -212,6 +226,15 @@
 {/snippet}
 {#snippet templateBody()}
 	<AddService mode="template" {date} days={[]} ondone={() => servicePanel.close()} />
+{/snippet}
+{#snippet titleBody()}
+	<ServiceActs mode="title" {date} ondone={() => servicePanel.close()} />
+{/snippet}
+{#snippet clearBody()}
+	<ServiceActs mode="clear" {date} ondone={() => servicePanel.close()} />
+{/snippet}
+{#snippet deleteBody()}
+	<ServiceActs mode="delete" {date} ondone={() => servicePanel.close()} />
 {/snippet}
 {#snippet historyFrame(order?: Snippet)}
 	{#if histories.length > 1}
@@ -280,6 +303,7 @@
 
 {#snippet bare()}
 	<EmptyDate next={data.header.next} />
+	{#if data.mayMake && data.date >= data.today}{#key data}<DeletedServices {date} />{/key}{/if}
 	{#if data.shoots?.canAdd}
 		<!-- Drawn for its form: the Actions menu's "Add a shoot" works on any day to come. -->
 		<ShootsTab bind:this={shootsTab} shoots={data.shoots} date={data.date} />

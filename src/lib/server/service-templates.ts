@@ -7,6 +7,7 @@ import { checkServiceItems } from '#lib/service-order.js';
 import { specialList, specialPlace, TIME, timesOf } from './av-rota.js';
 import { loadCatalog, type Ctx } from './catalog.js';
 import { todayIso } from './db.js';
+import { clearService, deleteService, setServiceTitle, undoServiceAct } from './service-acts.js';
 import { changeService, undoServiceChange } from './service-change.js';
 
 const ok = (): ActionResult => ({ ok: true, version: 'hub' });
@@ -92,6 +93,21 @@ export async function hubServiceAction(
 						? await changeService(c, a)
 						: await undoServiceChange(c, a.id);
 				// The rest of this request reads the new times and numbers.
+				if (r.ok) await loadCatalog(db);
+				return r;
+			}
+			case 'setServiceTitle':
+			case 'clearService':
+			case 'deleteService':
+			case 'undoServiceAct': {
+				const r =
+					a.action === 'setServiceTitle'
+						? await setServiceTitle(c, a)
+						: a.action === 'clearService'
+							? await clearService(c, a)
+							: a.action === 'deleteService'
+								? await deleteService(c, a)
+								: await undoServiceAct(c, a.id);
 				if (r.ok) await loadCatalog(db);
 				return r;
 			}

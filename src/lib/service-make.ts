@@ -54,8 +54,9 @@ export interface HistoryLine {
 	/** First name, or '' when it is not said. */
 	by: string;
 	words: string;
-	/** A change that can still be undone. */
+	/** A change that can still be undone; `act`: a title, a clear or a delete (service-acts.ts). */
 	undo?: number;
+	act?: boolean;
 }
 export interface DayHistory {
 	people: HistoryLine[] | null;

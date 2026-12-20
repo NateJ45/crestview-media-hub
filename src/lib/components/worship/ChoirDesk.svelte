@@ -3,6 +3,7 @@
 	// row per person with "Take off" (a button and the row menu, the same post), "Add someone" in
 	// the header opening a sheet (like the AV Roster), then who can sing the next four Sundays. The
 	// choir has no rota, so there is nothing else to set. First name and last initial only.
+	import { page } from '$app/state';
 	import { enhance } from '$app/forms';
 	import {
 		AutoGrid,
@@ -20,7 +21,7 @@
 	import type { ChoirDesk } from '#lib/server/choir-route.js';
 
 	let { desk, form = null }: { desk: ChoirDesk; form?: { message?: string } | null } = $props();
-	let adding = $state(false);
+	let adding = $state(page.url.searchParams.get('add') === '1');
 	// One Sunday's answers, person by person: opened from its card.
 	let answersFor = $state('');
 	let answersOpen = $state(false);

@@ -109,7 +109,7 @@ async function seatsPart(
 		// A band service with no name of its own is the service its kind stands for.
 		name:
 			bandServiceName(s.serviceKey, s.name) ||
-			(s.kind === 'trad' ? serviceName('Traditional') : serviceName('Contemporary')),
+			serviceName(s.kind === 'trad' ? 'Traditional' : 'Contemporary', day.date),
 		position: name.get(s.positionId) ?? s.positionId,
 		callTime: s.callTime,
 		confirmed: s.confirmed,

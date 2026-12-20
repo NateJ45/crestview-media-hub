@@ -16,6 +16,7 @@
 	import { dayDate } from '#lib/team.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import CountRows from './CountRows.svelte';
+	import DeletedServices from './DeletedServices.svelte';
 	import { countFields, placeOptions, postMake, readMake, saidWithUndo } from './make-post.js';
 	import MonthDots from './MonthDots.svelte';
 
@@ -344,6 +345,7 @@
 			{/if}
 		</div>
 	</form>
+	{#if mode === 'add'}<DeletedServices {ondone} />{/if}
 {/if}
 
 <style>

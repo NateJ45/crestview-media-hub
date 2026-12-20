@@ -22,6 +22,7 @@ import { bandFirst, guestNames } from '../band-names.js';
 import { bandHistoryOn, listPositions } from '../band-rota.js';
 import { seatTeams } from '../team-part.js';
 import { todayIso } from '../db.js';
+import { actReach, type ActRow } from '../service-acts.js';
 
 const MAX = 200;
 const TEAM_WORDS: Record<string, string> = { av: 'AV Team', creative: 'Creative', band: 'Band' };
@@ -99,7 +100,16 @@ export async function dayHistory(
 	];
 	const shared = reachesAll(roles as AnyRole[], 'services.edit');
 	const none = { results: [] as never[] };
-	const [av, other, bandRows, types, edits] = await Promise.all([
+	const [acts, av, other, bandRows, types, edits] = await Promise.all([
+		shared
+			? db
+					.prepare(
+						`SELECT id, at, who, kind, words, was, undone_at FROM service_acts WHERE on_date = ?1
+						 ORDER BY id DESC LIMIT ?2`
+					)
+					.bind(date, MAX)
+					.all<Pick<ActRow, 'id' | 'at' | 'who' | 'kind' | 'words' | 'was' | 'undone_at'>>()
+			: none,
 		db
 			.prepare(
 				`SELECT id, at, who, row_key AS key, field, old_value AS was, new_value AS now
@@ -173,6 +183,19 @@ export async function dayHistory(
 			words: `${what}${words}${span}${e.undone_at ? ' (undone)' : ''}`,
 			...(!e.undone_at && e.on_date >= todayIso() ? { undo: e.id } : {})
 		});
+	}
+
+	for (const r of acts.results) {
+		const { name, words } = JSON.parse(r.words) as { name: string; words: string };
+		const line: HistoryLine = {
+			id: `x${r.id}`,
+			at: r.at,
+			by: first(r.who),
+			words: `${name}: ${words}${r.undone_at ? ' (undone)' : ''}`,
+			...(!r.undone_at && date >= todayIso() ? { undo: r.id, act: true } : {})
+		};
+		times.push(line);
+		if (actReach(r).teams.length) people.push(line);
 	}
 
 	for (const r of av.results) {

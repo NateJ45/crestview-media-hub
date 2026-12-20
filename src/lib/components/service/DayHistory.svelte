@@ -1,11 +1,11 @@
 <script lang="ts">
 	// The people or the times of a date, newest first, in the History panel beside the order's own
 	// (docs/REFERENCE.md "Service page"). Read when it is opened; what a leader may not see is not
-	// sent. A change made in "Change this service" can be undone here.
+	// sent. A change made in "Change this service", a title, a clear and a delete can be undone here.
 	import { onMount } from 'svelte';
 	import { Button, EmptyState } from '#lib/components/ui/index.js';
 	import { sentWords } from '#lib/order-send.js';
-	import type { DayHistory } from '#lib/service-make.js';
+	import type { DayHistory, HistoryLine } from '#lib/service-make.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { postMake } from './make-post.js';
 
@@ -29,9 +29,9 @@
 	}
 	onMount(load);
 
-	async function undo(id: number) {
-		busy = id;
-		const r = await postMake('undoChange', { id: String(id) });
+	async function undo(l: HistoryLine) {
+		busy = l.undo!;
+		const r = await postMake(l.act ? 'undoAct' : 'undoChange', { id: String(l.undo) });
 		busy = 0;
 		toast.show({ message: r.message, tone: r.ok ? 'ok' : 'error' });
 		if (r.ok) await load();
@@ -62,7 +62,7 @@
 						busy={busy === l.undo}
 						busyLabel="Undoing"
 						disabled={busy > 0}
-						onclick={() => undo(l.undo!)}
+						onclick={() => undo(l)}
 					>
 						Undo this change
 					</Button>

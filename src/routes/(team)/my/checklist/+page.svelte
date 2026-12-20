@@ -220,7 +220,7 @@
 			? [
 					longDate(c.card.date),
 					job
-						? `${c.card.special && c.card.note ? c.card.note : serviceName(job.service)}${job.time ? ` ${withAmPm(job.time)}` : ''}, ${job.room}`
+						? `${c.card.special && c.card.note ? c.card.note : serviceName(job.service, c.card.date)}${job.time ? ` ${withAmPm(job.time)}` : ''}, ${job.room}`
 						: ''
 				]
 					.filter(Boolean)

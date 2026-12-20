@@ -1,6 +1,7 @@
 // What the "Add a service" and "Change this service" panels read and post (docs/REFERENCE.md "Making
 // services"). Every write goes to `/my/schedule`, wherever the panel is open, so a toast's Undo
 // still works after the page has changed.
+import type { ActData } from '#lib/service-acts.js';
 import type { MakeData } from '#lib/service-make.js';
 import { toast } from '#lib/toast.svelte.js';
 import { postLead, type LeadResult } from './lead-post.js';
@@ -9,14 +10,17 @@ const PATH = '/my/schedule';
 export const postMake = (name: string, fields: Record<string, string>) =>
 	postLead(name, fields, PATH, name !== 'previewChange');
 
-export async function readMake(date = ''): Promise<MakeData | null> {
+async function read<T>(what: string, date: string): Promise<T | null> {
 	try {
-		const res = await fetch(`${PATH}/make${date ? `?date=${date}` : ''}`);
-		return res.ok ? ((await res.json()) as MakeData) : null;
+		const res = await fetch(`${PATH}/${what}${date ? `?date=${date}` : ''}`);
+		return res.ok ? ((await res.json()) as T) : null;
 	} catch {
 		return null;
 	}
 }
+export const readMake = (date = '') => read<MakeData>('make', date);
+/** What is in each service of a date, and the services deleted from days to come. */
+export const readActs = (date = '') => read<ActData>('acts', date);
 
 /** Says what was saved, with an Undo that says why when it cannot. */
 export function saidWithUndo(r: LeadResult, name: string, fields: Record<string, string>): void {

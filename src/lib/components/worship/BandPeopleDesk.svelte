@@ -5,6 +5,7 @@
 	// change saves at once with a toast and Undo (`band-client.ts`, the page's own actions over the
 	// existing guarded writers). Adding is the header's one button. Emails are for the people who
 	// run the band only.
+	import { page } from '$app/state';
 	import { enhance } from '$app/forms';
 	import RowSelect from '#lib/components/admin/RowSelect.svelte';
 	import {
@@ -96,7 +97,7 @@
 	};
 
 	// Add someone: one pick for a Roster or signed-in person, or a new person (the Roster's own add).
-	let adding = $state(false);
+	let adding = $state(page.url.searchParams.get('add') === '1');
 	let pickWho = $state('');
 	const whoOptions = $derived([
 		{ value: '', label: 'Pick a name' },

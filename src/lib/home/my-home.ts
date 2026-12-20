@@ -110,18 +110,21 @@ const day = (d: string) => d.slice(0, 10);
 function jobWhen(c: SundayCard): string {
 	if (c.special && c.note) return c.note;
 	const lines = c.jobs
-		.map((j) => `${serviceName(j.service)}${j.time ? `, ${withAmPm(j.time)}` : ''}`)
+		.map(
+			(j) =>
+				`${serviceName(j.service, c.special ? undefined : c.date)}${j.time ? `, ${withAmPm(j.time)}` : ''}`
+		)
 		.filter((v, i, a) => a.indexOf(v) === i);
 	return lines.join('; ');
 }
 
 const bandWhen = (b: BandSeatWithTime) =>
-	`${serviceName(b.name)}${b.time ? `, ${withAmPm(b.time)}` : ''}`;
+	`${serviceName(b.name, b.date)}${b.time ? `, ${withAmPm(b.time)}` : ''}`;
 
 const requestWhen = (r: MyRequest) =>
 	r.special && r.note
 		? r.note
-		: `${serviceName(r.service)}${r.time ? `, ${r.service === 'Both services' ? 'from ' : ''}${withAmPm(r.time)}` : ''}`;
+		: `${serviceName(r.service, r.date)}${r.time ? `, ${r.service === 'Both services' ? 'from ' : ''}${withAmPm(r.time)}` : ''}`;
 
 const joinWhen = (parts: string[]) => parts.filter((v, i, a) => v && a.indexOf(v) === i).join('; ');
 
