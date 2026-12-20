@@ -495,7 +495,7 @@ not load it at all unless a person moves into the app.
 
 Hierarchy is weight and colour, one clear step each: page title `--w-bold` `--ink` at `--t-xl`
 (`PageHeader`'s compact title, every signed-in page); a section heading `--w-bold` `--ink` at
-`--t-lg` (`SectionHeader`, the global `.band`, an explorer's detail title, a library shelf); card
+`--t-lg` (`SectionHeader`, an explorer's detail title, a library shelf); card
 and form-group titles `--w-bold` `--ink` at `--t-md`; a group label over rows `--w-bold` `--ink2`
 at `--t-sm` (or the uppercase `--t-xs` `--track-caps` eyebrow inside a card); labels `--w-semi`; body `--w-regular` `--ink` at `--t-base`; meta
 (dates, counts, status lines, hints) `--w-regular` or `--w-medium` `--ink3` at `--t-sm` or
