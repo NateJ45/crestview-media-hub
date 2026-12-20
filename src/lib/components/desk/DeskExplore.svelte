@@ -8,6 +8,7 @@
 	import { onMount, tick } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import { ActionBar, IconButton, Segmented } from '#lib/components/ui/index.js';
+	import { PART_LIMIT_MS, within } from '#lib/time-limit.js';
 	import DeskSketch from './DeskSketch.svelte';
 	import {
 		controlBox,
@@ -209,7 +210,9 @@
 		{/if}
 
 		{#if in3d && set}
-			{#await import('./Desk3D.svelte') then { default: Desk3D }}
+			{#await within(import('./Desk3D.svelte'), PART_LIMIT_MS)}
+				<p class="wait3d" role="status">Loading the 3D desk</p>
+			{:then { default: Desk3D }}
 				<Desk3D
 					version={set.version}
 					ids={ctrl.ids}
@@ -453,6 +456,16 @@
 </div>
 
 <style>
+	/* The picture's own shape while the 3D view is fetched. */
+	.wait3d {
+		display: grid;
+		place-items: center;
+		margin: 0;
+		aspect-ratio: 3 / 2;
+		border-radius: var(--r-lg);
+		background: var(--sf2);
+		color: var(--ink2);
+	}
 	.explore {
 		/* The pretend picture keeps its own palette; the hub tokens do not apply to it. */
 		--booth-bg: rgb(16 20 28 / 0.78);

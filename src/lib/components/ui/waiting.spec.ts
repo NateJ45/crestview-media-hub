@@ -1,4 +1,4 @@
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, type Component } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -8,8 +8,8 @@ const { default: Skeleton } = await import('./Skeleton.svelte');
 const { default: Button } = await import('./Button.svelte');
 
 const words = (t: string) => createRawSnippet(() => ({ render: () => `<b>${t}</b>` }));
-const body = (c: unknown, props: Record<string, unknown>) =>
-	render(c as Parameters<typeof render>[0], { props }).body;
+const body = (c: unknown, props: Record<string, unknown>): string =>
+	render(c as Component<Record<string, unknown>>, { props }).body;
 const count = (html: string, bit: string) => html.split(bit).length - 1;
 
 describe('Streamed, in the page the server sends', () => {

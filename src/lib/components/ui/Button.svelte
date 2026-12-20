@@ -238,14 +238,14 @@
 	}
 	.over > * {
 		height: 1.5em;
-		line-height: 1.5em;
+		line-height: 1.5em; /* raw-ok: the same line the box clips to */
 		white-space: nowrap;
 	}
 	.over > .spin {
 		width: 16px;
 		height: 16px;
 		border-width: 2px;
-		margin-block: calc((1.5em - 16px) / 2);
+		margin-block: calc((1.5em - 16px) / 2); /* raw-ok: centres the ring in that line */
 	}
 	@keyframes btn-spin {
 		to {
@@ -269,13 +269,13 @@
 	.keep {
 		visibility: hidden;
 	}
+	/* Off or busy, an outlined button keeps its outline, so it is still a button. */
 	.btn.busy:disabled {
 		opacity: 0.8;
 		cursor: progress;
 	}
 	.btn:disabled {
 		opacity: 0.5;
-		box-shadow: none;
 		cursor: not-allowed;
 		transform: none;
 	}

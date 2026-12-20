@@ -568,6 +568,7 @@
 	/* One quiet line: an icon, the sentence and the button, never a tinted block. */
 	.prompt {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--s-3);
 		padding: var(--s-3) var(--s-4);
@@ -586,7 +587,7 @@
 		color: var(--acc);
 	}
 	.prompt p {
-		flex: 1 1 0;
+		flex: 1 1 10rem;
 		min-width: 0;
 		margin: 0;
 	}

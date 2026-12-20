@@ -283,6 +283,10 @@
 			background-color var(--dur-1) var(--press),
 			transform var(--dur-1) var(--press);
 	}
+	/* On a line of its own it is as wide as its words, like a button, never the whole page. */
+	:global(.stack) > .mb {
+		align-self: start;
+	}
 	/* The same key as a secondary Button (DESIGN.md "Controls"); open, it stays pressed in. */
 	.mb:hover,
 	.mb.on {

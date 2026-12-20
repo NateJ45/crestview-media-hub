@@ -350,5 +350,14 @@
 		.row:has(.lead):has(.trail):not(:has(.chev)) .trail {
 			grid-column: 2;
 		}
+		/* One icon button is not worth a line of its own: it stays beside the name. */
+		.row:has(.trail :global(.ib)):not(:has(.trail :global(:is(.btn, .badge, .chip, form)))) {
+			display: flex;
+			flex-wrap: nowrap;
+		}
+		.row:has(.trail :global(.ib)):not(:has(.trail :global(:is(.btn, .badge, .chip, form)))) .trail {
+			flex-basis: auto;
+			order: 0;
+		}
 	}
 </style>

@@ -109,10 +109,13 @@
 		font-size: var(--t-base);
 		overflow-wrap: anywhere;
 	}
+	/* One line, so a row is the height its outline said; the page the row opens has the rest. */
 	.d {
 		font-size: var(--t-sm);
 		color: var(--ink2);
-		overflow-wrap: anywhere;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.do {
 		flex: none;
