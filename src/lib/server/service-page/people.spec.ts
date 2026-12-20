@@ -320,6 +320,63 @@ describe('special services, added services and events', () => {
 		expect(people.events[0].crew[0]).toMatchObject({ job: 'Sound', open: 2 });
 	});
 
+	it("fills an empty Photo or Video place with the service's shoot crew", () => {
+		const row = {
+			id: SPECIAL,
+			date: SPECIAL,
+			special: true,
+			note: 'Christmas Eve, one service at 5:00 pm',
+			standby: '',
+			learning: '',
+			away: [],
+			slots: { tradStream: 'Morgan', photo: 'Sam', video: '' }
+		} as unknown as Service;
+		const claim = (person: string, job: 'photo' | 'video') => ({
+			person,
+			job,
+			claimedAt: '',
+			uploadedAt: null,
+			uploadNote: ''
+		});
+		const input = (shoots: PeopleInput['shoots'], who = viewer({ rota: 'Lee', person: 'Lee' })) =>
+			buildPeople({
+				date: SPECIAL,
+				today: TODAY,
+				rows: [row],
+				confirms: [],
+				setup: null,
+				band: null,
+				events: [],
+				guests: new Map(),
+				viewer: who,
+				showStandby: false,
+				showAway: false,
+				shoots
+			});
+		const seat = (r: ReturnType<typeof buildPeople>, job: string) =>
+			r.people.services[0].cards.flatMap((c) => c.seats).find((s) => s.job === job)!;
+		const eve = (start: string) => ({
+			date: SPECIAL,
+			start,
+			status: 'open' as const,
+			claims: [claim('Lee', 'video'), claim('Jordan', 'photo')]
+		});
+		// No shoot: Video is open.
+		expect(seat(input([]), 'Video')).toMatchObject({ name: '', mark: 'open' });
+		// Lee took Video on the 4pm shoot: Lee is on Video, it is Lee's own, and a chip says so.
+		const on = input([eve('16:00')]);
+		expect(seat(on, 'Video')).toMatchObject({ name: 'Lee', mark: 'yes', you: true });
+		expect(on.you.map((y) => y.job)).toContain('Video');
+		// The rota's own Photo person keeps the place.
+		expect(seat(on, 'Photo')).toMatchObject({ name: 'Sam' });
+		// Someone else sees Lee there, not as their own.
+		expect(
+			seat(input([eve('16:00')], viewer({ rota: 'Pat', person: 'Pat' })), 'Video')
+		).toMatchObject({ name: 'Lee', you: false });
+		// A morning shoot that day is not this service's.
+		expect(seat(input([eve('09:00')]), 'Video')).toMatchObject({ name: '', mark: 'open' });
+	});
+
 	it('is empty on a date with nothing', async () => {
 		const db = await ready(false);
 		const { people } = await peopleOn(db, '2026-12-02');
