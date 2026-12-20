@@ -371,8 +371,9 @@ The emails of docs/EMAIL-PLAN.md. Every one goes through `src/lib/server/member-
 
 - **For you, and a phone:** "You are on <date>" for a later date, then "Will you be there <date>?" in the week before, with the same "I'll be there" button as an AV date (`?/confirm` with the part's id). They are the `sunday` and `confirm` kinds, so they follow the same phone rules, quiet hours, daily cap and "Show in the hub" choices. Worked out from the rota each time, never stored: a yes, a "can't make it", being taken off, or the team being retired takes the line away. A place someone gave themself says nothing until the week before.
 - **Email:** "You are on <date>" after 15 quiet minutes and never about a change older than 24 hours (setting "Rota changes"), and a reminder two days before to everyone still on it, answered or not (setting "Your Sunday", ignores the cap). Put on two days before, they get the reminder only. 9 am to 8 pm, at most 20 a run, a calendar file with each, replies to that team's own leaders. One switch, "Added team: put on a date, and a reminder", on the Emails page: off until a leader turns it on (`offUntilSet`), and `MAIL_ROTA` must be on too. Turning it on sends no backlog, though anyone on a date two days ahead does get its reminder.
+- **Someone on no rota** (a guest in that team whose home is `/my`): the same For you line and phone notice. `placeHolder` (`server/own-place.ts`) finds their Roster row by the address they signed in with, never by their shown name, which can equal somebody else's. Their settings page has no email choices, so the stop link in an email is their control.
 - **Not told:** someone taken off a date. Their line and their card simply go.
-- Tests: `team-place-mail.spec.ts` (a fake sender only); `team-seat-leaks.spec.ts` proves nobody else's For you or email changes.
+- Tests: `team-place-mail.spec.ts` and `places-home.spec.ts` (a fake sender only); `team-seat-leaks.spec.ts` proves nobody else's For you or email changes.
 
 The snapshot does not carry the Roster's "Gets rota" column, so the hub's Wednesday goes to everyone on a rota; "The week ahead" is how a person stops it.
 
