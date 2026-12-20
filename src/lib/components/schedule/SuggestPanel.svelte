@@ -142,7 +142,9 @@
 							<div class="what">
 								<div class="job">
 									<JobCell job={s.tone as Job} name={s.job} />
-									<span class="svc">{s.place ?? `${serviceWords(s.service)}${s.note ? `, ${s.note}` : ''}`}</span>
+									<span class="svc">
+										{s.place ?? `${serviceWords(s.service)}${s.note ? `, ${s.note}` : ''}`}
+									</span>
 								</div>
 								{#if s.pick}
 									<span class="name">

@@ -46,8 +46,7 @@ export const serviceOn = (service: string, row: RowWords): string =>
 	(service === 'Both services' ? serviceWords(service) : serviceName(service, row.date));
 
 /** "Sound, Traditional"; "Sound, Christmas Eve 5:00 pm" on a special. */
-export const jobWordsOn = (slot: SlotKey, row: RowWords): string =>
-	seatWords(slot, placeOn(row));
+export const jobWordsOn = (slot: SlotKey, row: RowWords): string => seatWords(slot, placeOn(row));
 
 /** The jobs a person holds on a row: "Sound, Traditional and Camera, Contemporary". */
 export const heldWordsOn = (

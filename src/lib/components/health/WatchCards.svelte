@@ -156,7 +156,11 @@
 									u.why
 								)}
 						>
-							Note a decision<span class="visually-hidden">: {fmtDay(u.date)} {serviceName(u.service)} {u.job}</span>
+							Note a decision<span class="visually-hidden">
+								: {fmtDay(u.date)}
+								{serviceName(u.service)}
+								{u.job}
+							</span>
 						</Button>
 					{/snippet}
 				</ListRow>

@@ -130,11 +130,7 @@
 		if (!mine.length) return '';
 		const one = (d: (typeof mine)[number]) =>
 			`${shortDate(d.date)} (${d.parts
-				.map((p) =>
-					p.service
-						? `${p.job}, ${serviceOn(p.service, d)}`
-						: p.job
-				)
+				.map((p) => (p.service ? `${p.job}, ${serviceOn(p.service, d)}` : p.job))
 				.join('; ')})`;
 		return `You're next on ${mine.map(one).join(' and ')}.`;
 	});

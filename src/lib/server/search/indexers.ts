@@ -614,12 +614,7 @@ const sundays: Indexer = {
 				...common,
 				uid: `sunday:${s.id}`,
 				heading: open ? `${open} job${open === 1 ? '' : 's'} open` : 'Every job filled',
-				body: who
-					.map(
-						(k) =>
-							`${jobWordsOn(k, s)}: ${s.slots[k]}`
-					)
-					.join('. '),
+				body: who.map((k) => `${jobWordsOn(k, s)}: ${s.slots[k]}`).join('. '),
 				href: scheduleWeek(s.date),
 				cap: 'rota.read'
 			});
