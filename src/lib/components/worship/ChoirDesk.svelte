@@ -39,7 +39,7 @@
 
 <Card title="The choir" figure={desk.members.length || undefined} pad="flush">
 	{#if !desk.members.length}
-		<EmptyState title="Nobody is on the choir list yet" icon="user-plus">
+		<EmptyState art="music" title="Nobody is on the choir list yet" icon="user-plus">
 			Press Add someone. They get a welcome, a note each Thursday about Sunday, and one each month.
 		</EmptyState>
 	{:else}

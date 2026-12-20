@@ -245,7 +245,7 @@
 		</div>
 	{:else}
 		<div class="empty">
-			<EmptyState title="No requests yet" icon="mail">
+			<EmptyState title="No requests yet" icon="mail" art="tray">
 				Ask the Media Team for a graphic, a slide, a video, photos or AV for an event. You will see
 				each request's stage here.
 				{#snippet action()}

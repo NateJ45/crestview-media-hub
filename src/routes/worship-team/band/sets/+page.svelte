@@ -56,7 +56,7 @@
 	{#if form?.message}<p class="adm-meta" role="status">{form.message}</p>{/if}
 
 	{#if data.services.length === 0}
-		<EmptyState title="No band Sundays yet" icon="calendar">
+		<EmptyState art="music" title="No band Sundays yet" icon="calendar">
 			{#if data.manage}
 				Add the band to a Sunday on its service page and their setlists show here.
 			{:else}

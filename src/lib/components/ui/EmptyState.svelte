@@ -8,6 +8,8 @@
 	import type { Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import Button from './Button.svelte';
+	import Sketch from './Sketch.svelte';
+	import { sketchForIcon, type SketchName } from '#lib/sketches.js';
 	import { SEMANTICS, type Hue } from '#lib/semantics.js';
 
 	type IconName = import('svelte').ComponentProps<typeof Icon>['name'];
@@ -15,6 +17,7 @@
 	let {
 		title,
 		icon = 'calendar',
+		art,
 		compact = false,
 		hue,
 		kind = 'first',
@@ -26,6 +29,10 @@
 		/** Optional for `kind="filtered"`, which has the default "Nothing matches these filters". */
 		title?: string;
 		icon?: IconName;
+		/** The drawing in the icon's place (DESIGN.md "Sketches"). Default: the one that goes with
+		 * the icon. `null` keeps the icon, for anything that went wrong. Never with `compact` or a
+		 * filtered list. */
+		art?: SketchName | null;
 		compact?: boolean;
 		/** The ring's hue. Default: the first entry in #lib/semantics.ts that uses this icon. */
 		hue?: Hue;
@@ -43,6 +50,9 @@
 
 	const words = $derived(title ?? (kind === 'filtered' ? 'Nothing matches these filters' : ''));
 
+	const drawing = $derived(
+		compact || kind === 'filtered' || art === null ? null : (art ?? sketchForIcon(icon))
+	);
 	const tone = $derived(
 		hue ?? Object.values(SEMANTICS).find((e) => e.icon === icon)?.hue ?? 'blue'
 	);
@@ -54,9 +64,13 @@
 	</p>
 {:else}
 	<div class="empty" class:compact>
-		<span class="ring" data-hue={tone} aria-hidden="true">
-			<Icon name={icon} size={compact ? 18 : 26} />
-		</span>
+		{#if drawing}
+			<Sketch name={drawing} size={art ? 120 : 96} />
+		{:else}
+			<span class="ring" data-hue={tone} aria-hidden="true">
+				<Icon name={icon} size={compact ? 18 : 26} />
+			</span>
+		{/if}
 		<p class="title">{words}</p>
 		{#if children}<div class="body">{@render children()}</div>{/if}
 		{#if kind === 'filtered'}

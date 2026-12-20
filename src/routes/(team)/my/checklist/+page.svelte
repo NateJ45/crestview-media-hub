@@ -23,6 +23,7 @@
 		EmptyState,
 		ListRow,
 		PageHeader,
+		Sketch,
 		StatusChip
 	} from '#lib/components/ui/index.js';
 	import { editLinkFor } from '#lib/content-registry.js';
@@ -236,7 +237,7 @@
 
 	{#if !c.card}
 		<Card pad="lg" label="No checklist yet">
-			<EmptyState title="No checklist to tick yet" icon="list">
+			<EmptyState title="No checklist to tick yet" icon="list" art="rest">
 				You're not on a job in the coming weeks. When you are, its steps show here.
 				{#snippet action()}
 					<Button variant="secondary" href="/my">Back to My Schedule</Button>
@@ -352,7 +353,7 @@
 					</div>
 				{:else}
 					<Card pad="lg" label="No checklist">
-						<EmptyState title="No checklist for this job yet" icon="list">
+						<EmptyState title="No checklist for this job yet" icon="list" art="tray">
 							The leaders haven't added steps for it yet. Ask them if you're not sure what to do.
 						</EmptyState>
 					</Card>
@@ -362,7 +363,7 @@
 					<div transition:rise={{ duration: 140 }}>
 						<Card tone="sky" label="Ready">
 							<p class="ready" role="status">
-								<Icon name="check" size={28} stroke={2.8} />
+								<Sketch name="clipboard" size={96} />
 								<span>
 									<strong>You're ready for Sunday.</strong>
 									Thanks, {data.rota}.{arrive ? ` See you at ${arrive}.` : ''}
@@ -544,10 +545,10 @@
 		padding: 0 var(--s-5) var(--s-4) calc(var(--s-5) + 56px); /* raw-ok: lines up under the 56px tick column */
 	}
 	.ready {
-		display: flex;
-		align-items: center;
+		display: grid;
 		gap: var(--s-3);
 		margin: 0;
+		text-align: center;
 	}
 	@keyframes pop {
 		from {

@@ -169,7 +169,7 @@
 				<div class="settings">
 					<SettingsGroup id="wishes" tour="my-wishes" title="My wishes" pad="body">
 						{#if !data.wishes}
-							<EmptyState title="We couldn't find you on the Roster" icon="user">
+							<EmptyState art={null} title="We couldn't find you on the Roster" icon="user">
 								Ask a leader to check your name is there, then come back.
 							</EmptyState>
 						{:else}
