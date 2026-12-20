@@ -3,13 +3,16 @@
 // the shot list and the tricky bits, on any day of the week, with or without a rota service.
 // Pure: the server reads the rows (the shoot-day read, retired with the module home) and hands them in; nothing
 // here compares a time anywhere else. First names only; nothing red; the words are calm facts.
+import type { ShootLearning } from '#lib/shoot-learning.js';
 import type { SituationKey } from '#lib/shot-list.js';
 
-/** eve: tomorrow's shoot after 5pm. day: today until its end. after: today once it has ended. */
-export type ShootDayState = 'eve' | 'day' | 'after';
+/** soon: in the next three days, to get ready for. eve: tomorrow's shoot after 5pm. day: today until its end. after: today once it has ended. */
+export type ShootDayState = 'soon' | 'eve' | 'day' | 'after';
 
 /** The eve card starts at 5pm (minutes after midnight). */
 export const EVE_FROM = 17 * 60;
+/** How many days ahead the card comes up: the same day the first reminder goes out. */
+export const SOON_DAYS = 3;
 /** How long before the start people should be there. */
 export const ARRIVE_EARLY = 15;
 /** A shoot with no end time is treated as lasting this long. */
@@ -48,6 +51,8 @@ export interface ShootDayData extends ShootDayRow {
 	arriveBy: string;
 	/** Everyone else on it, first names and jobs. */
 	crew: { name: string; job: 'photo' | 'video' }[];
+	/** The cheat sheets and Academy pages that fit this shoot. */
+	learning: ShootLearning;
 	/** Shot key to the first name who got it and whether it was the viewer. */
 	ticks: Record<string, { who: string; mine: boolean }>;
 	/** The church clock when it was read, "HH:MM": lights the section that fits it. */
@@ -69,14 +74,13 @@ export const hhmm = (minutes: number): string =>
 /** The start minus 15 minutes. */
 export const arriveByOf = (start: string): string => hhmm(minutesOf(start) - ARRIVE_EARLY);
 
-/** The day after a date. */
-function nextDay(date: string): string {
-	return new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-}
+/** Whole days from one date to another. */
+const daysTo = (from: string, to: string): number =>
+	Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
 /**
  * Which part of a shoot day a shoot is in at the church clock, or null when it is not on the
- * card (not today, not tomorrow after 5pm, or yesterday's).
+ * card (over, or more than three days off).
  */
 export function shootDayState(
 	s: Pick<ShootDayRow, 'date' | 'start' | 'endTime'>,
@@ -86,11 +90,12 @@ export function shootDayState(
 		const end = s.endTime ? minutesOf(s.endTime) : minutesOf(s.start) + DEFAULT_LENGTH;
 		return clock.minutes >= end ? 'after' : 'day';
 	}
-	if (s.date === nextDay(clock.date) && clock.minutes >= EVE_FROM) return 'eve';
-	return null;
+	const days = daysTo(clock.date, s.date);
+	if (days === 1 && clock.minutes >= EVE_FROM) return 'eve';
+	return days > 0 && days <= SOON_DAYS ? 'soon' : null;
 }
 
-const RANK: Record<ShootDayState, number> = { day: 0, eve: 1, after: 2 };
+const RANK: Record<ShootDayState, number> = { day: 0, eve: 1, after: 2, soon: 3 };
 
 /**
  * The one shoot the card is about: one on now, else tomorrow's, else one that just ended; the
@@ -119,6 +124,8 @@ export function shootDayWords(state: ShootDayState): {
 	title: (t: string) => string;
 } {
 	switch (state) {
+		case 'soon':
+			return { label: 'Coming up', title: (t) => t };
 		case 'eve':
 			return { label: 'Tomorrow', title: (t) => `Tomorrow: ${t}` };
 		case 'day':

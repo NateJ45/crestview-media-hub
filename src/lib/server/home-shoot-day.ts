@@ -1,12 +1,19 @@
-// What the shoot-day card on home reads (docs/SHOOT-DAY-PLAN.md part 6, docs/REFERENCE.md "Home"): the shoot the person holds a live spot on today (or tomorrow, once it is 5pm), who else
+// What the shoot-day card on home reads (docs/SHOOT-DAY-PLAN.md part 6, docs/REFERENCE.md "Home"): the shoot the person holds a live spot on today (or in the next three days), who else
 // is on it, and the crew's shared ticks. Reads only: one query per table, never one per item,
 // and nothing is written. First names only. Never throws: a failed read is no card, never a
 // failed home.
 import { churchClock } from '#lib/service-status.js';
 import { cleanSituations } from '#lib/shot-list.js';
-import { arriveByOf, hhmm, pickShootDay, type ShootDayData } from '#lib/home/shoot-day.js';
+import {
+	SOON_DAYS,
+	arriveByOf,
+	hhmm,
+	pickShootDay,
+	type ShootDayData
+} from '#lib/home/shoot-day.js';
 import { addDays } from './db.js';
 import { guestFirstNames, holderFirst } from './guest-names.js';
+import { shootLearning } from './shoot-learning.js';
 import { tickView, ticksForShoots } from './shot-ticks.js';
 
 interface Row {
@@ -41,9 +48,9 @@ export async function loadShootDay(
 				        s.upload_by, c.job, c.uploaded_at
 				 FROM shoots s JOIN shoot_claims c ON c.shoot_id = s.id
 				 WHERE c.person = ? AND c.archived_at IS NULL AND s.status != 'archived'
-				   AND s.date IN (?, ?)`
+				   AND s.date BETWEEN ? AND ?`
 			)
-			.bind(person, clock.date, addDays(clock.date, 1))
+			.bind(person, clock.date, addDays(clock.date, SOON_DAYS))
 			.all<Row>();
 		const picked = pickShootDay(
 			results.map((r) => ({
@@ -62,7 +69,7 @@ export async function loadShootDay(
 			clock
 		);
 		if (!picked) return null;
-		const [crew, ticks] = await Promise.all([
+		const [crew, ticks, learning] = await Promise.all([
 			db
 				.prepare(
 					`SELECT person, job FROM shoot_claims
@@ -70,7 +77,13 @@ export async function loadShootDay(
 				)
 				.bind(picked.row.id)
 				.all<{ person: string; job: 'photo' | 'video' }>(),
-			ticksForShoots(db, [picked.row.id])
+			ticksForShoots(db, [picked.row.id]),
+			shootLearning(db, {
+				shoot: picked.row.id,
+				job: picked.row.job,
+				situations: picked.row.situations,
+				person
+			})
 		]);
 		const names = await guestFirstNames(db, [
 			...crew.results.map((c) => c.person),
@@ -84,6 +97,7 @@ export async function loadShootDay(
 				.filter((c) => c.person !== person)
 				.map((c) => ({ name: holderFirst(c.person, names), job: c.job })),
 			ticks: tickView(ticks.get(picked.row.id), person, names),
+			learning,
 			at: hhmm(clock.minutes),
 			today: clock.date
 		};

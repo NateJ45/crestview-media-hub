@@ -19,7 +19,17 @@ import { requireCan } from '#lib/server/guards.js';
 import { can } from '#lib/capabilities.js';
 import { minorsNow } from '#lib/server/minors.js';
 import { guestFirstNames } from '#lib/server/guest-names.js';
-import { createShoot, listShoots, setShootStatus, updateShoot } from '#lib/server/shoots.js';
+import {
+	PUT_ON_WORDS,
+	createShoot,
+	listShoots,
+	putOnShoot,
+	setShootStatus,
+	unclaimShoot,
+	updateShoot
+} from '#lib/server/shoots.js';
+import { shootPeople } from '#lib/server/shoot-people.js';
+import { personKey } from '#lib/server/person-key.js';
 import { prefillFor } from '#lib/server/chat-prefill.js';
 import { readShootTemplates } from '#lib/server/shoot-templates.js';
 import { SHOOT_PROBLEM_WORDS, type ShootStatus } from '#lib/shoots.js';
@@ -51,6 +61,7 @@ export async function loadLeaderShoots(locals: App.Locals, url: URL) {
 		listPeople(env.DB),
 		asksForShoots(env.DB, coming)
 	]);
+	const team = await shootPeople(env.DB, people, env.ADMIN_EMAILS);
 	const shown = names.size
 		? shoots.map((s) => ({
 				...s,
@@ -66,6 +77,21 @@ export async function loadLeaderShoots(locals: App.Locals, url: URL) {
 		templates,
 		under18: minors ? [...minors.keys()] : [],
 		askable: creativeRotaNames(people).toSorted((a, b) => a.localeCompare(b)),
+		/** Who a leader may put straight on, and who is on each shoot still to come ("Take off"). */
+		team,
+		on: Object.fromEntries(
+			shoots
+				.filter((s) => coming.includes(s.id))
+				.map((s) => [
+					s.id,
+					s.claims.map((c) => ({
+						key: c.person,
+						name: names.get(c.person) ?? c.person,
+						job: c.job,
+						uploaded: !!c.uploadedAt
+					}))
+				])
+		),
 		asks: Object.fromEntries(
 			[...asks].map(([id, list]) => [
 				id,
@@ -121,6 +147,36 @@ export const leaderShootActions: Actions = {
 		);
 		if (!r.ok) return fail(400, { message: ASK_WORDS[r.reason], ask: true });
 		return { asked: r.id };
+	},
+	/** "Put them on": someone who has already said yes. The same write as the service page's. */
+	putOn: async ({ request, locals, url }: Event) => {
+		const { rota } = requireCan(locals, 'shoots.manage', url);
+		const f = await request.formData();
+		const team = await shootPeople(env.DB, await listPeople(env.DB), env.ADMIN_EMAILS);
+		const r = await putOnShoot(
+			env.DB,
+			url.searchParams.get('id') ?? '',
+			String(f.get('person') ?? ''),
+			String(f.get('job') ?? '') || null,
+			team.map((p) => p.key),
+			rota || personKey(locals),
+			todayIso()
+		);
+		if (!r.ok) return fail(400, { message: PUT_ON_WORDS[r.reason], ask: true });
+		return { putOn: true };
+	},
+	takeOff: async ({ request, locals, url }: Event) => {
+		const { rota } = requireCan(locals, 'shoots.manage', url);
+		const f = await request.formData();
+		const ok = await unclaimShoot(
+			env.DB,
+			url.searchParams.get('id') ?? '',
+			String(f.get('person') ?? ''),
+			new Date(),
+			rota || personKey(locals)
+		);
+		if (!ok) return fail(400, { message: 'They have no spot to take back here.', ask: true });
+		return { takenOff: true };
 	},
 	withdrawAsk: async ({ request, locals, url }: Event) => {
 		const { rota } = requireCan(locals, 'shoots.manage', url);

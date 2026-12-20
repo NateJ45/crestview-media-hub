@@ -429,11 +429,22 @@ describe('the Shoots section', () => {
 			expect((await askData())!.people).toContain('Sam');
 		});
 
-		it('offers nothing on a shoot with no spot left or one that is past', async () => {
+		it('offers no ask on a full shoot, and lets a leader put someone on it and take them off', async () => {
 			const { id } = (await run('shootSave', 'creative', form)).shoot as { id: string };
 			await run('shootClaim', 'member', { id }, { rota: 'Lee' });
-			expect(await askData()).toBeNull();
+			// Full: nobody can be asked, but a leader may still put someone on.
+			expect(await askData()).toMatchObject({ full: true });
 			expect((await run('shootAsk', 'creative', { id, person: 'Sam' })).status).toBe(400);
+			for (const who of ['volunteer', 'member', 'worship']) {
+				expect((await run('shootPutOn', who, { id, person: 'Sam' })).status, who).toBe(403);
+				expect((await run('shootTakeOff', who, { id, person: 'Lee' })).status, who).toBe(403);
+			}
+			expect((await run('shootPutOn', 'creative', { id, person: 'Jordan' })).status).toBe(400);
+			const put = await run('shootPutOn', 'creative', { id, person: 'Sam', job: 'photo' });
+			expect(put.status).toBeUndefined();
+			expect((await askData())!.on.map((c) => c.name)).toEqual(['Lee', 'Sam']);
+			await run('shootTakeOff', 'creative', { id, person: 'Sam' });
+			expect((await askData())!.on.map((c) => c.name)).toEqual(['Lee']);
 		});
 	});
 });

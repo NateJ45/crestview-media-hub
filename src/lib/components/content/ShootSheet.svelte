@@ -19,7 +19,7 @@
 	import type { ShootTemplate } from '#lib/shoot-templates.js';
 	import { Button, Field, Sheet } from '#lib/components/ui/index.js';
 	import Notice from '#lib/components/content/Notice.svelte';
-	import type { Shoot } from '#lib/shoots.js';
+	import type { Shoot, ShootJob } from '#lib/shoots.js';
 
 	let {
 		data,
@@ -33,6 +33,9 @@
 			templates?: ShootTemplate[];
 			/** "Ask someone": the Creative rota's names, and each upcoming shoot's asks. */
 			askable?: string[];
+			/** "Put them on": the Creative team keyed as their spots are, and who is on each shoot. */
+			team?: { key: string; name: string }[];
+			on?: Record<string, { key: string; name: string; job: ShootJob; uploaded: boolean }[]>;
 			asks?: Record<string, { id: string; person: string; open: boolean; words: string }[]>;
 		};
 		form?: { message?: string } | null;
@@ -70,28 +73,31 @@
 		});
 	});
 	const editing = $derived(data.shoots.find((s) => s.id === id));
-	// "Ask someone" shows for an open shoot still to come with a spot left.
+	// "Add people" shows for an open shoot still to come. Full is fine: putting one more on adds a spot.
 	const askHere = $derived(
-		!!editing &&
-			editing.status === 'open' &&
-			editing.date >= data.today &&
-			editing.claims.length < editing.needs &&
-			!!data.askable
+		!!editing && editing.status === 'open' && editing.date >= data.today && !!data.team
 	);
+	const onIt = $derived((id && data.on?.[id]) || []);
 	const shootAsks = $derived((id && data.asks?.[id]) || []);
 	const askOptions = $derived.by(() => {
-		const holds = new Set(editing?.claims.map((c) => c.person) ?? []);
-		const waiting = new Set(shootAsks.filter((a) => a.open).map((a) => a.person));
+		const holds = new Set(onIt.map((c) => c.key));
 		return [
 			{ value: '', label: 'Pick someone' },
-			...(data.askable ?? [])
-				.filter((n) => !holds.has(n) && !waiting.has(n))
-				.map((n) => ({ value: n, label: n }))
+			...(data.team ?? [])
+				.filter((p) => !holds.has(p.key))
+				.map((p) => ({ value: p.key, label: p.name }))
 		];
 	});
 	let askPerson = $state('');
 	let askJob = $state('photo');
 	let asking = $state(false);
+	// Asking needs a free spot, someone on the Creative rota, and no ask already waiting.
+	const canAsk = $derived(
+		!!editing &&
+			editing.claims.length < editing.needs &&
+			!!data.askable?.includes(askPerson) &&
+			!shootAsks.some((a) => a.open && a.person === askPerson)
+	);
 	// ?new=1 opens the empty sheet once, then leaves the address so a reload does not open it
 	// again. It waits for the page's own transition to finish first: opening the sheet
 	// mid-transition aborts it (a console error).
@@ -108,10 +114,27 @@
 <Sheet bind:open title={id ? 'Edit the shoot' : 'Post a shoot'}>
 	{#if askHere}
 		<section class="ask-someone" aria-labelledby="ask-h">
-			<h3 id="ask-h" class="ask-h">Ask someone</h3>
+			<h3 id="ask-h" class="ask-h">Add people</h3>
 			<p class="ask-hint">
-				They get a Yes or No in For you. Yes gives them the spot; No comes back to you.
+				Already said yes? Put them on. Not sure yet? Ask, and they answer Yes or No in For you.
 			</p>
+			{#if onIt.length}
+				<ul class="asked" aria-label="On this shoot">
+					{#each onIt as c (c.key)}
+						<li>
+							<span>{c.name}, {jobName(c.job).toLowerCase()}</span>
+							{#if !c.uploaded}
+								<form method="POST" action="?/takeOff&id={id}" use:enhance>
+									<input type="hidden" name="person" value={c.key} />
+									<Button type="submit" variant="quiet" size="sm" aria-label="Take {c.name} off">
+										Take off
+									</Button>
+								</form>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{/if}
 			{#if shootAsks.length}
 				<ul class="asked">
 					{#each shootAsks as a (a.id)}
@@ -136,7 +159,7 @@
 			{/if}
 			<form
 				method="POST"
-				action="?/ask&id={id}"
+				action="?/putOn&id={id}"
 				class="ask-row"
 				use:enhance={() => {
 					asking = true;
@@ -169,7 +192,15 @@
 					/>
 				{/if}
 				<Button type="submit" variant="secondary" disabled={!askPerson || asking}>
-					{asking ? 'Asking...' : 'Ask'}
+					Put them on
+				</Button>
+				<Button
+					type="submit"
+					variant="quiet"
+					formaction="?/ask&id={id}"
+					disabled={!canAsk || asking}
+				>
+					Ask first
 				</Button>
 			</form>
 		</section>

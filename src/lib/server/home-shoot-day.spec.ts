@@ -89,10 +89,10 @@ describe('who gets the card', () => {
 });
 
 describe('the part of the day', () => {
-	it('is the eve tomorrow from 5pm, and nothing before', async () => {
+	it('is the eve tomorrow from 5pm, and coming up until then', async () => {
 		const id = await shoot({ date: '2026-12-25' });
 		await claimShoot(db, id, 'Sam Example', 'video', '2026-12-20');
-		expect(await loadShootDay(db, 'Sam Example', MORNING)).toBeNull();
+		expect((await loadShootDay(db, 'Sam Example', MORNING))!.state).toBe('soon');
 		expect(await loadShootDay(db, 'Sam Example', AFTERNOON)).toMatchObject({
 			state: 'eve',
 			job: 'video'
@@ -126,7 +126,7 @@ describe('the crew ticks', () => {
 });
 
 describe('the cost', () => {
-	it('is one query for the shoot, then one each for the crew and the ticks, however long the list', async () => {
+	it('is one query for the shoot, then one each for the crew, the ticks, the guides and the courses, however long the list', async () => {
 		const id = await shoot({
 			brief: Array.from({ length: 40 }, (_, i) => `Photo: Shot ${i}`).join('\n')
 		});
@@ -139,6 +139,6 @@ describe('the cost', () => {
 			}
 		} as unknown as D1Database;
 		await loadShootDay(spy, 'Sam Example', MORNING);
-		expect(seen).toHaveLength(3);
+		expect(seen).toHaveLength(5);
 	});
 });
