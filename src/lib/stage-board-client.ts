@@ -1,6 +1,7 @@
 // Posts a board move to a SvelteKit form action and turns a refusal into a thrown Error with
 // the action's own words, which is what StageBoard's `onmove` expects.
 import { deserialize } from '$app/forms';
+import { lostWords } from '#lib/forms/enhance.js';
 
 export async function postMove(action: string, fields: Record<string, string>): Promise<void> {
 	const body = new FormData();
@@ -12,8 +13,8 @@ export async function postMove(action: string, fields: Record<string, string>): 
 			body,
 			headers: { 'x-sveltekit-action': 'true' }
 		});
-	} catch {
-		throw new Error('Could not reach the hub, so nothing was saved. Check your connection.');
+	} catch (e) {
+		throw new Error(lostWords(e));
 	}
 	let result;
 	try {

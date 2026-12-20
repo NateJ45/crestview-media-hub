@@ -9,7 +9,7 @@
 	import { Button, Chip, ChipRow, Field, Sheet } from '../ui/index.js';
 	import { DOING_MAX, FEEDBACK_KINDS, MESSAGE_MAX, isFeedbackKind } from '#lib/feedback.js';
 	import { clearDraft, keepDraft } from '#lib/form-draft.js';
-	import { NETWORK_WORDS } from '#lib/forms/enhance.js';
+	import { lostWords } from '#lib/forms/enhance.js';
 	import { rise } from '#lib/motion.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { feedback } from './feedback-state.svelte.js';
@@ -56,8 +56,8 @@
 			doing = message = kind = '';
 			sunday = false;
 			feedback.open = false;
-		} catch {
-			problem = NETWORK_WORDS;
+		} catch (e) {
+			problem = lostWords(e);
 		} finally {
 			busy = false;
 		}

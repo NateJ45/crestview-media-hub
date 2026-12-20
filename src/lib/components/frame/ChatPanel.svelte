@@ -4,7 +4,8 @@
 	// conversation is the chat page's own room (`ChatRoom`, embedded, as in the live run) with its
 	// details from the same JSON door, which checks who may read it.
 	import { onMount, type Component } from 'svelte';
-	import { Button, EmptyState } from '../ui/index.js';
+	import { Button, EmptyState, LoadProblem, Skeleton } from '../ui/index.js';
+	import { PART_LIMIT_MS, readPart, within } from '#lib/time-limit.js';
 	import Icon from '../Icon.svelte';
 	import { roomApi } from '#lib/chat-instant.js';
 	import { badgeCount } from '#lib/top-rail.js';
@@ -15,18 +16,19 @@
 	type Info = { room: { id: string } };
 	let rooms = $state<PanelRoom[] | null>(null);
 	let failed = $state(false);
+	let asking = $state(false);
 	let info = $state.raw<Info | null>(null);
 	let Room = $state.raw<Component<{ room: never; embedded: boolean }> | null>(null);
 
 	async function load() {
-		failed = false;
+		asking = true;
 		try {
-			const res = await fetch('/my/panel/chat', { headers: { accept: 'application/json' } });
-			if (!res.ok) throw new Error(String(res.status));
-			rooms = ((await res.json()) as { rooms: PanelRoom[] }).rooms;
+			rooms = (await readPart<{ rooms: PanelRoom[] }>('/my/panel/chat')).rooms;
+			failed = false;
 		} catch {
 			failed = true;
 		}
+		asking = false;
 	}
 	onMount(load);
 
@@ -35,12 +37,10 @@
 		info = null;
 		failed = false;
 		try {
-			const [res, mod] = await Promise.all([
-				fetch(roomApi(r.id), { headers: { accept: 'application/json' } }),
-				import('../chat/ChatRoom.svelte')
+			const [d, mod] = await Promise.all([
+				readPart<{ info?: Info }>(roomApi(r.id)),
+				within(import('../chat/ChatRoom.svelte'), PART_LIMIT_MS)
 			]);
-			if (!res.ok) throw new Error(String(res.status));
-			const d = (await res.json()) as { info?: Info };
 			// They may have gone back, or on to another, while it was on its way.
 			if (room?.id !== r.id) return;
 			if (!d.info) throw new Error('no room');
@@ -62,20 +62,21 @@
 		<Button variant="quiet" size="sm" icon="arrow-left" onclick={back}>All conversations</Button>
 	</div>
 	{#if failed}
-		<p class="quiet" role="status">This conversation did not load. Check your connection.</p>
-		<div><Button variant="secondary" onclick={() => openRoom(room!)}>Try again</Button></div>
+		<LoadProblem
+			words="This conversation did not load. Check your connection."
+			retry={() => openRoom(room!)}
+		/>
 	{:else if info && Room}
 		<div class="room" data-hold-moments>
 			{#key info.room.id}<Room room={info.room as never} embedded />{/key}
 		</div>
 	{:else}
-		<p class="quiet" role="status">Opening {room.label}.</p>
+		<Skeleton variant="rows" lines={6} delay={0} label="Opening {room.label}" />
 	{/if}
 {:else if failed}
-	<p class="quiet" role="status">Chat did not load. Check your connection.</p>
-	<div><Button variant="secondary" onclick={load}>Try again</Button></div>
+	<LoadProblem words="Chat did not load. Check your connection." retry={load} busy={asking} />
 {:else if !rooms}
-	<p class="quiet" role="status">Loading your conversations.</p>
+	<Skeleton variant="rows" lines={6} delay={0} label="Loading your conversations" />
 {:else if !rooms.length}
 	<EmptyState title="No conversations yet" icon="chat" compact>
 		Your team's rooms and messages show here.
@@ -163,10 +164,5 @@
 		display: flex;
 		flex-direction: column;
 		min-height: 0;
-	}
-	.quiet {
-		margin: 0;
-		font-size: var(--t-sm);
-		color: var(--ink2);
 	}
 </style>

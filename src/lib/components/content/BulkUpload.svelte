@@ -4,7 +4,7 @@
 	// description be blank for now). Each line says in words where it is, a failure never stops the
 	// rest, and leaving the page mid-queue asks first. What lands is not public until a coordinator
 	// fills in the description, release tick and who approved it ("Needs details" filter).
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { Button, Field, IconButton, ProgressBar, Sheet } from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { expand } from '#lib/motion.js';
@@ -141,7 +141,7 @@
 			}
 		} finally {
 			running = false;
-			await invalidateAll();
+			await reloadPage();
 		}
 	}
 

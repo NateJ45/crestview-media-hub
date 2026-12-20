@@ -6,7 +6,7 @@
 	// later one", never "all": past dates do not change. Dates with their own are listed below.
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import {
 		Button,
 		ChoiceRows,
@@ -326,7 +326,7 @@
 				if (result.type === 'failure') {
 					const d = result.data as { field?: string; message?: string };
 					problem = { field: d.field, message: d.message ?? 'Could not save.' };
-					await invalidateAll();
+					await reloadPage();
 					rebase();
 				}
 				busy = false;

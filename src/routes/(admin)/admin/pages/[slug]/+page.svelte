@@ -10,7 +10,7 @@
 	// by an admin.
 	import { tick, untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import {
 		Badge,
 		Button,
@@ -237,7 +237,7 @@
 				saveOpen = false;
 				note = '';
 				problems = [];
-				await invalidateAll();
+				await reloadPage();
 				// A restore replaces the page; a save keeps what is on screen.
 				if (d?.restored) {
 					meta = copy(data.meta);

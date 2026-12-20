@@ -7,7 +7,7 @@
 	// optional note. Leaders add, edit and archive from there. Due is neutral; "Overdue" is
 	// amber words, never red (Gear rule).
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import GearTabs from '#lib/components/gear/GearTabs.svelte';
 	import UpkeepForm from '#lib/components/gear/UpkeepForm.svelte';
@@ -335,7 +335,7 @@
 						busyId = null;
 						note = '';
 						openId = null;
-						await invalidateAll();
+						await reloadPage();
 					};
 				}}
 			>

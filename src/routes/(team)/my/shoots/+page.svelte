@@ -21,7 +21,7 @@
 		Hidden,
 		PageHeader,
 		Sheet,
-		Skeleton,
+		Streamed,
 		StatusChip,
 		Tabs
 	} from '#lib/components/ui/index.js';
@@ -244,25 +244,29 @@
 			{#if tab === 'manage' && data.leader}
 				<ShootList data={data.leader} form={plainForm} onedit={(s) => sheet?.openEdit(s)} />
 			{:else if tab === 'pipeline'}
-				<!-- Streamed with the page (it is usually in before the tab is opened); the stand-in
+				<!-- Streamed with the page (it is usually in before the tab is opened); the outline
 				     only shows if it is still on its way. -->
-				{#await data.pipelines}
-					<Skeleton variant="rows" lines={4} label="Loading the pipeline" />
-				{:then rows}
-					{#if rows.length}
-						<ShootPipeline
-							rows={rows.map((r) => ({
-								...r,
-								uploadWords: uploadByWords(r, data.today, fmtDay)
-							}))}
-						/>
-					{:else}
-						<EmptyState title="No recent shoots yet" icon="camera">
-							When a shoot has happened, this shows how far its pictures have got: uploaded,
-							details, released, on the social desk and posted.
-						</EmptyState>
-					{/if}
-				{/await}
+				<Streamed
+					value={data.pipelines}
+					label="Loading the pipeline"
+					words="The pipeline did not load."
+				>
+					{#snippet children(rows)}
+						{#if rows.length}
+							<ShootPipeline
+								rows={rows.map((r) => ({
+									...r,
+									uploadWords: uploadByWords(r, data.today, fmtDay)
+								}))}
+							/>
+						{:else}
+							<EmptyState title="No recent shoots yet" icon="camera">
+								When a shoot has happened, this shows how far its pictures have got: uploaded,
+								details, released, on the social desk and posted.
+							</EmptyState>
+						{/if}
+					{/snippet}
+				</Streamed>
 			{:else if shown.length}
 				<div class="stack" role="list" aria-label="Shoots">
 					{#each shown as s (s.id)}

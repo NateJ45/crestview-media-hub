@@ -411,6 +411,13 @@
 		padding-block: var(--s-2);
 		margin-block: calc(var(--s-2) * -1);
 	}
+	/* 44px to press, without moving the heading beside it. */
+	@media (pointer: coarse) {
+		.all {
+			padding-block: calc((var(--tap) - 1lh) / 2);
+			margin-block: calc((1lh - var(--tap)) / 2);
+		}
+	}
 	.all:hover {
 		text-decoration: underline;
 	}

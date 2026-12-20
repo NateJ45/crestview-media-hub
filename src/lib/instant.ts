@@ -289,6 +289,14 @@ export function createInstantFetch(deps: InstantDeps) {
 	let freshPath: string | null = null;
 	let freshUntil = 0;
 
+	// Goes up with every write, as it leaves and again once it is answered. A read that set out before
+	// then may hold the page as it was, and keeping it would draw that page first on the next visit (a
+	// deleted service stayed on screen for seconds, 2026-12-20): `put` and `putBack` drop it.
+	let era = 0;
+	const wrote = () => {
+		era++;
+		clear();
+	};
 	const clear = () => {
 		store.clear();
 		back.clear();
@@ -336,15 +344,16 @@ export function createInstantFetch(deps: InstantDeps) {
 		};
 	}
 
-	function put(key: string, res: Response, body: string) {
-		if (!cacheable(res, body)) return;
+	function put(key: string, res: Response, body: string, from: number) {
+		if (from !== era || !cacheable(res, body)) return;
 		store.delete(key);
 		store.set(key, entry(res, body));
 		while (store.size > MAX_ENTRIES) store.delete(store.keys().next().value as string);
 	}
 
-	function putBack(url: URL, res: Response, body: string) {
-		if (!cacheable(res, body) || keepsNoBackCopy(dataPagePath(url.pathname))) return;
+	function putBack(url: URL, res: Response, body: string, from: number) {
+		if (from !== era || !cacheable(res, body) || keepsNoBackCopy(dataPagePath(url.pathname)))
+			return;
 		const key = backKey(url);
 		const mask = url.searchParams.get(INVALIDATED) ?? '';
 		const list = (back.get(key) ?? []).filter((e) => e.mask !== mask);
@@ -369,6 +378,7 @@ export function createInstantFetch(deps: InstantDeps) {
 	async function revalidate(url: URL, key: string, shown: InstantEntry, held = false) {
 		const path = dataPagePath(url.pathname);
 		let changed = false;
+		const from = era;
 		try {
 			const res = await deps.fetch(url.href, { headers: { [FRESH_HEADER]: '1' } });
 			note(res);
@@ -381,8 +391,8 @@ export function createInstantFetch(deps: InstantDeps) {
 				if (held) deps.onFresh(path);
 				return;
 			}
-			if (isInstantMemory(path)) put(key, res, body);
-			putBack(url, res, body);
+			if (isInstantMemory(path)) put(key, res, body, from);
+			putBack(url, res, body, from);
 			changed = !sameData(shown.body, body);
 			if (changed) deps.onFresh(path);
 		} catch {
@@ -426,10 +436,11 @@ export function createInstantFetch(deps: InstantDeps) {
 	async function seed(path: string) {
 		const url = new URL(`${path === '/' ? '' : path}/__data.json`, deps.origin);
 		if (keepsNoBackCopy(path) || back.has(backKey(url))) return;
+		const from = era;
 		try {
 			const res = await deps.fetch(url.href);
 			note(res);
-			putBack(url, res, await res.text());
+			putBack(url, res, await res.text(), from);
 		} catch {
 			// Offline: Back loads as usual.
 		}
@@ -465,8 +476,10 @@ export function createInstantFetch(deps: InstantDeps) {
 					]);
 				}
 				const had = store.size > 0;
-				clear();
+				wrote();
 				if (had) deps.onClear?.();
+				// And once more when it is answered, before anyone reads the page again.
+				return deps.fetch(input, init).finally(wrote);
 			}
 			return deps.fetch(input, init);
 		}
@@ -477,6 +490,7 @@ export function createInstantFetch(deps: InstantDeps) {
 				note(res);
 				return res;
 			});
+		const from = era;
 		const page = dataPagePath(url.pathname);
 		const refreshing = deps.now() < freshUntil && page === freshPath;
 		if (!refreshing) {
@@ -490,7 +504,7 @@ export function createInstantFetch(deps: InstantDeps) {
 			void res
 				.clone()
 				.text()
-				.then((body) => putBack(url, res, body))
+				.then((body) => putBack(url, res, body, from))
 				.catch(() => {});
 			return res;
 		}
@@ -512,8 +526,8 @@ export function createInstantFetch(deps: InstantDeps) {
 			.clone()
 			.text()
 			.then((body) => {
-				put(key, res, body);
-				putBack(url, res, body);
+				put(key, res, body, from);
+				putBack(url, res, body, from);
 			})
 			.catch(() => {});
 		return res;
@@ -552,6 +566,7 @@ export function createInstantFetch(deps: InstantDeps) {
 			for (const t of targets) {
 				const url = new URL(t.key, deps.origin);
 				if (t.mask) url.searchParams.set(INVALIDATED, t.mask);
+				const from = era;
 				try {
 					const res = await deps.fetch(url.href, { headers: { [FRESH_HEADER]: '1' } });
 					note(res);
@@ -561,7 +576,7 @@ export function createInstantFetch(deps: InstantDeps) {
 						t.key,
 						(back.get(t.key) ?? []).filter((e) => e.mask === t.mask)
 					);
-					if (cacheable(res, body)) putBack(url, res, body);
+					if (cacheable(res, body)) putBack(url, res, body, from);
 					else back.delete(t.key);
 				} catch {
 					// Offline: the copy stays, and the check behind the next visit corrects it.

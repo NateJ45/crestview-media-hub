@@ -75,16 +75,15 @@ const ICON_SKETCH: Record<string, SketchName> = {
 };
 export const sketchForIcon = (icon: string): SketchName => ICON_SKETCH[icon] ?? 'tray';
 
-const files = import.meta.glob<string>('./assets/sketch/*.svg', {
+// Only the full cut: this list of addresses goes to every page that can be empty, so the small cut
+// has a list of its own (sketches-small.ts).
+const files = import.meta.glob<string>(['./*.svg', '!./*-small.svg'], {
+	base: './assets/sketch',
 	eager: true,
 	query: '?url&no-inline',
 	import: 'default'
 });
 
-/** At or under this many pixels the small cut is used: fewer, heavier lines. */
-export const SMALL_SKETCH = 64;
-
-export function sketchUrl(name: SketchName, theme: 'light' | 'dark', size: number): string {
-	const small = size <= SMALL_SKETCH ? '-small' : '';
-	return files[`./assets/sketch/${name}-${theme}${small}.svg`];
-}
+export type SketchTheme = 'light' | 'dark';
+export const sketchUrl = (name: SketchName, theme: SketchTheme): string =>
+	files[`./${name}-${theme}.svg`];

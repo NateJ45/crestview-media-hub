@@ -99,6 +99,10 @@ export class Toasts {
 			keyboard,
 			link: input.link
 		};
+		// The same words again (a second try that fails the same way) take the first one's place. Two
+		// Undos never do: each takes back something of its own.
+		const same = this.items.find((t) => t.message === item.message && !t.undo && !item.undo);
+		if (same) this.dismiss(same.id);
 		const kept = [...this.items, item];
 		while (kept.length > TOAST_MAX) {
 			const gone = kept.shift()!;

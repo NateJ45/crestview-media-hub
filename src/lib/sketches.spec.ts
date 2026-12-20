@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { JOB_SKETCH, SKETCHES, SMALL_SKETCH, sketchUrl } from './sketches';
+import { JOB_SKETCH, SKETCHES, sketchUrl } from './sketches';
+import { smallSketchUrl } from './sketches-small';
 
 const dir = 'src/lib/assets/sketch/';
 const cuts = ['light', 'dark', 'light-small', 'dark-small'];
@@ -22,9 +23,12 @@ describe('the hub drawings', () => {
 		const used = Object.values(JOB_SKETCH);
 		expect(new Set(used).size).toBe(used.length);
 	});
-	it('uses the small cut at small sizes', () => {
-		expect(sketchUrl('camera', 'dark', SMALL_SKETCH)).toContain('camera-dark-small');
-		expect(sketchUrl('camera', 'light', 120)).toContain('camera-light');
-		expect(sketchUrl('camera', 'light', 120)).not.toContain('small');
+	it('finds every drawing in both cuts', () => {
+		for (const n of SKETCHES)
+			for (const theme of ['light', 'dark'] as const) {
+				expect(sketchUrl(n, theme)).toContain(`${n}-${theme}`);
+				expect(sketchUrl(n, theme)).not.toContain('small');
+				expect(smallSketchUrl(n, theme)).toContain(`${n}-${theme}-small`);
+			}
 	});
 });

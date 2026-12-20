@@ -6,7 +6,7 @@
 	// browser tabs and public pages get nothing. Reduced motion: the marker fades in place and
 	// never moves or spins. DESIGN.md "Pull to refresh".
 	import { onMount } from 'svelte';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
 	import { device } from '#lib/install.svelte.js';
@@ -57,8 +57,7 @@
 		said = 'Refreshing';
 		const started = performance.now();
 		try {
-			await invalidateAll();
-			said = 'Up to date';
+			said = (await reloadPage()) ? 'Up to date' : 'Still loading';
 		} catch {
 			said = 'Could not refresh';
 		}

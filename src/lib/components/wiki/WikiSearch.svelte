@@ -12,6 +12,7 @@
 	import { onMount, tick } from 'svelte';
 	import { softSwap } from '#lib/motion.js';
 	import Icon from '../Icon.svelte';
+	import Skeleton from '../ui/Skeleton.svelte';
 	import { keyContext, shortcutFor } from '#lib/shortcuts.js';
 	import { viewGroups, type ViewGroup, type ViewHit } from '#lib/search/view.js';
 	import Results from '../search/Results.svelte';
@@ -431,7 +432,7 @@
 					</section>
 				{/if}
 				{#if searchState.status === 'loading' && !start.length}
-					<p class="note-plain">Loading...</p>
+					<Skeleton variant="rows" lines={5} delay={0} label="Loading" />
 				{:else}
 					<Results groups={start} onchoose={choose} stagger />
 					{#if !start.length && !recent.length && searchState.status === 'ready'}

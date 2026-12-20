@@ -26,7 +26,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const v = await noticeViewer(locals);
 	// "Coming up" is the side card: it streams (docs/PERFORMANCE.md "Streaming, 2026-12-04"), so the
 	// inbox list draws without waiting for the meetings, Sundays and shoots chain behind it.
-	const coming = streamed(() => comingUp(v), []);
+	const coming = streamed<ComingItem[] | null>(() => comingUp(v), null);
 	const list = await forYou(env.DB, v);
 	return { ...list, coming, today: v.today };
 };

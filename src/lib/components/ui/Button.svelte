@@ -5,9 +5,10 @@
 	// actions in rows. danger: removing or giving something up, an outline in red words, never a
 	// solid fill. Beside a primary use `secondary` or `quiet`, never a second primary (the calmer
 	// hub, DESIGN.md "Buttons").
-	// busy: the action is running. A spinner takes the icon's place (or sits in the left
-	// padding when there is none), so the width never changes; it is disabled meanwhile and
-	// says aria-busy. Reduced motion: a still dot instead of the spin. A submit button whose form
+	// busy: the action is running. A spinner takes the icon's place. With no icon it takes the middle
+	// of the button, with the words beside it where they fit and by itself where they do not (they
+	// stay the button's name), so it never touches a label and the width never changes. The button
+	// is disabled meanwhile and says aria-busy. Reduced motion: a still dot instead of the spin. A submit button whose form
 	// posts without `busyEnhance` shows the same spinner while the post is out (formPending, set by
 	// AppShell's watchSubmits), without being disabled.
 	import type { Snippet } from 'svelte';
@@ -61,9 +62,20 @@
 </script>
 
 {#snippet inner()}
-	{#if working}<span class="spin" class:pad={!icon} aria-hidden="true"></span>
-	{:else if icon}<Icon name={icon} size={18} stroke={2.2} />{/if}
-	{#if showBusy && busyLabel}
+	{#if icon}
+		{#if working}<span class="spin" aria-hidden="true"></span>
+		{:else}<Icon name={icon} size={18} stroke={2.2} />{/if}
+	{/if}
+	{#if working && !icon}
+		<!-- The label keeps the width, unseen; the words that do not fit beside the spinner wrap under
+		     the edge of `.over`, where they are still read out. -->
+		<span class="hold" aria-hidden="true">{@render children()}</span>
+		<span class="over">
+			<span class="spin" aria-hidden="true"></span><span class="with">
+				{#if showBusy && busyLabel}{busyLabel}{:else}{@render children()}{/if}
+			</span>
+		</span>
+	{:else if showBusy && busyLabel}
 		<!-- The real label stays in the layout, unseen, so the width never changes. -->
 		<span class="swap">
 			<span class="keep" aria-hidden="true">{@render children()}</span><span class="verb">
@@ -195,10 +207,10 @@
 	.danger:hover {
 		background: var(--badbg);
 	}
-	/* Busy: an 18px ring where the icon goes, or a smaller one centred in the left padding. */
 	.btn {
 		position: relative;
 	}
+	/* Busy: an 18px ring where the icon goes, or a 16px one in the middle of a button without. */
 	.spin {
 		flex-shrink: 0;
 		width: 18px;
@@ -208,29 +220,32 @@
 		border-top-color: currentColor;
 		animation: btn-spin 1s linear infinite;
 	}
-	.spin.pad {
+	.hold {
+		visibility: hidden;
+	}
+	/* One line tall: what does not fit beside the spinner wraps below it and is clipped. */
+	.over {
 		position: absolute;
-		left: calc(var(--s-5) / 2 - 7px); /* raw-ok: half of the spinner size */
-		top: calc(50% - 7px); /* raw-ok: half of the spinner size */
-		width: 14px;
-		height: 14px;
+		inset-inline: var(--s-2);
+		top: 50%;
+		height: 1.5em;
+		transform: translateY(-50%);
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		column-gap: var(--s-2);
+		overflow: hidden;
+	}
+	.over > * {
+		height: 1.5em;
+		line-height: 1.5em; /* raw-ok: the same line the box clips to */
+		white-space: nowrap;
+	}
+	.over > .spin {
+		width: 16px;
+		height: 16px;
 		border-width: 2px;
-	}
-	.sm .spin.pad {
-		left: calc(var(--s-3) / 2 - 5px); /* raw-ok: half of the spinner size */
-		top: calc(50% - 5px); /* raw-ok: half of the spinner size */
-		width: 10px;
-		height: 10px;
-		border-width: 1.5px;
-	}
-	.lg .spin.pad {
-		left: calc(var(--s-6) / 2 - 7px); /* raw-ok: half of the spinner size */
-	}
-	.quiet .spin.pad {
-		left: calc(var(--s-4) / 2 - var(--s-1h));
-		top: calc(50% - var(--s-1h));
-		width: 12px;
-		height: 12px;
+		margin-block: calc((1.5em - 16px) / 2); /* raw-ok: centres the ring in that line */
 	}
 	@keyframes btn-spin {
 		to {
@@ -254,13 +269,13 @@
 	.keep {
 		visibility: hidden;
 	}
+	/* Off or busy, an outlined button keeps its outline, so it is still a button. */
 	.btn.busy:disabled {
 		opacity: 0.8;
 		cursor: progress;
 	}
 	.btn:disabled {
 		opacity: 0.5;
-		box-shadow: none;
 		cursor: not-allowed;
 		transform: none;
 	}

@@ -27,6 +27,7 @@
 	} from '#lib/components/ui/index.js';
 	import JobGuide from '#lib/components/team/JobGuide.svelte';
 	import { SKETCHES } from '#lib/sketches.js';
+	import { smallSketchUrl } from '#lib/sketches-small.js';
 	import { toast } from '#lib/toast.svelte.js';
 
 	let text = $state('Sam');
@@ -217,7 +218,11 @@
 
 		<Card title="Sketches">
 			<div class="cluster">
-				{#each SKETCHES as name (name)}<Sketch {name} size={96} /><Sketch {name} size={48} />{/each}
+				{#each SKETCHES as name (name)}<Sketch {name} size={96} /><Sketch
+						{name}
+						size={48}
+						cut={smallSketchUrl}
+					/>{/each}
 			</div>
 		</Card>
 		<Card pad="lg" label="A job sheet">

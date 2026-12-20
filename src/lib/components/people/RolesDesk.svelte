@@ -9,7 +9,7 @@
 	// a toast with Undo (which sends the old value back). Someone off the rota is added from the
 	// header. "What they see" is read only. Nothing is deleted: the history sits at the foot.
 	import { deserialize, enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import {
 		Badge,
@@ -139,7 +139,7 @@
 		busy = `${row.key}|${field}`;
 		try {
 			const message = await post(row, field, value);
-			await invalidateAll();
+			await reloadPage();
 			toast.show({
 				message,
 				tone: 'ok',
@@ -148,7 +148,7 @@
 				undo: field === 'grant' ? undefined : () => redo(row, field, before)
 			});
 		} catch (e) {
-			await invalidateAll();
+			await reloadPage();
 			toast.show({ message: (e as Error).message, tone: 'error' });
 		} finally {
 			busy = null;
@@ -156,7 +156,7 @@
 	}
 	async function redo(row: AccessRow, field: string, value: string) {
 		const message = await post(row, field, value);
-		await invalidateAll();
+		await reloadPage();
 		toast.show({ message, tone: 'ok' });
 	}
 	const pickTeam = (row: AccessRow, team: TeamId) => (v: Place) =>
@@ -185,7 +185,7 @@
 					? (out.data as { message?: string } | undefined)?.message
 					: undefined;
 			if (out.type !== 'success') throw new Error(msg ?? 'That did not work. Try again.');
-			await invalidateAll();
+			await reloadPage();
 			toast.show({
 				message: msg ?? 'Saved.',
 				tone: 'ok',
@@ -193,7 +193,7 @@
 				undo: () => holdChange(row, kind, !hold)
 			});
 		} catch (e) {
-			await invalidateAll();
+			await reloadPage();
 			toast.show({ message: (e as Error).message, tone: 'error' });
 		} finally {
 			busy = null;

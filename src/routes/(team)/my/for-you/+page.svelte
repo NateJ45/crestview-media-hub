@@ -2,7 +2,7 @@
 	// For you: the full inbox (src/lib/components/notices/Inbox.svelte). Opening the page marks
 	// nothing; opening an item, a row's "Mark as read" or "Mark all read" does. The header's
 	// extras sit behind its one "More" (DESIGN.md "Phone page header").
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { postQuietly } from '#lib/components/notices/send.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { NETWORK_WORDS, ROLLBACK_WORDS } from '#lib/forms/enhance.js';
@@ -25,7 +25,7 @@
 		const r = await postQuietly('/my/for-you?/readAll', {}).catch(() => null);
 		if (r?.type === 'success') toast.show({ message: 'All marked read.', tone: 'ok' });
 		else toast.show({ message: r ? ROLLBACK_WORDS : NETWORK_WORDS, tone: 'error' });
-		await invalidateAll();
+		await reloadPage();
 		allRead = false;
 	}
 	const menu = $derived<MenuItem[]>([

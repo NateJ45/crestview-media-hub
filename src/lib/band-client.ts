@@ -2,7 +2,7 @@
 // (`?/bandSkill`, `?/bandPrefs`, `?/bandAdd`, `?/bandRemove`, which call the existing `band-rota.ts` writers), then says so in a toast with Undo. Nothing is
 // saved here; the server writers are the only ones, and a stale answer changes nothing.
 import { deserialize } from '$app/forms';
-import { invalidateAll } from '$app/navigation';
+import { reloadPage } from '#lib/reload.js';
 import { toast } from '#lib/toast.svelte.js';
 
 type Out = Record<string, unknown>;
@@ -20,7 +20,7 @@ export async function bandPost(base: string, action: string, fields: Record<stri
 		headers: { 'x-sveltekit-action': 'true' }
 	});
 	const out = deserialize(await res.text());
-	await invalidateAll();
+	await reloadPage();
 	if (out.type !== 'success') {
 		const d = out.type === 'failure' ? (out.data as { message?: string } | undefined) : undefined;
 		throw new Error(d?.message ?? 'That did not work. Try again.');

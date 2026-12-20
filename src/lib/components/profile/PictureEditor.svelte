@@ -3,11 +3,11 @@
 	// no camera details travel), or choose a drawn one. Drag works, and every move also has a
 	// slider (WCAG 2.2, 2.5.7). Saves go to the /my/details actions.
 	import { deserialize } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { Avatar, Button, Field } from '#lib/components/ui/index.js';
 	import Emblem from '#lib/components/ui/Emblem.svelte';
 	import { initialOf } from '#lib/components/ui/data-table.js';
-	import { busyEnhance, NETWORK_WORDS } from '#lib/forms/enhance.js';
+	import { busyEnhance, lostWords } from '#lib/forms/enhance.js';
 	import { rise } from '#lib/motion.js';
 	import {
 		AVATAR_TONES,
@@ -126,15 +126,15 @@
 			});
 			const result = deserialize(await res.text());
 			if (result.type === 'success') {
-				await invalidateAll();
+				await reloadPage();
 				cancel();
 				toast.show({ message: 'Your picture is saved.', tone: 'ok' });
 			} else {
 				problem =
 					result.type === 'failure' ? String(result.data?.message ?? '') : 'That did not save.';
 			}
-		} catch {
-			problem = NETWORK_WORDS;
+		} catch (e) {
+			problem = lostWords(e);
 		} finally {
 			saving = false;
 		}

@@ -3,7 +3,7 @@
 	// answers, one tap each, no typing (DESIGN.md "Recruiting blocks"). The tap lands on the
 	// booth's fault list. The bot check is Turnstile, as on the sign-up form.
 	import Button from '#lib/components/ui/Button.svelte';
-	import { NETWORK_WORDS } from '#lib/forms/enhance.js';
+	import { lostWords } from '#lib/forms/enhance.js';
 	import { rise } from '#lib/motion.js';
 	import { STREAM_PROBLEMS } from '#lib/stream-problem.js';
 	import Turnstile from './Turnstile.svelte';
@@ -40,8 +40,8 @@
 			} | null;
 			if (res.ok && data?.ok) said = data.message ?? 'Sent.';
 			else problem = data?.message ?? 'That did not send. Please try again.';
-		} catch {
-			problem = NETWORK_WORDS;
+		} catch (e) {
+			problem = lostWords(e);
 		} finally {
 			busy = '';
 			// A token is single use.
