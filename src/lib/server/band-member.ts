@@ -8,6 +8,7 @@ import { slotWarnings, factsFor, isSkillLevel, type SkillLevel } from '#lib/band
 import { audit } from './db.js';
 import { liveAway } from './away-store.js';
 import {
+	bandOver,
 	listBandPeople,
 	listBandServices,
 	listPositions,
@@ -591,7 +592,8 @@ export async function openSeatsFor(
 	db: D1Database,
 	rota: string,
 	from: string,
-	to: string
+	to: string,
+	now = new Date()
 ): Promise<OpenSeat[]> {
 	const [services, people, offers] = await Promise.all([
 		listBandServices(db, from, to),
@@ -605,7 +607,7 @@ export async function openSeatsFor(
 	const offered = new Set((offers.results ?? []).map((o) => o.slot_id));
 	const out: OpenSeat[] = [];
 	for (const s of services) {
-		if (!s.needed || s.seats.some((x) => x.person === rota)) continue;
+		if (!s.needed || bandOver(now, s) || s.seats.some((x) => x.person === rota)) continue;
 		for (const x of s.seats) {
 			if (x.person || x.optional || !skills[x.positionId]) continue;
 			out.push({
@@ -629,13 +631,21 @@ export async function setBandOffer(
 ): Promise<Result> {
 	const seat = await db
 		.prepare(
-			`SELECT s.id, s.person, s.position_id FROM band_slots s
+			`SELECT s.id, s.person, s.position_id, v.date, v.kind, v.name FROM band_slots s
 			 JOIN band_services v ON v.service_key = s.service_key
 			 WHERE s.id = ? AND s.archived_at IS NULL AND v.archived_at IS NULL`
 		)
 		.bind(i.slotId)
-		.first<{ id: number; person: string; position_id: string }>();
-	if (!seat || (i.on && seat.person)) return { ok: false, reason: 'gone' };
+		.first<{
+			id: number;
+			person: string;
+			position_id: string;
+			date: string;
+			kind: string;
+			name: string;
+		}>();
+	if (!seat || (i.on && (seat.person || bandOver(i.now ?? new Date(), seat))))
+		return { ok: false, reason: 'gone' };
 	const at = nowIso(i.now);
 	if (i.on) {
 		const skill = await db
@@ -686,12 +696,16 @@ export interface LeaderInbox {
 }
 
 /** What waits on a worship leader: declines, offers on open seats, and swaps asked for. First names. */
-export async function leaderInbox(db: D1Database, from: string): Promise<LeaderInbox> {
-	const [dec, off, sw] = await Promise.all([
+export async function leaderInbox(
+	db: D1Database,
+	from: string,
+	now = new Date()
+): Promise<LeaderInbox> {
+	const [decAll, offAll, sw] = await Promise.all([
 		db
 			.prepare(
 				// A place somebody else holds now (a leader put them in, or they said yes) is settled.
-				`SELECT d.service_key, v.date, d.rota, d.position_id, d.reason, d.suggested, d.told
+				`SELECT d.service_key, v.date, v.kind, v.name, d.rota, d.position_id, d.reason, d.suggested, d.told
 				 FROM band_declines d
 				 JOIN band_services v ON v.service_key = d.service_key
 				 JOIN band_slots x ON x.service_key = d.service_key AND x.position_id = d.position_id
@@ -703,6 +717,8 @@ export async function leaderInbox(db: D1Database, from: string): Promise<LeaderI
 			.all<{
 				service_key: string;
 				date: string;
+				kind: string;
+				name: string;
 				rota: string;
 				position_id: string;
 				reason: string | null;
@@ -711,7 +727,7 @@ export async function leaderInbox(db: D1Database, from: string): Promise<LeaderI
 			}>(),
 		db
 			.prepare(
-				`SELECT o.slot_id, s.service_key, v.date, o.rota, s.position_id FROM band_offers o
+				`SELECT o.slot_id, s.service_key, v.date, v.kind, v.name, o.rota, s.position_id FROM band_offers o
 				 JOIN band_slots s ON s.id = o.slot_id AND s.archived_at IS NULL AND s.person = ''
 				 JOIN band_services v ON v.service_key = s.service_key AND v.archived_at IS NULL
 				 WHERE o.withdrawn_at IS NULL AND v.date >= ? ORDER BY v.date`
@@ -721,6 +737,8 @@ export async function leaderInbox(db: D1Database, from: string): Promise<LeaderI
 				slot_id: number;
 				service_key: string;
 				date: string;
+				kind: string;
+				name: string;
 				rota: string;
 				position_id: string;
 			}>(),
@@ -745,13 +763,16 @@ export async function leaderInbox(db: D1Database, from: string): Promise<LeaderI
 				b_date: string;
 			}>()
 	]);
+	// A seat at a special that has ended is nobody's to fill.
+	const dec = { results: (decAll.results ?? []).filter((r) => !bandOver(now, r)) };
+	const off = { results: (offAll.results ?? []).filter((r) => !bandOver(now, r)) };
 	const names = await guestNames(db, [
-		...(dec.results ?? []).flatMap((r) => [r.rota, r.suggested ?? '']),
-		...(off.results ?? []).map((r) => r.rota),
+		...dec.results.flatMap((r) => [r.rota, r.suggested ?? '']),
+		...off.results.map((r) => r.rota),
 		...(sw.results ?? []).flatMap((r) => [r.a_person, r.b_person])
 	]);
 	return {
-		declines: (dec.results ?? []).map((r) => ({
+		declines: dec.results.map((r) => ({
 			serviceKey: r.service_key,
 			date: r.date,
 			first: bandFirst(names, r.rota),
@@ -759,7 +780,7 @@ export async function leaderInbox(db: D1Database, from: string): Promise<LeaderI
 			...(r.reason && r.told === TOLD ? { reason: r.reason } : {}),
 			...(r.suggested ? { suggested: bandFirst(names, r.suggested) } : {})
 		})),
-		offers: (off.results ?? []).map((r) => ({
+		offers: off.results.map((r) => ({
 			slotId: r.slot_id,
 			serviceKey: r.service_key,
 			date: r.date,

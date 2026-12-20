@@ -9,6 +9,8 @@ import { memoryD1 } from './d1-sqlite.testutil';
 import { saveHubSettings } from './hub-settings';
 import { seedRota } from './rota-seed.testutil';
 import {
+	bandForQueue,
+	setBandService,
 	ensureBandServices,
 	listBandServices,
 	setBandMember,
@@ -139,6 +141,40 @@ describe('cover list and offers', () => {
 		expect((await leaderInbox(db, FROM)).offers.map((o) => o.first)).toEqual(['Rowan']);
 		await setBandOffer(db, { rota: 'Rowan', slotId: seat.slotId, on: false });
 		expect((await leaderInbox(db, FROM)).offers).toEqual([]);
+	});
+
+	it('leaves out a special once it is over, and takes no offer for it', async () => {
+		const { db } = await ready();
+		const EVE = '2026-12-24';
+		// A special has a band only when a leader says so, with the seats it is given.
+		const specials = await listBandServices(db, EVE, EVE);
+		for (const v of specials)
+			db.raw
+				.prepare(
+					`INSERT INTO band_slots (service_key, position_id, seat, person, version, updated_at, updated_by)
+					 VALUES (?, 'keys', 1, '', 1, '2026-12-01T00:00:00.000Z', 'Pat')`
+				)
+				.run(v.key);
+		for (const v of specials)
+			await setBandService(db, { serviceKey: v.key, version: v.version, needed: true, by: 'Pat' });
+		// 5:00 pm church time: 75 minutes of service and 30 to pack down, so over at 6:45.
+		const before = new Date('2026-12-24T23:44:00Z');
+		const after = new Date('2026-12-24T23:45:00Z');
+		const seats = async (now: Date) =>
+			(await openSeatsFor(db, 'Rowan', EVE, EVE, now)).map((o) => o.name.slice(-7)).sort();
+		expect(await seats(before)).toEqual(['1:00 pm', '5:00 pm']);
+		expect(await seats(after)).toEqual(['1:00 pm']);
+		const five = (await openSeatsFor(db, 'Rowan', EVE, EVE, before)).find((o) =>
+			o.name.includes('5:00 pm')
+		)!;
+		const offer = (now: Date) =>
+			setBandOffer(db, { rota: 'Rowan', slotId: five.slotId, on: true, now });
+		expect(await offer(after)).toEqual({ ok: false, reason: 'gone' });
+		expect((await offer(before)).ok).toBe(true);
+		expect((await leaderInbox(db, EVE, before)).offers).toHaveLength(1);
+		expect((await leaderInbox(db, EVE, after)).offers).toEqual([]);
+		expect(await bandForQueue(db, true, EVE, EVE, before)).toHaveLength(2);
+		expect(await bandForQueue(db, true, EVE, EVE, after)).toHaveLength(1);
 	});
 });
 

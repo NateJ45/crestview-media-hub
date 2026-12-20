@@ -415,7 +415,10 @@ async function isOver(
 	if (a.date < todayIso(now)) return true;
 	if (a.date > todayIso(now)) return false;
 	const row = await rowOf(db, a);
-	return !!row && rowState(now, row, (await getMeta(db))?.setup ?? null) === 'over';
+	return (
+		!!row &&
+		(specialOver(now, row) || rowState(now, row, (await getMeta(db))?.setup ?? null) === 'over')
+	);
 }
 
 /** Ask the people the band, or the choir, suggested. `left` is the run's share of the day. */
