@@ -12,6 +12,7 @@ import {
 	type ServiceLike
 } from '#lib/service-status.js';
 import { servicesOn as servicesOfRow } from '#lib/slots.js';
+import { timeIn } from '#lib/special-services.js';
 import { jobsOf, serviceTime, type ServiceName } from '#lib/team.js';
 
 function nextDay(iso: string): string {
@@ -92,6 +93,24 @@ export function finishedToday(
 ): boolean {
 	return (
 		row.date.slice(0, 10) === churchClock(now).date && rowState(now, row, setup, rota) === 'over'
+	);
+}
+
+/**
+ * A special service that is over today, by the same rule as any other (`serviceState`), from the
+ * start in its own note. For lists of open jobs and for offering, asking about or taking one (Nathan,
+ * 2026-12-20): nobody can fill a place at a service that has ended. One with no time in its note
+ * stays until midnight. Screens that move on to the next day still use `rowState`.
+ */
+export function specialOver(
+	now: Date,
+	row: Pick<Service, 'date' | 'special'> & { note?: string }
+): boolean {
+	const time = row.special ? timeIn(row.note ?? '') : '';
+	return (
+		!!time &&
+		row.date.slice(0, 10) === churchClock(now).date &&
+		serviceState(now, row.date, [{ name: 'Special service', time }]) === 'over'
 	);
 }
 

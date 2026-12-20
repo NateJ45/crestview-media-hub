@@ -36,6 +36,7 @@ import {
 } from './db.js';
 import { toCard } from './team-sundays.js';
 import { progressFor } from './training-paths.js';
+import { specialOver } from '#lib/service-day.js';
 import { recordDeclines } from './declines.js';
 import { avPlace, isServing, servingOver, servingThen } from './serving-then.js';
 import { storeConfirmation } from './confirmations.js';
@@ -335,7 +336,8 @@ export async function askToCover(
 	if (!isSlotKey(slot)) return { ok: false, message: 'That job is not one the Schedule has.' };
 	await expireRequests(db, now);
 	const s = await getService(db, serviceId);
-	if (!s || s.date < today) return { ok: false, message: 'That service is no longer ahead.' };
+	if (!s || s.date < today || specialOver(new Date(now), s))
+		return { ok: false, message: 'That service is no longer ahead.' };
 	if (s.slots[slot] !== '') {
 		return { ok: false, message: `That job is already filled: ${s.slots[slot]}.` };
 	}
@@ -491,7 +493,7 @@ export async function myRequests(
 	const setup = meta?.setup ?? null;
 	for (const r of results.map(toRequest)) {
 		const s = await getService(db, r.serviceId);
-		if (!s || s.date < today || s.slots[r.slot] !== '') continue;
+		if (!s || s.date < today || s.slots[r.slot] !== '' || specialOver(new Date(now), s)) continue;
 		// The job as it would be theirs: the ticket's own times and room.
 		const mine = toCard(
 			{ ...s, slots: { ...s.slots, [r.slot]: rota } },
@@ -589,8 +591,8 @@ export async function answerRequest(
 	}
 
 	const s = await getService(d.db, r.serviceId);
-	if (!s || s.date < today) {
-		await close(d.db, id, 'expired', 'The Sunday has passed', now);
+	if (!s || s.date < today || specialOver(new Date(now), s)) {
+		await close(d.db, id, 'expired', 'The service has passed', now);
 		return { ok: false, message: CLOSED_WORDS.expired! };
 	}
 	if (s.slots[r.slot] !== '') {

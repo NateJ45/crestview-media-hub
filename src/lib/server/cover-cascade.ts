@@ -9,7 +9,7 @@
 // - in the hub only: no email, nothing to the Sheet, and off unless the hub setting is on.
 import { isSlotKey } from '#lib/slots.js';
 import { askExpiry, daysUntil, mayAskNow, waitHours } from '#lib/cover-cascade.js';
-import { rowState } from '#lib/service-day.js';
+import { rowState, specialOver } from '#lib/service-day.js';
 import { longDate } from '#lib/team.js';
 import { placeOn } from '#lib/service-words.js';
 import { askableFor } from './admin-data.js';
@@ -109,7 +109,7 @@ async function step(db: D1Database, c: Row, now: Date): Promise<StepResult> {
 		return { ended: 'filled' };
 	}
 	// "Over" is service-day.ts's call, never a time compared here.
-	if (!s || s.date < today || rowState(now, s, meta?.setup) === 'over') {
+	if (!s || s.date < today || rowState(now, s, meta?.setup) === 'over' || specialOver(now, s)) {
 		if (await finish(db, c, 'over', 'The service is over', iso))
 			await closeAsk(db, c, 'expired', 'The service is over', iso);
 		return { ended: 'over' };
@@ -288,7 +288,7 @@ export async function startCascade(
 	const today = todayIso(now);
 	await expireRequests(db, iso);
 	const [s, meta] = await Promise.all([getService(db, serviceId), getMeta(db)]);
-	if (!s || s.date < today || rowState(now, s, meta?.setup) === 'over')
+	if (!s || s.date < today || rowState(now, s, meta?.setup) === 'over' || specialOver(now, s))
 		return { ok: false, message: 'That service is no longer ahead.' };
 	if (s.slots[slot] !== '')
 		return { ok: false, message: `That job is already filled: ${s.slots[slot]}.` };

@@ -9,6 +9,7 @@
 // - Nobody is emailed. The leaders see a "Needs you" row (`backForQueue`).
 // - The decline is kept and stamped `returned_at` (migration 0132): nothing is deleted.
 // - It is also "I'll be there" for those jobs (D1 only).
+import { specialOver } from '#lib/service-day.js';
 import { backWords } from '#lib/cant-words.js';
 import { jobName } from '#lib/catalog.js';
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
@@ -61,7 +62,8 @@ export async function backAfterAll(
 ): Promise<Outcome> {
 	const s = await getService(d.db, id);
 	if (!s) return { ok: false, message: 'That service is no longer on the rota.' };
-	if (s.date < today) return { ok: false, message: 'That service has already happened.' };
+	if (s.date < today || specialOver(new Date(now), s))
+		return { ok: false, message: 'That service has already happened.' };
 	const mine = await handedBack(d.db, rota, id);
 	if (!mine.length) {
 		return { ok: false, message: 'That is not a Sunday you handed back, so nothing was changed.' };

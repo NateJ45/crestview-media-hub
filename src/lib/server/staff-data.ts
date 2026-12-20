@@ -5,7 +5,7 @@ import { NOT_NEEDED, type Service, type SlotKey } from '#lib/rota-types.js';
 import { serviceSlots } from '#lib/slots.js';
 import { SLOT_INFO, sheetTrainingJobs } from '#lib/admin-info.js';
 import { onAnyRota } from '#lib/rota-teams.js';
-import { serviceDayFor } from '#lib/service-day.js';
+import { serviceDayFor, specialOver } from '#lib/service-day.js';
 import { addDays, getMeta, listPeople, listTraining, servicesInRange } from './db.js';
 import { confirmationsFor, slotStates, swapEntries } from './confirmations.js';
 import { ADMIN_WEEKS, trainStats, trainedPeople } from './admin-data.js';
@@ -115,7 +115,7 @@ export async function staffData(db: D1Database, today: string, now = new Date())
 	]);
 	const slots = day.flatMap((row) => staffSlots(row, slotStates(row, confs, swaps)));
 	const since = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
-	const weeks = staffWeeks(services);
+	const weeks = staffWeeks(services.filter((s) => !specialOver(now, s)));
 	return {
 		today,
 		sunday: {

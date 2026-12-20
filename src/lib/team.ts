@@ -8,6 +8,8 @@ import { serviceWords } from '#lib/admin-info.js';
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 import type { TeamId } from '#lib/teams.js';
 import { icsText } from './ics.js';
+import { serviceMinutes } from './service-status.js';
+import { timeIn } from './special-services.js';
 import { sem, type SemIcon } from './semantics.js';
 
 /** A service's stored id: `Traditional`, `Contemporary`, or the key of a service added in the hub. */
@@ -1042,12 +1044,20 @@ export function calendarEvents(row: CalendarRow, stamp?: string): string[] {
 	const ymd = row.date.replaceAll('-', '');
 	const uidBase = row.id.replace('#', '-');
 	// The Sheet's regular times are morning times on a 12-hour clock ("9:00", "11:00").
+	const at = (total: number) => {
+		// A late special ends after midnight, on the next date.
+		const day = new Date(`${row.date.slice(0, 10)}T12:00:00Z`);
+		day.setUTCDate(day.getUTCDate() + Math.floor(total / 1440));
+		const two = (n: number) => String(n).padStart(2, '0');
+		const on = day.toISOString().slice(0, 10).replaceAll('-', '');
+		return `${on}T${two(Math.floor((total % 1440) / 60))}${two(total % 60)}00`;
+	};
 	const clock = (time: string, addMinutes = 0) => {
 		const [h, m] = time.split(':').map(Number);
-		const total = h * 60 + m + addMinutes;
-		const hh = String(Math.floor(total / 60)).padStart(2, '0');
-		return `${ymd}T${hh}${String(total % 60).padStart(2, '0')}00`;
+		return at(h * 60 + m + addMinutes);
 	};
+	// A special's start is in its note ("Christmas Eve, 5:00 pm"). No time there: an all-day entry.
+	const special = row.special ? timeIn(row.note) : '';
 	return row.jobs.map((j) => {
 		const lines = [
 			'BEGIN:VEVENT',
@@ -1060,6 +1070,12 @@ export function calendarEvents(row: CalendarRow, stamp?: string): string[] {
 			lines.push(
 				`DTSTART;TZID=America/New_York:${clock(j.arrive ?? j.time)}`,
 				`DTEND;TZID=America/New_York:${clock(j.also ?? j.time, 75)}`
+			);
+		} else if (special) {
+			const start = serviceMinutes(special);
+			lines.push(
+				`DTSTART;TZID=America/New_York:${at(start)}`,
+				`DTEND;TZID=America/New_York:${at(start + 75)}`
 			);
 		} else {
 			lines.push(`DTSTART;VALUE=DATE:${ymd}`);

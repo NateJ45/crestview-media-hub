@@ -6,7 +6,7 @@
 import { heldWordsOn } from '#lib/service-words.js';
 import { can, type AnyRole } from '#lib/capabilities.js';
 import type { Service, SlotKey } from '#lib/rota-types.js';
-import { finishedToday } from '#lib/service-day.js';
+import { finishedToday, specialOver } from '#lib/service-day.js';
 import { personIn, slotTeam, teamSeats } from '#lib/slots.js';
 import { JOBS, jobWords, longDate } from '#lib/team.js';
 import { addedJobTeams } from '#lib/team-reach.js';
@@ -230,7 +230,7 @@ export async function teamCants(
 	return asked.flatMap((r) => {
 		const s = rows.get(r.service_id);
 		const at = `${r.service_id}:${r.slot}`;
-		if (!s || seen.has(at)) return [];
+		if (!s || seen.has(at) || specialOver(new Date(), s)) return [];
 		seen.add(at);
 		const who = personIn(s, r.slot);
 		if (who !== '') return [];

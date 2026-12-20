@@ -10,6 +10,7 @@
 // made; old open ones still reach the leaders' queue and `acceptOffer` still puts the person in.
 import { placeOn } from '#lib/service-words.js';
 import type { SlotKey } from '#lib/rota-types.js';
+import { specialOver } from '#lib/service-day.js';
 import { isSlotKey, serviceSlots, slotsHeld, slotTeam } from '#lib/slots.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
 import { longDate, type JobService, type JobTone } from '#lib/team.js';
@@ -94,7 +95,8 @@ export async function openJobsFor(
 	db: D1Database,
 	rota: string,
 	today: string,
-	weeks = OFFER_WEEKS
+	weeks = OFFER_WEEKS,
+	now = new Date()
 ): Promise<OpenJob[]> {
 	if (!rota) return [];
 	const [services, people, training, meta, lists] = await Promise.all([
@@ -120,7 +122,7 @@ export async function openJobsFor(
 	);
 	const out: OpenJob[] = [];
 	for (const s of services) {
-		if (busy.has(s.date)) continue;
+		if (busy.has(s.date) || specialOver(now, s)) continue;
 		// The service seats only (an empty Photo or Video is nobody doing it).
 		for (const k of serviceSlots(s.slots, s.date)) {
 			if (s.slots[k] !== '' || !trained(k)) continue;
@@ -200,7 +202,7 @@ export async function takeSlot(
 ): Promise<TakeOutcome> {
 	const { serviceId, slot } = input;
 	if (!isSlotKey(slot)) return { ok: false, message: 'That job is not one the Schedule has.' };
-	const jobs = await openJobsFor(d.db, rota, today);
+	const jobs = await openJobsFor(d.db, rota, today, OFFER_WEEKS, new Date(now));
 	const job = jobs.find((j) => j.serviceId === serviceId && j.slot === slot);
 	if (!job) {
 		const holder = (await getService(d.db, serviceId))?.slots[slot];
@@ -313,7 +315,7 @@ export async function offersForAdmin(
 	const out: AdminOffer[] = [];
 	for (const r of results.map(toOffer)) {
 		const s = byId.get(r.serviceId);
-		if (!s || !isSlotKey(r.slot)) continue;
+		if (!s || !isSlotKey(r.slot) || specialOver(new Date(now), s)) continue;
 		let status = r.status;
 		if (status === 'open' && s.slots[r.slot] !== '') {
 			await setStatus(db, r.id, 'stale', 'app', now);
@@ -353,7 +355,7 @@ export async function acceptOffer(
 		return { ok: false, status: 409, message: 'That offer is already closed.' };
 	}
 	const s = await getService(deps.db, o.serviceId);
-	if (!s || s.date < today) {
+	if (!s || s.date < today || specialOver(new Date(now), s)) {
 		await setStatus(deps.db, id, 'stale', by, now);
 		return { ok: false, status: 409, message: 'That service is no longer ahead.' };
 	}

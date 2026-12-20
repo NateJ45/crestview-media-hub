@@ -279,6 +279,35 @@ describe('myCalendar', () => {
 		expect(ics).toContain('DTSTART;VALUE=DATE:20261224');
 		expect(ics).toContain('UID:2026-12-24-2-stream-traditional@crestview-media-hub');
 	});
+	it('gives a special its own start and end, the same clock time either side of a clock change', () => {
+		const event = (id: string, note: string) =>
+			myCalendar({
+				id,
+				date: id.slice(0, 10),
+				note,
+				special: true,
+				jobs: [
+					{
+						role: 'Sound',
+						service: 'Traditional',
+						time: null,
+						arrive: null,
+						room: 'Main Sanctuary'
+					}
+				]
+			});
+		const times = (ics: string) =>
+			[...ics.matchAll(/DT(?:START|END);TZID=America\/New_York:(\S+)/g)].map((m) => m[1]);
+		// The clocks go forward on 14 March 2027 and back on 7 November.
+		for (const day of ['2027-03-10', '2027-03-17', '2027-11-03', '2027-11-10']) {
+			const ymd = day.replaceAll('-', '');
+			expect(times(event(day, 'Midweek, 7:00 pm'))).toEqual([`${ymd}T190000`, `${ymd}T201500`]);
+		}
+		// A late one ends on the next date, and its id is the one it always had.
+		const late = event('2026-12-24#2', 'Christmas Eve, 11:00 pm');
+		expect(times(late)).toEqual(['20261224T230000', '20261225T001500']);
+		expect(late).toContain('UID:2026-12-24-2-sound-traditional@crestview-media-hub');
+	});
 	it('keeps a line break in a note inside its own line', () => {
 		const ics = myCalendar({
 			id: '2026-12-24#2',

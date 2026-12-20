@@ -5,6 +5,7 @@
 // requireCan(locals, 'pages.edit').
 import type { JobKey } from '#lib/content/hub.js';
 import type { InviteFacts } from '#lib/home/types.js';
+import { specialOver } from '#lib/service-day.js';
 import {
 	INVITE_KEYS,
 	INVITE_KIND,
@@ -72,8 +73,10 @@ async function openSundays(
 		const days = new Set(
 			services
 				// Any seat of the job, a second camera included.
-				.filter((s) =>
-					serviceSlots(s.slots).some((k) => s.slots[k] === '' && trainingJobOf(k) === job)
+				.filter(
+					(s) =>
+						!specialOver(new Date(), s) &&
+						serviceSlots(s.slots).some((k) => s.slots[k] === '' && trainingJobOf(k) === job)
 				)
 				.map((s) => s.date.slice(0, 10))
 		);

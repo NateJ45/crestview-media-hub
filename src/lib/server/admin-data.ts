@@ -27,7 +27,7 @@ import {
 	TRAINING_JOBS,
 	type TrainingJob
 } from '#lib/admin-info.js';
-import { finishedToday, serviceDayFor } from '#lib/service-day.js';
+import { finishedToday, serviceDayFor, specialOver } from '#lib/service-day.js';
 import {
 	addDays,
 	getMeta,
@@ -377,7 +377,9 @@ export async function coverData(db: D1Database, today: string, now = new Date().
 	// Nobody is asked to fill a service that is already over today (service-day.ts), and the
 	// charts leave it out too, so every figure on the page counts the same Sundays.
 	const clock = new Date(now);
-	const ahead = services.filter((s) => s.date !== today || !finishedToday(clock, s, meta?.setup));
+	const ahead = services.filter(
+		(s) => (s.date !== today || !finishedToday(clock, s, meta?.setup)) && !specialOver(clock, s)
+	);
 	const allOpen = fillCandidates(
 		services,
 		people,
@@ -409,13 +411,15 @@ export async function coverData(db: D1Database, today: string, now = new Date().
 	};
 	// "Is Sunday covered?" for the same day, from the one function every screen uses
 	// (sunday-cover.ts): Needs you's top line and the Coverage lamp both read it.
-	const cover = dayDate
-		? sundayCover(
-				dayDate.slice(0, 10),
-				day,
-				Object.fromEntries(day.map((s) => [s.id, slotStates(s, confs, swaps)]))
-			)
-		: null;
+	const stillOn = day.filter((s) => !specialOver(clock, s));
+	const cover =
+		dayDate && stillOn.length
+			? sundayCover(
+					dayDate.slice(0, 10),
+					stillOn,
+					Object.fromEntries(stillOn.map((s) => [s.id, slotStates(s, confs, swaps)]))
+				)
+			: null;
 	return { people, training, meta, ahead, open, weeks: byDate(open), confirmCard, cover };
 }
 
@@ -509,7 +513,8 @@ export async function nextDayStates(db: D1Database, today: string, now = new Dat
 		swapEntries(db)
 	]);
 	const ahead = rows.filter((s) => s.date !== today || !finishedToday(now, s, meta?.setup));
-	const services = ahead.filter((s) => s.date === ahead[0].date);
+	// A special that is over leaves the list, but the next day is not brought forward by it.
+	const services = ahead.filter((s) => s.date === ahead[0].date && !specialOver(now, s));
 	const confs = await confirmationsFor(
 		db,
 		services.map((s) => s.id)
@@ -551,7 +556,9 @@ export async function scheduleData(
 	// The grid leads with what is still to come: a Sunday whose services are over goes to
 	// "earlier" (service-day.ts).
 	const past = (s: (typeof rows)[number]) =>
-		s.date < today || (s.date === today && finishedToday(now, s, meta?.setup));
+		s.date < today ||
+		(s.date === today && finishedToday(now, s, meta?.setup)) ||
+		specialOver(now, s);
 	const services = rows.filter((s) => !past(s));
 	const earlier = rows.filter(past);
 	// Who could fill each open job, so the week editor can show a cover list at the gap. On the

@@ -3,6 +3,7 @@
 // upsertSnapshot replaces every mirrored table in one D1 batch (a single transaction),
 // so readers never see half a sync. checklist_ticks, confirmations, daily_stats, enquiries and audit are app-owned and kept.
 
+import { specialOver } from '#lib/service-day.js';
 import { MIRROR_TABLES } from '../backup-format.js';
 import {
 	CREATIVE_SLOT_KEYS,
@@ -576,7 +577,12 @@ export interface OpenSlot {
 }
 
 /** Slots still needed ('' in the Sheet) from `from` for `weeks` weeks. */
-export async function openSlots(db: D1Database, from: string, weeks = 8): Promise<OpenSlot[]> {
+export async function openSlots(
+	db: D1Database,
+	from: string,
+	weeks = 8,
+	now = new Date()
+): Promise<OpenSlot[]> {
 	const to = addDays(from, weeks * 7 - 1);
 	const { results } = await db
 		.prepare(`SELECT * FROM services WHERE date >= ? AND date <= ? ORDER BY date, sort`)
@@ -586,6 +592,7 @@ export async function openSlots(db: D1Database, from: string, weeks = 8): Promis
 	for (const r of results) {
 		// An empty Photo or Video is nobody doing it, not a gap; every other empty seat is one.
 		const s = rowToService(r, []);
+		if (specialOver(now, s)) continue;
 		for (const k of serviceSlots(s.slots, s.date))
 			if (s.slots[k] === '')
 				out.push({ id: r.id, date: r.date, special: !!r.special, note: r.note, slot: k });
