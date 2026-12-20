@@ -110,6 +110,24 @@ export function dayFromPart(part: YourPart, chips: readonly YouChip[] = []): Day
 			words: seatAnswerWords(s)
 		});
 	}
+	// A job held only through the service's shoot crew has no rota row to answer: said as a plain yes.
+	for (const c of chips.filter((x) => x.crew))
+		out.push({
+			key: `crew:${c.service}:${c.job}`,
+			kind: 'rota',
+			jobs: [
+				{
+					job: c.job,
+					when: when(c.service, c.time),
+					time: c.time,
+					arrive: '',
+					room: '',
+					tone: c.tone
+				}
+			],
+			state: 'yes',
+			words: "You're on the shoot crew"
+		});
 	if (part.choir) {
 		const a = part.choir.answer;
 		out.push({

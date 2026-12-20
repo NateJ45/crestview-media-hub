@@ -12,6 +12,7 @@ import { heldSlots } from '../confirmations';
 import { memoryD1 } from '../d1-sqlite.testutil';
 import { servicesInRange } from '../db';
 import { saveEvent } from '../events';
+import { claimShoot, createShoot } from '../shoots';
 import { saveHubSettings } from '../hub-settings';
 import { seedRota } from '../rota-seed.testutil';
 import { buildPeople, loadPeople, type PeopleInput } from './people';
@@ -375,6 +376,38 @@ describe('special services, added services and events', () => {
 		).toMatchObject({ name: 'Lee', you: false });
 		// A morning shoot that day is not this service's.
 		expect(seat(input([eve('09:00')]), 'Video')).toMatchObject({ name: '', mark: 'open' });
+	});
+
+	it('names a shoot crew member who is off the rota, never a blank place', async () => {
+		const db = await ready(false);
+		db.raw
+			.prepare(
+				`INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt)
+				 VALUES ('u-quinn', 'Quinn Example', 'quinn.guest@example.org', 1, '2026-11-01', '2026-11-01')`
+			)
+			.run();
+		const made = await createShoot(
+			db,
+			{
+				title: 'Carols',
+				date: SPECIAL,
+				start: '16:00',
+				endTime: '',
+				place: 'Hall',
+				kind: 'video',
+				needs: '1',
+				brief: 'Video: The choir',
+				situations: '',
+				uploadBy: '2026-12-28',
+				albumUrl: ''
+			},
+			'Pat'
+		);
+		if (!made.ok) throw new Error('shoot not made');
+		await claimShoot(db, made.shoot.id, 'guest:u-quinn', 'video', TODAY);
+		const { people } = await peopleOn(db, SPECIAL, viewer({ rota: 'Pat', person: 'Pat' }));
+		const video = people.services[0].cards.flatMap((c) => c.seats).find((s) => s.job === 'Video')!;
+		expect(video).toMatchObject({ name: 'Quinn', mark: 'yes' });
 	});
 
 	it('is empty on a date with nothing', async () => {

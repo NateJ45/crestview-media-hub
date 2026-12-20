@@ -182,7 +182,8 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 						mark: crew ? 'yes' : v === '' ? 'open' : yes(v) ? 'yes' : 'wait',
 						you: crew ? crew === i.viewer.person : !!mineRota && v === mineRota,
 						tone: job.tone,
-						optional: false
+						optional: false,
+						...(crew ? { crew: true as const } : {})
 					}
 				}
 			});
@@ -299,7 +300,8 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 						service: b.title,
 						time: b.time,
 						answer: s.mark === 'yes' ? 'yes' : 'wait',
-						tone: s.tone
+						tone: s.tone,
+						...(s.crew ? { crew: true as const } : {})
 					});
 		services.push({
 			rowId: b.rowId,
@@ -427,6 +429,8 @@ export async function loadPeople(
 		band ? bandSeatStates(db, bandServices) : {},
 		guestNames(db, [
 			...bandServices.flatMap((s) => s.seats.map((x) => x.person)),
+			// Someone off the rota can take a place on a shoot: their name, not a blank place.
+			...shoots.flatMap((s) => (s.date === day.date ? s.claims.map((c) => c.person) : [])),
 			...dayEvents.flatMap((e) => e.roles.flatMap((r) => r.places.map((p) => p.person)))
 		])
 	]);

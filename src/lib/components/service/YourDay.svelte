@@ -48,7 +48,8 @@
 				: a
 		);
 	});
-	const acting = $derived(!!part?.acting);
+	// The header knows from the first paint; Your part (streamed) says it too.
+	const acting = $derived(!!header.acting || !!part?.acting);
 	const headline = $derived(dayHeadline(asks, { past, today: header.date === today, acting }));
 	const open = $derived(part?.open ?? []);
 	const shown = $derived(asks.length > 0 || header.member);
@@ -100,7 +101,8 @@
 			<h2 id="your-day-h">{headline}</h2>
 			{#if !header.you.length && header.nextOn}
 				<p class="next">
-					You are next on <a href={servicePath(header.nextOn)}>{dayShort(header.nextOn)}</a>
+					{acting ? 'They are' : 'You are'} next on
+					<a href={servicePath(header.nextOn)}>{dayShort(header.nextOn)}</a>
 				</p>
 			{/if}
 		</div>
