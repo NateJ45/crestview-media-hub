@@ -14,7 +14,8 @@
 		rows,
 		awayLink = false,
 		music = {},
-		shoots = new Map()
+		shoots = new Map(),
+		onemail
 	}: {
 		rows: ComingRow[];
 		/** The month below takes days away: a phone gets a link down to it. */
@@ -23,6 +24,8 @@
 		music?: Record<string, number>;
 		/** The shoots this person has a spot on, by date. */
 		shoots?: ReadonlyMap<string, HomeShoot[]>;
+		/** Opens "Email my leader". */
+		onemail?: (date: string) => void;
 	} = $props();
 
 	// A phone shows six, then "Show all"; from 1280px there is room for twelve before it (the rows
@@ -120,6 +123,11 @@
 			<ul class="rows">
 				{#each shown as r, n (r.key)}{@render row(r, !all && n >= SHOWN)}{/each}
 			</ul>
+			{#if onemail}
+				<button type="button" class="more" onclick={() => onemail(on[0].date)}>
+					Email my leader
+				</button>
+			{/if}
 			{#if on.length > SHOWN}
 				<button
 					type="button"
