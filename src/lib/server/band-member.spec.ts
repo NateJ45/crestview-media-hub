@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
 import { HUB_SETTINGS_DEFAULTS } from '#lib/hub-settings.js';
+import { rolesOf } from '#lib/capabilities.js';
+import { worshipItems } from './all-needs';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { saveHubSettings } from './hub-settings';
 import { seedRota } from './rota-seed.testutil';
@@ -175,6 +177,37 @@ describe('cover list and offers', () => {
 		expect((await leaderInbox(db, EVE, after)).offers).toEqual([]);
 		expect(await bandForQueue(db, true, EVE, EVE, before)).toHaveLength(2);
 		expect(await bandForQueue(db, true, EVE, EVE, after)).toHaveLength(1);
+	});
+
+	it('lets go of an ordinary Sunday once its own service is over', async () => {
+		const { db, a } = await ready();
+		const day = a.slice(0, 10);
+		const at = (hm: string) => new Date(`${day}T${hm}:00-05:00`);
+		const asks = async (now: Date) => ({
+			short: (await bandForQueue(db, true, day, day, now)).length,
+			open: (await openSeatsFor(db, 'Rowan', day, day, now)).length,
+			declines: (await leaderInbox(db, day, now)).declines.length,
+			needs: (await worshipItems(db, rolesOf('admin'), day, now.getTime())).filter(
+				(i) => i.date === day
+			).length
+		});
+		await setBandDecline(db, { rota: 'Bailey', serviceKey: a, on: true });
+		const morning = await asks(at('08:00'));
+		expect(morning.short).toBe(1);
+		expect(morning.declines).toBe(1);
+		expect(morning.needs).toBeGreaterThan(0);
+		expect(await asks(at('15:00'))).toEqual({ short: 0, open: 0, declines: 0, needs: 0 });
+	});
+
+	it('does not ask for a band for a Sunday nobody opened once that Sunday is over', async () => {
+		const { db, a } = await ready();
+		const day = a.slice(0, 10);
+		db.raw.prepare('DELETE FROM band_slots').run();
+		db.raw.prepare('DELETE FROM band_services').run();
+		const short = (hm: string) =>
+			bandForQueue(db, true, day, day, new Date(`${day}T${hm}:00-05:00`));
+		expect(await short('08:00')).toHaveLength(1);
+		expect(await short('15:00')).toEqual([]);
 	});
 });
 

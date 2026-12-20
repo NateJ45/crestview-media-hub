@@ -61,6 +61,23 @@ describe('loadOrderAlerts', () => {
 		expect(await types(thu)).toEqual([]);
 	});
 
+	it('asks for documents once, also when a special service comes next', async () => {
+		const asked = async (now: Date) => {
+			let n = 0;
+			const counting = {
+				prepare: (sql: string) => {
+					if (/FROM worship_docs\s+WHERE sunday/.test(sql)) n++;
+					return db.prepare(sql);
+				}
+			} as unknown as D1Database;
+			await loadOrderAlerts(counting, now);
+			return n;
+		};
+		// The fixture's Christmas Eve services are the next ones on Monday the 21st.
+		expect(await asked(new Date('2026-12-21T17:00:00Z'))).toBe(1);
+		expect(await asked(wed)).toBe(1);
+	});
+
 	it('says when an order came in and did not read, until a leader has looked', async () => {
 		const r = await importDoc(
 			db,

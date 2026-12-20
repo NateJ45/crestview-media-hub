@@ -387,7 +387,8 @@ describe('Needs you', () => {
 	it('lists the coming services still short, only for band.manage and only while the switch is on', async () => {
 		const db = await ready();
 		await ensureBandServices(db, '2026-12-01', '2026-12-31', 'Pat');
-		const rows = await bandForQueue(db, true, '2026-12-01', '2026-12-21');
+		const at = new Date('2026-12-01T17:00:00Z');
+		const rows = await bandForQueue(db, true, '2026-12-01', '2026-12-21', at);
 		expect(rows.map((r) => r.date)).toEqual(['2026-12-06', '2026-12-13', '2026-12-20']);
 		expect(rows[0].words[0]).toMatch(/^No worship leader/);
 		expect(await bandForQueue(db, false, '2026-12-01', '2026-12-21')).toEqual([]);

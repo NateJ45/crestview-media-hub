@@ -16,6 +16,9 @@ import { sharedOrdersBetween } from './service-orders.js';
 
 type Row = {
 	id: string;
+	sunday: string;
+	kind: string;
+	target: string;
 	service: ServiceName;
 	received_at: string;
 	parsed: string | null;
@@ -55,7 +58,19 @@ function watchDoc(r: Row): WatchDoc {
 export async function loadOrderAlerts(db: D1Database, now = new Date()): Promise<OrderAlert[]> {
 	try {
 		const today = todayIso(now);
-		const start = await orderDay(db, await currentTeamDay(db, today, now), today);
+		const from = await currentTeamDay(db, today, now);
+		// One read for every day this may be about: a special service next used to cost a second one.
+		const docsP = db
+			.prepare(
+				`SELECT id, sunday, kind, target, service, received_at, parsed, checked_at FROM worship_docs
+				 WHERE sunday >= ? AND sunday <= ? AND status = 'active'`
+			)
+			.bind(from, addDays(from, 14))
+			.all<Row>()
+			.then((r) => r.results);
+		const start = await orderDay(db, from, today, async (d) =>
+			(await docsP).some((x) => x.sunday === d)
+		);
 		const [meta, soon] = await Promise.all([
 			getMeta(db),
 			servicesInRange(db, start, addDays(start, 7))
@@ -64,13 +79,7 @@ export async function loadOrderAlerts(db: D1Database, now = new Date()): Promise
 		if (!day) return [];
 		const services = servicesOn(soon, meta?.setup, day).map((s) => s.name as ServiceName);
 		const [docs, last, plans, shared] = await Promise.all([
-			db
-				.prepare(
-					`SELECT id, service, received_at, parsed, checked_at FROM worship_docs
-					 WHERE sunday = ? AND status = 'active' AND kind = 'order' AND target = ''`
-				)
-				.bind(day)
-				.all<Row>(),
+			docsP.then((l) => l.filter((d) => d.sunday === day && d.kind === 'order' && !d.target)),
 			db
 				.prepare(
 					`SELECT MAX(imported_at) AS at FROM worship_docs WHERE message_id NOT LIKE 'upload-%'`
@@ -96,7 +105,7 @@ export async function loadOrderAlerts(db: D1Database, now = new Date()): Promise
 			now,
 			day,
 			services,
-			docs: docs.results.map(watchDoc),
+			docs: docs.map(watchDoc),
 			lastImport: last?.at ?? null
 		}).filter((a) => !planned.has(a.service));
 	} catch {

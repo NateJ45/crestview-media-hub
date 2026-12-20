@@ -7,7 +7,7 @@ import { noAvNeeds } from '#lib/server/needs-empty.js';
 import { mayView } from '#lib/capabilities.js';
 import { enquiriesFor, eventDesk } from '#lib/server/creative-desk.js';
 import { openFlagCount } from '#lib/server/library-flags.js';
-import { enquiryJobLine, listEnquiries } from '#lib/server/enquiries.js';
+import { enquiryJobLine, newEnquiries } from '#lib/server/enquiries.js';
 import { stoppingFaults } from '#lib/server/faults.js';
 import { loadOrderAlerts } from '#lib/server/worship-watch.js';
 import { addDays, getMeta, servicesInRange, todayIso } from '#lib/server/db.js';
@@ -138,7 +138,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	] = await Promise.all([
 		overviewOnce(locals, env.DB, today, { fresh: true }),
 		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
-		listEnquiries(env.DB, { status: 'new', limit: 20 }),
+		newEnquiries(env.DB),
 		// "I can do this" offers from My Sundays (rota.read, checked above). Nobody was emailed.
 		offersForAdmin(env.DB, today),
 		// For the queue: only someone who may sign off is asked to (rota.edit).
@@ -194,17 +194,19 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const snoozes = await snoozesP;
 	const creative = await creativeP;
 	// The AV desk's enquiries only: a booth job, or "Not sure yet" (decision 12).
-	const enquiries = enquiriesFor(waiting, 'av').map((e) => ({
-		id: String(e.id),
-		name: e.name,
-		contact: e.contact,
-		job: enquiryJobLine(e),
-		// Their optional question, as typed (leaders only, like the contact).
-		question: e.question,
-		when: e.createdAt,
-		// Did the email to the three coordinators go? null = it was never tried.
-		emailed: e.notify
-	}));
+	const enquiries = enquiriesFor(waiting, 'av')
+		.slice(0, 20)
+		.map((e) => ({
+			id: String(e.id),
+			name: e.name,
+			contact: e.contact,
+			job: enquiryJobLine(e),
+			// Their optional question, as typed (leaders only, like the contact).
+			question: e.question,
+			when: e.createdAt,
+			// Did the email to the three coordinators go? null = it was never tried.
+			emailed: e.notify
+		}));
 	// "Ask in turn": the calm "Check supervision" prompt when the person being asked is under 18
 	// (minors.read only; the cascade skips nobody).
 	const [weeks, others, dayOf] = await Promise.all([
