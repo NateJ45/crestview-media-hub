@@ -23,7 +23,14 @@ export function streamed<T>(read: () => Promise<T>, empty: T): Promise<T> {
 	})();
 }
 
-/** Like `streamed`, but the read starts after the response is built (short-cache.ts afterResponse). */
-export function streamedLater<T>(read: () => Promise<T>, empty: T): Promise<T> {
-	return streamed(() => afterResponse(read), empty);
+/**
+ * Like `streamed`, but the read starts after the response is built (short-cache.ts afterResponse).
+ * `first` is for a card in the page itself: its reads go out before the frame's counts and bell.
+ */
+export function streamedLater<T>(
+	read: () => Promise<T>,
+	empty: T,
+	opts: { first?: boolean } = {}
+): Promise<T> {
+	return streamed(() => afterResponse(read, opts), empty);
 }

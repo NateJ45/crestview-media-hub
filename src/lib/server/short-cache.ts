@@ -51,7 +51,11 @@ export async function deferAfter<T>(fn: () => Promise<T>): Promise<{ value: T; j
  * reads have gone out instead of queueing in front of them (D1 runs one database's queries one
  * at a time). docs/PERFORMANCE.md "The frame load, 2026-12-10".
  */
-export function afterResponse<T>(read: () => Promise<T>): Promise<T> {
+export function afterResponse<T>(
+	read: () => Promise<T>,
+	/** Ahead of what is already waiting: part of the page's own content, before the frame's counts. */
+	{ first = false }: { first?: boolean } = {}
+): Promise<T> {
 	const queue = deferred.getStore();
 	if (!queue) return read();
 	let started = false;
@@ -64,7 +68,8 @@ export function afterResponse<T>(read: () => Promise<T>): Promise<T> {
 			done.then(resolve, reject);
 			return done;
 		};
-		queue.push(start);
+		if (first) queue.unshift(start);
+		else queue.push(start);
 		// A safety net: if nothing runs the queue (a response that never finished building), start
 		// anyway, so a streamed value can never hang the page.
 		setTimeout(start, LATER_MAX_MS);

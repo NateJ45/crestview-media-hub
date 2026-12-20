@@ -302,7 +302,9 @@ export async function homeNeeds(
 			lastRows.set(who.key, got.rows.length);
 			return got;
 		},
-		{ rows: [], total: 0, failed: true }
+		{ rows: [], total: 0, failed: true },
+		// Home's own card: its reads go out before the bell's hundred (docs/PERFORMANCE.md).
+		{ first: true }
 	);
 	return { all, rows: Math.max(1, lastRows.get(who.key) ?? HOME_NEEDS), list };
 }
