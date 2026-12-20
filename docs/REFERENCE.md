@@ -1822,7 +1822,9 @@ has been pressed yet and nothing of the person's is on screen (typed words, an o
 sheet, an exam or lesson check: `pageBusy`); otherwise on the next press on a link, whose page
 then loads in full on the new build (form posts, Back and in-page jumps are left alone).
 Offline it does neither, since a reload would land on the offline page. "New version ready,
-Reload" still shows meanwhile, for someone who stays on one page. A reload by itself happens at
+Reload" still shows meanwhile, for someone who stays on one page. However a reload starts, the
+page goes after 2.5 seconds even if the new worker never says it has taken over (`takeOver`,
+2026-12-20: the button used to wait for that answer with no limit and could spin forever). A reload by itself happens at
 most once a minute (a session storage time stamp, nothing about the person).
 A page that is already the new version (a refresh after a deploy, since pages come from the
 network first) asks the waiting worker its build (`version` message) and switches it in

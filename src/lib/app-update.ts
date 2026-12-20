@@ -41,3 +41,35 @@ export function pageBusy(doc: Document): boolean {
 	}
 	return false;
 }
+
+/** The longest a page waits for a new worker to say it has taken over before it loads anyway. */
+export const TAKE_OVER_MS = 2500;
+
+/**
+ * Ask a waiting worker to take over, then go once: when told it has (call what this returns), or
+ * after `TAKE_OVER_MS` at most. A worker can stay silent for minutes (the old one is held by a page
+ * still streaming, or the phone has put it to sleep), and Reload must never just spin (2026-12-20).
+ */
+export function takeOver(
+	worker: Pick<ServiceWorker, 'state' | 'postMessage'> | null,
+	go: () => void
+): () => void {
+	let gone = false;
+	const leave = () => {
+		if (gone) return;
+		gone = true;
+		clearTimeout(limit);
+		go();
+	};
+	const limit = setTimeout(leave, TAKE_OVER_MS);
+	// Another tab may have switched the new worker in already: then only the page is old.
+	if (!worker || worker.state === 'activated' || worker.state === 'redundant') leave();
+	else {
+		try {
+			worker.postMessage({ type: 'skip-waiting' });
+		} catch {
+			leave();
+		}
+	}
+	return leave;
+}

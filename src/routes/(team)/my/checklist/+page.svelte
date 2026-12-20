@@ -5,6 +5,7 @@
 	// phone and are sent when it is back online. Built for a dim booth on a Sunday morning:
 	// whole-row tap targets, a tick that pops, and the count always in view.
 	import { serviceName, jobName } from '#lib/catalog.js';
+	import { specialName } from '#lib/day-services.js';
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -161,6 +162,9 @@
 		wasDone = now;
 	});
 	const roles = $derived([...new Set(lists.map((l) => jobName(l.role)))].join(' and '));
+	// A special service goes by its own name, not the seat its jobs sit on.
+	const placeName = (service: string) =>
+		c.card?.special ? specialName(c.card.note) : serviceName(service);
 	const arrive = $derived(c.card?.jobs.find((j) => j.arrive)?.arrive ?? null);
 	const brush = $derived(
 		brushUpFor(c.card?.jobs.map((j) => j.role) ?? [], linksOf(page.data).brushUp)
@@ -246,7 +250,7 @@
 					<ChipRow label="Jump to a list">
 						{#each lists as l, i (l.role + l.service)}
 							<Chip
-								label="{jobName(l.role)}, {serviceName(l.service)}, {l.steps.filter((s) => s.done)
+								label="{jobName(l.role)}, {placeName(l.service)}, {l.steps.filter((s) => s.done)
 									.length} of {l.steps.length}"
 								onclick={() => jump(anchor(i))}
 							/>
@@ -268,9 +272,9 @@
 						<Card
 							pad="flush"
 							job={l.tone}
-							title="{jobName(l.role)}, {serviceName(l.service)}"
+							title="{jobName(l.role)}, {placeName(l.service)}"
 							figure="{l.steps.filter((s) => s.done).length} of {l.steps.length}"
-							label="{jobName(l.role)} checklist, {serviceName(l.service)}"
+							label="{jobName(l.role)} checklist, {placeName(l.service)}"
 						>
 							{#if l.minutes || data.guides?.[l.role + l.service] || l.intro?.length}
 								<div class="intro">

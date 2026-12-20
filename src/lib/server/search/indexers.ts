@@ -65,6 +65,7 @@ import { library, libraryNow } from './library.js';
 import { chatFileIndexRows, chatIndexRows, chatIndexStamp } from '../chat.js';
 import { snippetOf } from '#lib/chat.js';
 import { scheduleWeek } from '#lib/schedule-link.js';
+import { placeOn } from '../mail-words.js';
 
 export interface IndexContext {
 	today: string;
@@ -614,7 +615,10 @@ const sundays: Indexer = {
 				uid: `sunday:${s.id}`,
 				heading: open ? `${open} job${open === 1 ? '' : 's'} open` : 'Every job filled',
 				body: who
-					.map((k) => `${jobName(JOBS[k].role)}, ${serviceWords(JOBS[k].service)}: ${s.slots[k]}`)
+					.map(
+						(k) =>
+							`${jobName(JOBS[k].role)}, ${placeOn(s) ?? serviceWords(JOBS[k].service)}: ${s.slots[k]}`
+					)
 					.join('. '),
 				href: scheduleWeek(s.date),
 				cap: 'rota.read'
@@ -624,7 +628,7 @@ const sundays: Indexer = {
 				out.push({
 					...common,
 					uid: `sunday:${s.id}:${name}`,
-					body: `You: ${mine.map((j) => `${jobName(j.role)}, ${serviceName(j.service)}`).join(' and ')}`,
+					body: `You: ${mine.map((j) => `${jobName(j.role)}, ${placeOn(s) ?? serviceName(j.service)}`).join(' and ')}`,
 					href: `/my/checklist?id=${encodeURIComponent(s.id)}`,
 					cap: 'team.enter',
 					aud: ['lacks:rota.read'],
