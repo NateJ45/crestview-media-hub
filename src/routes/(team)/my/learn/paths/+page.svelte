@@ -284,7 +284,7 @@
 		<!-- Practice: the job's trainer (behind its own capability), drills and courses. Photo and
 		     Video have no trainer, so their courses lead here. -->
 		<section class="job-sec stack" class:on={view === 'practise'} aria-labelledby="sec-practise">
-			<h2 id="sec-practise" class="band">Practice</h2>
+			<h2 id="sec-practise" class="group-band">Practice</h2>
 			{#if trainer}
 				{#key path.job}<TrainerPathLead {trainer} job={path.job} />{/key}
 			{/if}
@@ -319,7 +319,7 @@
 		<!-- From 1280px the two short lists sit side by side; on a phone each is its own view. -->
 		<div class="dash">
 			<section class="job-sec stack s-6" class:on={view === 'guides'} aria-labelledby="sec-guides">
-				<h2 id="sec-guides" class="band">Guides</h2>
+				<h2 id="sec-guides" class="group-band">Guides</h2>
 				{#if jobGuides.length}
 					<Card
 						pad="flush"
@@ -340,7 +340,7 @@
 			</section>
 
 			<section class="job-sec stack s-6" class:on={view === 'wrong'} aria-labelledby="sec-wrong">
-				<h2 id="sec-wrong" class="band">If something goes wrong</h2>
+				<h2 id="sec-wrong" class="group-band">If something goes wrong</h2>
 				<Card pad="flush" label="{path.label}: if something goes wrong">
 					<ul class="ui-list" data-vt-cards>
 						{#each cards as c (c.slug)}

@@ -69,7 +69,7 @@
 			/>
 		</section>
 		<div class="help-layer stack" class:away={!!open}>
-			<h2 class="band">Still stuck?</h2>
+			<h2 class="group-band">Still stuck?</h2>
 			<StillStuck fixes={data.fixes} reports={data.reports} {problemHref} />
 		</div>
 	</div>
