@@ -258,15 +258,24 @@ export async function firstPublished(db: D1Database, ids: string[]): Promise<Map
 	return out;
 }
 
-/** Every published item (live copy only), unfiltered. Dated by when it FIRST went live. */
-async function published(db: D1Database, today: string, seenAt: string | null) {
-	const docs = (await listDocuments(db, ANNOUNCEMENT_KIND)).filter(
-		(d) => d.status === 'published' && d.published
+/**
+ * Every published item (live copy only), unfiltered. Dated by when it FIRST went live. When the
+ * person last looked is read beside the posts, so the caller passes the read itself.
+ */
+async function published(db: D1Database, today: string, seen: Promise<string | null> | null) {
+	const docsP = listDocuments(db, ANNOUNCEMENT_KIND).then((all) =>
+		all.filter((d) => d.status === 'published' && d.published)
 	);
-	const first = await firstPublished(
-		db,
-		docs.map((d) => d.id)
-	);
+	const [docs, first, seenAt] = await Promise.all([
+		docsP,
+		docsP.then((docs) =>
+			firstPublished(
+				db,
+				docs.map((d) => d.id)
+			)
+		),
+		seen
+	]);
 	const out: NewsItem[] = [];
 	for (const d of docs) {
 		if (!d.published) continue;
@@ -297,8 +306,9 @@ export async function newsFor(
 	rota: string | null,
 	today: string
 ): Promise<NewsItem[]> {
-	const seenAt = rota ? await lastSeen(db, rota) : null;
-	return (await published(db, today, seenAt)).filter((n) => fitsReader(n.audience, reader));
+	return (await published(db, today, rota ? lastSeen(db, rota) : null)).filter((n) =>
+		fitsReader(n.audience, reader)
+	);
 }
 
 /** How many posts meant for this person they have not opened yet: the Team news row in Chat. */

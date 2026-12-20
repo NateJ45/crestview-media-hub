@@ -6,6 +6,7 @@
 // to the leader who asked as a For you item. App-owned: nothing goes to the Sheet, nobody is
 // emailed or pushed. Archive, never delete: a closed ask keeps its row. Audit rows hold ids only.
 import { audit } from './db.js';
+import { besideSweep } from './sweep.js';
 import { claimShoot, getShoot } from './shoots.js';
 import { jobsFor, spotsLeft, type ShootJob } from '#lib/shoots.js';
 
@@ -69,14 +70,14 @@ export const ASK_WORDS: Record<Exclude<AskOutcome, { ok: true }>['reason'], stri
 };
 
 /** Close asks nobody answered in time: 'expired', so the leader hears and can ask again. */
-async function expireAsks(db: D1Database, now: Date): Promise<void> {
+async function expireAsks(db: D1Database, now: Date): Promise<boolean> {
 	// Usually nothing is due: look first, as `sweepSwaps` does, so opening For you does not write (a
 	// write empties the request's read cache, and the page then asks again for what it had).
 	const due = await db
 		.prepare(`SELECT 1 AS d FROM shoot_asks WHERE status = 'open' AND expires_at <= ? LIMIT 1`)
 		.bind(now.toISOString())
 		.first();
-	if (!due) return;
+	if (!due) return false;
 	await db
 		.prepare(
 			`UPDATE shoot_asks SET status = 'expired', answered_at = expires_at
@@ -84,6 +85,7 @@ async function expireAsks(db: D1Database, now: Date): Promise<void> {
 		)
 		.bind(now.toISOString())
 		.run();
+	return true;
 }
 
 /**
@@ -267,16 +269,19 @@ export async function askAnswersFor(
 	now = new Date()
 ): Promise<(ShootAsk & { title: string })[]> {
 	if (!askedBy) return [];
-	await expireAsks(db, now);
-	const { results } = await db
-		.prepare(
-			`SELECT a.*, s.title FROM shoot_asks a JOIN shoots s ON s.id = a.shoot_id
-			 WHERE a.asked_by = ? AND a.status IN ('yes', 'no', 'expired', 'taken')
-			   AND a.answered_at >= ?
-			 ORDER BY a.answered_at DESC LIMIT 20`
-		)
-		.bind(askedBy, since)
-		.all<Row & { title: string }>();
+	const { results } = await besideSweep(
+		() => expireAsks(db, now),
+		() =>
+			db
+				.prepare(
+					`SELECT a.*, s.title FROM shoot_asks a JOIN shoots s ON s.id = a.shoot_id
+					 WHERE a.asked_by = ? AND a.status IN ('yes', 'no', 'expired', 'taken')
+					   AND a.answered_at >= ?
+					 ORDER BY a.answered_at DESC LIMIT 20`
+				)
+				.bind(askedBy, since)
+				.all<Row & { title: string }>()
+	);
 	return results.map((r) => ({ ...toAsk(r), title: r.title }));
 }
 

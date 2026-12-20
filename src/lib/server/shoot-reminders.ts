@@ -246,14 +246,18 @@ export async function shootReminderRows(
 	person: string,
 	today: string
 ): Promise<ReminderRow[]> {
-	if (!person || !(await shootRemindersOn(db, person))) return [];
-	const { results } = await db
-		.prepare(
-			`SELECT id, step, title, detail, href, created_at AS at FROM shoot_reminders
-			 WHERE person = ? AND date >= ? ORDER BY created_at DESC, id LIMIT 20`
-		)
-		.bind(person, addDays(today, -BEHIND))
-		.all<ReminderRow>();
+	if (!person) return [];
+	const [on, { results }] = await Promise.all([
+		shootRemindersOn(db, person),
+		db
+			.prepare(
+				`SELECT id, step, title, detail, href, created_at AS at FROM shoot_reminders
+				 WHERE person = ? AND date >= ? ORDER BY created_at DESC, id LIMIT 20`
+			)
+			.bind(person, addDays(today, -BEHIND))
+			.all<ReminderRow>()
+	]);
+	if (!on) return [];
 	return results.filter((r) => (REMINDER_STEPS as readonly string[]).includes(r.step));
 }
 
