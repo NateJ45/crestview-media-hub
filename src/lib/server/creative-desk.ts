@@ -15,7 +15,13 @@ import { learnForAdmin } from './learn-requests.js';
 import { slotTeam, jobTeam } from '#lib/rota-teams.js';
 import { deskOf } from '#lib/team-pick.js';
 import { isBuiltInTeam, isTeamId } from '#lib/teams.js';
-import { ADMIN_WEEKS, scheduleData, type GapSlot, type WeekGroup } from './admin-data.js';
+import {
+	ADMIN_WEEKS,
+	nextDayStates,
+	scheduleData,
+	type GapSlot,
+	type WeekGroup
+} from './admin-data.js';
 import { swapsForAdmin, type AdminSwap } from './swaps.js';
 import { signOffsWaiting } from './training-paths.js';
 import { can, type AnyRole, type LeaderTeam } from '#lib/capabilities.js';
@@ -68,7 +74,9 @@ export interface CreativeDesk {
 type Sched = Awaited<ReturnType<typeof scheduleData>>;
 
 /** "Can't make it" on a Photo or Video job the next service day (the Swap Log, as on AV). */
-export function creativeCantsOf(sched: Sched | null): { person: string; slot: string }[] {
+export function creativeCantsOf(
+	sched: Pick<Sched, 'services' | 'states'> | null
+): { person: string; slot: string }[] {
 	if (!sched) return [];
 	const next = sched.services[0]?.date ?? null;
 	return sched.services
@@ -85,9 +93,7 @@ export async function creativeCants(
 	db: D1Database,
 	today: string
 ): Promise<{ day: string; person: string }[]> {
-	const sched = await scheduleData(db, today, ADMIN_WEEKS, new Date(), 'creative').catch(
-		() => null
-	);
+	const sched = await nextDayStates(db, today).catch(() => null);
 	const day = sched?.services[0]?.date;
 	return day ? creativeCantsOf(sched).map((c) => ({ day, person: c.person })) : [];
 }
@@ -102,7 +108,8 @@ export async function creativeDesk(
 ): Promise<CreativeDesk> {
 	const quiet = <T>(p: Promise<T>, fallback: T) => p.catch(() => fallback);
 	const rota = can(roles, 'rota.read', 'creative');
-	const [sched, signOffs, swaps, learn] = await Promise.all([
+	// Nothing here needs anything else here, so it is all one wait, not three (2026-12-20).
+	const coverP = Promise.all([
 		rota ? quiet(scheduleData(db, today, ADMIN_WEEKS, new Date(), 'creative'), null) : null,
 		can(roles, 'rota.edit', 'creative')
 			? quiet(
@@ -115,6 +122,31 @@ export async function creativeDesk(
 			: [],
 		can(roles, 'rota.edit', 'creative') ? quiet(learnForAdmin(db, today), []) : []
 	]);
+	const restP = Promise.all([
+		can(roles, 'enquiries.read', 'creative')
+			? quiet(listEnquiries(db, { status: 'new', limit: 50 }), [])
+			: [],
+		can(roles, 'clips.approve') ? quiet(countClipsWaiting(db), 0) : 0,
+		quiet(shootsForQueue(db, roles, today), []),
+		can(roles, 'requests.manage') ? quiet(newRequestsForQueue(db), []) : [],
+		quiet(eventsForQueue(db, roles, today), []),
+		can(roles, 'prep.manage') ? quiet(needsForQueue(db, new Date(), today), []) : [],
+		can(roles, 'feedback.triage') ? quiet(countNewFeedback(db), 0) : 0,
+		quiet(reportsForQueue(db, viewer), []),
+		quiet(asksForQueue(db, viewer), []),
+		quiet(youthQueueFor(db, roles), { waiting: [], endedPosted: 0 })
+	]);
+	const lastP = Promise.all([
+		can(roles, 'social.manage') ? quiet(postsDue(db, today), 0) : 0,
+		can(roles, 'reviews.approve') ? quiet(reviewsWaiting(db), 0) : 0,
+		// Answers from Creative-only people the Sheet no longer takes (creative-forms.ts).
+		can(roles, 'rota.read', 'creative') ? quiet(creativeFormsForQueue(db), []) : []
+	]);
+	const [
+		[sched, signOffs, swaps, learn],
+		[waiting, clips, shoots, requests, events, prep, feedback, chatReports, chatAsks, youthQ],
+		[posts, reviews, forms]
+	] = await Promise.all([coverP, restP, lastP]);
 	const weeks = sched ? creativeWeeks(Object.values(sched.gaps)) : [];
 	const next = sched?.services[0]?.date ?? null;
 	// "Can't make it" on a Photo or Video job the next service day (the Swap Log, as on AV).
@@ -124,27 +156,6 @@ export async function creativeDesk(
 		{ confirmCard: { date: next, cant }, weeks, offers: [], signOffs, swaps, learn },
 		{ enquiries: 0, day, sync: 'ok', desk: 'creative' }
 	);
-	const [waiting, clips, shoots, requests, events, prep, feedback, chatReports, chatAsks, youthQ] =
-		await Promise.all([
-			can(roles, 'enquiries.read', 'creative')
-				? quiet(listEnquiries(db, { status: 'new', limit: 50 }), [])
-				: [],
-			can(roles, 'clips.approve') ? quiet(countClipsWaiting(db), 0) : 0,
-			quiet(shootsForQueue(db, roles, today), []),
-			can(roles, 'requests.manage') ? quiet(newRequestsForQueue(db), []) : [],
-			quiet(eventsForQueue(db, roles, today), []),
-			can(roles, 'prep.manage') ? quiet(needsForQueue(db, new Date(), today), []) : [],
-			can(roles, 'feedback.triage') ? quiet(countNewFeedback(db), 0) : 0,
-			quiet(reportsForQueue(db, viewer), []),
-			quiet(asksForQueue(db, viewer), []),
-			quiet(youthQueueFor(db, roles), { waiting: [], endedPosted: 0 })
-		]);
-	const [posts, reviews, forms] = await Promise.all([
-		can(roles, 'social.manage') ? quiet(postsDue(db, today), 0) : 0,
-		can(roles, 'reviews.approve') ? quiet(reviewsWaiting(db), 0) : 0,
-		// Answers from Creative-only people the Sheet no longer takes (creative-forms.ts).
-		can(roles, 'rota.read', 'creative') ? quiet(creativeFormsForQueue(db), []) : []
-	]);
 	// Who may open Church overview sees every clip there; a Creative leader works the Social desk's
 	// week, so their row opens the oldest week with a clip still waiting.
 	const clipWeek =

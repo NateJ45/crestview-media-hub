@@ -136,7 +136,15 @@ export function chatUnread(
 
 async function compute(db: D1Database, v: ChatViewer, now: Date): Promise<Unread> {
 	if (!v.key) return EMPTY;
-	const list = await listRooms(db, v, now);
+	// The person's own settings need nothing from the rooms, so only the messages wait for them.
+	const mineP = Promise.all([
+		chatPrefsOf(db, v.key),
+		roomPrefsFor(db, v),
+		mutedKeys(db, v),
+		isQuiet(db, v.key, now)
+	]);
+	mineP.catch(() => {}); // awaited below; never an unhandled rejection before that
+	const list = await listRooms(db, v, now, undefined, { counted: false });
 	if (!list) return EMPTY;
 	const rooms = new Map<string, { id: string; kind: string; team: TeamId | null; label: string }>();
 	for (const r of list.rooms)
@@ -145,11 +153,8 @@ async function compute(db: D1Database, v: ChatViewer, now: Date): Promise<Unread
 		rooms.set(d.id, { id: d.id, kind: 'dm', team: null, label: d.label });
 	if (!rooms.size) return EMPTY;
 	const since = new Date(now.getTime() - NOTIFY_DAYS * DAY_MS).toISOString();
-	const [prefs, roomPrefs, mutes, quiet, rows] = await Promise.all([
-		chatPrefsOf(db, v.key),
-		roomPrefsFor(db, v),
-		mutedKeys(db, v),
-		isQuiet(db, v.key, now),
+	const [[prefs, roomPrefs, mutes, quiet], rows] = await Promise.all([
+		mineP,
 		db
 			.prepare(
 				`SELECT m.id, m.room_id, m.author, m.body, m.at, m.reply_to, m.pinned_at, m.announced_at,

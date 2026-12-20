@@ -4,7 +4,7 @@
 	// one word it asks for. The full queue, with the decisions and "Remind me later", is `all`
 	// (`/admin`). Streamed, so Home never waits on it.
 	import { Skeleton } from '#lib/components/ui/index.js';
-	import type { HomeNeedsData } from '#lib/home/home-needs.js';
+	import { HOME_NEEDS, type HomeNeedsData } from '#lib/home/home-needs.js';
 	import HomeSection from './HomeSection.svelte';
 
 	let { needs }: { needs: { all: string; list: Promise<HomeNeedsData> } } = $props();
@@ -13,7 +13,11 @@
 <div data-tour="home-needs">
 	{#await needs.list}
 		<HomeSection title="Needs you">
-			<div class="card wait"><Skeleton lines={3} label="Getting what needs you" /></div>
+			<!-- The blocks are in the first paint (no delay) and as many as the list can have, each the
+			     height of a real row, so a full list lands in the same space. -->
+			<div class="card wait">
+				<Skeleton variant="rows" lines={HOME_NEEDS} delay={0} label="Getting what needs you" />
+			</div>
 		</HomeSection>
 	{:then got}
 		<HomeSection

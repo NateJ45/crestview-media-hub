@@ -775,7 +775,7 @@ async function dmPreviews(db: D1Database, v: ChatViewer, ids: string[]) {
 }
 
 /** This person's direct messages (live membership only), newest first. */
-async function listDms(db: D1Database, v: ChatViewer): Promise<DmSummary[]> {
+async function listDms(db: D1Database, v: ChatViewer, counted = true): Promise<DmSummary[]> {
 	const { results } = await db
 		.prepare(
 			`SELECT r.id, r.title, r.dm_key, r.created_at FROM chat_rooms r
@@ -788,8 +788,8 @@ async function listDms(db: D1Database, v: ChatViewer): Promise<DmSummary[]> {
 	const ids = results.map((r) => r.id);
 	const [members, counts, previews, places] = await Promise.all([
 		dmMembers(db, ids),
-		unreadIn(db, v, ids),
-		dmPreviews(db, v, ids),
+		counted ? unreadIn(db, v, ids) : (new Map() as Awaited<ReturnType<typeof unreadIn>>),
+		counted ? dmPreviews(db, v, ids) : (new Map() as Awaited<ReturnType<typeof dmPreviews>>),
 		roomPlacesFor(db, v)
 	]);
 	return results
@@ -822,13 +822,24 @@ export async function listRooms(
 	v: ChatViewer,
 	now = new Date(),
 	/** Kinds of room that appear by themselves and are left off the list (`SHELVED_ROOMS`). */
-	shelf: readonly AutoRoom[] = SHELVED_ROOMS
+	shelf: readonly AutoRoom[] = SHELVED_ROOMS,
+	/**
+	 * `counted: false` for a caller that only needs WHICH rooms are open to this person (For you reads
+	 * the unread messages themselves): the same doors, without the unread counts and the previews,
+	 * which wait for the room ids. Every count in the answer is then 0.
+	 */
+	{ counted = true }: { counted?: boolean } = {}
 ): Promise<RoomList | null> {
-	const gate = await entry(db, v);
-	if (typeof gate === 'string') return null;
+	const gateP = entry(db, v);
+	// Nobody without chat pays for the reads below; everyone else starts them beside the gate.
+	if (!v.key || !can(v.roles, 'chat.read')) {
+		await gateP;
+		return null;
+	}
 	// The reads that need nothing from each other start together (docs/PERFORMANCE.md "Home page,
 	// 2026-12-10"): the made rooms, the asks, this person's direct messages and where they placed
-	// each room. Only the unread counts wait, for the ids of the rooms the doors let in.
+	// each room. Only the unread counts wait, for the ids of the rooms the doors let in. They also
+	// start beside the gate (2026-12-20), which still decides first whether any of them is used.
 	const customP = db
 		.prepare(
 			`SELECT id, kind, team, title, archived_at FROM chat_rooms
@@ -836,11 +847,14 @@ export async function listRooms(
 		)
 		.all<RoomRow & { id: string }>();
 	const asksP = askRooms(db, v);
-	const dmsP = dmViewer(v, gate) ? listDms(db, v) : Promise.resolve(null);
 	const placesP = roomPlacesFor(db, v);
 	// The rail's marks (parity package 3): the person's own mutes and drafts. Both are theirs alone.
 	const prefsP = roomPrefsFor(db, v).catch(() => ({}) as Record<string, RoomPref>);
 	const draftsP = draftRooms(db, v).catch(() => new Set<string>());
+	for (const p of [customP, asksP, placesP, prefsP, draftsP]) p.catch(() => {});
+	const gate = await gateP;
+	if (typeof gate === 'string') return null;
+	const dmsP = dmViewer(v, gate) ? listDms(db, v, counted) : Promise.resolve(null);
 	// What the rooms that appear by themselves are made from, each only when that kind is listed.
 	const today = todayIso(now);
 	const made = gate.hub && !shelf.includes('made');
@@ -848,8 +862,7 @@ export async function listRooms(
 	const madeP = made ? Promise.all([jobWordsOf(db, v.rota), firstRooms(db, today)]) : null;
 	const eventsP = gate.hub && !shelf.includes('event') ? upcomingEvents(db, today) : null;
 	// A promise nobody awaits (an earlier step threw) must not be an unhandled rejection.
-	for (const p of [customP, asksP, dmsP, placesP, prefsP, draftsP, crewsP, madeP, eventsP])
-		if (p instanceof Promise) p.catch(() => {});
+	for (const p of [dmsP, crewsP, madeP, eventsP]) if (p instanceof Promise) p.catch(() => {});
 	// This Sunday's crew rooms first: each one's own door decides (crew or leader, its phase).
 	const crews: OkAccess[] = [];
 	for (const f of await crewsP) {
@@ -917,17 +930,10 @@ export async function listRooms(
 		const a = askRoom(v, r.id, { kind: 'ask', created_by: r.created_by });
 		if (a.ok) shown.push(a);
 	}
+	const shownIds = counted ? shown.map((a) => a.roomId) : [];
 	const [counts, mentions] = await Promise.all([
-		unreadIn(
-			db,
-			v,
-			shown.map((a) => a.roomId)
-		),
-		mentionsIn(
-			db,
-			v,
-			shown.map((a) => a.roomId)
-		)
+		unreadIn(db, v, shownIds),
+		mentionsIn(db, v, shownIds)
 	]);
 	const mine = new Set<string>(
 		// A team the person is in or leads (an admin leads every team) is their own category, never

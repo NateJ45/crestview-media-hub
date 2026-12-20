@@ -25,6 +25,7 @@ import { callAction } from './sheet.js';
 import { unconfirm } from './confirmations.js';
 import { placeOn } from './mail-words.js';
 import { addDays, audit, getMeta, listPeople, listTraining, servicesInRange } from './db.js';
+import { besideSweep } from './sweep.js';
 import { oncePerRequest } from './timing';
 
 /** How far ahead jobs can be traded. */
@@ -127,12 +128,13 @@ export async function getSwap(db: D1Database, id: string): Promise<Swap | null> 
 }
 
 /** Close offers whose time has passed, and flag an approval that never finished. */
-export async function expireSwaps(db: D1Database, now = new Date()): Promise<void> {
+export async function expireSwaps(db: D1Database, now = new Date()): Promise<boolean> {
 	// Several loaders of one page call this; one sweep a request is enough (docs/PERFORMANCE.md).
 	return oncePerRequest('expireSwaps', () => sweepSwaps(db, now));
 }
 
-async function sweepSwaps(db: D1Database, now: Date): Promise<void> {
+/** True when it wrote something. */
+async function sweepSwaps(db: D1Database, now: Date): Promise<boolean> {
 	const iso = now.toISOString();
 	const stuck = new Date(now.getTime() - CLAIM_MS).toISOString();
 	// Usually nothing is due: a plain read first, so the bell and the Needs you count (which call
@@ -147,7 +149,7 @@ async function sweepSwaps(db: D1Database, now: Date): Promise<void> {
 		)
 		.bind(iso, stuck)
 		.first();
-	if (!due) return;
+	if (!due) return false;
 	await db.batch([
 		db
 			.prepare(
@@ -163,6 +165,7 @@ async function sweepSwaps(db: D1Database, now: Date): Promise<void> {
 			)
 			.bind(iso, stuck)
 	]);
+	return true;
 }
 
 async function listWhere(db: D1Database, where: string, ...args: string[]): Promise<Swap[]> {
@@ -455,12 +458,15 @@ export async function swapsForAdmin(
 	/** The Leaders desk: its own team's swaps only (Photo and Video on Creative). */
 	team: LeaderTeam = 'av'
 ): Promise<AdminSwap[]> {
-	await expireSwaps(db, now);
 	const list = (
-		await listWhere(
-			db,
-			`status = 'agreed' OR (status = 'half' AND decided_at >= ?1)`,
-			new Date(now.getTime() - 14 * 86_400_000).toISOString()
+		await besideSweep(
+			() => expireSwaps(db, now),
+			() =>
+				listWhere(
+					db,
+					`status = 'agreed' OR (status = 'half' AND decided_at >= ?1)`,
+					new Date(now.getTime() - 14 * 86_400_000).toISOString()
+				)
 		)
 	).filter((s) => slotTeam(s.slot) === team);
 	if (!list.length) return [];
@@ -671,12 +677,15 @@ export async function offersFor(
 	today: string,
 	now = new Date()
 ): Promise<{ swap: Swap; seats: { serviceId: string; date: string; slot: SlotKey }[] }[]> {
-	await expireSwaps(db, now);
-	const open = await listWhere(
-		db,
-		`status = 'open' AND person <> ?1 AND (asked = ?1 OR asked = '')
-		 AND id NOT IN (SELECT swap_id FROM swap_passes WHERE person = ?1)`,
-		rota
+	const open = await besideSweep(
+		() => expireSwaps(db, now),
+		() =>
+			listWhere(
+				db,
+				`status = 'open' AND person <> ?1 AND (asked = ?1 OR asked = '')
+				 AND id NOT IN (SELECT swap_id FROM swap_passes WHERE person = ?1)`,
+				rota
+			)
 	);
 	if (!open.length) return [];
 	const facts = await swapFacts(db, today, now);

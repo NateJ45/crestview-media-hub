@@ -230,8 +230,14 @@ export { recordDeclines };
 
 // ---------- requests ----------
 
-/** Close open asks past their time, and free a yes that never finished writing. */
-export async function expireRequests(db: D1Database, now = new Date().toISOString()) {
+/**
+ * Close open asks past their time, and free a yes that never finished writing. True when it wrote
+ * something, so a reader that started beside it knows to read again (`besideSweep`).
+ */
+export async function expireRequests(
+	db: D1Database,
+	now = new Date().toISOString()
+): Promise<boolean> {
 	const stuck = new Date(Date.parse(now) - CLAIM_MS).toISOString();
 	// Usually nothing is due: a plain read first, so a page that only looks (the bell, Needs you)
 	// does not write and empty the request's read cache (docs/PERFORMANCE.md "The frame load").
@@ -243,7 +249,7 @@ export async function expireRequests(db: D1Database, now = new Date().toISOStrin
 		)
 		.bind(now, stuck)
 		.first();
-	if (!due) return;
+	if (!due) return false;
 	await db.batch([
 		db
 			.prepare(
@@ -260,6 +266,7 @@ export async function expireRequests(db: D1Database, now = new Date().toISOStrin
 			)
 			.bind(stuck)
 	]);
+	return true;
 }
 
 async function getRequest(db: D1Database, id: string): Promise<SlotRequest | null> {
