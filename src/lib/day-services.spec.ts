@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dayQueue } from './admin-queue.js';
-import { currentService, dayOver, dayServices, hasStarted, specialName } from './day-services.js';
+import { currentService, dayOver, dayServices, hasStarted } from './day-services.js';
+import { specialName } from '#lib/service-words.js';
 import { churchTimeToUtc, serviceMinutes } from './service-status.js';
 import type { Setup } from './rota-types.js';
 

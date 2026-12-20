@@ -23,7 +23,7 @@ import { longDate, shortDate } from '#lib/team.js';
 import type { EditDeps } from './admin-actions.js';
 import { callAction } from './sheet.js';
 import { unconfirm } from './confirmations.js';
-import { placeOn } from './mail-words.js';
+import { placeOn } from '#lib/service-words.js';
 import { addDays, audit, getMeta, listPeople, listTraining, servicesInRange } from './db.js';
 import { oncePerRequest } from './timing';
 

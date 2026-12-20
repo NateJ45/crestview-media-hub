@@ -4,7 +4,7 @@
 // that picked Photo or Video or "Not sure yet") plus the hub-wide rows (requests, prep, chat,
 // feedback). The Schedule is read for its Photo and Video cells only (`scheduleData` desk
 // creative); never the AV jobs, under-18 detail or anyone's contacts but an enquiry's.
-import { placeOn } from './mail-words.js';
+import { placeOn } from '#lib/service-words.js';
 import {
 	adminQueue,
 	forDesk,

@@ -8,7 +8,7 @@
 // No email or text is sent from here. App-owned tables; the Sheet stays the master for the slot.
 import { creativeTeam, slotTeam } from '#lib/rota-teams.js';
 import { creativeRoleRows } from './creative-team.js';
-import { placeOn } from './mail-words.js';
+import { placeOn } from '#lib/service-words.js';
 import {
 	NOT_NEEDED,
 	isCreativeSlot,

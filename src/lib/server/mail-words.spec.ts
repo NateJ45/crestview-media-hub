@@ -5,7 +5,8 @@ import type { Service, Snapshot } from '../rota-types';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
 import { sundayCard } from './email-kit';
-import { jobWordsOn, mailJobs, seeDay, serviceOn, specialWords } from './mail-words';
+import { mailJobs, seeDay } from './mail-words';
+import { jobWordsOn, serviceOn, specialWords } from '#lib/service-words.js';
 import { aboutOf, orderBlocks } from './order-mail';
 import type { MyJob } from './team-sundays';
 
@@ -81,7 +82,7 @@ describe('mail words', () => {
 describe('notice words on a special service', () => {
 	const sunday = { date: '2027-03-07', special: false, note: '' };
 	it('gives a held job, a part and a swap the special’s own name', async () => {
-		const { heldWordsOn, placeOn } = await import('./mail-words');
+		const { heldWordsOn, placeOn } = await import('../service-words');
 		const { partWords } = await import('#lib/part-words.js');
 		const { swapSentence, jobName } = await import('./swaps');
 		const jobs = [{ role: 'Sound', service: 'Traditional' }];

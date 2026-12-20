@@ -14,7 +14,8 @@ import { calendarFile, cardCalendar } from './calendar-feed.js';
 import { addDays, getMeta, servicesInRange, withTeamSeats } from './db.js';
 import { sundayPath } from './hub-paths.js';
 import type { MailDeps } from './mail.js';
-import { mailJobs, serviceOn } from './mail-words.js';
+import { mailJobs } from './mail-words.js';
+import { serviceOn, heldWordsOn } from '#lib/service-words.js';
 import { kindOn, sendToMember, startRun, type MemberMailEnv, type Run } from './member-mail.js';
 import { teamPlaceBlocks } from './member-blocks.js';
 import { LOOK_BACK_HOURS, memberEmail, SETTLE_MINUTES } from './sunday-mail.js';
@@ -95,7 +96,7 @@ export async function placeNotes(
 			id: c.id, // The stored order, whatever the words say: this is compared, never read.
 			slots: slotsOf(c).sort(bySlot).join(','),
 			day,
-			jobs: jobWords(c.jobs)
+			jobs: heldWordsOn(c.jobs, c)
 		};
 		// No time of its own: a question stays new until it is opened or answered.
 		if (day <= addDays(today, ASK_DAYS)) return [{ ...note, kind: 'ask', at: '' }];
@@ -128,7 +129,7 @@ async function send(
 	o: { soon: boolean; ref: string }
 ): Promise<boolean> {
 	const day = card.date.slice(0, 10);
-	const jobs = jobWords(card.jobs.map((j) => ({ ...j, service: serviceOn(j.service, card) })));
+	const jobs = heldWordsOn(card.jobs, card);
 	const heading = o.soon ? `Reminder for ${longDate(day)}` : `You are on ${longDate(day)}`;
 	const outcome = await sendToMember(run, {
 		kind: o.soon ? 'team-place-soon' : 'team-place',

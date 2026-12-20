@@ -13,7 +13,7 @@ import { backWords } from '#lib/cant-words.js';
 import { jobName } from '#lib/catalog.js';
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
 import { JOBS, dayDate, longDate } from '#lib/team.js';
-import { heldWordsOn } from './mail-words.js';
+import { heldWordsOn } from '#lib/service-words.js';
 import { bySlotOn, isSlotKey } from '#lib/slots.js';
 import { storeConfirmation, heldSlots } from './confirmations.js';
 import { audit, getMeta, getService, listPeople } from './db.js';

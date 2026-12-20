@@ -8,6 +8,7 @@
 //
 // Offers (slot_offers, migration 0026) were how this worked before 2026-12-14. No new ones are
 // made; old open ones still reach the leaders' queue and `acceptOffer` still puts the person in.
+import { placeOn } from '#lib/service-words.js';
 import type { SlotKey } from '#lib/rota-types.js';
 import { isSlotKey, serviceSlots, slotsHeld, slotTeam } from '#lib/slots.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
@@ -324,7 +325,7 @@ export async function offersForAdmin(
 			status,
 			date: s.date,
 			job: info.job,
-			service: info.service,
+			service: placeOn(s) ?? info.service,
 			tone: info.tone
 		});
 	}

@@ -1,7 +1,7 @@
 // "Who could fill it": for each open slot, the people on rota who are trained on that
 // job, free that Sunday and happy with that service. A pure function over the mirror's
 // rows, so the overview stays a thin load and the rules are tested on their own.
-import { placeOn } from './mail-words.js';
+import { placeOn } from '#lib/service-words.js';
 import { jobName } from '#lib/catalog.js';
 import { allSlots } from '#lib/slots.js';
 import {

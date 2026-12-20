@@ -3,7 +3,7 @@
 //
 // A yes only COUNTS while the slots stored with it equal the slots the person holds on that
 // row now: if a coordinator moves them to another job they are "not yet" again.
-import { placeOn } from './mail-words.js';
+import { placeOn } from '#lib/service-words.js';
 import { jobName } from '#lib/catalog.js';
 import { isFirstService, serviceKeyOf, serviceNamed } from '#lib/catalog.js';
 import {

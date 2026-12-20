@@ -2,6 +2,7 @@
 // can already see on a page: their own Sundays and training; who is on for the coming Sunday
 // (any day only with rota.read), by first name; their meetings; faults for coordinators.
 // Returns null when the person may not have this answer, so the words are searched instead.
+import { serviceOn, jobWordsOn } from '#lib/service-words.js';
 import { jobKeyOf, jobName, jobNamed, jobRecord } from '#lib/catalog.js';
 import { can } from '#lib/capabilities.js';
 import { JOBS, jobsOf } from '#lib/team.js';
@@ -28,7 +29,7 @@ async function nextSunday(db: D1Database, s: Scope): Promise<StructuredAnswer | 
 		lines: next
 			? jobsOf(next.service, s.rota).map((j) => ({
 					label: jobName(j.role),
-					value: serviceWords(j.service)
+					value: serviceOn(j.service, next.service)
 				}))
 			: [],
 		empty: next ? undefined : 'You are not on the rota for any Sunday yet.',
@@ -87,7 +88,7 @@ async function whoOn(
 			// Photo and Video are optional: an empty one is not an open job.
 			.filter((k) => row.slots[k] || !isCreativeSlot(k))
 			.map((k) => ({
-				label: `${jobName(JOBS[k].role)}, ${serviceWords(JOBS[k].service)}`,
+				label: jobWordsOn(k, row),
 				value: row.slots[k] ? first(row.slots[k] as string) : 'Nobody yet'
 			}))
 	);

@@ -10,7 +10,7 @@ import { addDays, getMeta, listPeople, listTraining, servicesInRange } from './d
 import { confirmationsFor, slotStates, swapEntries } from './confirmations.js';
 import { ADMIN_WEEKS, trainStats, trainedPeople } from './admin-data.js';
 import { listPages } from './wiki.js';
-import { placeOn } from './mail-words.js';
+import { placeOn } from '#lib/service-words.js';
 
 export type StaffSlotStatus = 'confirmed' | 'not-yet' | 'open';
 

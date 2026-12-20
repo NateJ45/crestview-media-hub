@@ -38,7 +38,7 @@
 
 <ListRow
 	sem="need-open"
-	title="{info.job}, {serviceWords(info.service)}"
+	title="{info.job}, {s.place ?? serviceWords(info.service)}"
 	meta={line}
 	metaLines={2}
 	onclick={onopen}

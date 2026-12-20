@@ -5,6 +5,7 @@
 // rules: a locked under-18's email is left out (`sharingIsLocked`, the same rule as the directory)
 // and only `minors.read` learns that the person is under 18, as a yes, never the record or the
 // guardian. Everything else stays on /admin/people/<name>.
+import { heldWordsOn } from '#lib/service-words.js';
 import { TRAINING_JOBS, type TrainingJob } from '#lib/admin-info.js';
 import type { Glance } from '#lib/people-glance.js';
 import { jobsOf, jobWords } from '#lib/team.js';
@@ -67,7 +68,7 @@ export async function leaderGlance(
 			id: u.service.id,
 			date: u.service.date,
 			special: u.service.special,
-			jobs: jobWords(jobsOf(u.service, rota)),
+			jobs: heldWordsOn(jobsOf(u.service, rota), u.service),
 			standby: u.standby,
 			learning: u.learning,
 			away: u.away

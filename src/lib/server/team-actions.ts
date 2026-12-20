@@ -7,7 +7,7 @@ import { recordDeclines } from './declines.js';
 import { slotTeam } from '#lib/rota-teams.js';
 import { finishedToday } from '#lib/service-day.js';
 import { jobsOf, longDate } from '#lib/team.js';
-import { heldWordsOn } from './mail-words.js';
+import { heldWordsOn } from '#lib/service-words.js';
 import { callAction, type SheetEnv } from './sheet.js';
 import { audit, getMeta, getService, listPeople } from './db.js';
 import { hubSetDay, sheetAnswer } from './away-dates.js';

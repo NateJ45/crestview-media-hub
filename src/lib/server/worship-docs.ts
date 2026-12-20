@@ -21,7 +21,7 @@ import { readDocx } from './docx.js';
 import { readPdfLines } from './pdf-text.js';
 import { docxText, pdfText } from '#lib/worship-text.js';
 import { serviceName } from '#lib/catalog.js';
-import { specialName } from '#lib/day-services.js';
+import { specialName } from '#lib/service-words.js';
 import { targetsOf, type OrderTarget } from '#lib/order-targets.js';
 import { editorKey } from '#lib/service-order-edit.js';
 import { needsAi, WORSHIP_AI_LIMITS, type OrderAi } from './worship-ai.js';

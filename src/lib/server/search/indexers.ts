@@ -65,7 +65,7 @@ import { library, libraryNow } from './library.js';
 import { chatFileIndexRows, chatIndexRows, chatIndexStamp } from '../chat.js';
 import { snippetOf } from '#lib/chat.js';
 import { scheduleWeek } from '#lib/schedule-link.js';
-import { placeOn } from '../mail-words.js';
+import { placeOn, jobWordsOn } from '#lib/service-words.js';
 
 export interface IndexContext {
 	today: string;
@@ -617,7 +617,7 @@ const sundays: Indexer = {
 				body: who
 					.map(
 						(k) =>
-							`${jobName(JOBS[k].role)}, ${placeOn(s) ?? serviceWords(JOBS[k].service)}: ${s.slots[k]}`
+							`${jobWordsOn(k, s)}: ${s.slots[k]}`
 					)
 					.join('. '),
 				href: scheduleWeek(s.date),

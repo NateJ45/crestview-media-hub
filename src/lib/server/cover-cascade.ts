@@ -11,7 +11,7 @@ import { isSlotKey } from '#lib/slots.js';
 import { askExpiry, daysUntil, mayAskNow, waitHours } from '#lib/cover-cascade.js';
 import { rowState } from '#lib/service-day.js';
 import { longDate } from '#lib/team.js';
-import { placeOn } from './mail-words.js';
+import { placeOn } from '#lib/service-words.js';
 import { askableFor } from './admin-data.js';
 import { audit, getMeta, getService, todayIso } from './db.js';
 import { cascadeOn, getHubSettings } from './hub-settings.js';

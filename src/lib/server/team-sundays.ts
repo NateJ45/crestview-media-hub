@@ -488,8 +488,7 @@ export async function loadThisSunday(
 		const groups = s.special
 			? [
 					of('Traditional', s.note || 'Special service'),
-					of('Contemporary'),
-					...added.map((x) => of(x))
+					...['Contemporary', ...added].map((x) => of(x, s.note || 'Special service'))
 				]
 			: ['Contemporary', 'Traditional', ...added].map((x) => of(x)).sort(byStart);
 		return {
