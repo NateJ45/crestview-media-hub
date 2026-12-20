@@ -5,11 +5,11 @@
 // guarded on the name it held, so an open job reaches Needs you like any other. Only jobs are
 // emptied: nothing is deleted, past Sundays are never touched, and what they did stays. The
 // person taken off is not emailed about it (sunday-mail.ts).
-import { serviceName } from '#lib/catalog.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
 import type { SlotKey } from '#lib/rota-types.js';
 import { allSlots } from '#lib/slots.js';
 import { addDays, audit, servicesInRange, todayIso } from './db.js';
+import { serviceOn } from './mail-words.js';
 import { callAction, type SheetEnv } from './sheet.js';
 import { sheetByFor } from './sheet-by.js';
 
@@ -21,7 +21,7 @@ export interface FutureJob {
 	id: string;
 	date: string;
 	slot: SlotKey;
-	/** "Sound, Traditional", as the sheet lists it. */
+	/** "Sound, Traditional", or "Sound, Christmas Eve" on a special service, as the sheet lists it. */
 	job: string;
 	/** The name exactly as the cell holds it: what the write expects. */
 	held: string;
@@ -44,7 +44,7 @@ export async function futureJobs(
 				id: s.id,
 				date: s.date,
 				slot,
-				job: `${info.job}, ${serviceName(info.service)}`,
+				job: `${info.job}, ${serviceOn(info.service, s)}`,
 				held
 			});
 		}

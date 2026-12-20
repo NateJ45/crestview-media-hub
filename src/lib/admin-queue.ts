@@ -1275,13 +1275,15 @@ function bestWords(g: SourceSlot): string {
 
 /** The overview data the queue is built from (a subset of what `/admin` loads). */
 export interface QueueSource {
-	confirmCard: { date: string | null; cant: { person: string; slot: string }[] };
+	/** `place`: a special service's own name, said in place of the service its seats sit on. */
+	confirmCard: { date: string | null; cant: { person: string; slot: string; place?: string }[] };
 	weeks: {
 		date: string;
 		slots: {
 			/** The service row's id (`GapSlot.id`). */
 			id?: string;
 			slot: string;
+			place?: string;
 			decline?: { person: string; at?: string; suggested?: string; told?: boolean } | null;
 			request?: { status: string; asked?: string; expiresAt?: string } | null;
 			/** "Ask in turn" for this open job (rota.read pages only). */
@@ -1404,10 +1406,11 @@ export function queueInputFrom(
 					w.slots.some((s) => s.slot === p.slot && s.decline?.person === p.person)
 			)
 	);
-	const where = (slot: string) => {
+	const where = (slot: string, place?: string) => {
 		const i = SLOT_INFO[slot as SlotKey];
-		return i ? { job: i.job, service: i.service } : { job: slot, service: '' };
+		return i ? { job: i.job, service: place ?? i.service } : { job: slot, service: place ?? '' };
 	};
+	const placeAt = new Map(gaps.map((g) => [gapKey(g), g.place]));
 	const inTurn = inTurnFrom(gaps, o.day);
 	// One open job, one row: these already have theirs.
 	const taken = new Set<string>([
@@ -1421,7 +1424,10 @@ export function queueInputFrom(
 			id: x.id!,
 			person: x.person ?? '',
 			job: x.job ?? where(x.slot ?? '').job,
-			service: x.service ?? where(x.slot ?? '').service,
+			service:
+				placeAt.get(`${x.serviceId ?? x.date}:${x.slot ?? ''}`) ??
+				x.service ??
+				where(x.slot ?? '').service,
 			date: x.date!,
 			day: o.day(x.date!),
 			gap: `${x.serviceId ?? x.date}:${x.slot ?? ''}`,
@@ -1442,7 +1448,7 @@ export function queueInputFrom(
 					day: o.day(s.date),
 					date: s.date,
 					gap: gapKey(s),
-					...where(s.slot),
+					...where(s.slot, s.place),
 					at: s.decline!.at,
 					suggested: s.decline!.suggested || undefined,
 					told: s.decline!.told || undefined,
@@ -1452,7 +1458,7 @@ export function queueInputFrom(
 				person: p.person,
 				day: o.day(d.confirmCard.date ?? ''),
 				date: d.confirmCard.date ?? undefined,
-				...where(p.slot)
+				...where(p.slot, p.place)
 			}))
 		],
 		asked: gaps.filter((s) => s.request?.status === 'open').length,

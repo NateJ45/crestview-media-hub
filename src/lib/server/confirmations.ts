@@ -3,6 +3,7 @@
 //
 // A yes only COUNTS while the slots stored with it equal the slots the person holds on that
 // row now: if a coordinator moves them to another job they are "not yet" again.
+import { placeOn } from './mail-words.js';
 import { jobName } from '#lib/catalog.js';
 import { isFirstService, serviceKeyOf, serviceNamed } from '#lib/catalog.js';
 import {
@@ -410,7 +411,8 @@ export function slotStates(
 export interface DayConfirmation {
 	confirmed: { person: string; slots: SlotKey[] }[];
 	notYet: { person: string; slots: SlotKey[] }[];
-	cant: { person: string; slot: SlotKey }[];
+	/** `place`: a special service's own name; its places sit on the usual seats. */
+	cant: { person: string; slot: SlotKey; place?: string }[];
 }
 
 export function dayConfirmation(
@@ -426,7 +428,7 @@ export function dayConfirmation(
 			const st = states[k];
 			if (!st) continue;
 			if (st.status === 'cant') {
-				out.cant.push({ person: st.who, slot: k });
+				out.cant.push({ person: st.who, slot: k, place: placeOn(s) });
 				continue;
 			}
 			const cur = people.get(st.who) ?? { slots: [], status: st.status };
