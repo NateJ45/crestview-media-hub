@@ -280,12 +280,31 @@ export interface FridayInput {
 	row: PreviewRow;
 	jobs: MyJob[];
 	links: PreviewLinks;
+	/** The other services they are on that day, in order: one email for all of them. */
+	also?: FridayPart[];
 	logo?: string;
 	copy?: EmailCopy;
 	/** The hub's address, for pictures and shortcuts; without it they are left out. */
 	origin?: string;
 	/** A hero picture and the person's "stop these" page, when the email has them. */
 	extras?: EmailExtras;
+}
+
+/** One service of a reminder that covers several. */
+export type FridayPart = Pick<FridayInput, 'row' | 'jobs' | 'links' | 'extraLines'>;
+
+/** One service in a reminder for several: its name and time, the jobs, and its own answers. */
+function servicePart(p: FridayPart, origin: string | undefined): Block[] {
+	const heading = timesLine(p.row) || p.row.note || 'Special service';
+	return [
+		sectionTitle(heading),
+		sundayCard(p.row.date, p.jobs, origin),
+		...(p.row.note && p.row.note !== heading ? [note(`Note: ${p.row.note}`)] : []),
+		...(p.extraLines ?? []).map((line) => note(line)),
+		button("I'll be there", p.links.confirm),
+		button("I can't make it", p.links.cant, { quiet: true, follows: true }),
+		quietLink('Open my checklist', p.links.checklist)
+	];
 }
 
 /** Null when the person has no job on the row: nobody else gets a Friday reminder. */
@@ -305,19 +324,28 @@ export function buildFriday(i: FridayInput): EmailPreview | null {
 		closing: said(i.copy.closing)
 	};
 	const page = sunday ? '/my/schedule/next' : `/my/schedule/${i.row.date}`;
+	const parts: FridayPart[] = i.also?.length ? [i, ...i.also] : [];
+	const count = parts.length === 2 ? 'two' : String(parts.length);
 	const blocks: Block[] = [
 		...(i.forChild ? [note(`This email is for ${i.forChild}. You get it as their guardian.`)] : []),
 		eyebrow(sunday ? 'Sunday reminder' : 'Reminder'),
 		title(`Hi ${firstName(i.name)}, you're on ${said('this Sunday')}`),
-		...copyParas(copy?.intro, values),
-		sundayCard(i.row.date, i.jobs, i.origin)
+		...copyParas(copy?.intro, values)
 	];
-	if (i.row.note) blocks.push(note(`Note: ${i.row.note}`));
-	for (const line of i.extraLines ?? []) blocks.push(note(line));
-	blocks.push(
-		button('Open my checklist', i.links.checklist),
-		button("I can't make it", i.links.cant, { quiet: true, follows: true })
-	);
+	if (parts.length) {
+		blocks.push(
+			para(`You are on ${count} services that day. Please answer for each one.`),
+			...parts.flatMap((p) => servicePart(p, i.origin))
+		);
+	} else {
+		blocks.push(sundayCard(i.row.date, i.jobs, i.origin));
+		if (i.row.note) blocks.push(note(`Note: ${i.row.note}`));
+		for (const line of i.extraLines ?? []) blocks.push(note(line));
+		blocks.push(
+			button('Open my checklist', i.links.checklist),
+			button("I can't make it", i.links.cant, { quiet: true, follows: true })
+		);
+	}
 	if (i.origin) {
 		blocks.push(
 			...jumpTo(
@@ -354,12 +382,15 @@ export function buildFriday(i: FridayInput): EmailPreview | null {
 	blocks.push(...viewLink(i.links.view), ...copyParas(copy?.closing, values));
 	return shell(
 		said(subjectOf('friday', copy, values)),
-		`${i.jobs.map((j) => jobName(j.role)).join(' and ')} on ${date}. Your checklist is one tap away.`,
+		parts.length
+			? `You are on ${count} services on ${date}. Please answer for each one.`
+			: `${i.jobs.map((j) => jobName(j.role)).join(' and ')} on ${date}. Your checklist is one tap away.`,
 		blocks,
 		{
 			origin: i.origin,
 			extras: i.extras,
-			action: { url: i.links.checklist, name: 'Open my checklist' }
+			// Gmail shows one button for the whole email, so a day with several services has none.
+			action: parts.length ? undefined : { url: i.links.checklist, name: 'Open my checklist' }
 		}
 	);
 }

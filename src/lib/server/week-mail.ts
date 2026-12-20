@@ -13,7 +13,14 @@ import { learningLine, namesIn, traineesFor } from './friday-extras.js';
 import { buildEmailFor, emailCopyFor } from './email-preview-data.js';
 import { sundayPath } from './hub-paths.js';
 import { KINDS, linksFor, type GoEnv } from './go-links.js';
-import { kindOn, sendToMember, startRun, type MemberMailEnv, type Run } from './member-mail.js';
+import {
+	kindOn,
+	MAX_TRIES,
+	sendToMember,
+	startRun,
+	type MemberMailEnv,
+	type Run
+} from './member-mail.js';
 import type { MailDeps } from './mail.js';
 import { memberEmail } from './sunday-mail.js';
 
@@ -27,13 +34,91 @@ const PER_RUN = 20;
 const key = (s: string) => s.trim().toLowerCase();
 const onRota = (p: Person) => p.status === 'On rota' || !!p.creativeRota;
 
+interface Claim {
+	ref: string;
+	person: string;
+	state: string;
+	tries: number;
+}
+
+/**
+ * One email can stand for several services of a day (Nathan, 2026-12-20). Each service keeps its own
+ * claim, and the others take whatever state the sent one has, so a service added later still gets its
+ * own reminder and none is reminded twice.
+ */
+const shareClaim = (run: Run, kind: string, ref: string, person: string, others: string[]) =>
+	run.db.batch(
+		others.map((other) =>
+			run.db
+				.prepare(
+					`INSERT INTO member_mail (kind, ref, person, state, tries, day, created_at)
+					 SELECT kind, ?4, person, CASE state WHEN 'digest' THEN 'sent' ELSE state END, tries, day, created_at
+					 FROM member_mail WHERE kind = ?1 AND ref = ?2 AND person = ?3
+					 ON CONFLICT (kind, ref, person) DO UPDATE SET state = excluded.state, tries = excluded.tries`
+				)
+				.bind(kind, ref, person, other)
+		)
+	);
+
+/** The special services of one date: one reminder each person, whatever number they are on. */
+async function sendSpecials(
+	run: Run,
+	env: WeekMailEnv,
+	rows: Service[],
+	today: string
+): Promise<number> {
+	const kind = env.MAIL_TEST_TO?.trim() ? 'special-test' : 'special';
+	const { results } = await run.db
+		.prepare(
+			`SELECT ref, person, state, tries FROM member_mail
+			 WHERE kind = ? AND ref IN (SELECT value FROM json_each(?))`
+		)
+		.bind(kind, JSON.stringify(rows.map((r) => r.id)))
+		.all<Claim>();
+	const claims = new Map(results.map((c) => [`${c.ref}|${c.person}`, c]));
+	let sent = 0;
+	for (const person of run.people) {
+		if (sent >= PER_RUN) break;
+		const on = rows.filter((row) => jobsOf(row, person.rota).length);
+		const claim = (row: Service) => claims.get(`${row.id}|${key(person.rota)}`);
+		// Another run is sending theirs this moment.
+		if (on.some((row) => claim(row)?.state === 'sending')) continue;
+		const due = on.filter((row) => {
+			const c = claim(row);
+			return !c || (c.state === 'failed' && c.tries < MAX_TRIES);
+		});
+		if (!due.length) continue;
+		const [first, ...more] = due;
+		const share = () =>
+			more.length
+				? shareClaim(
+						run,
+						kind,
+						first.id,
+						key(person.rota),
+						more.map((r) => r.id)
+					)
+				: null;
+		sent += await sendRow(run, env, first, [person], { kind: 'special', today, more, share });
+		await share();
+	}
+	return sent;
+}
+
 /** One row's built email to each of `people`, at most PER_RUN new ones a run. */
 async function sendRow(
 	run: Run,
 	env: WeekMailEnv,
 	row: Service,
 	people: Person[],
-	o: { kind: 'week' | 'special'; today: string }
+	o: {
+		kind: 'week' | 'special';
+		today: string;
+		/** Their other services that day, told in the same email. */
+		more?: Service[];
+		/** Runs once this email is claimed, before it goes. */
+		share?: () => Promise<unknown> | null;
+	}
 ): Promise<number> {
 	const emailKind = o.kind === 'week' ? ('wednesday' as const) : ('friday' as const);
 	const copy = await emailCopyFor(run.db, emailKind);
@@ -51,13 +136,19 @@ async function sendRow(
 			guardian: 'copy',
 			digest: { title, line: longDate(row.date), path: sundayPath(row.date) },
 			build: async (links) => {
+				await o.share?.();
+				const goLinks = (row: Service) =>
+					linksFor(env, person.rota, row.id, KINDS, run.now.getTime());
 				const { preview, ics } = await buildEmailFor(run.db, env, {
 					person: person.rota,
 					kind: emailKind,
 					row,
 					today: o.today,
 					url: new URL(run.origin),
-					links: await linksFor(env, person.rota, row.id, KINDS, run.now.getTime()),
+					links: await goLinks(row),
+					also: await Promise.all(
+						(o.more ?? []).map(async (r) => ({ row: r, links: await goLinks(r) }))
+					),
 					copy,
 					unsubscribe: links.unsubscribe,
 					settings: links.settings
@@ -149,7 +240,6 @@ export async function runWeekMail(
 		const run = await startRun(db, env, now, deps);
 		if (!run) return 0;
 		const rows = await servicesInRange(db, t.day, addDays(t.day, 7));
-		const holders = (row: Service) => run.people.filter((p) => jobsOf(row, p.rota).length);
 		let sent = 0;
 		const next = addDays(t.day, (7 - t.weekday) % 7 || 7);
 		const due = (key: 'wednesday' | 'friday') => dueNow(key, run.controls[key], t);
@@ -165,9 +255,10 @@ export async function runWeekMail(
 				sent += await sendRow(run, env, sunday, readers, { kind: 'week', today: t.day });
 			}
 		}
-		if (special)
-			for (const row of rows.filter((s) => s.special && s.date === addDays(t.day, 2)))
-				sent += await sendRow(run, env, row, holders(row), { kind: 'special', today: t.day });
+		if (special) {
+			const soon = rows.filter((s) => s.special && s.date === addDays(t.day, 2));
+			if (soon.length) sent += await sendSpecials(run, env, soon, t.day);
+		}
 		if (friday && due('friday')) {
 			const sunday = rows.find((s) => s.id === next);
 			if (sunday) sent += await extras(run, sunday);
