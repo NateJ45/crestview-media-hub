@@ -5,7 +5,7 @@
 // off unless chat and "Rooms that make themselves" are on and the kind is switched on), name
 // nobody, and never throw. chat-hub.ts is loaded lazily so the work modules stay free of the chat
 // code (no import cycle), and the socket nudge is sent when the Worker env is there.
-import { addedServices, isFirstService, serviceName } from '#lib/catalog.js';
+import { serviceName } from '#lib/catalog.js';
 import { orderedServiceIds } from '#lib/service-sort.js';
 import { servicesOn } from '#lib/slots.js';
 import { servicesInRange } from './db.js';

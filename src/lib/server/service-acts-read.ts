@@ -6,13 +6,13 @@ import { can, type AnyRole } from '#lib/capabilities.js';
 import { bandTypeOf } from '#lib/band.js';
 import { placeName, serviceKeyOf, serviceName, SPECIAL_SERVICE, titleOn } from '#lib/catalog.js';
 import { targetsOf } from '#lib/order-targets.js';
-import { NOT_NEEDED, type ServiceName, type Setup } from '#lib/rota-types.js';
+import { NOT_NEEDED, type Setup } from '#lib/rota-types.js';
 import type { ActData, ActService, ActTeam } from '#lib/service-acts.js';
 import { clockWords, splitNote, stampOf } from '#lib/service-change.js';
 import { churchClock, serviceMinutes } from '#lib/service-status.js';
 import { callTimeWords } from '#lib/service-times.js';
 import { isSlotKey, parseSlot, servicesOn, slotTeam } from '#lib/slots.js';
-import { serviceTime } from '#lib/team.js';
+import { serviceTime, type ServiceName } from '#lib/team.js';
 import { TEAM_LABELS } from '#lib/teams.js';
 import { bandFirst, guestNames } from './band-names.js';
 import { getMeta, servicesInRange } from './db.js';
@@ -191,18 +191,25 @@ async function findOn(db: D1Database, date: string, now: Date): Promise<Found[]>
 			servicesInRange(db, date, date)
 		]);
 	const targets = targetsOf(mirror);
-	const parts = rows.flatMap((r) => {
+	interface Part {
+		r: (typeof rows)[number];
+		special: boolean;
+		own: (typeof seats.results)[number][];
+		service: string;
+		type: string;
+	}
+	const parts = rows.flatMap((r): Part[] => {
 		const special = String(r.special) === '1';
 		const own = seats.results.filter((s) => s.id === r.id);
 		const slots = Object.fromEntries(own.map((s) => [s.slot, s.person]));
 		return special
-			? [{ r, special, own, service: SPECIAL_SERVICE as string, type: '' }]
+			? [{ r, special, own, service: SPECIAL_SERVICE, type: '' }]
 			: servicesOn(slots, date).map((s) => ({
 					r,
 					special,
 					own,
-					service: s as string,
-					type: serviceKeyOf(s) as string
+					service: s,
+					type: serviceKeyOf(s)
 				}));
 	});
 	return parts.map(({ r, special, own, service, type }): Found => {

@@ -14,6 +14,7 @@ import {
 	parseSlot,
 	personIn,
 	servicesOn,
+	storedServices,
 	slotTeam,
 	teamSeats
 } from '#lib/slots.js';

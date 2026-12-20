@@ -65,8 +65,8 @@ describe('a third service', () => {
 	const withSeat = row({ [`${ID}:sound:1`]: 'Jordan' });
 
 	it('is on a date only when the date has a seat of it', () => {
-		expect(servicesOn(withSeat.slots)).toEqual(['Traditional', 'Contemporary', ID]);
-		expect(servicesOn(row({}).slots)).toEqual(['Traditional', 'Contemporary']);
+		expect(servicesOn(withSeat.slots, withSeat.date)).toEqual(['Contemporary', 'Traditional', ID]);
+		expect(servicesOn(row({}).slots, withSeat.date)).toEqual(['Contemporary', 'Traditional']);
 	});
 
 	it('groups on the next Sunday, after the earlier ones', () => {

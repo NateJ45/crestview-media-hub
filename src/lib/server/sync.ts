@@ -29,7 +29,8 @@ import { getHubSettings } from './hub-settings.js';
 import { creativeStamp, overlayCreative, readCreative, seedCreative } from './creative-rota.js';
 import { fixtureSnapshot, sameData, type SheetEnv } from './sheet.js';
 import type { Snapshot } from '#lib/rota-types.js';
-import { hideRetiredSeats } from '#lib/slots.js';
+import { withTitles } from '#lib/service-acts.js';
+import { hideRetiredSeats, withoutDeleted } from '#lib/slots.js';
 import { jobsStamp, readCatalog } from './catalog.js';
 
 export interface SyncEnv extends SheetEnv {
@@ -141,8 +142,13 @@ export async function refreshMirror(
 	if (leaders) snap.setup.coordinators = leaders;
 	overlayCreative(snap, await readCreative(env.DB));
 	overlayBand(snap, await readBand(env.DB), band);
-	// A retired job leaves every date after the day it was retired; the stored seats stay.
-	hideRetiredSeats([...snap.services, ...(snap.draft ?? [])], (await readCatalog(env.DB)).jobs);
+	// A retired job leaves every date after the day it was retired; the stored seats stay. So do a
+	// deleted service's, and a special service is called by its title (service-acts.ts).
+	const { jobs, dated = [] } = await readCatalog(env.DB);
+	hideRetiredSeats([...snap.services, ...(snap.draft ?? [])], jobs);
+	snap.services = withoutDeleted(snap.services, dated);
+	if (snap.draft) snap.draft = withoutDeleted(snap.draft, dated);
+	withTitles(snap.services, snap.draft ?? [], dated);
 	const copy = await currentCopy(env.DB);
 	const diff = diffSnapshot(copy, snap);
 	const counts = await upsertSnapshot(env.DB, snap, stamp);

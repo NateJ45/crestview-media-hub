@@ -93,15 +93,24 @@ const JOIN_MAX_MS = 60 * 60_000;
 async function writeAndRecord(
 	db: D1Database,
 	write: D1PreparedStatement,
-	h: {
-		serviceId: string;
-		service: string;
-		version: number;
-		kind: HistoryKind;
-		by: string;
-		at: string;
-	}
+	h: Recorded
 ): Promise<boolean> {
+	const [first] = await db.batch(withHistory(db, write, h));
+	return first.meta.changes > 0;
+}
+interface Recorded {
+	serviceId: string;
+	service: string;
+	version: number;
+	kind: HistoryKind;
+	by: string;
+	at: string;
+}
+function withHistory(
+	db: D1Database,
+	write: D1PreparedStatement,
+	h: Recorded
+): D1PreparedStatement[] {
 	const row = `FROM service_orders o WHERE o.service_id = ? AND o.service = ? AND o.version = ?
 	   AND o.updated_at = ? AND o.updated_by = ?`;
 	const at = Date.parse(h.at);
@@ -138,8 +147,7 @@ async function writeAndRecord(
 			)
 			.bind(h.kind, ...who)
 	);
-	const [first] = await db.batch(statements);
-	return first.meta.changes > 0;
+	return statements;
 }
 
 /** The editor's view of one service's order, archived or not; null when nothing was ever started. */
@@ -419,6 +427,35 @@ export async function archiveServiceOrder(
 		service: input.service
 	});
 	return { ok: true, row: (await getServiceOrder(db, input.serviceId, input.service))! };
+}
+
+/**
+ * An order put away with "Clear this service", or brought back by its Undo with what people saw, as
+ * statements of the batch that does the rest (service-acts.ts).
+ */
+export function putAwayOrder(
+	db: D1Database,
+	input: { serviceId: string; service: string; expectedVersion: number; by: string },
+	kind: 'archive' | 'restore',
+	at: string
+): D1PreparedStatement[] {
+	return withHistory(
+		db,
+		db
+			.prepare(
+				`UPDATE service_orders SET archived_at = ?1, version = version + 1, updated_at = ?2, updated_by = ?3
+				 WHERE service_id = ?4 AND service = ?5 AND version = ?6`
+			)
+			.bind(
+				kind === 'archive' ? at : null,
+				at,
+				input.by,
+				input.serviceId,
+				input.service,
+				input.expectedVersion
+			),
+		{ ...input, version: input.expectedVersion + 1, kind, at }
+	);
 }
 
 // ---------- history ----------
