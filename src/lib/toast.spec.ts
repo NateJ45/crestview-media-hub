@@ -36,6 +36,20 @@ describe('toast store', () => {
 		expect(TOAST_MAX).toBe(3);
 	});
 
+	it('says the same words once, with the clock started again, but keeps every Undo', () => {
+		t.show({ message: 'Not saved', tone: 'error' });
+		vi.advanceTimersByTime(TOAST_DURATION - 1);
+		t.show({ message: 'Not saved', tone: 'error' });
+		expect(t.items).toHaveLength(1);
+		vi.advanceTimersByTime(TOAST_DURATION - 1);
+		expect(t.items).toHaveLength(1);
+		t.clear();
+		const undo = async () => {};
+		t.show({ message: 'Taken', undo });
+		t.show({ message: 'Taken', undo });
+		expect(t.items).toHaveLength(2);
+	});
+
 	it('dismiss closes one toast and duration 0 never times out', () => {
 		const a = t.show({ message: 'a', duration: 0 });
 		const b = t.show({ message: 'b' });

@@ -2187,6 +2187,8 @@ never a chip whose word is the only place a fact is shown, never without a glyph
 
 ### Toasts, busy buttons, skeletons
 
+- A toast is solid: an error's tint sits over the card colour, so the page never shows through. The same
+  words twice are one toast (the newer), except Undo toasts (2026-12-20).
 - An Undo toast stays at least 8 seconds (`TOAST_UNDO_DURATION`), others 5. On a phone toasts sit
   above the tab bar, a live strip and a docked bar (`--above-bar`).
 - `Button busyLabel` (and `Action.busyLabel`): after 300ms of `busy` the label becomes a short
