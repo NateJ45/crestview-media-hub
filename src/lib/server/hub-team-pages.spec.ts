@@ -7,13 +7,15 @@ import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { CAPABILITY_NAMES, can, type AnyRole } from '#lib/capabilities.js';
 import { adminPages, mayOpenPage, settingsFinds, settingsPages } from '#lib/admin-nav.js';
 import { setTeamFeatures } from '#lib/team-features.js';
+import { TEAM_SWITCHES } from '#lib/team-feature-words.js';
 import { setTeamNames } from '#lib/team-names.js';
 import { reachesAll, teamReach } from '#lib/team-reach.js';
 import { mayEditEvent } from '#lib/events.js';
 import { setCatalog } from '#lib/catalog.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { seedRota } from './rota-seed.testutil';
-import { createTeam } from './teams-manage';
+import { createTeam, switchFeatures } from './teams-manage';
+import { saveShootTemplates } from './shoot-templates';
 import { loadTeamFeatures, loadTeamNames } from './teams-db';
 import { addTeamMember } from './team-members';
 import { createAnnouncement } from './announcements';
@@ -274,6 +276,91 @@ describe('every page a hub-added team leader can open', () => {
 		expect(
 			team.teamRows.flatMap((r: { teams: { team: string }[] }) => r.teams.map((t) => t.team))
 		).toEqual(['xyz']);
+	});
+});
+
+/**
+ * The whole of what the two listings hand a hub-added team's leader, field by field, so that a new
+ * field or row has to be looked at here. Both are cut on the server; nothing is hidden by a page.
+ */
+describe('Rota setup and All content, opened by typing the address', () => {
+	type Row = Record<string, unknown>;
+	const rowsOf = (c: { contentGroups: { rows: Row[] }[] }) =>
+		c.contentGroups.flatMap((g) => g.rows);
+	const bare = { by: null, at: null, unpublished: false, rowState: null };
+
+	/** Somebody on another team last changed a list All content shows. */
+	beforeEach(async () => {
+		await saveShootTemplates(
+			env.DB,
+			[{ id: 'c1', name: 'Choir night', kind: 'both' }],
+			'First list',
+			'Jordan Example'
+		);
+	});
+
+	it.each([
+		['off the rota', LEAD],
+		['on the rota', ON_ROTA]
+	])('Rota setup turns them away; Jobs lists their own jobs only: %s', async (_, roles) => {
+		const turned = await Promise.resolve()
+			.then(() => load('/admin/setup', roles))
+			.catch((e) => e);
+		expect(isRedirect(turned) && turned.location).toBe('/admin/setup?show=jobs');
+		const { jobs, ...rest } = await load('/admin/setup/jobs', roles);
+		expect(rest).toEqual({
+			only: true,
+			added: [{ team: 'xyz', name: 'Welcome', people: ['Pat Example'], unseen: [] }],
+			view: 'jobs',
+			views: ['jobs'],
+			marks: {},
+			upcoming: {},
+			people: [],
+			mine: { av: false, creative: false, worship: false }
+		});
+		expect(jobs.map((j: Row) => [j.key, j.team, j.name])).toEqual([['xyzDoor', 'xyz', 'Door']]);
+	});
+
+	it.each([
+		['off the rota', LEAD],
+		['on the rota', ON_ROTA]
+	])('All content is the one row they may write: %s', async (_, roles) => {
+		const c = await load('/admin/content', roles);
+		expect(Object.keys(c).sort()).toEqual(['contentGroups', 'contentTotal']);
+		expect(c.contentTotal).toBe(1);
+		expect(rowsOf(c)).toEqual([
+			{
+				id: 'news',
+				name: expect.any(String),
+				hint: expect.any(String),
+				href: '/my/news?manage=1',
+				...bare
+			}
+		]);
+	});
+
+	it('with every feature an admin can switch on, All content gains names of shared lists and nobody’s name', async () => {
+		const on = TEAM_SWITCHES.map((x) => x.feature).filter((x) => x !== 'seats');
+		const done = await switchFeatures(env.DB, 'Pat', ['admin'], 'xyz', ['seats'], ['seats', ...on]);
+		expect(done.ok).toBe(true);
+		await loadTeamFeatures(env.DB);
+		expect(await statusOf(() => load('/admin/setup', LEAD))).toBe(303);
+		const c = await load('/admin/content', LEAD);
+		const word = expect.any(String);
+		for (const r of rowsOf(c))
+			expect(r).toEqual({ id: word, name: word, hint: word, href: word, ...bare });
+		expect(rowsOf(c).map((r) => r.id)).toEqual([
+			'shoot-templates',
+			'shoot-reminders',
+			'social',
+			'brand',
+			'news',
+			'field-cards'
+		]);
+		expect(JSON.stringify(c)).not.toContain('Jordan');
+		// The same stored document does put a name beside the row for a leader of the built-in teams.
+		const creative = await load('/admin/content', CREATIVE);
+		expect(rowsOf(creative).find((r) => r.id === 'shoot-templates')?.by).toBe('Jordan Example');
 	});
 });
 
