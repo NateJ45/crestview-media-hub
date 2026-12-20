@@ -26,8 +26,6 @@
 	import type { YourPart } from '#lib/your-part.js';
 	import { Button, Segmented, Tabs, ViewMenu } from '#lib/components/ui/index.js';
 	import AddFile from '#lib/components/service/AddFile.svelte';
-	import AddService from '#lib/components/service/AddService.svelte';
-	import ChangeService from '#lib/components/service/ChangeService.svelte';
 	import DayHistory from '#lib/components/service/DayHistory.svelte';
 	import ServiceHeader from '#lib/components/service/ServiceHeader.svelte';
 	import DeletedServices from '#lib/components/service/DeletedServices.svelte';
@@ -159,6 +157,7 @@
 	const addFile = () =>
 		servicePanel.show({ title: 'Add a file', subtitle: dayShort(data.date), body: fileBody });
 
+	const done = () => servicePanel.close();
 	const made = (title: string, body: typeof changeBody) => ({
 		title,
 		get subtitle() {
@@ -262,23 +261,40 @@
 {#snippet partBody()}
 	{#key cant}<PartPanel {yours} {cant} />{/key}
 {/snippet}
+<!-- The leaders' own panels are seldom opened, so their code comes when they are. -->
+{#snippet coming()}<p>Getting this ready.</p>{/snippet}
+{#snippet lost()}<p>This did not load. Reload the page and try again.</p>{/snippet}
 {#snippet changeBody()}
-	<ChangeService {date} ondone={() => servicePanel.close()} />
+	{#await import('#lib/components/service/ChangeService.svelte')}
+		{@render coming()}
+	{:then m}
+		<m.default {date} ondone={done} />
+	{:catch}
+		{@render lost()}
+	{/await}
 {/snippet}
 {#snippet copyBody()}
-	<AddService mode="copy" {date} days={data.header.days} ondone={() => servicePanel.close()} />
+	{@render make('copy', data.header.days)}
 {/snippet}
 {#snippet templateBody()}
-	<AddService mode="template" {date} days={[]} ondone={() => servicePanel.close()} />
+	{@render make('template', [])}
 {/snippet}
-<!-- Leaders only and seldom opened, so its code comes when it is. -->
+{#snippet make(mode: 'copy' | 'template', days: string[])}
+	{#await import('#lib/components/service/AddService.svelte')}
+		{@render coming()}
+	{:then m}
+		<m.default {mode} {date} {days} ondone={done} />
+	{:catch}
+		{@render lost()}
+	{/await}
+{/snippet}
 {#snippet acts(mode: 'title' | 'clear' | 'delete')}
 	{#await import('#lib/components/service/ServiceActs.svelte')}
-		<p>Getting this ready.</p>
+		{@render coming()}
 	{:then m}
-		<m.default {mode} {date} ondone={() => servicePanel.close()} />
+		<m.default {mode} {date} ondone={done} />
 	{:catch}
-		<p>This did not load. Reload the page and try again.</p>
+		{@render lost()}
 	{/await}
 {/snippet}
 {#snippet titleBody()}
