@@ -10,7 +10,6 @@
 	import FrameRail from './frame/FrameRail.svelte';
 	import FramePanels from './frame/FramePanels.svelte';
 	import StudioCredit from './StudioCredit.svelte';
-	import WikiSearch from './wiki/WikiSearch.svelte';
 	import Landed from './search/Landed.svelte';
 	import SharedNotice from './SharedNotice.svelte';
 	import ActingBar from './ActingBar.svelte';
@@ -26,7 +25,7 @@
 	import { can } from '#lib/capabilities.js';
 	import { page } from '$app/state';
 	import { isPreviewing } from '#lib/home/preview.js';
-	import type { Snippet } from 'svelte';
+	import type { Component, Snippet } from 'svelte';
 
 	let {
 		children,
@@ -43,6 +42,10 @@
 	// Every post shows it is under way within 100ms, even a form with a plain `use:enhance`
 	// (DESIGN.md "Feedback"); it settles when the page's answer lands.
 	onMount(() => watchSubmits(document));
+	// The search window and everything it draws (about 20 KB) come straight after the page is up, not
+	// before it: pressing Search in that moment is kept (`searchState.open`) and opens as it lands.
+	let Search = $state<Component>();
+	onMount(() => void import('./wiki/WikiSearch.svelte').then((m) => (Search = m.default)));
 	$effect(() => {
 		// The answer: new data, a form result, an error or another address.
 		void [page.data, page.form, page.status, page.url.href];
@@ -70,7 +73,7 @@
 	</div>
 	<div class="tabs" data-tour-inset="bottom"><HubNav /></div>
 </div>
-<WikiSearch />
+{#if Search}<Search />{/if}
 <Landed />
 <ShortcutHelp />
 {#if who}<MusicBar /><InstallWatch /><PullRefresh /><FramePanels />{/if}

@@ -1559,5 +1559,257 @@ computers, and Cloudflare's own figures. What had made it slower since the 11 De
   settings took 388 ms, 138 without. Read the one thing you need (`frameSwitches`, `getHubSettings`,
   `listRooms`); the request shares it with the layout anyway.
 - **Never `db.batch` for reads.** Use `Promise.all`.
+- **Look before a housekeeping write in a load.** Closing shoot asks nobody answered ran an UPDATE on
+  every open of For you; the write emptied the request's read cache, so the page asked again. It now
+  looks first, as swaps and slot requests did (`expireAsks`).
+- **One wait, not a chain.** Search asked 17 questions one after another and now 7 (the index check,
+  who may see what, the synonyms, the pinned rows and the counts need nothing from each other);
+  Chat's own settings start beside the room list. The visibility rules are the same code.
+- **A component kit's index must not tie the kit together.** Every page imports from
+  `components/ui/index.ts`, so the bundler put every chart, table and board into one 50 KB file that
+  every signed-in page downloaded. `uiKitByPiece` in `vite.config.ts` marks that index as having no
+  effects of its own, so a page takes the pieces it uses. The search window loads just after the page
+  is up (`AppShell.svelte`), not before it.
 - **Getting chat rooms ready is spread out**: still every room (Nathan, 2026-12-05), but one request a
   room instead of three, the first dozen 250 ms apart and the rest 1.2 s apart.
+
+### Checks that keep it this way
+
+- `npm run ui:weight` (CI, after the build): the script each page sends on a first open, against
+  `scripts/page-weight.json`.
+- `npm run ui:queries` (CI, the walk shard): how many database reads a tap on each page makes, against
+  `scripts/page-queries.json`. Lines only go down by themselves (`-- --update`); raising one is an edit
+  by hand, with a reason in the pull request.
+
+### What a page sends, and a slow phone
+
+Script a first open sends (compressed), before > after `uiKitByPiece` and the later search window:
+`/my` 344 > 279 KB, a service date 432 > 386, a chat room 486 > 424, the live page 507 > 457 (the
+heaviest). Styles on `/my` 67 > about 45 KB. The public home sends about 5 KB more script than before.
+
+Simulated phone (CPU 4x slower, 1.6 Mbit/s, 150 ms, local build, middle of three), first paint:
+
+| Page              | Before | After  |
+| ----------------- | ------ | ------ |
+| `/my`             | 1.74 s | 1.27 s |
+| `/my/schedule`    | 1.66 s | 1.35 s |
+| A service date    | 2.10 s | 1.66 s |
+| `/my/learn`       | 1.76 s | 1.23 s |
+| `/my/team/people` | 1.63 s | 1.17 s |
+| `/my/chat`        | 1.72 s | 1.26 s |
+| `/admin`          | 1.86 s | 1.42 s |
+| `/sign-in`        | 1.44 s | 0.95 s |
+| `/`               | 1.94 s | 1.90 s |
+
+The signed-in pages move nothing after paint (layout shift 0). The public home's film starts at about
+5.8 s on this phone, as before; its still picture is up at about 3 s on the live site.
+
+### Tried and dropped, and left as it is
+
+- A smaller (minified) server build: no gain, taken out.
+- Loading the help tours after the page: the "?" button needs their words at first draw.
+- The five-minute pull (25 jobs) and its schedule: unchanged, except that the search index is compared
+  only when a part of it was rebuilt.
+- For you reads about 50 separate sources for a leader; it is the slowest weekly page left.
+
+### Every page, before and after
+
+Local build, 30 ms added to each database read, the middle of three, 2026-12-19. Server milliseconds and
+reads, before > after. "Tap" is a move inside the hub, "open" a first load. Signed-out pages show the
+time to the first byte.
+
+- Taps, 182 pages: typical 283 > 162 ms; over 400 ms: 36 > 7 pages.
+- First loads, 182 pages: typical 347 > 217 ms; over 400 ms: 50 > 14 pages.
+
+| Page                                            | As         | Tap ms     | Tap reads | Open ms    | Open reads |
+| ----------------------------------------------- | ---------- | ---------- | --------- | ---------- | ---------- |
+| `/my`                                           | leader     | 465 > 257  | 65 > 45   | 515 > 270  | 77 > 52    |
+| `/my/schedule`                                  | leader     | 276 > 179  | 8 > 8     | 330 > 218  | 27 > 24    |
+| `/my/chat`                                      | leader     | 497 > 273  | 29 > 30   | 533 > 373  | 44 > 45    |
+| `/my/chat/threads`                              | leader     | 475 > 263  | 29 > 30   | 424 > 318  | 42 > 43    |
+| `/my/learn`                                     | leader     | 331 > 215  | 27 > 21   | 443 > 250  | 39 > 31    |
+| `/my/team/people`                               | leader     | 394 > 159  | 41 > 21   | 407 > 190  | 55 > 32    |
+| `/my/tools`                                     | leader     | 375 > 142  | 23 > 14   | 283 > 234  | 23 > 23    |
+| `/admin/wiki`                                   | leader     | 296 > 232  | 11 > 9    | 344 > 293  | 25 > 23    |
+| `/admin/content`                                | leader     | 192 > 125  | 9 > 8     | 313 > 228  | 28 > 27    |
+| `/admin/media`                                  | leader     | 235 > 162  | 10 > 10   | 315 > 196  | 23 > 23    |
+| `/admin/worship`                                | leader     | 157 > 61   | 5 > 5     | 303 > 214  | 19 > 19    |
+| `/wiki`                                         | leader     | 222 > 72   | 6 > 5     | 298 > 199  | 19 > 18    |
+| `/my/settings`                                  | leader     | 233 > 149  | 12 > 12   | 304 > 215  | 24 > 24    |
+| `/my/details`                                   | leader     | 285 > 123  | 14 > 10   | 410 > 201  | 27 > 20    |
+| `/my/todos`                                     | leader     | 342 > 220  | 10 > 10   | 352 > 280  | 22 > 22    |
+| `/my/news`                                      | leader     | 281 > 228  | 8 > 8     | 315 > 273  | 20 > 20    |
+| `/my/for-you`                                   | leader     | 823 > 502  | 165 > 113 | 890 > 525  | 176 > 122  |
+| `/my/schedule/2027-01-03`                       | leader     | 608 > 389  | 80 > 65   | 587 > 451  | 91 > 76    |
+| `/my/schedule/2027-01-03?tab=people`            | leader     | 577 > 408  | 80 > 65   | 627 > 436  | 91 > 76    |
+| `/my/schedule/2027-01-03/print`                 | leader     | 391 > 289  | 25 > 25   | 347 > 248  | 36 > 36    |
+| `/worship-team`                                 | leader     | 331 > 239  | 41 > 41   | 500 > 298  | 59 > 59    |
+| `/worship-team/band`                            | leader     | 467 > 401  | 24 > 24   | 466 > 356  | 44 > 44    |
+| `/worship-team/band/sets`                       | leader     | 404 > 334  | 28 > 28   | 431 > 339  | 49 > 49    |
+| `/worship-team/band/me`                         | leader     | 189 > 96   | 7 > 7     | 340 > 264  | 28 > 28    |
+| `/admin`                                        | leader     | 657 > 382  | 118 > 79  | 1214 > 434 | 129 > 89   |
+| `/admin/all`                                    | leader     | 534 > 146  | 22 > 9    | 403 > 195  | 22 > 22    |
+| `/my/schedule?edit=1`                           | leader     | 272 > 158  | 8 > 8     | 312 > 211  | 27 > 24    |
+| `/my/schedule?view=weeks`                       | leader     | 298 > 169  | 8 > 8     | 323 > 208  | 27 > 24    |
+| `/my/schedule/month`                            | leader     | 212 > 114  | 6 > 6     | 291 > 197  | 17 > 17    |
+| `/my/team/people?team=av&view=roster`           | leader     | 389 > 155  | 41 > 21   | 412 > 196  | 55 > 32    |
+| `/admin/people/Pat`                             | leader     | 274 > 116  | 11 > 8    | 659 > 448  | 52 > 34    |
+| `/admin/people/roles`                           | leader     | 280 > 127  | 13 > 10   | 423 > 229  | 27 > 23    |
+| `/admin/enquiries`                              | leader     | 534 > 373  | 30 > 24   | 461 > 332  | 30 > 24    |
+| `/my/learn/team?view=levels`                    | leader     | 267 > 187  | 19 > 11   | 356 > 235  | 32 > 23    |
+| `/my/learn/team?view=board`                     | leader     | 288 > 180  | 19 > 11   | 410 > 231  | 32 > 23    |
+| `/my/learn/team?view=passed`                    | leader     | 276 > 163  | 21 > 11   | 420 > 196  | 34 > 23    |
+| `/my/news?manage=1`                             | leader     | 310 > 207  | 8 > 8     | 330 > 260  | 20 > 20    |
+| `/admin/setup`                                  | leader     | 202 > 134  | 9 > 9     | 287 > 222  | 23 > 23    |
+| `/admin/setup?show=jobs`                        | leader     | 192 > 117  | 6 > 6     | 326 > 196  | 24 > 20    |
+| `/admin/feedback?show=logs`                     | leader     | 256 > 196  | 16 > 16   | 296 > 221  | 28 > 28    |
+| `/admin/report`                                 | leader     | 403 > 304  | 29 > 24   | 396 > 256  | 43 > 37    |
+| `/admin/report?show=health`                     | leader     | 283 > 159  | 13 > 7    | 359 > 191  | 28 > 20    |
+| `/my/gear/faults`                               | leader     | 377 > 339  | 14 > 14   | 409 > 410  | 26 > 26    |
+| `/my/gear`                                      | leader     | 288 > 210  | 16 > 15   | 292 > 217  | 27 > 26    |
+| `/my/events?tab=meetings`                       | leader     | 320 > 201  | 22 > 18   | 380 > 205  | 33 > 27    |
+| `/admin/feedback`                               | leader     | 313 > 210  | 10 > 10   | 316 > 237  | 22 > 22    |
+| `/admin/wiki?kind=documents`                    | leader     | 310 > 213  | 11 > 9    | 368 > 259  | 25 > 23    |
+| `/admin/wiki?kind=courses`                      | leader     | 321 > 250  | 11 > 9    | 372 > 238  | 25 > 23    |
+| `/admin/wiki?kind=paths`                        | leader     | 307 > 209  | 11 > 9    | 381 > 259  | 25 > 23    |
+| `/admin/wiki?kind=links`                        | leader     | 299 > 223  | 11 > 9    | 364 > 266  | 25 > 23    |
+| `/admin/wiki?kind=questions`                    | leader     | 346 > 224  | 11 > 9    | 375 > 251  | 25 > 23    |
+| `/admin/wiki/library/add`                       | leader     | 223 > 120  | 8 > 7     | 331 > 208  | 22 > 21    |
+| `/admin/live`                                   | leader     | 277 > 165  | 7 > 7     | 349 > 208  | 21 > 21    |
+| `/admin/recap`                                  | leader     | 549 > 275  | 29 > 17   | 576 > 291  | 44 > 30    |
+| `/admin/stream`                                 | leader     | 236 > 173  | 7 > 7     | 271 > 204  | 21 > 21    |
+| `/my/schedule?view=weeks&suggest=1`             | leader     | 260 > 186  | 8 > 8     | 282 > 213  | 27 > 24    |
+| `/my/events?tab=manage`                         | leader     | 297 > 187  | 22 > 18   | 338 > 232  | 33 > 27    |
+| `/admin/wiki?kind=checklists`                   | leader     | 301 > 231  | 11 > 9    | 329 > 241  | 25 > 23    |
+| `/admin/staff`                                  | leader     | 329 > 241  | 24 > 13   | 380 > 197  | 39 > 26    |
+| `/admin/feedback?show=search`                   | leader     | 254 > 163  | 14 > 13   | 289 > 184  | 26 > 25    |
+| `/admin/feedback?show=speed`                    | leader     | 235 > 159  | 10 > 10   | 280 > 183  | 22 > 22    |
+| `/admin/people/safeguarding?view=under-18`      | leader     | 233 > 131  | 12 > 12   | 273 > 196  | 26 > 26    |
+| `/admin/people/safeguarding?view=children`      | leader     | 234 > 157  | 12 > 12   | 285 > 209  | 26 > 26    |
+| `/admin/people/roles?view=team`                 | leader     | 238 > 112  | 13 > 10   | 363 > 194  | 27 > 23    |
+| `/admin/people/roles?view=teams`                | leader     | 240 > 116  | 13 > 10   | 372 > 206  | 27 > 23    |
+| `/admin/enquiries?view=weeks`                   | leader     | 501 > 354  | 30 > 24   | 441 > 319  | 30 > 24    |
+| `/admin/first-sunday`                           | leader     | 177 > 121  | 6 > 6     | 270 > 210  | 20 > 20    |
+| `/admin/emails`                                 | leader     | 421 > 237  | 15 > 10   | 427 > 258  | 28 > 23    |
+| `/admin/switches`                               | leader     | 257 > 208  | 21 > 21   | 282 > 247  | 34 > 34    |
+| `/admin/switches?show=links`                    | leader     | 237 > 177  | 9 > 9     | 281 > 210  | 22 > 22    |
+| `/my/chat/r/leaders`                            | leader     | 424 > 273  | 29 > 30   | 833 > 871  | 39 > 40    |
+| `/my/chat/settings/rooms`                       | leader     | 406 > 257  | 29 > 30   | 554 > 490  | 44 > 45    |
+| `/my/brand`                                     | leader     | 178 > 111  | 6 > 6     | 263 > 200  | 18 > 18    |
+| `/my/galleries/5eed0000000a11e1/edit`           | leader     | 283 > 205  | 10 > 10   | 283 > 186  | 21 > 21    |
+| `/my/shoots`                                    | leader     | 302 > 222  | 19 > 19   | 366 > 240  | 29 > 29    |
+| `/my/shoots/spots/shtmap`                       | leader     | 366 > 284  | 11 > 11   | 334 > 269  | 22 > 22    |
+| `/my/shoots/card/photo?shoot=seed-shoot-picnic` | leader     | 283 > 193  | 8 > 8     | 316 > 242  | 20 > 20    |
+| `/my/social/reviews`                            | leader     | 195 > 116  | 8 > 8     | 270 > 196  | 20 > 20    |
+| `/my/social/reviews/rv5eed00000001`             | leader     | 332 > 248  | 10 > 10   | 336 > 251  | 22 > 22    |
+| `/admin/feedback?show=chat`                     | leader     | 290 > 192  | 13 > 13   | 311 > 223  | 25 > 25    |
+| `/my/requests?view=board`                       | leader     | 237 > 156  | 10 > 10   | 371 > 185  | 22 > 22    |
+| `/my/series?view=manage`                        | leader     | 342 > 191  | 11 > 11   | 365 > 224  | 22 > 22    |
+| `/admin/prep/loop`                              | leader     | 246 > 139  | 8 > 8     | 305 > 193  | 21 > 21    |
+| `/admin/report?show=songs`                      | leader     | 290 > 133  | 9 > 9     | 316 > 186  | 23 > 23    |
+| `/admin/licences`                               | leader     | 217 > 98   | 7 > 7     | 284 > 175  | 21 > 21    |
+| `/admin/people/safeguarding`                    | leader     | 248 > 144  | 12 > 12   | 347 > 209  | 26 > 26    |
+| `/my/learn/team?view=assigned`                  | leader     | 320 > 162  | 19 > 11   | 380 > 203  | 32 > 23    |
+| `/my/gear/map?view=manage`                      | leader     | 196 > 114  | 10 > 10   | 283 > 208  | 22 > 22    |
+| `/my/help?view=manage`                          | leader     | 250 > 161  | 9 > 8     | 300 > 163  | 20 > 19    |
+| `/admin/gear/map/sgnmap`                        | leader     | 561 > 331  | 17 > 17   | 463 > 356  | 31 > 31    |
+| `/admin/gear/plans/seedplan2`                   | leader     | 374 > 285  | 12 > 12   | 484 > 330  | 26 > 26    |
+| `/admin/gear/plans/seedplan2/sheet`             | leader     | 392 > 285  | 12 > 12   | 441 > 325  | 26 > 26    |
+| `/admin/shoots/spots/shtmap`                    | leader     | 323 > 238  | 13 > 13   | 384 > 285  | 26 > 26    |
+| `/admin/content/brand/logos`                    | leader     | 214 > 114  | 9 > 8     | 301 > 193  | 26 > 25    |
+| `/admin/content?show=pages`                     | leader     | 196 > 114  | 9 > 8     | 355 > 179  | 28 > 27    |
+| `/admin/emails?view=history`                    | leader     | 189 > 85   | 6 > 6     | 271 > 190  | 20 > 20    |
+| `/admin/content/field-cards`                    | leader     | 189 > 115  | 9 > 8     | 285 > 179  | 23 > 22    |
+| `/admin/switches?show=booth`                    | leader     | 189 > 108  | 7 > 7     | 277 > 180  | 21 > 21    |
+| `/my/team/people?team=creative&view=roster`     | leader     | 362 > 134  | 41 > 21   | 385 > 160  | 55 > 32    |
+| `/admin/report?show=health&team=creative`       | leader     | 238 > 148  | 9 > 7     | 376 > 204  | 25 > 20    |
+| `/admin/emails?view=creative`                   | leader     | 297 > 220  | 18 > 18   | 372 > 247  | 31 > 31    |
+| `/my/schedule/2027-01-03?tab=files`             | leader     | 618 > 407  | 80 > 65   | 674 > 494  | 91 > 76    |
+| `/my/schedule/2027-01-03?tab=shoots`            | leader     | 577 > 468  | 80 > 65   | 604 > 460  | 91 > 76    |
+| `/my/schedule/2027-01-03?tab=times`             | leader     | 603 > 459  | 80 > 65   | 547 > 480  | 91 > 76    |
+| `/my/help/creative`                             | leader     | 230 > 119  | 6 > 6     | 352 > 209  | 18 > 18    |
+| `/my/team/people?team=worship&view=band`        | leader     | 325 > 170  | 41 > 21   | 383 > 207  | 55 > 32    |
+| `/my/team/people?team=worship&view=choir`       | leader     | 328 > 201  | 41 > 21   | 382 > 197  | 55 > 32    |
+| `/admin/enquiries?view=band`                    | leader     | 548 > 375  | 30 > 24   | 442 > 332  | 30 > 24    |
+| `/my`                                           | volunteer  | 437 > 252  | 71 > 47   | 484 > 305  | 84 > 55    |
+| `/my/for-you`                                   | volunteer  | 521 > 428  | 101 > 73  | 585 > 384  | 113 > 83   |
+| `/my/news`                                      | volunteer  | 373 > 263  | 12 > 9    | 449 > 252  | 26 > 21    |
+| `/my/details`                                   | volunteer  | 270 > 144  | 14 > 10   | 386 > 254  | 28 > 21    |
+| `/my/settings`                                  | volunteer  | 216 > 135  | 11 > 11   | 304 > 218  | 24 > 24    |
+| `/my/tools`                                     | volunteer  | 456 > 127  | 21 > 11   | 297 > 208  | 21 > 21    |
+| `/my/team/people`                               | volunteer  | 253 > 133  | 14 > 11   | 375 > 213  | 27 > 23    |
+| `/my/team/people?team=creative`                 | volunteer  | 271 > 132  | 14 > 11   | 373 > 207  | 27 > 23    |
+| `/my/gear`                                      | volunteer  | 196 > 115  | 9 > 9     | 283 > 226  | 22 > 22    |
+| `/my/schedule/2027-01-03`                       | volunteer  | 400 > 277  | 49 > 42   | 400 > 298  | 61 > 54    |
+| `/my/schedule`                                  | volunteer  | 213 > 123  | 7 > 7     | 307 > 206  | 19 > 19    |
+| `/my/schedule?view=weeks`                       | volunteer  | 218 > 115  | 7 > 7     | 303 > 189  | 19 > 19    |
+| `/my/schedule?view=person`                      | volunteer  | 219 > 140  | 7 > 7     | 307 > 201  | 19 > 19    |
+| `/my/schedule/2027-01-03?tab=people`            | volunteer  | 407 > 265  | 49 > 42   | 400 > 296  | 61 > 54    |
+| `/my/schedule/2027-01-03/print`                 | volunteer  | 351 > 274  | 19 > 19   | 386 > 260  | 31 > 31    |
+| `/my/next-sunday`                               | volunteer  | 231 > 122  | 6 > 6     | 429 > 198  | 18 > 18    |
+| `/my/learn`                                     | volunteer  | 440 > 256  | 34 > 22   | 408 > 288  | 48 > 34    |
+| `/my/learn/progress`                            | volunteer  | 284 > 166  | 30 > 19   | 415 > 269  | 45 > 31    |
+| `/wiki/library`                                 | volunteer  | 222 > 89   | 6 > 5     | 357 > 220  | 21 > 20    |
+| `/wiki/library/record`                          | volunteer  | 266 > 64   | 6 > 5     | 281 > 223  | 22 > 21    |
+| `/my/learn/practice`                            | volunteer  | 177 > 116  | 6 > 6     | 279 > 195  | 19 > 19    |
+| `/my/learn/practice/signal-path`                | volunteer  | 189 > 119  | 7 > 6     | 284 > 207  | 20 > 19    |
+| `/my/learn/practice/on-cue`                     | volunteer  | 188 > 115  | 7 > 6     | 282 > 187  | 20 > 19    |
+| `/my/learn/practice/frame-it`                   | volunteer  | 192 > 114  | 7 > 6     | 322 > 181  | 20 > 19    |
+| `/my/learn/practice/find-the-fault`             | volunteer  | 190 > 121  | 7 > 6     | 311 > 186  | 20 > 19    |
+| `/my/learn/practice/which-first`                | volunteer  | 230 > 118  | 7 > 6     | 283 > 217  | 20 > 19    |
+| `/my/learn/desk`                                | volunteer  | 222 > 118  | 6 > 6     | 306 > 206  | 19 > 19    |
+| `/my/learn/desk?mode=try`                       | volunteer  | 237 > 111  | 6 > 6     | 306 > 217  | 19 > 19    |
+| `/my/learn/desk?mode=check`                     | volunteer  | 212 > 117  | 6 > 6     | 288 > 187  | 19 > 19    |
+| `/my/learn/slides`                              | volunteer  | 146 > 61   | 5 > 5     | 319 > 185  | 18 > 18    |
+| `/my/learn/slides?mode=try`                     | volunteer  | 152 > 70   | 5 > 5     | 327 > 196  | 18 > 18    |
+| `/my/learn/slides?mode=check`                   | volunteer  | 144 > 58   | 5 > 5     | 313 > 183  | 18 > 18    |
+| `/my/learn/stream`                              | volunteer  | 154 > 55   | 5 > 5     | 356 > 187  | 18 > 18    |
+| `/my/learn/stream?mode=try`                     | volunteer  | 178 > 59   | 5 > 5     | 328 > 185  | 18 > 18    |
+| `/my/learn/stream?mode=check`                   | volunteer  | 174 > 55   | 5 > 5     | 346 > 172  | 18 > 18    |
+| `/my/learn/practice/screens-on-cue`             | volunteer  | 222 > 120  | 7 > 6     | 332 > 188  | 20 > 19    |
+| `/my/learn/practice/stream-check`               | volunteer  | 259 > 108  | 7 > 6     | 317 > 170  | 20 > 19    |
+| `/my/swap`                                      | volunteer  | 386 > 161  | 16 > 13   | 336 > 156  | 27 > 24    |
+| `/my/open-jobs`                                 | volunteer  | 214 > 85   | 8 > 6     | 302 > 161  | 23 > 18    |
+| `/search?q=microphone`                          | volunteer  | 1664 > 285 | 51 > 21   | 1828 > 303 | 64 > 31    |
+| `/my/chat`                                      | volunteer  | 545 > 235  | 33 > 31   | 597 > 334  | 51 > 46    |
+| `/my/chat/r/team%3Aav`                          | volunteer  | 614 > 230  | 33 > 31   | 993 > 801  | 44 > 41    |
+| `/my/chat/r/room%3Aseedplanning2`               | volunteer  | 607 > 239  | 33 > 31   | 1135 > 884 | 44 > 41    |
+| `/my/chat/mentions`                             | volunteer  | 585 > 245  | 33 > 31   | 596 > 316  | 51 > 46    |
+| `/my/chat/ask`                                  | volunteer  | 616 > 235  | 33 > 31   | 682 > 256  | 45 > 42    |
+| `/my/todos`                                     | volunteer  | 223 > 146  | 8 > 8     | 333 > 188  | 21 > 21    |
+| `/my/requests`                                  | volunteer  | 287 > 132  | 8 > 8     | 359 > 177  | 21 > 21    |
+| `/my/series`                                    | volunteer  | 329 > 192  | 8 > 8     | 333 > 239  | 21 > 21    |
+| `/my/galleries`                                 | volunteer  | 379 > 230  | 9 > 9     | 301 > 220  | 21 > 21    |
+| `/my/galleries/5eed0000000a11e1`                | volunteer  | 355 > 240  | 9 > 9     | 297 > 222  | 21 > 21    |
+| `/my/gear/map/sgnmap`                           | volunteer  | 325 > 267  | 12 > 12   | 355 > 290  | 25 > 25    |
+| `/my/gear/map/sgnmap/cables`                    | volunteer  | 325 > 239  | 10 > 10   | 352 > 364  | 23 > 23    |
+| `/my/gear/upkeep`                               | volunteer  | 259 > 145  | 8 > 7     | 288 > 173  | 21 > 20    |
+| `/my/gear/wishlist`                             | volunteer  | 229 > 105  | 6 > 6     | 331 > 195  | 19 > 19    |
+| `/loop`                                         | volunteer  | 154 > 53   | 5 > 5     | 622 > 441  | 16 > 16    |
+| `/my/chat/threads`                              | volunteer  | 591 > 232  | 33 > 31   | 607 > 297  | 49 > 44    |
+| `/my/chat/saved`                                | volunteer  | 568 > 231  | 33 > 31   | 552 > 283  | 45 > 42    |
+| `/my/learn/library`                             | volunteer  | 330 > 145  | 14 > 10   | 356 > 186  | 27 > 23    |
+| `/my/learn/paths`                               | volunteer  | 417 > 144  | 15 > 9    | 426 > 174  | 28 > 21    |
+| `/my/learn/terms`                               | volunteer  | 175 > 60   | 5 > 5     | 295 > 181  | 18 > 18    |
+| `/wiki`                                         | volunteer  | 180 > 57   | 6 > 5     | 307 > 193  | 20 > 19    |
+| `/my/help`                                      | volunteer  | 236 > 169  | 9 > 8     | 344 > 172  | 21 > 20    |
+| `/my/checklist`                                 | volunteer  | 267 > 167  | 8 > 7     | 318 > 179  | 20 > 19    |
+| `/my/cant-make-it`                              | volunteer  | 344 > 262  | 21 > 16   | 362 > 251  | 32 > 27    |
+| `/my/check-in`                                  | volunteer  | 145 > 67   | 5 > 5     | 285 > 182  | 18 > 18    |
+| `/my/calendar`                                  | volunteer  | 197 > 118  | 9 > 9     | 265 > 223  | 20 > 20    |
+| `/my/events`                                    | volunteer  | 188 > 159  | 10 > 10   | 291 > 179  | 21 > 21    |
+| `/my/insights`                                  | volunteer  | 276 > 148  | 19 > 15   | 450 > 226  | 33 > 25    |
+| `/my/problem`                                   | volunteer  | 145 > 67   | 5 > 5     | 299 > 250  | 18 > 18    |
+| `/my/faith`                                     | volunteer  | 338 > 258  | 9 > 9     | 363 > 300  | 22 > 22    |
+| `/my/schedule/month`                            | volunteer  | 194 > 116  | 6 > 6     | 310 > 179  | 18 > 18    |
+| `/my/first-sunday`                              | volunteer  | 205 > 126  | 7 > 7     | 274 > 200  | 19 > 19    |
+| `/my/here`                                      | volunteer  | 145 > 54   | 5 > 5     | 284 > 189  | 18 > 18    |
+| `/my/story`                                     | volunteer  | 189 > 113  | 6 > 6     | 283 > 203  | 18 > 18    |
+| `/`                                             | signed out |            |           | 143 > 162  |            |
+| `/av`                                           | signed out |            |           | 283 > 160  |            |
+| `/creative`                                     | signed out |            |           | 150 > 166  |            |
+| `/worship`                                      | signed out |            |           | 151 > 162  |            |
+| `/watch`                                        | signed out |            |           | 193 > 170  |            |
+| `/learn`                                        | signed out |            |           | 194 > 154  |            |
+| `/try`                                          | signed out |            |           | 149 > 172  |            |
+| `/sign-in`                                      | signed out |            |           | 193 > 152  |            |

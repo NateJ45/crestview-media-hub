@@ -70,6 +70,13 @@ export const ASK_WORDS: Record<Exclude<AskOutcome, { ok: true }>['reason'], stri
 
 /** Close asks nobody answered in time: 'expired', so the leader hears and can ask again. */
 async function expireAsks(db: D1Database, now: Date): Promise<void> {
+	// Usually nothing is due: look first, as `sweepSwaps` does, so opening For you does not write (a
+	// write empties the request's read cache, and the page then asks again for what it had).
+	const due = await db
+		.prepare(`SELECT 1 AS d FROM shoot_asks WHERE status = 'open' AND expires_at <= ? LIMIT 1`)
+		.bind(now.toISOString())
+		.first();
+	if (!due) return;
 	await db
 		.prepare(
 			`UPDATE shoot_asks SET status = 'expired', answered_at = expires_at

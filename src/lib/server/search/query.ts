@@ -347,6 +347,10 @@ export async function searchUnits(
 	const fixed = await correct(db, scope, slots);
 	const symptom = symptomIn(q);
 
+	const filtered = !!(f.kind || f.room || f.job || f.status);
+	const pinnedP = filtered ? Promise.resolve<Row[]>([]) : pinnedRows(db, scope, q);
+	pinnedP.catch(() => {});
+
 	let match = matchFor(slots);
 	let rows = await matching(db, scope, match, f, 150);
 	let partial = false;
@@ -366,8 +370,7 @@ export async function searchUnits(
 		extra = found.filter((r) => r.kind === 'help' || r.kind === 'fix');
 		if (f.kind) extra = extra.filter((r) => r.kind === f.kind);
 	}
-	const filtered = !!(f.kind || f.room || f.job || f.status);
-	const pinned = filtered ? [] : await pinnedRows(db, scope, q);
+	const pinned = await pinnedP;
 	const near = filtered ? new Map<string, number>() : (opts.meaning ?? new Map<string, number>());
 	const alike = near.size ? await byUid(db, scope, [...near.keys()]) : [];
 
@@ -383,7 +386,11 @@ export async function searchUnits(
 	for (const w of symptom ?? []) terms.add(w);
 	const typed = slots.map((s) => s.typed);
 	const named = namedKinds(typed.flatMap((t) => t.split(' ')));
-	const helpful = await helpfulFor(db, list);
+	// A relaxed search counts only what it kept, not everything with any one word.
+	const [helpful, count] = await Promise.all([
+		helpfulFor(db, list),
+		rows.length && !partial ? counts(db, scope, match, f) : new Map<string, number>()
+	]);
 	// Glossary units are short, so bm25 scores them high; they never set the scale for the
 	// rest (a full glossary would otherwise squash every guide's relevance together).
 	const scale = rows.some((r) => r.kind !== 'term') ? rows.filter((r) => r.kind !== 'term') : rows;
@@ -439,9 +446,6 @@ export async function searchUnits(
 		return n < (row.kind === 'help' ? 1 : 2);
 	});
 
-	// A relaxed search counts only what it kept, not everything with any one word.
-	const count =
-		rows.length && !partial ? await counts(db, scope, match, f) : new Map<string, number>();
 	const perGroup = opts.perGroup ?? 4;
 	const groups: HitGroup[] = [];
 	// One line per card here: its steps are read on the card itself.

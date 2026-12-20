@@ -15,6 +15,10 @@ export interface RefreshResult {
 }
 
 async function signatures(db: D1Database, indexers: Indexer[], today: string) {
+	// A source's own stamp is read beside the counters, not after them.
+	const stamps = indexers.map((ix) =>
+		ix.stamp ? ix.stamp(db).catch(() => 'broken') : Promise.resolve('')
+	);
 	const [changes, built] = await Promise.all([
 		db.prepare(`SELECT topic, version FROM search_changes`).all<{
 			topic: string;
@@ -28,10 +32,10 @@ async function signatures(db: D1Database, indexers: Indexer[], today: string) {
 	const version = new Map(changes.results.map((r) => [r.topic, r.version]));
 	const was = new Map(built.results.map((r) => [r.source, r.signature]));
 	return Promise.all(
-		indexers.map(async (ix) => {
+		indexers.map(async (ix, i) => {
 			const signature = [
 				INDEX_VERSION,
-				ix.stamp ? await ix.stamp(db).catch(() => 'broken') : '',
+				await stamps[i],
 				ix.daily ? today : '',
 				...ix.topics.map((t) => version.get(t) ?? 0)
 			].join('|');

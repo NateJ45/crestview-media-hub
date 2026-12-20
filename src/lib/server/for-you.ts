@@ -214,12 +214,19 @@ const nudged: ForYouSource = {
 		const key = v.key ?? v.rota;
 		const band = bandOn(await getHubSettings(db));
 		const out: Draft[] = [];
-		for (const n of rows) {
-			const me = n.team === 'band' ? key : v.rota;
-			if (!me || (n.team === 'band' && !band)) continue;
-			const row = await getService(db, n.rowId);
-			if (!row) continue;
-			if (!(await unansweredFor(db, row, { band }))[n.team].includes(me)) continue;
+		// Each reminder's date and who has not answered it, all asked at once; null is nothing to say.
+		const open = await Promise.all(
+			rows.map(async (n) => {
+				const me = n.team === 'band' ? key : v.rota;
+				if (!me || (n.team === 'band' && !band)) return null;
+				const row = await getService(db, n.rowId);
+				if (!row || !(await unansweredFor(db, row, { band }))[n.team].includes(me)) return null;
+				return { n, me, row };
+			})
+		);
+		for (const o of open) {
+			if (!o) continue;
+			const { n, me, row } = o;
 			if (n.team === 'band')
 				out.push({
 					kind: 'band-seat',

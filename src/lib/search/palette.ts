@@ -55,9 +55,12 @@ export function pushRecent(list: Recent[], page: Recent, max = RECENT_MAX): Rece
 	return [page, ...list.filter((r) => r.href !== page.href)].slice(0, max);
 }
 
-/** "Fix it - My Sundays | Crestview Media Team" becomes "Fix it - My Sundays". */
+/** "(5) Fix it - My Sundays | Crestview Media Team" becomes "Fix it - My Sundays": no unread count. */
 export function pageTitle(documentTitle: string): string {
-	return documentTitle.replace(/\s*[|·]\s*Crestview.*$/i, '').trim();
+	return documentTitle
+		.replace(/^\(\d+\+?\)\s*/, '')
+		.replace(/\s*[|·]\s*Crestview.*$/i, '')
+		.trim();
 }
 
 const asResult = (i: SearchItem): SearchResult => ({

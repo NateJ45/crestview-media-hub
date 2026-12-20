@@ -30,6 +30,8 @@
 		"dev:session": "node scripts/dev-session.mjs",
 		"dev:seed": "node scripts/dev-seed.mjs",
 		"ui:budget": "node scripts/ui-budget.mjs",
+		"ui:weight": "node scripts/page-weight.mjs",
+		"ui:queries": "node scripts/page-queries.mjs",
 		"ui:tokens": "node scripts/ui-tokens.mjs",
 		"ui:align": "node scripts/ui-align.mjs",
 		"ui:space": "node scripts/ui-space.mjs",
