@@ -9,6 +9,9 @@
 
 	let { compact = false }: { compact?: boolean } = $props();
 
+	// The person's menu is in the page twice (popover and phone sheet): one shared radio name would
+	// leave only one of them with a choice marked.
+	const uid = $props.id();
 	let value = $state<string>('off');
 	onMount(() => {
 		value = soundEnabled() ? 'on' : 'off';
@@ -25,7 +28,7 @@
 	<Segmented
 		{options}
 		bind:value
-		name="sound"
+		name="sound-{uid}"
 		legend="Interface sounds"
 		onchange={(v) => {
 			setSoundEnabled(v === 'on');
