@@ -481,7 +481,7 @@ export interface BandSeatMail {
 
 function bandSeatBlocks(seats: BandSeatMail[]): MailBlock[] {
 	return seats.flatMap((s) => [
-		sectionTitle(`${monthDay(s.date)}, ${serviceName(s.service)}`),
+		sectionTitle(`${monthDay(s.date)}, ${serviceName(s.service, s.date)}`),
 		details([
 			['Your seat', s.position],
 			['Call time', s.callTime || 'To be confirmed'],
@@ -566,7 +566,10 @@ export function bandMonthlyBlocks(i: {
 			? [
 					sectionTitle('Your seats'),
 					details(
-						i.seats.map((s) => [monthDay(s.date), `${s.position}, ${serviceName(s.service)}`])
+						i.seats.map((s) => [
+							monthDay(s.date),
+							`${s.position}, ${serviceName(s.service, s.date)}`
+						])
 					)
 				]
 			: []),
@@ -629,7 +632,7 @@ export function choirWeekBlocks(i: {
 			? [details(i.services.map((s): [string, string] => [s.name, s.time]))]
 			: []),
 		...i.orders.flatMap((o) => [
-			sectionTitle(`${serviceName(o.service)} order of worship`),
+			sectionTitle(`${serviceName(o.service, i.date)} order of worship`),
 			bullets(o.titles)
 		]),
 		button('Open the worship page', hub(i.origin, '/worship-team'), { arrow: true }),

@@ -463,7 +463,7 @@ export function buildMonthly(i: MonthlyInput): EmailPreview {
 	if (mine) {
 		blocks.push(sectionTitle(`Your Sundays in ${i.month}`));
 		for (const d of i.sundays) {
-			const text = `${monthDay(d.date)}: ${d.jobs.map((j) => jobLine(j)).join('; ')}`;
+			const text = `${monthDay(d.date)}: ${d.jobs.map((j) => jobLine(j, false, d.date)).join('; ')}`;
 			blocks.push(sundayCard(d.date, d.jobs, i.origin, text));
 		}
 	} else {

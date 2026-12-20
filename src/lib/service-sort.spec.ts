@@ -150,6 +150,6 @@ describe('the seats of a row', () => {
 			'cont'
 		]);
 		expect(allSlots(slots).filter((k) => STORED.includes(k))).toEqual(stored);
-		expect(servicesOn(slots)).toEqual(['Traditional', 'Contemporary']);
+		expect(servicesOn(slots, '2026-12-06')).toEqual(['Contemporary', 'Traditional']);
 	});
 });

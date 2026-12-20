@@ -429,8 +429,8 @@ export const teamTours: Tour[] = [
 		steps: [
 			{
 				target: 'directory-filters',
-				title: 'Pick a team',
-				body: 'See who leads it, its jobs and who is on it.',
+				title: 'Pick a team or a job',
+				body: 'See who is on a team, who leads it, or who does a job.',
 				place: 'bottom'
 			},
 			{

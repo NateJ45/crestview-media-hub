@@ -72,7 +72,10 @@
 		card.special && card.note
 			? card.note
 			: card.jobs
-					.map((j) => `${serviceName(j.service)}${j.time ? `, ${withAmPm(j.time)}` : ''}`)
+					.map(
+						(j) =>
+							`${serviceName(j.service, card.special ? undefined : card.date)}${j.time ? `, ${withAmPm(j.time)}` : ''}`
+					)
 					.filter((v, i, a) => a.indexOf(v) === i)
 					.join('; ')
 	);

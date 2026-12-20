@@ -100,8 +100,8 @@ export function sourcesOf(
 		return {
 			key: `${row.id}|${id}`,
 			date: row.date,
-			label: `${serviceName(id)}, ${shortDate(row.date)}`,
-			name: serviceName(id),
+			label: `${serviceName(id, row.date)}, ${shortDate(row.date)}`,
+			name: serviceName(id, row.date),
 			type: key === 'cont' ? 'cont' : 'trad',
 			times: time ? [morning(time)] : [],
 			place:

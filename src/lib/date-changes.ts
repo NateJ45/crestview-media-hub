@@ -5,6 +5,7 @@
 import {
 	isFirstService,
 	needOn,
+	offOn,
 	serviceIdOf,
 	type Catalog,
 	type DateChange,
@@ -32,8 +33,10 @@ export function openSeatsOf(row: DatedRow, type: ServiceKey, job: string): SlotK
 		.sort((a, b) => parseSlot(a)!.seat - parseSlot(b)!.seat);
 }
 
-/** Whether a service is on a date: the first two always are, another one when it has a seat. */
+/** Whether a service is on a date: the first two are, another one when it has a seat; never one
+ *  deleted from the date. */
 export function typeOnDate(row: DatedRow, type: ServiceKey): boolean {
+	if (offOn(type, row.date)) return false;
 	if (isFirstService(serviceIdOf(type))) return true;
 	return seatsOf(row).some(
 		([slot, person]) => parseSlot(slot)?.part === type && (person ?? NOT_NEEDED) !== NOT_NEEDED
@@ -111,7 +114,9 @@ export function changedOn(cat: Catalog, row: DatedRow): TypeDiff[] {
 	const out: TypeDiff[] = [];
 	for (const t of cat.types) {
 		if (t.retired) continue;
-		const own = (cat.dated ?? []).filter((x) => x.date === row.date && x.type === t.key);
+		const own = (cat.dated ?? []).filter(
+			(x) => x.date === row.date && x.type === t.key && (x.field === 'time' || x.field === 'place')
+		);
 		const jobs = changedJobs(cat, t.key, row);
 		if (own.length || jobs.length) out.push({ type: t.key, own, jobs });
 	}

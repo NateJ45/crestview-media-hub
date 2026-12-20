@@ -68,11 +68,11 @@ export async function timesPart(
 			});
 			continue;
 		}
-		for (const name of servicesOn(row.slots)) {
+		for (const name of servicesOn(row.slots, row.date)) {
 			const t = serviceTime(meta?.setup ?? null, name, row.date, false);
 			services.push({
 				id: `${row.id}:${name}`,
-				title: serviceName(name),
+				title: serviceName(name, row.date),
 				time: t ? withAmPm(t) : null,
 				room: roomFor(name, row)
 			});

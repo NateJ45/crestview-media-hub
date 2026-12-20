@@ -75,6 +75,7 @@ import { listEvents, placesGivenTo, shortEvents, SHORT_DAYS } from './events.js'
 import { youthAccountOn } from './hub-settings.js';
 import { eventTimeWords, openWords, rolesOf, roleTeam } from '#lib/events.js';
 import { parseTeamRole, type TeamId } from '#lib/teams.js';
+import { SERVICE_GONE } from './service-acts.js';
 import { jobName, offersFor, swapSentence, swapsForAdmin, swapsOf } from './swaps.js';
 import { thanksFor } from './thanks.js';
 import { passkeyOfferFor } from './passkey-offer.js';
@@ -1421,16 +1422,20 @@ const swapNews: ForYouSource = {
 	cap: 'swaps.use',
 	async load(db, v) {
 		const swaps = await swapsOf(db, v.rota, daysAgo(v.now, 14));
-		return swaps
-			.filter((s) => s.status !== 'open' && (s.person === v.rota || s.taker === v.rota))
-			.map((s) => ({
-				kind: 'swap-news' as const,
-				key: `swap-news:${s.id}:${s.status}`,
-				at: s.decidedAt ?? s.agreedAt ?? s.createdAt,
-				title: `${SWAP_NEWS[s.status]}: ${day(s.serviceId)}`,
-				detail: `${swapSentence(s)}.`,
-				href: '/my/swap'
-			}));
+		return (
+			swaps
+				.filter((s) => s.status !== 'open' && (s.person === v.rota || s.taker === v.rota))
+				// Closed with its service: the leader tells them (service-acts.ts).
+				.filter((s) => s.outcome !== SERVICE_GONE)
+				.map((s) => ({
+					kind: 'swap-news' as const,
+					key: `swap-news:${s.id}:${s.status}`,
+					at: s.decidedAt ?? s.agreedAt ?? s.createdAt,
+					title: `${SWAP_NEWS[s.status]}: ${day(s.serviceId)}`,
+					detail: `${swapSentence(s)}.`,
+					href: '/my/swap'
+				}))
+		);
 	}
 };
 

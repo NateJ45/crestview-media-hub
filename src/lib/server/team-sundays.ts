@@ -3,7 +3,7 @@
 import type { Checklist, Service, Setup, SlotKey } from '#lib/rota-types.js';
 import { jobRoom, roomFor, serviceName, jobArrive } from '#lib/catalog.js';
 import { NOT_NEEDED } from '#lib/rota-types.js';
-import { allSlots, isExtraSlot, serviceSlots, servicesOn } from '#lib/slots.js';
+import { allSlots, isExtraSlot, serviceSlots, servicesOn, storedServices } from '#lib/slots.js';
 import { finishedToday, serviceDayFor } from '#lib/service-day.js';
 import { serviceMinutes } from '#lib/service-status.js';
 import {
@@ -84,7 +84,7 @@ function wholeSundayJob(
 	s: Service,
 	setup: Setup | null
 ): MyJob {
-	const on = servicesOn(s.slots, s.date);
+	const on = s.special ? storedServices(s.slots) : servicesOn(s.slots, s.date);
 	const times = on
 		.map((n) => serviceTime(setup, n, s.date, s.special))
 		.filter((t): t is string => !!t)
@@ -277,7 +277,7 @@ export async function handedBackFor(
 			when:
 				s.special && s.note
 					? s.note
-					: `${serviceName(job.service)}${time ? `, ${withAmPm(time)}` : ''}`,
+					: `${serviceName(job.service, s.date)}${time ? `, ${withAmPm(time)}` : ''}`,
 			coveredBy: holder ? firstName(holder) : null
 		});
 	}
@@ -482,7 +482,7 @@ export async function loadThisSunday(
 	const confirms = around.filter((c) => dayIds.has(c.serviceId));
 	const mine = (s: Service) => confirms.filter((c) => c.serviceId === s.id);
 	const rows: TeamRow[] = day.map((s) => {
-		const added = servicesOn(s.slots).slice(2);
+		const added = storedServices(s.slots).slice(2);
 		const of = (service: ServiceName, title?: string) =>
 			group(s, mine(s), service, rota, setup, title);
 		const groups = s.special

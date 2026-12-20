@@ -251,11 +251,15 @@ export interface TypeChange {
 	value: string;
 }
 
-/** One date's own time or place ("this date only"). */
+/**
+ * What one date has of its own: a service's time or place ("this date only"), its title, or `off`,
+ * a service deleted from that date alone (service-acts.ts). A special service's title is kept under
+ * its row's id instead of a service type's key.
+ */
 export interface DateChange {
 	date: string;
 	type: ServiceKey;
-	field: 'time' | 'place';
+	field: 'time' | 'place' | 'off' | 'title';
 	value: string;
 }
 
@@ -385,10 +389,25 @@ export function serviceType(service: ServiceName): ServiceType {
 	return findService(service) ?? DEFAULT_CATALOG.types[0];
 }
 
-/** The words people see for a service: its name in Rota setup. Anything else comes back as is. */
-export function serviceName(service: string): string {
-	return findService(service)?.name ?? service;
+/**
+ * The words people see for a service: its name in Rota setup. Anything else comes back as is. Give
+ * the date wherever one date's service is named: then its title, if it has one, is said too.
+ */
+export function serviceName(service: string, date?: string): string {
+	const type = findService(service);
+	if (!type) return service;
+	const title = date ? titleOn(type.key, date) : '';
+	return title ? `${type.name}: ${title}` : type.name;
 }
+
+/** The title leaders gave a service on one date, '' when none. `key`: its type, or a special's row. */
+export const titleOn = (key: string, date: string, dated = current.dated): string =>
+	dated?.find((x) => x.field === 'title' && x.date === date.slice(0, 10) && x.type === key)
+		?.value ?? '';
+
+/** Whether a service that is usually on has been deleted from one date (`servicesOn`, slots.ts). */
+export const offOn = (key: string, date: string, dated = current.dated): boolean =>
+	!!dated?.some((x) => x.field === 'off' && x.date === date.slice(0, 10) && x.type === key);
 
 /** Every service id in the leaders' order; retired ones only when asked for. */
 export const serviceIds = (retired = false): ServiceName[] =>

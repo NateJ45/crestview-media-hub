@@ -13,7 +13,8 @@
 		today,
 		days,
 		hrefFor,
-		label = 'Change date'
+		label = 'Change date',
+		short = false
 	}: {
 		/** The date the page is on; '' on the list. */
 		date: string;
@@ -22,6 +23,8 @@
 		days: string[];
 		hrefFor: (date: string) => string;
 		label?: string;
+		/** Under 480px the icon alone (its words stay its name), for a row with little room. */
+		short?: boolean;
 	} = $props();
 
 	const uid = $props.id();
@@ -71,6 +74,8 @@
 	bind:this={btn}
 	type="button"
 	class="open"
+	class:short
+	title={short ? label : undefined}
 	aria-haspopup="dialog"
 	aria-expanded={open || sheet}
 	aria-controls="cal-{uid}"
@@ -119,6 +124,21 @@
 	@media (pointer: coarse) {
 		.open {
 			min-height: var(--btn-h-lg);
+		}
+	}
+	@media (max-width: 479.98px) {
+		.short {
+			flex: none;
+			justify-content: center;
+			min-width: var(--btn-h-lg);
+			min-height: var(--btn-h);
+		}
+		.short span {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
 		}
 	}
 	.open:hover {

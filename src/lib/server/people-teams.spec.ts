@@ -422,8 +422,9 @@ describe('the same people all day', () => {
 it('every team has the same card, and a volunteer’s has no controls', async () => {
 	const { people, teams } = await load('admin');
 	const html = (t: (typeof teams)[number]) =>
-		render(TeamCard, { props: { team: t, people: people.filter((p) => p.teams.includes(t.id)) } })
-			.body;
+		render(TeamCard, {
+			props: { team: t, people: people.filter((p) => p.teams.includes(t.id)), onadd: () => {} }
+		}).body;
 	for (const t of teams.filter((x) => x.id !== 'youth')) {
 		expect(html(t)).toContain('Different people at each service');
 		expect(html(t)).toContain('Add someone');

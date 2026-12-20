@@ -10,7 +10,10 @@ import {
 	catalog,
 	jobOn,
 	jobRecord,
+	offOn,
 	serviceIdOf,
+	serviceKeyOf,
+	type DateChange,
 	type Job,
 	type ServiceKey,
 	type TypeJob
@@ -280,14 +283,45 @@ export function hideRetiredSeats(
 }
 
 /**
- * The services on a row: the first two always, and an added one when the row has a seat of it
- * that is not marked not needed. So a date from before a service began, or after it stopped, does
- * not have it. Earliest first when the date is given.
+ * A service deleted from one date (service-acts.ts) leaves the rota: its seats read as not needed
+ * and a date with no service left is not there at all. Like a retired job's, only the mirror is
+ * changed: the stored seats stay, so bringing it back puts every person back. Returns what is left.
  */
-export function servicesOn(slots: SlotsLike, date?: string): ServiceName[] {
+export function withoutDeleted<T extends { date: string; special: boolean } & WithTeamSeats>(
+	rows: readonly T[],
+	dated: readonly DateChange[]
+): T[] {
+	const off = dated.filter((x) => x.field === 'off');
+	if (!off.length) return [...rows];
+	return rows.filter((r) => {
+		const gone = new Set(
+			r.special ? [] : off.filter((x) => x.date === r.date.slice(0, 10)).map((x) => x.type)
+		);
+		if (!gone.size) return true;
+		for (const slots of [r.slots, r.teamSlots ?? {}] as Record<string, string | undefined>[])
+			for (const k of Object.keys(slots))
+				if (gone.has(parseSlot(k)?.part ?? '')) slots[k] = NOT_NEEDED;
+		return storedServices(r.slots).some((id) => !gone.has(serviceKeyOf(id)));
+	});
+}
+
+/** The services a row's seats make, whatever was deleted from its date, in the stored order. */
+export function storedServices(slots: SlotsLike): ServiceName[] {
 	const has = new Set<ServiceName>(extraSlots(slots).map((k) => serviceIdOf(parseSlot(k)!.part)));
-	const on = ['Traditional', 'Contemporary', ...addedServices().filter((id) => has.has(id))];
-	return date ? inTimeOrder(on, date) : on;
+	return ['Traditional', 'Contemporary', ...addedServices().filter((id) => has.has(id))];
+}
+
+/**
+ * The services on a row, earliest first: the first two, and an added one when the row has a seat of
+ * it that is not marked not needed. So a date from before a service began, or after it stopped, does
+ * not have it, and nor does a date a leader deleted it from: a Sunday may have one service. The date
+ * is asked for because of that.
+ */
+export function servicesOn(slots: SlotsLike, date: string): ServiceName[] {
+	return inTimeOrder(
+		storedServices(slots).filter((id) => !offOn(serviceKeyOf(id), date)),
+		date
+	);
 }
 
 /** The seats a person holds on a row. */
@@ -338,3 +372,9 @@ export function coverage(slots: SlotsLike, date?: string): Coverage[] {
 }
 
 export type { ServiceSlotKey };
+
+/** Whether a place belongs to a usual service that has been deleted from that date. */
+export const seatGone = (slot: string, row: { date: string; special: unknown }): boolean => {
+	const part = String(row.special) === '1' || row.special === true ? '' : parseSlot(slot)?.part;
+	return !!part && part !== 'day' && offOn(part, row.date);
+};

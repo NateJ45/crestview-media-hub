@@ -59,8 +59,8 @@ describe('adding a service', () => {
 				.filter((s) => s.startsWith(k))
 				.sort()
 		).toEqual([`${k}:camera:1`, `${k}:camera:2`, `${k}:sound:1`]);
-		expect(servicesOn(h.seats(second.service_id))).toContain(k);
-		expect(servicesOn(h.seats(first.service_id))).not.toContain(k);
+		expect(servicesOn(h.seats(second.service_id), second.date)).toContain(k);
+		expect(servicesOn(h.seats(first.service_id), first.date)).not.toContain(k);
 		expect(serviceName(k)).toBe('Evening');
 		expect(serviceTime(null, k, second.date)).toBe('17:00');
 	});
@@ -101,10 +101,10 @@ describe('adding a service', () => {
 			.run(first.service_id, `${k}:sound:1`);
 		expect(await h.run(stop)).toMatchObject({ ok: true });
 		await loadCatalog(h.db);
-		expect(servicesOn(h.seats(first.service_id))).not.toContain(k);
+		expect(servicesOn(h.seats(first.service_id), first.date)).not.toContain(k);
 		await h.run({ ...stop, retired: false });
 		await loadCatalog(h.db);
-		expect(servicesOn(h.seats(first.service_id))).toContain(k);
+		expect(servicesOn(h.seats(first.service_id), first.date)).toContain(k);
 	});
 
 	it('never touches the first two services', async () => {

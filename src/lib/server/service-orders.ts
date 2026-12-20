@@ -9,6 +9,7 @@
 // same batch, so an earlier version can be put back. Archive, never delete. Audit rows carry ids only. Nothing here sends mail.
 //
 // These helpers do not check who is asking: routes call requireCan(locals, 'worship.manage').
+import { offOn, serviceKeyOf } from '#lib/catalog.js';
 import {
 	checkServiceItems,
 	isOrderSource,
@@ -93,15 +94,24 @@ const JOIN_MAX_MS = 60 * 60_000;
 async function writeAndRecord(
 	db: D1Database,
 	write: D1PreparedStatement,
-	h: {
-		serviceId: string;
-		service: string;
-		version: number;
-		kind: HistoryKind;
-		by: string;
-		at: string;
-	}
+	h: Recorded
 ): Promise<boolean> {
+	const [first] = await db.batch(withHistory(db, write, h));
+	return first.meta.changes > 0;
+}
+interface Recorded {
+	serviceId: string;
+	service: string;
+	version: number;
+	kind: HistoryKind;
+	by: string;
+	at: string;
+}
+function withHistory(
+	db: D1Database,
+	write: D1PreparedStatement,
+	h: Recorded
+): D1PreparedStatement[] {
 	const row = `FROM service_orders o WHERE o.service_id = ? AND o.service = ? AND o.version = ?
 	   AND o.updated_at = ? AND o.updated_by = ?`;
 	const at = Date.parse(h.at);
@@ -138,8 +148,7 @@ async function writeAndRecord(
 			)
 			.bind(h.kind, ...who)
 	);
-	const [first] = await db.batch(statements);
-	return first.meta.changes > 0;
+	return statements;
 }
 
 /** The editor's view of one service's order, archived or not; null when nothing was ever started. */
@@ -421,6 +430,35 @@ export async function archiveServiceOrder(
 	return { ok: true, row: (await getServiceOrder(db, input.serviceId, input.service))! };
 }
 
+/**
+ * An order put away with "Clear this service", or brought back by its Undo with what people saw, as
+ * statements of the batch that does the rest (service-acts.ts).
+ */
+export function putAwayOrder(
+	db: D1Database,
+	input: { serviceId: string; service: string; expectedVersion: number; by: string },
+	kind: 'archive' | 'restore',
+	at: string
+): D1PreparedStatement[] {
+	return withHistory(
+		db,
+		db
+			.prepare(
+				`UPDATE service_orders SET archived_at = ?1, version = version + 1, updated_at = ?2, updated_by = ?3
+				 WHERE service_id = ?4 AND service = ?5 AND version = ?6`
+			)
+			.bind(
+				kind === 'archive' ? at : null,
+				at,
+				input.by,
+				input.serviceId,
+				input.service,
+				input.expectedVersion
+			),
+		{ ...input, version: input.expectedVersion + 1, kind, at }
+	);
+}
+
 // ---------- history ----------
 
 /** The order as it stood after one change. Leaders only, like the working copy. */
@@ -595,7 +633,8 @@ export async function sharedOrdersBetween(
 	try {
 		const { results } = await db
 			.prepare(
-				`SELECT o.service_id, o.service, o.shared_items, o.shared_at, s.date FROM service_orders o
+				`SELECT o.service_id, o.service, o.shared_items, o.shared_at, s.date, s.special
+				 FROM service_orders o
 				 JOIN services s ON s.id = o.service_id
 				 WHERE s.date >= ? AND s.date <= ? AND o.shared_items IS NOT NULL AND o.archived_at IS NULL
 				 ORDER BY s.date, s.sort, o.service`
@@ -607,8 +646,11 @@ export async function sharedOrdersBetween(
 				shared_items: string | null;
 				shared_at: string | null;
 				date: string;
+				special: number;
 			}>();
-		const rows = results ?? [];
+		const rows = (results ?? []).filter(
+			(r) => r.special || !offOn(serviceKeyOf(r.service), r.date)
+		);
 		const shared = await withKeys(db, rows);
 		const dates = new Map(rows.map((r) => [`${r.service_id}|${r.service}`, r.date]));
 		return shared.map((o) => ({ ...o, date: dates.get(`${o.serviceId}|${o.service}`)! }));

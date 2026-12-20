@@ -36,8 +36,11 @@ import {
 	isTeamSeat,
 	parseSlot,
 	partSeats,
+	seatGone,
 	serviceSlots,
-	trainingJobOf
+	slotKeyFor,
+	trainingJobOf,
+	type SeatPart
 } from '#lib/slots.js';
 import { CATALOG_LIMITS, readCatalog, readTypeJobs, retiredJob } from './catalog.js';
 import { isDesk } from '#lib/team-pick.js';
@@ -956,6 +959,9 @@ async function retryRow(
 const sundayWrite = (c: Ctx, id: string) => (row: Row, v: number, ch: Row) =>
 	guardedUpdate(c, 'sundays', { service_id: id }, v, row, ch);
 
+/** Said to a press from a page opened before the service was deleted. */
+const SERVICE_GONE_WORDS = 'That service has been deleted from this date. Open the page again.';
+
 /** One Schedule cell (a job, the note, Standby or Learning), guarded by `expected` and the row version. */
 async function setCell(
 	c: Ctx,
@@ -977,6 +983,7 @@ async function setCell(
 		(row) => {
 			// Only a seat the date has can be filled; `addSeat` makes one.
 			if (row[col] === undefined) return notFound('That job is not on that date.');
+			if (isAvSlot(cell) && seatGone(cell, row as never)) return notFound(SERVICE_GONE_WORDS);
 			if (retired && value !== NOT_NEEDED && row.date > retired.on)
 				return invalid(`${retired.name} is no longer used. Bring it back in Rota setup first.`);
 			return expected !== undefined && expected.trim() !== row[col]
@@ -1029,6 +1036,8 @@ async function addSeatHub(
 		() => sundayRow(c, a.id),
 		'That Sunday is not on the rota.',
 		(row) => {
+			if (part !== 'day' && seatGone(slotKeyFor(part as SeatPart, a.job), row as never))
+				return notFound(SERVICE_GONE_WORDS);
 			const has = Object.fromEntries(
 				[...SERVICE_SLOT_KEYS, ...Object.keys(row).filter(isExtraSlot)].map((k) => [
 					k,
@@ -1080,8 +1089,9 @@ async function cantMakeItHub(c: Ctx, a: Extract<Action, { action: 'cantMakeIt' }
 			const holds = [...SERVICE_SLOT_KEYS, ...(Object.keys(row).filter(isExtraSlot) as SlotKey[])]
 				.sort(bySlot)
 				// A team added in the hub has its own "I can't make it" (team-part.ts).
-				.filter((k) => !isTeamSeat(k) && row[colOf(k)] === a.by);
-			if (a.expected !== undefined && holds.join(',') !== jobs.join(','))
+				.filter((k) => !isTeamSeat(k) && !seatGone(k, row as never) && row[colOf(k)] === a.by);
+			const asked = jobs.filter((k) => !seatGone(k, row as never));
+			if (a.expected !== undefined && holds.join(',') !== asked.join(','))
 				return stale(holds.join(','));
 			const out: Row = { away: awayText([...awayList(row.away), a.by]) };
 			for (const k of holds) out[colOf(k)] = '';
@@ -1749,7 +1759,7 @@ async function applyDraftHub(c: Ctx, a: Extract<Action, { action: 'applyDraft' }
 				const out: Row = {};
 				for (const col of DRAFT_COLS) {
 					const v = d[col] ?? '';
-					if (row[col] || !v) continue;
+					if (row[col] || !v || seatGone(col, row as never)) continue;
 					if (v !== NOT_NEEDED && (away.has(v) || !onRota.has(v) || on.has(v))) continue;
 					out[col] = v;
 					if (v !== NOT_NEEDED) on.add(v);

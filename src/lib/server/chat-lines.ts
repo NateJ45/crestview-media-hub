@@ -5,7 +5,7 @@
 // off unless chat and "Rooms that make themselves" are on and the kind is switched on), name
 // nobody, and never throw. chat-hub.ts is loaded lazily so the work modules stay free of the chat
 // code (no import cycle), and the socket nudge is sent when the Worker env is there.
-import { addedServices, isFirstService, serviceName } from '#lib/catalog.js';
+import { serviceName } from '#lib/catalog.js';
 import { orderedServiceIds } from '#lib/service-sort.js';
 import { servicesOn } from '#lib/slots.js';
 import { servicesInRange } from './db.js';
@@ -196,11 +196,8 @@ export async function recapLine(db: D1Database, date: string, now = new Date()) 
 async function dayCrewRooms(db: D1Database, date: string): Promise<string[]> {
 	const { crewRoomsOn } = await import('./chat-hub.js').catch(() => ({ crewRoomsOn: null }));
 	if (!crewRoomsOn) return [];
-	const rooms = crewRoomsOn(date);
-	if (!addedServices().length) return rooms;
 	const row = (await servicesInRange(db, date, date).catch(() => [])).find((r) => !r.special);
-	const added = row ? servicesOn(row.slots).filter((s) => !isFirstService(s)) : [];
-	return [...rooms, ...added.flatMap((s) => crewRoomsOn(date, s))];
+	return row ? servicesOn(row.slots, date).flatMap((s) => crewRoomsOn(date, s)) : crewRoomsOn(date);
 }
 
 /** How the day's stream ran (counts only, from the booth bridge): that Sunday's crew rooms. */
