@@ -219,7 +219,13 @@ export const STAMPED_TABLES: Set<string> = new Set([
 	'away_dates',
 	'newcomer_welcome',
 	'av_people',
-	'user'
+	'user',
+	// The band's services, places and answers: the Services list counts open places from them
+	// (service-page/open-places.ts). Written when a leader or a player does something, never all day.
+	'band_services',
+	'band_slots',
+	'band_confirmations',
+	'band_declines'
 ]);
 /** For a table only one module may name (guardians.ts): that module adds it as it loads. */
 export function stampTable(name: string): string {

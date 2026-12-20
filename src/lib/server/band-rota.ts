@@ -29,7 +29,7 @@ import {
 	type SkillLevel
 } from '#lib/band.js';
 import type { HubSettings } from '#lib/hub-settings.js';
-import type { Person, Snapshot } from '#lib/rota-types.js';
+import type { Person, Service, Snapshot } from '#lib/rota-types.js';
 import { isGuestKey } from '#lib/worship-access.js';
 import { bandFirst, bandShort, guestExists, guestNames } from './band-names.js';
 import { audit, listPeople, servicesInRange } from './db.js';
@@ -754,6 +754,48 @@ export async function listBandServices(
 				seats
 			};
 		});
+}
+
+/**
+ * The band services a Sunday is going to have, for dates where the hub has not made them yet (it
+ * makes them when someone opens the date): every place open, so a count is the same before and
+ * after that first look. Reads only; `have` is what `listBandServices` gave for the same rows.
+ */
+export async function bandToCome(
+	db: D1Database,
+	rows: readonly Service[],
+	have: readonly BandServiceView[]
+): Promise<BandServiceView[]> {
+	const made = new Set(have.map((s) => s.date));
+	const missing = rows.filter((r) => !r.special && !made.has(r.date));
+	if (!missing.length) return [];
+	const [positions, numbers] = await Promise.all([listPositions(db), readBandNumbers(db)]);
+	return missing.flatMap((r) =>
+		servicesOn(r.slots, r.date)
+			.filter(isFirstService)
+			.flatMap((name): BandServiceView[] => {
+				const kind = serviceKeyOf(name) as 'cont' | 'trad';
+				// Needed when it usually has a band, the rule `ensureBandServices` makes them by.
+				if (!numbers.usual.some((u) => u.type === kind && !u.optional && u.needed > 0)) return [];
+				const key = serviceKey(r.id, kind);
+				const seats = seatsOf(bandTemplateFor(numbers, key, r.date, positions), positions);
+				return [
+					{
+						key,
+						serviceId: r.id,
+						date: r.date,
+						kind,
+						name: '',
+						needed: true,
+						callTime: '',
+						rehearsalAt: '',
+						notes: '',
+						version: 0,
+						seats: seats.map((x, n) => ({ ...x, slotId: -1 - n, person: '', version: 0 }))
+					}
+				];
+			})
+	);
 }
 
 export type SlotResult =

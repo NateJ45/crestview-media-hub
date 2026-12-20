@@ -2,6 +2,7 @@
 // docs/SERVICE-PAGE-PLAN.md, docs/REFERENCE.md "Service page"). This file is the shared, pure side:
 // the types the loader fills and the tabs draw, the tab list, and the counting, folding, naming and
 // ordering rules, so each can be tested without a database. Nothing here reads a table.
+import { plural } from './format.js';
 import type { OrderEditorData } from './service-order-edit.js';
 import type { ServiceName } from '#lib/team.js';
 import { addedJobTeams } from '#lib/team-reach.js';
@@ -317,6 +318,16 @@ export function tallyWords(yes: number, filled: number): string {
 	const waiting = Math.max(0, filled - yes);
 	return waiting ? `${yes} yes, ${waiting} waiting` : `${yes} yes`;
 }
+
+/** The places of one rota row, every team on its page together. */
+export interface PlaceCount {
+	open: number;
+	total: number;
+}
+
+/** "4 places open", "All filled" when every place of every team is, '' when there is none to count. */
+export const openWords = (p: PlaceCount | undefined): string =>
+	!p?.total ? '' : p.open ? `${plural(p.open, 'place')} open` : 'All filled';
 
 /** "1 needed", "2 needed". */
 export const neededWords = (n: number): string => `${n} needed`;
