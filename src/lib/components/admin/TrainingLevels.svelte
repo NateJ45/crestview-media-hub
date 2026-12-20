@@ -72,7 +72,7 @@
 </script>
 
 {#if training.length === 0}
-	<EmptyState title="No training marks yet" icon="route">
+	<EmptyState art="certificate" title="No training marks yet" icon="route">
 		Everyone on the rota gets a row here when the hub tidies the rota on Monday.
 	</EmptyState>
 {:else}

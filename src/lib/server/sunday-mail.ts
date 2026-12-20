@@ -15,7 +15,8 @@ import { calendarFile, cardCalendar } from './calendar-feed.js';
 import { stillTrue } from './schedule-notices.js';
 import { coverAskBlocks, coveredBlocks, rotaChangeBlocks, swapBlocks } from './member-blocks.js';
 import { askSuggestedAv } from './suggested-asks.js';
-import { mailJobs, serviceOn } from './mail-words.js';
+import { mailJobs } from './mail-words.js';
+import { serviceOn } from '#lib/service-words.js';
 import { toCard } from './team-sundays.js';
 import {
 	kindOn,

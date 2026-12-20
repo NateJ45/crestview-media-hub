@@ -161,7 +161,9 @@ export async function loadServicePage(
 		can(roles, 'choir.manage') && !viewer.acting && date >= today
 			? streamed(() => choirPart(db, viewer, date, today, opts.bandSalt ?? ''), null)
 			: null;
-	const line = rows.find((r) => r.special && r.note)?.note ?? seriesFor(series, date)?.title ?? '';
+	// A day can hold two specials: the line under the date says both.
+	const specials = rows.filter((r) => r.special && r.note).map((r) => r.note);
+	const line = specials.join(' and ') || (seriesFor(series, date)?.title ?? '');
 	const header: ServiceHeader = {
 		date,
 		title: dayTitle(date),

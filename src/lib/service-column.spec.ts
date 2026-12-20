@@ -57,6 +57,11 @@ describe('columnLines', () => {
 		});
 	});
 
+	it('folds a special service to its time, not its long name', () => {
+		const services = [{ title: 'Christmas Eve, late service at 11:00 pm', time: null }];
+		expect(columnLines(data({ times: times({ services }) })).times?.words).toBe('11:00 pm');
+	});
+
 	it('folds Times to the times themselves', () => {
 		expect(columnLines(data({ times: times() })).times).toEqual({
 			words: '9:00 am',

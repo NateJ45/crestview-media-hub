@@ -510,7 +510,7 @@ export async function noticesFor(
 ): Promise<ReviewNotice[]> {
 	if (!me) return [];
 	const out: ReviewNotice[] = [];
-	const comments = await db
+	const commentsP = db
 		.prepare(
 			`SELECT v.id AS vid, v.n, v.review_id, r.title, COUNT(c.id) AS n_comments,
 			        MAX(c.created_at) AS last_at
@@ -529,17 +529,7 @@ export async function noticesFor(
 			n_comments: number;
 			last_at: string;
 		}>();
-	for (const r of comments.results)
-		out.push({
-			key: `review-comments:${r.vid}:${r.n_comments}`,
-			kind: 'comments',
-			reviewId: r.review_id,
-			title: r.title,
-			version: r.n,
-			at: r.last_at,
-			count: r.n_comments
-		});
-	const decided = await db
+	const decidedP = db
 		.prepare(
 			`SELECT v.id AS vid, v.n, v.review_id, r.title, v.decision, v.decided_at
 			 FROM video_versions v JOIN video_reviews r ON r.id = v.review_id AND r.archived_at IS NULL
@@ -556,6 +546,17 @@ export async function noticesFor(
 			decision: string;
 			decided_at: string;
 		}>();
+	const [comments, decided] = await Promise.all([commentsP, decidedP]);
+	for (const r of comments.results)
+		out.push({
+			key: `review-comments:${r.vid}:${r.n_comments}`,
+			kind: 'comments',
+			reviewId: r.review_id,
+			title: r.title,
+			version: r.n,
+			at: r.last_at,
+			count: r.n_comments
+		});
 	for (const r of decided.results)
 		out.push({
 			key: `review-decision:${r.vid}:${r.decision}:${r.decided_at}`,

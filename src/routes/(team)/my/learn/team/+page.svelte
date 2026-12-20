@@ -128,7 +128,7 @@
 
 		{#if view === 'board' && data.board}
 			{#if data.board.training.length === 0}
-				<EmptyState title="Nobody is on the Training list yet" icon="route">
+				<EmptyState art="certificate" title="Nobody is on the Training list yet" icon="route">
 					People show here once they are on the rota's Training list.
 				</EmptyState>
 			{:else}

@@ -136,7 +136,7 @@
 </div>
 
 {#if !desk.members.length}
-	<EmptyState title="Nobody is on the band yet" icon="user-plus">
+	<EmptyState art="band" title="Nobody is on the band yet" icon="user-plus">
 		Press Add someone, then say what they play or sing.
 	</EmptyState>
 {:else}

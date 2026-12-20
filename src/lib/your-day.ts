@@ -3,7 +3,7 @@
 // own chips at once (`dayFromChips`), and the whole of it when "Your part" is in (`dayFromPart`).
 import { slotTeam } from './rota-teams.js';
 import { callTimeValue, cleanCallTime, callTimeWords, type CallTimeRow } from './service-times.js';
-import type { YouChip } from './service-page.js';
+import { clockIn, type YouChip } from './service-page.js';
 import { withAmPm } from './team.js';
 import { mayAnswer, rotaAnswerWords, seatAnswerWords, type YourPart } from './your-part.js';
 
@@ -28,8 +28,9 @@ export interface DayAsk {
 	words: string;
 }
 
+/** A special service's name can carry its own start ("Christmas Eve 5:00 pm"): never said twice. */
 const when = (service: string, time: string | null) =>
-	[service, time ? withAmPm(time) : ''].filter(Boolean).join(', ');
+	[service, time && !clockIn(service) ? withAmPm(time) : ''].filter(Boolean).join(', ');
 
 /**
  * The part with each AV or Creative job's "arrive by" set to the time a leader gave that team for

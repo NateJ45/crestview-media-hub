@@ -38,6 +38,7 @@ import {
 	partSeats,
 	seatGone,
 	serviceSlots,
+	servicesOn,
 	slotKeyFor,
 	trainingJobOf,
 	type SeatPart
@@ -61,6 +62,7 @@ import {
 	type Person,
 	type Service,
 	type ServiceSlotKey,
+	type Setup,
 	type SlotKey,
 	type Snapshot,
 	type Training
@@ -70,6 +72,7 @@ import { slotTeam } from '#lib/rota-teams.js';
 import { pickList } from './creative-rota.js';
 import { listPeople, listTraining, todayIso } from './db.js';
 import type { HkPlan, HkState } from '#lib/rota-housekeeping.js';
+import { startTime, timeMinutes } from '#lib/service-sort.js';
 import { timeIn } from '#lib/special-services.js';
 import { endOfNextYear } from '#lib/rota-housekeeping.js';
 
@@ -512,6 +515,20 @@ function applySunday(s: Service, r: Row) {
 	if (awayText(s.away) !== text(r.away)) s.away = awayList(text(r.away));
 }
 
+/** Minutes past midnight a row starts: the time in a special's note, else its first service's. */
+function rowStart(s: Service, setup: Setup): number {
+	const times = s.special
+		? [minutesOf(timeIn(s.note))]
+		: servicesOn(s.slots, s.date).map((name) => timeMinutes(startTime(setup, name, s.date) ?? ''));
+	return Math.min(24 * 60, ...times.map((t) => t ?? 24 * 60));
+}
+
+/** "5:00 pm" in minutes past midnight; null for ''. */
+function minutesOf(time: string): number | null {
+	const m = /^(\d+):(\d+) (am|pm)$/.exec(time);
+	return m ? ((Number(m[1]) % 12) + (m[3] === 'pm' ? 12 : 0)) * 60 + Number(m[2]) : null;
+}
+
 /**
  * Lay the tables over a snapshot (in place) before it is written to the mirror, keeping the
  * Roster's order and colours: a field changes only where the tables differ, so a snapshot the
@@ -549,13 +566,12 @@ export function overlayAv(snap: Snapshot, state: AvState, today: string): Snapsh
 		applySunday(s, r);
 		added.push(s);
 	}
-	// Stable: the Sheet's order within a date stays, a hub row goes after its date's rows.
-	snap.services = added.length
-		? [...services, ...added]
-				.map((s, i) => ({ s, i }))
-				.sort((a, b) => (a.s.date < b.s.date ? -1 : a.s.date > b.s.date ? 1 : a.i - b.i))
-				.map(({ s }) => s)
-		: services;
+	// By date, then by start: one day can hold two specials, and one that was deleted and brought back
+	// joins last. Stable, so rows that start together (or say no time) keep the order they had.
+	const start = new Map([...services, ...added].map((s) => [s, rowStart(s, snap.setup)] as const));
+	snap.services = [...start.keys()].sort(
+		(a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) || start.get(a)! - start.get(b)!
+	);
 
 	// The Roster.
 	const known = new Set<string>();

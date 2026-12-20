@@ -3,6 +3,7 @@
 import { CAPABILITY_NAMES, can, type AnyRole } from '#lib/capabilities.js';
 import { audienceChoices, fitsReader } from '#lib/announcements.js';
 import { roomFor } from '#lib/catalog.js';
+import { specialRoom } from '#lib/slots.js';
 import { jobsOf } from '#lib/team.js';
 import { listPeople, listTraining, sundaysFor } from '../db.js';
 import { readerFor } from '../announcements.js';
@@ -103,7 +104,11 @@ export async function scopeFor(db: D1Database, v: QueryViewer): Promise<Scope> {
 			for (const j of jobsOf(row.service, rota)) {
 				nextJobs.push(jobKey(j.role));
 				jobs.add(jobKey(j.role));
-				const room = j.service === 'Both services' ? '' : roomFor(j.service, row.service);
+				const room = row.service.special
+					? specialRoom(row.service)
+					: j.service === 'Both services'
+						? ''
+						: roomFor(j.service, row.service);
 				if (room) nextRooms.push(room);
 			}
 	}

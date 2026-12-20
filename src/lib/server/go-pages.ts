@@ -34,7 +34,7 @@ export async function openGo(d: GoDeps, kind: GoKind, token: string): Promise<Op
 	if (!c.ok) {
 		const words =
 			c.reason === 'past'
-				? 'That Sunday has already happened.'
+				? 'That service has already happened.'
 				: await rowNow(d.env.DB, p.service, p.person);
 		return { state: 'gone', viewer, words };
 	}

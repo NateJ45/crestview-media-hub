@@ -1,6 +1,7 @@
 // The draft rota helper's reads and its one write (docs/REFERENCE.md "Draft rota helper"). The plan is
 // built on request and stored nowhere. Accepting a suggestion is a normal fillOpenSlot (setSlot
 // with expected ''), one job at a time, even for a whole Sunday.
+import { placeOn } from '#lib/service-words.js';
 import {
 	DRAFT_WEEK_CHOICES,
 	FAIR_DAYS,
@@ -59,6 +60,8 @@ export interface DraftDay {
 	slots: (ReturnType<typeof draftPlan>[number] & {
 		job: string;
 		service: string;
+		/** A special service's own name; its places sit on the usual seats. */
+		place?: string;
 		tone: string;
 	})[];
 }
@@ -73,7 +76,13 @@ export async function draftHelper(db: D1Database, today: string, weeks: number, 
 			out.push(day);
 		}
 		const info = SLOT_INFO[s.slot];
-		day.slots.push({ ...s, job: info.job, service: info.service, tone: info.tone });
+		day.slots.push({
+			...s,
+			job: info.job,
+			service: info.service,
+			place: placeOn(s),
+			tone: info.tone
+		});
 	}
 	return {
 		weeks,

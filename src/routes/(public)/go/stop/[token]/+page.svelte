@@ -19,7 +19,7 @@
 <GoPage prompt={false}>
 	{#if data.state === 'bad'}
 		<Card pad="lg" label="This link does not work">
-			<EmptyState title="This link does not work" icon="mail">
+			<EmptyState art={null} title="This link does not work" icon="mail">
 				It may have been copied only in part. Open the link from the email again, or ask a leader.
 			</EmptyState>
 		</Card>

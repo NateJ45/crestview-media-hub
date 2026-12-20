@@ -414,7 +414,7 @@
 						onopen={openItem}
 					/>
 				{:else}
-					<EmptyState title="No order for this service yet" icon="list">
+					<EmptyState art="service" title="No order for this service yet" icon="list">
 						{view.docs.length
 							? "This week's document is in the hub, but its items could not be picked out of it."
 							: 'It shows here when the leaders plan it.'}

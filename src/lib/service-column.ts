@@ -3,7 +3,7 @@
 // folded to that one line. Finished or empty starts folded; what needs doing, and what holds
 // something to read, starts open. A person's own fold (`service:<id>` in nav_groups) wins over it.
 import { plural } from './format.js';
-import { neededWords, type ServicePageData } from './service-page.js';
+import { clockIn, neededWords, type ServicePageData } from './service-page.js';
 import { filesByService } from './worship.js';
 
 export const COLUMN_IDS = [
@@ -49,7 +49,7 @@ export function columnLines(d: Data): Partial<Record<ColumnId, ColumnLine>> {
 		const { services, rehearsals, band, callTimes } = d.times;
 		if (services.length)
 			out.times = {
-				words: services.map((s) => s.time ?? s.title).join(', '),
+				words: services.map((s) => s.time ?? clockIn(s.title) ?? s.title).join(', '),
 				need: false,
 				fold: true
 			};

@@ -95,7 +95,7 @@
 			<h3 id="t-there" class="alone">Be there by</h3>
 			<ul class="rows">
 				{#each times.callTimes as r (r.key)}
-					<li class="call">
+					<li class="call" class:long={r.label.length > 16}>
 						<span class="name">{r.label}</span>
 						<span class="val" class:unset={!r.words}>{r.words || 'Not set yet'}</span>
 						{#if r.edit && editing !== r.key}
@@ -240,8 +240,12 @@
 		.rows > li {
 			grid-template-columns: minmax(0, 1fr) auto auto;
 		}
-		.sub {
+		.sub,
+		.long .name {
 			grid-column: 1 / -1;
+		}
+		.long .act {
+			grid-row: 2;
 		}
 	}
 </style>

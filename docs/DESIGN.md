@@ -1262,7 +1262,8 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
   the page shell below, never a layout's own table of slow routes.
   **Streamed cards** (2026-12-04, docs/PERFORMANCE.md "Streaming"): a loader may return a side
   card as a promise (`streamed()`, never rejects) and the page draws it with `{#await}` and
-  `<Skeleton delay={0}>` inside the same `Card`, so the card keeps its place. Never the lead of the
+  `<Skeleton delay={0}>` inside the same `Card`, so the card keeps its place; with no delay the
+  blocks are in the server's HTML, so it is never a bare bar (2026-12-20). Never the lead of the
   page, never anything a `requireCan` has not already allowed.
 
 ### Page shell while a page loads (2026-12-10)
@@ -2279,6 +2280,25 @@ entries. An icon and its hue always sit beside a word. `state-check` ("To check"
 - **One state, one drawing** (M24): a state is a `StatusChip` (glyph and word) everywhere, never a
   `Badge` with a dot or a bare chip. Content documents map through `CONTENT_STATE` (live, changes,
   draft, archived, sheet).
+
+## Sketches
+
+28 drawn objects in the Crestview sketch style (Nathan, 2026-12-20): navy construction lines, light
+blue and cream, with no ring round them (Nathan). They give a few moments some character; icons still do the
+work everywhere else.
+
+- **Where:** the top of a job's sheet (`team/JobGuide`: `JOB_SKETCH`), a whole page or card with nothing in it (`EmptyState` picks the one that goes with its `icon`, or takes `art`; `art={null}` keeps the plain icon where something went wrong), first steps (`door`) and a finished checklist (`clipboard`).
+  `rest` (the empty chair) is for "nothing needs you", `tray` for a list that has nothing in it yet.
+- **Never** in a menu, row, button, tab, chart, live screen, filtered list, `compact` empty state or
+  error, and at most one on a screen at a time beside a job sheet. A drawing always sits with the words
+  that say the same thing, and is hidden from screen readers.
+- **Always centred on its card** (Nathan, 2026-12-20): `Sketch` centres itself, and the words that belong
+  to it (a job sheet's title, the empty page's line, "You're ready for Sunday") are centred under it.
+- **How:** `ui/Sketch` (`name`, `size`, 120px by default; 96 to 140, or 48 for the small cut). Files are
+  `src/lib/assets/sketch/<name>-<light|dark>[-small].svg`; the shared theme switch picks one and the
+  other is never fetched. `sketches.spec.ts` holds the set complete, plain and under 15 KB a file.
+- **A new one** is drawn with the same source as the rest (the craft studio's hub graphics folder), in
+  both sizes, brought in with `node scripts/sketches.mjs "<folder>"` (it writes the light and dark files) and added to `SKETCHES`. Never mix in stock, generated or other people's artwork.
 
 ## Dashboard grid and card header
 

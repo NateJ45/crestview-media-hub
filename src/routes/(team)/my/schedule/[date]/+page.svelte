@@ -41,7 +41,6 @@
 	import OrderTab from '#lib/components/service/OrderTab.svelte';
 	import Section from '#lib/components/service/Section.svelte';
 	import ServiceLayout from '#lib/components/service/ServiceLayout.svelte';
-	import ServiceActs from '#lib/components/service/ServiceActs.svelte';
 	import ShootsTab from '#lib/components/service/ShootsTab.svelte';
 	import PartPanel from '#lib/components/service/PartPanel.svelte';
 	import { chosenOpen, keepOpen } from '#lib/components/service/column-folds.svelte.js';
@@ -272,14 +271,24 @@
 {#snippet templateBody()}
 	<AddService mode="template" {date} days={[]} ondone={() => servicePanel.close()} />
 {/snippet}
+<!-- Leaders only and seldom opened, so its code comes when it is. -->
+{#snippet acts(mode: 'title' | 'clear' | 'delete')}
+	{#await import('#lib/components/service/ServiceActs.svelte')}
+		<p>Getting this ready.</p>
+	{:then m}
+		<m.default {mode} {date} ondone={() => servicePanel.close()} />
+	{:catch}
+		<p>This did not load. Reload the page and try again.</p>
+	{/await}
+{/snippet}
 {#snippet titleBody()}
-	<ServiceActs mode="title" {date} ondone={() => servicePanel.close()} />
+	{@render acts('title')}
 {/snippet}
 {#snippet clearBody()}
-	<ServiceActs mode="clear" {date} ondone={() => servicePanel.close()} />
+	{@render acts('clear')}
 {/snippet}
 {#snippet deleteBody()}
-	<ServiceActs mode="delete" {date} ondone={() => servicePanel.close()} />
+	{@render acts('delete')}
 {/snippet}
 {#snippet historyFrame(order?: Snippet)}
 	{#if histories.length > 1}

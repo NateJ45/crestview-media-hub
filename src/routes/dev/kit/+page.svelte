@@ -12,6 +12,7 @@
 		Badge,
 		IconButton,
 		Skeleton,
+		Sketch,
 		ListRow,
 		Sheet,
 		ConfirmSheet,
@@ -24,6 +25,8 @@
 		SettingRow,
 		ChoiceRows
 	} from '#lib/components/ui/index.js';
+	import JobGuide from '#lib/components/team/JobGuide.svelte';
+	import { SKETCHES } from '#lib/sketches.js';
 	import { toast } from '#lib/toast.svelte.js';
 
 	let text = $state('Sam');
@@ -210,6 +213,31 @@
 			</div>
 			<ProgressBar value={3} max={8} label="Course" />
 			<ProgressBar value={0} max={8} label="Path" />
+		</Card>
+
+		<Card title="Sketches">
+			<div class="cluster">
+				{#each SKETCHES as name (name)}<Sketch {name} size={96} /><Sketch {name} size={48} />{/each}
+			</div>
+		</Card>
+		<Card pad="lg" label="A job sheet">
+			<JobGuide
+				guide={{
+					key: 'sound',
+					name: 'Sound',
+					service: 'contemporary',
+					text: 'Mix the band and the voices so everyone in the room can hear clearly.',
+					when: 'Arrive early, check each channel, then stay at the desk through the service.',
+					tips: ['Label the desk before the band arrives.', 'Listen from the back row once.'],
+					guide: null
+				}}
+			/>
+		</Card>
+		<Card label="An empty page">
+			<EmptyState title="Nothing open for you right now" icon="calendar" art="rest">
+				Every job you are trained for has someone.
+				{#snippet action()}<Button variant="secondary">See the full rota</Button>{/snippet}
+			</EmptyState>
 		</Card>
 
 		<Card title="Empty and loading">

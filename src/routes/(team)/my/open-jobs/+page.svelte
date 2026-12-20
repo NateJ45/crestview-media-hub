@@ -15,7 +15,7 @@
 		<OpenJobs jobs={data.jobs} result={form} all />
 	{:else}
 		<Card>
-			<EmptyState title="Nothing open for you right now" icon="calendar">
+			<EmptyState title="Nothing open for you right now" icon="calendar" art="rest">
 				Every job you are trained for has someone, or is on a day you are already down for or away.
 				{#snippet action()}
 					<Button href="/my/schedule" variant="secondary">See the full rota</Button>

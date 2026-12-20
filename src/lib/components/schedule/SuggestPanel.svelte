@@ -63,7 +63,8 @@
 		slots.filter((s) => s.pick && !saved.includes(slotKey(s)));
 	const allWaiting = $derived(waiting((data?.helper.days ?? []).flatMap((d) => d.slots)));
 	const chosen = $derived(allWaiting.filter((s) => ticked[slotKey(s)]));
-	const where = (s: SuggestSlot, label: string) => `${s.job}, ${label}`;
+	const where = (s: SuggestSlot, label: string) =>
+		`${s.job}, ${s.place ? `${s.place}, ` : ''}${label}`;
 
 	async function accept(id: string, slots: readonly SuggestSlot[]) {
 		if (busy || !slots.length) return;
@@ -141,7 +142,9 @@
 							<div class="what">
 								<div class="job">
 									<JobCell job={s.tone as Job} name={s.job} />
-									<span class="svc">{serviceWords(s.service)}{s.note ? `, ${s.note}` : ''}</span>
+									<span class="svc">
+										{s.place ?? `${serviceWords(s.service)}${s.note ? `, ${s.note}` : ''}`}
+									</span>
 								</div>
 								{#if s.pick}
 									<span class="name">

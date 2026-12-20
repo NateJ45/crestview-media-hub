@@ -12,13 +12,21 @@ import StatTile from './StatTile.svelte';
 const text = (t: string) => createRawSnippet(() => ({ render: () => `<span>${t}</span>` }));
 
 describe('EmptyState kind and variant', () => {
-	it('first (default) keeps today: ring, title, the action', () => {
+	it('first (default): the drawing that goes with the icon, title, the action', () => {
 		const { body } = render(EmptyState, {
 			props: { title: 'No Sundays yet', action: text('Add one') }
 		});
-		expect(body).toContain('class="ring');
+		expect(body).toContain('calendar-light.svg');
+		expect(body).not.toContain('class="ring');
 		expect(body).toContain('No Sundays yet');
 		expect(body).toContain('Add one');
+	});
+	it('keeps the plain icon when something went wrong, when filtered and when compact', () => {
+		for (const props of [{ art: null }, { kind: 'filtered' as const }, { compact: true }]) {
+			const { body } = render(EmptyState, { props: { title: 'Could not load', ...props } });
+			expect(body).toContain('class="ring');
+			expect(body).not.toContain('<img');
+		}
 	});
 	it('filtered has a default title and a Clear filters button', () => {
 		const { body } = render(EmptyState, { props: { kind: 'filtered', onclear: () => {} } });
@@ -91,9 +99,9 @@ describe('Skeleton rows', () => {
 		const { body } = render(Skeleton, { props: { variant: 'rows', lines: 4 } });
 		expect(body).not.toContain('srow');
 	});
-	it('with no delay it is still drawn after mount only (never in server markup)', () => {
+	it('with no delay it is in the server markup, so a streamed card is never a bare bar', () => {
 		const { body } = render(Skeleton, { props: { variant: 'rows', lines: 4, delay: 0 } });
-		expect(body).not.toContain('role="status"');
+		expect(body).toContain('role="status"');
 	});
 });
 

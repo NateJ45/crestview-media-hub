@@ -8,7 +8,7 @@ import { serviceSlots, servicesOn } from '#lib/slots.js';
 import { JOBS, serviceTime, withAmPm } from '#lib/team.js';
 import type { Setup } from '#lib/rota-types.js';
 import { listPeople, listTraining } from './db.js';
-import { serviceOn, specialWords } from './mail-words.js';
+import { serviceOn, specialWords } from '#lib/service-words.js';
 
 const key = (s: string) => s.trim().toLowerCase();
 const NONE = '—';
@@ -51,7 +51,8 @@ export function learningLine(
 	const at = (service: string) => {
 		const regular = row.special ? null : serviceTime(setup, service, row.date, false);
 		const time = row.special ? specialWords(row.note).time : regular && withAmPm(regular);
-		return `${serviceOn(service, row)}${time ? `, ${time}` : ''}`;
+		const name = row.special ? specialWords(row.note).name : serviceOn(service, row);
+		return `${name}${time ? `, ${time}` : ''}`;
 	};
 	const seats = serviceSlots(row.slots);
 	for (const k of seats) {

@@ -465,6 +465,10 @@ export function dayTitle(date: string): string {
 	return `${DAYS[dow]}, ${MONTHS[m - 1]} ${d}`;
 }
 
+/** The clock time a special service's own name holds ("Christmas Eve, late service at 11:00 pm"). */
+export const clockIn = (words: string): string | undefined =>
+	/\d{1,2}(:\d\d)? ?[ap]m\b/i.exec(words)?.[0];
+
 /** "December 20", for "You are next on ...". */
 export function dayShort(date: string): string {
 	const [, m, d] = date.split('-').map(Number);

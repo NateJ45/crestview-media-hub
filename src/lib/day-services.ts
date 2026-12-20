@@ -5,6 +5,7 @@
 // words before the comma, never "Traditional" or "Contemporary".
 import { churchClock, LIVE_MINUTES, serviceMinutes } from './service-status.js';
 import { SPECIAL_SERVICE } from './catalog.js';
+import { specialName } from './service-words.js';
 import { editorKey } from './service-order-edit.js';
 import { servicesOn } from './slots.js';
 import { timeIn } from './special-services.js';
@@ -19,11 +20,6 @@ export interface DayService {
 	special: boolean;
 	/** The row and the service (`editorKey`), when the rows say which they are. */
 	key?: string;
-}
-
-/** "Late carol service" from "Late carol service, 10:30 pm". */
-export function specialName(note: string): string {
-	return note.split(',')[0].trim() || 'Special service';
 }
 
 /** The day's services, earliest first. A special row is one service of its own. */

@@ -32,7 +32,7 @@
 	{#each sheets as s (s.key)}
 		<OrderPrint about={s.about} rows={s.rows} total={s.total} note={s.note} inPage />
 	{:else}
-		<EmptyState title="No order to print yet" icon="list">
+		<EmptyState art="service" title="No order to print yet" icon="list">
 			It can be printed once this day has an order of service.
 		</EmptyState>
 	{/each}

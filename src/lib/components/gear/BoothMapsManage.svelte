@@ -83,7 +83,7 @@
 		</Card>
 	{:else}
 		<BlankPanel>
-			<EmptyState kind="first" title="No booth map yet" icon="layers">
+			<EmptyState art="map" kind="first" title="No booth map yet" icon="layers">
 				Draw one for each room, then the team can follow a signal from the desk to the stream.
 				{#snippet action()}
 					<Button href="/admin/gear/map/new" icon="plus">New map</Button>
@@ -131,7 +131,7 @@
 			</Card>
 		{:else if manage.planMaps.length}
 			<Card title="Open plans">
-				<EmptyState icon="layers" title="No open plans">
+				<EmptyState art="map" icon="layers" title="No open plans">
 					Start one when you want to try a change on the map without touching today's drawing: what
 					to add, what to retire and what to check first.
 					{#snippet action()}
@@ -141,7 +141,7 @@
 			</Card>
 		{:else}
 			<Card title="Open plans">
-				<EmptyState icon="layers" title="Draw a booth map first">
+				<EmptyState art="map" icon="layers" title="Draw a booth map first">
 					A plan is a change to one room's map, so it needs a signal map to change.
 				</EmptyState>
 			</Card>

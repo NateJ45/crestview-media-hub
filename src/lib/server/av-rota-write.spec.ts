@@ -524,9 +524,9 @@ describe('overlayAv', () => {
 		expect(out.training.find((t) => t.name === 'Quinn Example')).toMatchObject({
 			sound: 'Not trained'
 		});
-		// The new Christmas Eve row sits after the Sheet's two, before the next date.
+		// The new Christmas Eve row (3 pm) sits before the 5:00 pm and 11:00 pm ones: by start.
 		const eve = out.services.map((s) => s.id).filter((id) => id.startsWith('2026-12-2'));
-		expect(eve).toEqual(['2026-12-20', '2026-12-24', '2026-12-24#2', '2026-12-24#3', '2026-12-27']);
+		expect(eve).toEqual(['2026-12-20', '2026-12-24#3', '2026-12-24', '2026-12-24#2', '2026-12-27']);
 		// Pick lists come from the hub's rule once the Roster moved: Pat is Not trained on pro.
 		expect(out.choices.slots.contPro).not.toContain('Pat');
 		expect(out.choices.slots.contPro).toContain('Morgan');

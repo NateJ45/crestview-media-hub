@@ -69,7 +69,9 @@ describe('leader alerts', () => {
 			{ role: 'Stream', service: 'Traditional' }
 		]);
 		expect(a.subject).toBe('2 jobs are open on December 24');
-		expect(a.lines[0]).toContain('Sound, Christmas Eve and Stream, Christmas Eve are open');
+		expect(a.lines[0]).toContain(
+			'Sound, Christmas Eve 5:00 pm and Stream, Christmas Eve 5:00 pm are open'
+		);
 		expect(a.lines[0]).not.toContain('Traditional');
 	});
 	it('says nothing for a check-in with nothing to look at', async () => {

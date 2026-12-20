@@ -106,6 +106,12 @@ describe('the day from Your part', () => {
 		]);
 	});
 
+	it("says a special service's time once, when its name carries it", () => {
+		const job = { ...row().jobs[0], service: 'Christmas Eve 5:00 pm', time: '5:00' };
+		const [ask] = dayFromPart(part({ rota: [row({ jobs: [job] })] }), []);
+		expect(ask.jobs[0].when).toBe('Christmas Eve 5:00 pm');
+	});
+
 	it('puts the earlier service first, whichever team asks', () => {
 		const late = row({ jobs: [{ ...row().jobs[0], service: 'Traditional', time: '11:00' }] });
 		const asks = dayFromPart(part({ rota: [late], seats: [seat()], choir: { answer: '' } }), [
