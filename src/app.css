@@ -2361,7 +2361,9 @@ a {
 		align-items: start;
 	}
 }
-.band {
+/* Small heading over a group on signed-in pages. Keep the name particular: a plain `.band` here
+   leaked capitals into every public section that uses that word (2026-12-15 to 12-20). */
+.group-band {
 	margin: var(--s-4) 0 calc(var(--s-2) * -1);
 	font-size: var(--t-xs);
 	font-weight: var(--w-semi);
