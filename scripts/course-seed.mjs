@@ -249,7 +249,7 @@ for (const c of courses) {
 }
 
 // Courses are documents, which the Workers keep between requests (data-version-lib.mjs).
-sql.push(...bumpSql('documents'));
+sql.push(...bumpSql('documents', 'wiki_pages'));
 writeFileSync(outFile, sql.join('\n') + '\n');
 const lessonCount = courses.reduce((n, c) => n + c.lessons.length, 0);
 const questionCount = courses.reduce((n, c) => n + c.meta.quiz.questions.length, 0);

@@ -11,7 +11,7 @@
 import type { Auth } from './auth.js';
 import { isSharedSession, SHARED_SECONDS } from './shared-session.js';
 import { ACTING_ROLE, type AnyRole, type Role } from './access.js';
-import { accessByEmail, accessForChild } from './sign-in-access.js';
+import { accessByEmail, accessForChild, earlyAccess } from './sign-in-access.js';
 import { actingFor } from './guardians.js';
 import { actorKey } from './actor.js';
 
@@ -34,14 +34,48 @@ export interface SignedIn {
 	guardianOnly: boolean;
 }
 
+/**
+ * Who each sign-in turned out to be last time, in this Worker's memory: only what `earlyAccess`
+ * needs to start its reads beside the session check instead of after it. Never an answer: the
+ * session and the access are read and decided on every request, whatever is remembered here.
+ */
+const seen = new Map<string, { email: string; rota: string }>();
+const MAX_SEEN = 200;
+const tokenOf = (headers: Headers) =>
+	/(?:^|;\s*)(?:__Secure-)?better-auth\.session_token=([^;]+)/.exec(
+		headers.get('cookie') ?? ''
+	)?.[1];
+
+/** Starts the access reads for this sign-in, when this Worker has seen it before. */
+export function expectViewer(db: D1Database, headers: Headers): void {
+	const token = tokenOf(headers);
+	const guess = token ? seen.get(token) : undefined;
+	if (guess) earlyAccess(db, guess);
+}
+
+function remember(headers: Headers, email: string, rota: string): void {
+	const token = tokenOf(headers);
+	if (!token) return;
+	seen.delete(token);
+	seen.set(token, { email, rota });
+	while (seen.size > MAX_SEEN) seen.delete(seen.keys().next().value as string);
+}
+
+/** The session check on its own, so it can start beside the other first reads. */
+export const sessionOf = (auth: Auth, headers: Headers) => auth.api.getSession({ headers });
+
 export async function resolveViewer(
 	auth: Auth,
 	db: D1Database,
 	headers: Headers,
-	adminEmails: string | undefined
+	adminEmails: string | undefined,
+	asked: ReturnType<typeof sessionOf> = sessionOf(auth, headers)
 ): Promise<SignedIn | null> {
-	const session = await auth.api.getSession({ headers });
-	if (!session) return null;
+	const session = await asked;
+	if (!session) {
+		seen.delete(tokenOf(headers) ?? '');
+		return null;
+	}
 	const shared = isSharedSession(session.session);
 	// A shared session never outlives 12 hours from sign-in, even if its row were extended.
 	if (shared) {
@@ -49,7 +83,11 @@ export async function resolveViewer(
 		if (!(age <= SHARED_SECONDS * 1000)) return null;
 	}
 	const who = await accessByEmail(db, session.user.email, adminEmails);
-	if (!who) return null;
+	if (!who) {
+		seen.delete(tokenOf(headers) ?? '');
+		return null;
+	}
+	remember(headers, session.user.email, who.onRota ? who.name : '');
 	const children = who.children ?? [];
 	const own: SignedIn = {
 		user: { id: session.user.id, email: session.user.email, name: who.name },

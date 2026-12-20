@@ -5,7 +5,7 @@ import { todayIso } from '../db.js';
 import { refreshIndex } from './refresh.js';
 import { providersFor, type AiEnv } from './ai/providers.js';
 import { aiStates } from './ai/settings.js';
-import { embedPending } from './ai/meaning.js';
+import { embedChanged } from './ai/meaning.js';
 import { queueGuidePictures, runReads, wikiFetcher } from './ai/ocr.js';
 import { libraryFetcher, queueLibraryScans } from './library.js';
 
@@ -25,7 +25,7 @@ export async function indexAfterPull(
 			);
 		}
 		await refreshIndex(env.DB, { today: todayIso() });
-		if (on.get('meaning') && providers.embed) await embedPending(env.DB, providers.embed);
+		if (on.get('meaning') && providers.embed) await embedChanged(env.DB, providers.embed);
 	} catch (e) {
 		console.error('search index after pull failed', e);
 	}

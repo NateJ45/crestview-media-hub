@@ -23,7 +23,7 @@ import { hasAuthCookie, isAuthRoute, loadAuth } from '#lib/server/auth-lazy.js';
 import { goHeaders, notSwitchedOn } from '#lib/server/go-links.js';
 import { ownerMark } from '#lib/server/owner-mark.js';
 import { viewerHeaders } from '#lib/sw/cache.js';
-import { resolveViewer } from '#lib/server/viewer.js';
+import { expectViewer, resolveViewer, sessionOf } from '#lib/server/viewer.js';
 import { setActor, withActorScope } from '#lib/server/actor.js';
 import { CSP_REPORT_PATH, securityHeaders } from '#lib/security-headers.js';
 import { wantsSpeculation } from '#lib/speculation.js';
@@ -169,12 +169,11 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	// CSP reports (src/routes/csp-report): no sign-in and no D1.
 	if (event.url.pathname === CSP_REPORT_PATH) return resolve(event);
 
-	// The places and services' own words, current for this request (catalog.ts). Shared-cached.
-	await loadCatalog(env.DB);
-	// The teams' own words (the `teams` table), current for this request. Shared-cached.
-	await loadTeamNames(env.DB);
-	// Which parts each team has (the `team_features` table), current for this request. Shared-cached.
-	await loadTeamFeatures(env.DB);
+	// Current for this request, each shared-cached: the places and services' own words (catalog.ts),
+	// the teams' own words (the `teams` table) and which parts each team has (`team_features`). None
+	// needs another, so on a fresh Worker they are one wait, not three, and the sign-in code
+	// (below) loads beside them.
+	const words = Promise.all([loadCatalog(env.DB), loadTeamNames(env.DB), loadTeamFeatures(env.DB)]);
 
 	// One-tap email links (go-links.ts): off without LINK_SECRET, and never cached or indexed.
 	const isGo = event.url.pathname.startsWith('/go/');
@@ -183,8 +182,18 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	// Better Auth is loaded only for its own routes and for a request with a sign-in cookie: a
 	// signed-out public page never pays for it (auth-lazy.ts, docs/PERFORMANCE.md "Worker startup").
 	const authRoute = isAuthRoute(event.url.pathname);
-	const auth =
-		authRoute || hasAuthCookie(event.request.headers) ? await loadAuth(event.url.origin) : null;
+	// The session check, and the access reads for someone this Worker knows, start here too: before,
+	// they were three to five waits one after another in front of every signed-in page. What they
+	// find is still decided in `resolveViewer`, once the words it needs are in.
+	const signedIn = !authRoute && hasAuthCookie(event.request.headers);
+	if (signedIn) expectViewer(env.DB, event.request.headers);
+	const authP =
+		authRoute || hasAuthCookie(event.request.headers) ? loadAuth(event.url.origin) : null;
+	const asked = signedIn
+		? (authP as NonNullable<typeof authP>).then((a) => sessionOf(a, event.request.headers))
+		: undefined;
+	asked?.catch(() => {}); // awaited in resolveViewer; never an unhandled rejection before that
+	const [auth] = await Promise.all([authP, words]);
 	if (auth && authRoute) {
 		// Sign-in and sign-out change the sign-in list the overview counts: forget the short cache.
 		const authWrite = event.request.method !== 'GET' && event.request.method !== 'HEAD';
@@ -195,7 +204,7 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	}
 
 	const viewer = auth
-		? await resolveViewer(auth, env.DB, event.request.headers, env.ADMIN_EMAILS)
+		? await resolveViewer(auth, env.DB, event.request.headers, env.ADMIN_EMAILS, asked)
 		: null;
 	if (viewer) {
 		event.locals.user = viewer.user;

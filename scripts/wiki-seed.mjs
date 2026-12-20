@@ -7,6 +7,7 @@
 // the images in <draftsDir>/assets that the pages use. Pages are upserted by slug and only
 // overwrite a row whose updated_by is still 'Import' (unless --force). It prints counts and
 // check: flags, never page text. Writing the SQL touches no database.
+import { bumpSql } from './data-version-lib.mjs';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import {
@@ -149,6 +150,8 @@ for (const p of parsed) {
 	for (const c of asList(p.meta.check)) flags.push(`${p.slug}: ${c}`);
 }
 
+// Running Workers keep the guides in memory (timing.ts SHARED_TABLES): tell them to read again.
+sql.push(...bumpSql('wiki_pages'));
 writeFileSync(outFile, sql.join('\n') + '\n');
 
 console.log(`Wrote ${outFile}`);

@@ -11,6 +11,7 @@ import { buildToolsPage, teamTabs, type TeamCounts } from '#lib/tools-page.js';
 import { listEnquiries, enquiryIsBand, enquiryTeams } from '#lib/server/enquiries.js';
 import { enquiryDesks } from '#lib/server/enquiry-board.js';
 import { todayIso } from '#lib/server/db.js';
+import { frameSwitches } from '#lib/server/frame-nav.js';
 import { getTeamTab } from '#lib/server/nav-team.js';
 import { personKey } from '#lib/server/person-key.js';
 import type { PageServerLoad } from './$types';
@@ -41,7 +42,7 @@ async function newSignUps(db: D1Database, roles: readonly AnyRole[]): Promise<nu
 	}
 }
 
-export const load: PageServerLoad = async ({ locals, parent }) => {
+export const load: PageServerLoad = async ({ locals }) => {
 	const roles = locals.roles as readonly AnyRole[];
 	const person = personKey(locals);
 	const today = todayIso();
@@ -49,9 +50,10 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 	const tabs = teamTabs(roles);
 	const leads = tabs.some((t) => mayLead(roles, t)) || mayLead(roles, 'av');
 
-	const [layout, faults, todos, shoots, learning, signUps, stored, requests, socialReady] =
+	const [switches, faults, todos, shoots, learning, signUps, stored, requests, socialReady] =
 		await Promise.all([
-			parent(),
+			// Never `await parent()`: that runs the whole frame again on every tap.
+			frameSwitches(locals),
 			can(roles, 'gear.read')
 				? one(db, `SELECT COUNT(*) AS n FROM faults WHERE state != 'fixed' AND archived_at IS NULL`)
 				: 0,
@@ -100,12 +102,7 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 		requests,
 		socialReady
 	};
-	const flags = {
-		chatOn: !!(layout as { chatOn?: boolean }).chatOn,
-		youthOn: !!(layout as { youthOn?: boolean }).youthOn,
-		bandOn: !!(layout as { bandOn?: boolean }).bandOn
-	};
-	const page = buildToolsPage({ roles, flags, counts });
+	const page = buildToolsPage({ roles, flags: switches, counts });
 	// Which tab opens first: the team the person last stood in, else the first they have.
 	const first = page.tabs.find((t) => t.id === stored)?.id ?? page.views[0]?.team;
 	return { ...page, first };

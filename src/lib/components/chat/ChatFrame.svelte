@@ -16,7 +16,7 @@
 	import { markRoom, readAll } from '#lib/chat-me.js';
 	import { roomMarks } from '#lib/chat-marks.svelte.js';
 	import { roomExtras, roomMemory, roomOfLink, roomOnScreen } from '#lib/chat-instant-client.js';
-	import { WARM_AGAIN_MS, warmPlan } from '#lib/chat-instant.js';
+	import { WARM_AGAIN_MS, WARM_GAP_MS, warmDelay, warmPlan } from '#lib/chat-instant.js';
 	import { railHold } from '#lib/chat-seen.svelte.js';
 	import { groupRooms, roomHref, type DmItem, type RoomItem } from '#lib/chat-ui.js';
 	import type { TeamId } from '#lib/teams.js';
@@ -246,10 +246,10 @@
 	// ready before it is asked for, so a click finds it in the tab's memory. Warming is the same GET
 	// the room makes when it opens; it never marks anything read.
 	//   - a pointer over, a finger on or the keyboard focus on any of Chat's own room links;
-	//   - once Chat is open, every room in the list (the ones with something new first), one after
-	//     another, and again every so often before the copies grow old; in between, any room whose
-	//     unread count changes. A connection that asks to save data gets only a few.
-	const WARM_GAP_MS = 250;
+	//   - once Chat is open, every room in the list (the ones with something new, then by when they
+	//     were last spoken in), one after another (`warmDelay`), and again every so often before the copies grow old; in between, any
+	//     room whose unread count changes. A connection that asks to save data gets only a few.
+	//     Only the room itself: its people and pins wait for the pointer.
 	function warmLinks(node: HTMLElement) {
 		const go = (e: Event) => {
 			const id = roomOfLink(e.target as Element | null);
@@ -279,7 +279,11 @@
 	let pass = $state(0);
 	$effect(() => {
 		void pass;
-		const all = [...rooms, ...(directs ?? [])].map((r) => ({ id: r.id, unread: r.unread }));
+		const all = [...rooms, ...(directs ?? [])].map((r) => ({
+			id: r.id,
+			unread: r.unread,
+			lastAt: r.lastAt
+		}));
 		untrack(() => {
 			if (!roomMemory) return;
 			const few = !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
@@ -290,15 +294,7 @@
 			const unreadOf = new Map(all.map((r) => [r.id, r.unread]));
 			want.forEach((id, i) => {
 				warmedAt.set(id, unreadOf.get(id) ?? 0);
-				warmTimers.push(
-					setTimeout(
-						() => {
-							roomMemory?.warm(id);
-							roomExtras?.warm(id);
-						},
-						lead + i * WARM_GAP_MS
-					)
-				);
+				warmTimers.push(setTimeout(() => void roomMemory?.warm(id), lead + warmDelay(i)));
 			});
 		});
 	});

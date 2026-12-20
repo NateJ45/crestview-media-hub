@@ -841,11 +841,18 @@ export async function listRooms(
 	// The rail's marks (parity package 3): the person's own mutes and drafts. Both are theirs alone.
 	const prefsP = roomPrefsFor(db, v).catch(() => ({}) as Record<string, RoomPref>);
 	const draftsP = draftRooms(db, v).catch(() => new Set<string>());
+	// What the rooms that appear by themselves are made from, each only when that kind is listed.
+	const today = todayIso(now);
+	const made = gate.hub && !shelf.includes('made');
+	const crewsP = shelf.includes('sunday') ? [] : crewRoomsNow(db, now);
+	const madeP = made ? Promise.all([jobWordsOf(db, v.rota), firstRooms(db, today)]) : null;
+	const eventsP = gate.hub && !shelf.includes('event') ? upcomingEvents(db, today) : null;
 	// A promise nobody awaits (an earlier step threw) must not be an unhandled rejection.
-	for (const p of [customP, asksP, dmsP, placesP, prefsP, draftsP]) p.catch(() => {});
+	for (const p of [customP, asksP, dmsP, placesP, prefsP, draftsP, crewsP, madeP, eventsP])
+		if (p instanceof Promise) p.catch(() => {});
 	// This Sunday's crew rooms first: each one's own door decides (crew or leader, its phase).
 	const crews: OkAccess[] = [];
-	for (const f of shelf.includes('sunday') ? [] : await crewRoomsNow(db, now)) {
+	for (const f of await crewsP) {
 		const a = sundayRoom(v, f);
 		if (a.ok) crews.push(a);
 	}
@@ -869,24 +876,24 @@ export async function listRooms(
 	}
 	shown.unshift(...crews);
 	const labels = new Map<string, string>();
-	if (gate.hub && !shelf.includes('made')) {
+	if (madeP) {
+		const [words, firsts] = await madeP;
 		for (const d of HUB_ROOMS) {
 			const a = hubRoom(v, hubRoomId(d.slug), gate);
 			if (a.ok) shown.push(a);
 		}
-		const words = await jobWordsOf(db, v.rota);
 		for (const j of JOB_ROOMS) {
 			const a = jobRoom(v, jobRoomId(j.key), gate, words);
 			if (a.ok) shown.push(a);
 		}
-		for (const f of await firstRooms(db, todayIso(now))) {
+		for (const f of firsts) {
 			const a = firstRoom(v, f, gate);
 			if (a.ok) shown.push(a);
 		}
 	}
-	if (gate.hub && !shelf.includes('event')) {
+	if (eventsP) {
 		// One room per published event the person may read (its thread), never a draft.
-		const coming = await upcomingEvents(db, todayIso(now));
+		const coming = await eventsP;
 		const jobs = await eventRoleJobs(
 			db,
 			coming.map((e) => e.id)

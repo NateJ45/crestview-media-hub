@@ -48,25 +48,40 @@ export const MAX_AGE_MS = 30 * 60_000;
 export const MAX_ROOMS = 40;
 /** How many rooms one pass gets ready: every room in the list, short of what the memory holds. */
 export const WARM_ALL = MAX_ROOMS - 4;
+/**
+ * The first dozen (something new, then spoken in last) follow each other closely; the rest are
+ * spread out. All 36 at once, three requests each, was about 100 requests in nine seconds every
+ * time Chat opened (docs/PERFORMANCE.md "Full pass, 2026-12-19").
+ */
+export const WARM_SOON = 12;
+export const WARM_GAP_MS = 250;
+export const WARM_LATER_MS = 1200;
+/** When the room at this place in the pass is asked for, from the start of the pass. */
+export const warmDelay = (i: number) =>
+	Math.min(i, WARM_SOON) * WARM_GAP_MS + Math.max(0, i - WARM_SOON) * WARM_LATER_MS;
 /** On a connection that asks to save data: only the rooms with something new and the top few. */
 export const WARM_FEW = 6;
 /** A full pass is made again this often, before the copies grow too old to paint from. */
 export const WARM_AGAIN_MS = 20 * 60_000;
 
 /**
- * Which rooms to get ready now, in order. A full pass takes every room in the list, the ones
- * with something new first; in between, only a room whose unread count has changed since it was
+ * Which rooms to get ready now, in order. A full pass takes every room in the list,
+ * the ones with something new first, then by when they were last spoken in; in between, only a room whose unread count has changed since it was
  * last got ready. Never the room on screen.
  */
 export function warmPlan(o: {
-	rooms: { id: string; unread: number }[];
+	rooms: { id: string; unread: number; lastAt?: string | null }[];
 	here: string | null;
 	warmedAt: ReadonlyMap<string, number>;
 	full: boolean;
 	few?: boolean;
 }): string[] {
 	const fresh = o.rooms.filter((r) => r.unread > 0 && o.warmedAt.get(r.id) !== r.unread);
-	const rest = o.full ? o.rooms.filter((r) => !fresh.includes(r)) : [];
+	const rest = o.full
+		? o.rooms
+				.filter((r) => !fresh.includes(r))
+				.toSorted((a, b) => (b.lastAt ?? '').localeCompare(a.lastAt ?? ''))
+		: [];
 	return [...new Set([...fresh, ...rest].map((r) => r.id))]
 		.filter((id) => id !== o.here)
 		.slice(0, o.few ? WARM_FEW : WARM_ALL);

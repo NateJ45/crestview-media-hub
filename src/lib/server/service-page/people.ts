@@ -364,16 +364,22 @@ export async function loadPeople(
 ): Promise<{ people: PeoplePart; you: YouChip[] }> {
 	const roles = viewer.roles as AnyRole[];
 	const rows = await withTeamSeats(db, day.rows);
-	const [meta, confirms, settings, youthOn] = await Promise.all([
+	// What needs only the rota rows starts now; the switches below are kept in the Worker, so what
+	// waits on them starts straight after, never behind these.
+	const confirmsP = Promise.all([
+		confirmationsBetween(db, day.date, day.date),
+		// The yeses to an added team's places are kept apart from the AV and Creative ones.
+		confirmationsFor(
+			db,
+			rows.filter((r) => r.teamSlots).map((r) => partId(r.id))
+		)
+	]).then((both) => both.flat());
+	// Never on a view of somebody else's hub: the reasons are for the leader signed in.
+	const whyP = awayWhy(db, !viewer.acting && readsRotaReasons(roles), rows, day.today);
+	confirmsP.catch(() => {}); // both are awaited below; never an unhandled rejection before that
+	whyP.catch(() => {});
+	const [meta, settings, youthOn] = await Promise.all([
 		getMeta(db),
-		Promise.all([
-			confirmationsBetween(db, day.date, day.date),
-			// The yeses to an added team's places are kept apart from the AV and Creative ones.
-			confirmationsFor(
-				db,
-				rows.filter((r) => r.teamSlots).map((r) => partId(r.id))
-			)
-		]).then((both) => both.flat()),
 		getHubSettings(db),
 		youthAccountOn(db)
 	]);
@@ -385,9 +391,9 @@ export async function loadPeople(
 		teams.length ? listEvents(db, { teams, from: day.date }) : []
 	]);
 	const dayEvents = events.filter((e) => e.date.slice(0, 10) === day.date && onTeams(e, teams));
-	const [why, states, guests] = await Promise.all([
-		// Never on a view of somebody else's hub: the reasons are for the leader signed in.
-		awayWhy(db, !viewer.acting && readsRotaReasons(roles), rows, day.today),
+	const [confirms, why, states, guests] = await Promise.all([
+		confirmsP,
+		whyP,
 		band ? bandSeatStates(db, bandServices) : {},
 		guestNames(db, [
 			...bandServices.flatMap((s) => s.seats.map((x) => x.person)),
