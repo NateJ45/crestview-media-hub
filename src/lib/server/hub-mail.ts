@@ -153,6 +153,7 @@ export function enquiryMail(saved: SavedEnquiry, to: string, origin: string): Ma
 	];
 	const { html, text } = layout({
 		subject,
+		label: 'Try a Sunday',
 		preheader: unsure ? `${name} is not sure which job yet.` : `${name} would like to try ${what}.`,
 		origin,
 		blocks,

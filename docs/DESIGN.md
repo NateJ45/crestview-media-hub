@@ -2332,6 +2332,10 @@ work everywhere else.
   that say the same thing, and is hidden from screen readers.
 - **Always centred on its card** (Nathan, 2026-12-20): `Sketch` centres itself, and the words that belong
   to it (a job sheet's title, the empty page's line, "You're ready for Sunday") are centred under it.
+- **Emails:** every email without a photo at the top opens with one, centred over its title, chosen by the
+  email's label (`server/email-art.ts`; a label it does not know gets the envelope). Sign-in emails have
+  none: the code comes first. `node scripts/email-art.mjs` makes the pictures (`static/email/art-*.png`)
+  on a pale tile, because email apps cannot show SVG and a navy line would vanish in a dark inbox.
 - **How:** `ui/Sketch` (`name`, `size`, 120px by default; 96 to 140). At 64px and under pass `cut={smallSketchUrl}` (`sketches-small.ts`): the
   small cut has its own list, so the pages that never draw one do not carry it. Files are
   `src/lib/assets/sketch/<name>-<light|dark>[-small].svg`; the shared theme switch picks one and the
