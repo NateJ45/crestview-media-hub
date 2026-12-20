@@ -5,11 +5,14 @@
 // `loadPeople` reads what it needs together and hands it over. What a viewer may not see is left
 // out here, never hidden on the page: away names need `rota.read`, standby and learning need
 // `live.follow` and an AV side, a band seat someone declined reads as open, and every name is a
-// first name.
+// first name. An empty Photo or Video place shows whoever holds that job on the service's shoot
+// (`shootCrew`, 2026-12-20): the rota and the shoot board stay two records, this only reads both.
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { jobName, roomFor, serviceIdOf, serviceName } from '#lib/catalog.js';
 import { eventTimeWords, onTeams, readableTeams, type HubEvent } from '#lib/events.js';
 import { NOT_NEEDED, type Service, type Setup } from '#lib/rota-types.js';
+import { shootCrew, type Shoot } from '#lib/shoots.js';
+import { startOf } from '#lib/special-services.js';
 import {
 	PAGE_TEAMS,
 	PAGE_TEAM_IDS,
@@ -54,6 +57,7 @@ import {
 } from '../confirmations.js';
 import { getMeta, withTeamSeats } from '../db.js';
 import { listEvents } from '../events.js';
+import { listShoots } from '../shoots.js';
 import { getHubSettings, youthAccountOn } from '../hub-settings.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
 
@@ -78,6 +82,8 @@ export interface PeopleInput {
 	showStandby: boolean;
 	/** Away names: `rota.read`. */
 	showAway: boolean;
+	/** The date's shoots, whose crew fill an empty Photo or Video place (`shootCrew`). */
+	shoots?: readonly Pick<Shoot, 'date' | 'start' | 'status' | 'claims'>[];
 	/** The reasons this viewer may read, by row id and person (away-reasons.ts). */
 	why?: AwayWhy;
 }
@@ -122,6 +128,7 @@ function peopleOn(i: PeopleInput): string[] {
 	for (const s of i.band?.services ?? []) for (const x of s.seats) if (x.person) out.add(x.person);
 	for (const e of i.events)
 		for (const role of e.roles) for (const p of role.places) if (p.person) out.add(p.person);
+	for (const s of i.shoots ?? []) for (const c of s.claims) if (c.person) out.add(c.person);
 	return [...out];
 }
 
@@ -141,6 +148,11 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 			);
 		// The rota's seats (AV and Creative): by the service they are at, or the whole Sunday.
 		const rota: { part: ServiceName | null; raw: RawSeat }[] = [];
+		// The service's shoot crew, by job, and how many of them already sit in an empty place.
+		const at = row.special ? startOf(row.note) : null;
+		const crewOf = (job: string) =>
+			shootCrew(i.shoots ?? [], { date: row.date, special: row.special, at }, job);
+		const crewUsed = new Map<string, number>();
 		for (const k of everySeat(row, row.date)) {
 			const v = personIn(row, k);
 			if (v === undefined || v === NOT_NEEDED || dayPlaceUnused(k, v, row.special)) continue;
@@ -151,6 +163,14 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 			if (v === '' && !isDesk(team) && !addedJobTeams().includes(team)) continue;
 			const job = JOBS[k];
 			const yes = (v: string) => (isDesk(team) ? confirmed(v) : saidYes(i.confirms, row.id, v, k));
+			// Nobody on the rota, but someone took this job on the service's shoot: they are on it,
+			// and taking the spot themselves is their yes.
+			let crew = '';
+			if (v === '' && (info.job === 'photo' || info.job === 'video')) {
+				const n = crewUsed.get(info.job) ?? 0;
+				crew = crewOf(info.job)[n] ?? '';
+				if (crew) crewUsed.set(info.job, n + 1);
+			}
 			rota.push({
 				part: info.part === 'day' ? null : serviceIdOf(info.part),
 				raw: {
@@ -158,9 +178,9 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 					seat: {
 						key: k,
 						job: jobName(job.role),
-						name: nameOf(v),
-						mark: v === '' ? 'open' : yes(v) ? 'yes' : 'wait',
-						you: !!mineRota && v === mineRota,
+						name: nameOf(crew || v),
+						mark: crew ? 'yes' : v === '' ? 'open' : yes(v) ? 'yes' : 'wait',
+						you: crew ? crew === i.viewer.person : !!mineRota && v === mineRota,
 						tone: job.tone,
 						optional: false
 					}
@@ -393,10 +413,12 @@ export async function loadPeople(
 	]);
 	const teams = readableTeams(roles, youthOn);
 	const band = bandOn(settings);
-	const [bandServices, positions, events] = await Promise.all([
+	const [bandServices, positions, events, shoots] = await Promise.all([
 		band ? listBandServices(db, day.date, day.date) : [],
 		band ? listPositions(db) : [],
-		teams.length ? listEvents(db, { teams, from: day.date }) : []
+		teams.length ? listEvents(db, { teams, from: day.date }) : [],
+		// The same read the Shoots part makes, shared inside the request (timing.ts).
+		rows.length ? listShoots(db).catch(() => []) : []
 	]);
 	const dayEvents = events.filter((e) => e.date.slice(0, 10) === day.date && onTeams(e, teams));
 	const [confirms, why, states, guests] = await Promise.all([
@@ -426,6 +448,7 @@ export async function loadPeople(
 		guests,
 		viewer,
 		showStandby: can(roles, 'live.follow') && hasAvSide(roles),
-		showAway: can(roles, 'rota.read')
+		showAway: can(roles, 'rota.read'),
+		shoots: shoots.filter((s) => s.date === day.date)
 	});
 }

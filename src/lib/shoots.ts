@@ -236,15 +236,33 @@ export function coveredByShoot(
 	service: { date: string; special: boolean; at: string | null },
 	job: string
 ): boolean {
-	return shoots.some((s) => {
-		if (s.status === 'archived' || s.date !== service.date.slice(0, 10)) return false;
-		if (!s.claims.some((c) => c.job === job)) return false;
+	return shootCrew(shoots, service, job).length > 0;
+}
+
+/**
+ * Who holds this job on the service's shoot (the same match as `coveredByShoot`), soonest claim
+ * first, each person once. The service page shows them in the rota's empty Photo or Video place
+ * (docs/REFERENCE.md "Service page"); the rota itself is never written.
+ */
+export function shootCrew(
+	shoots: readonly Pick<Shoot, 'date' | 'start' | 'status' | 'claims'>[],
+	service: { date: string; special: boolean; at: string | null },
+	job: string
+): string[] {
+	const out: string[] = [];
+	for (const s of shoots) {
+		if (s.status === 'archived' || s.date !== service.date.slice(0, 10)) continue;
 		const start = minutesOf(s.start);
-		if (!service.special) return start < 12 * 60;
-		if (!service.at) return true;
-		const at = minutesOf(service.at);
-		return start >= at - BEFORE && start <= at + AFTER;
-	});
+		if (!service.special) {
+			if (start >= 12 * 60) continue;
+		} else if (service.at) {
+			const at = minutesOf(service.at);
+			if (start < at - BEFORE || start > at + AFTER) continue;
+		}
+		for (const c of s.claims)
+			if (c.job === job && c.person && !out.includes(c.person)) out.push(c.person);
+	}
+	return out;
 }
 
 /** The day plus a number of days, as a date ("2026-12-24" plus 3 is "2026-12-27"). */
