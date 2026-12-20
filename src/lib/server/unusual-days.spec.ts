@@ -287,6 +287,103 @@ it(
 );
 
 it(
+	'one reminder for the day, however many services someone is on',
+	async () => {
+		const c = await christmasEve('2026-12-18 10:00');
+		await c.at('2026-12-18 11:00');
+		expect(
+			subjects(await c.at('2026-12-22 08:55', 1)).filter((s) => s.includes('Your jobs'))
+		).toEqual([]);
+		const told = (await c.at('2026-12-22 09:05')).filter((m) => m.subject.startsWith('Your jobs'));
+		expect(subjects(told).sort()).toEqual(
+			['jordan', 'lee', 'pat', 'riley', 'sam'].map(
+				(p) => `${p}: Your jobs this Thursday, December 24`
+			)
+		);
+		// Sam's covers both: each service with its own jobs, time, room and answers.
+		const [sam] = to(told, 'Sam');
+		const [first, second = ''] = sam.text.split(/^CHRISTMAS EVE, 11:00 PM$/m);
+		expect(first).toContain('- Sound, Christmas Eve, 5:00 pm, Main Sanctuary');
+		expect(first).toContain('- ProPresenter, Christmas Eve, 5:00 pm, Main Sanctuary');
+		expect(second).toContain('- Sound, Christmas Eve, 11:00 pm, Main Sanctuary');
+		const { verifyToken } = await import('./go-links');
+		for (const kind of ['confirm', 'cant', 'checklist'] as const) {
+			const tokens = [...sam.text.matchAll(new RegExp(`/go/${kind}/([\\w.-]+)`, 'g'))].map(
+				(m) => m[1]
+			);
+			const ids = await Promise.all(
+				tokens.map(async (t) => {
+					const r = await verifyToken(
+						(c.env as { LINK_SECRET: string }).LINK_SECRET,
+						kind,
+						t,
+						Date.now()
+					);
+					return r.ok ? r.payload.service : r.reason;
+				})
+			);
+			expect(ids).toEqual([EVE, LATE]);
+		}
+		expect(sam.ics.match(/BEGIN:VEVENT/g)).toHaveLength(3);
+		// One service: the email as it always was.
+		const [riley] = to(told, 'Riley');
+		expect(riley.text).not.toMatch(/two services|I'll be there/);
+		expect(riley.text.match(/I can't make it:/g)).toHaveLength(1);
+		// Once only; put on a second service after it went, they are reminded of that one alone.
+		expect(subjects(await c.at('2026-12-22 09:30')).filter((s) => s.includes('Your jobs'))).toEqual(
+			[]
+		);
+		await put(c, LATE, { tradPro: 'Riley' });
+		const later = (await c.at('2026-12-22 10:30')).filter((m) => m.subject.startsWith('Your jobs'));
+		expect(subjects(later)).toEqual(['riley: Your jobs this Thursday, December 24']);
+		expect(later[0].text).toContain('ProPresenter, Christmas Eve, 11:00 pm');
+		expect(later[0].text).not.toContain('5:00 pm');
+		await readsRight(c, ['Sam', 'Riley'], EVE);
+	},
+	LONG
+);
+
+it(
+	"their own I can't make it is no news to them, a leader's change is",
+	async () => {
+		const c = await christmasEve('2026-12-19 10:00');
+		await c.at('2026-12-19 11:00');
+		const changed = (mail: readonly Mail[]) => mail.filter((m) => m.subject.includes('changed'));
+		const news = async (p: string) =>
+			(await c.bell(p)).filter((i) => i.kind === 'sunday').map((i) => i.title);
+
+		// Only their own press: no email and no line, and the leaders hear as before.
+		const from = c.mail.length;
+		expect(await c.cant('Riley', EVE)).toMatchObject({ ok: true });
+		expect(subjects(c.mail.slice(from)).map((s) => s.split(':')[0])).toEqual(['pat']);
+		expect(changed(await c.at('2026-12-19 12:00'))).toEqual([]);
+		expect((await news('Riley')).join()).not.toMatch(/off the rota|away/);
+
+		// Their own press on one service, a leader's change on the other: only the leader's is told.
+		expect(await c.cant('Sam', EVE)).toMatchObject({ ok: true });
+		await put(c, LATE, { tradPro: 'Sam' });
+		const both = changed(await c.at('2026-12-19 13:00'));
+		expect(subjects(both)).toEqual(['sam: Your Thursday, December 24 changed']);
+		expect(both[0].text).toContain(`changed: now Sound, ${ELEVEN} and ProPresenter, ${ELEVEN}`);
+		expect(both[0].text).not.toMatch(/off the rota|5:00 pm/);
+
+		// A leader who puts them back and takes them off again, soon after: both are told.
+		expect(await c.cant('Jordan', LATE)).toMatchObject({ ok: true });
+		c.clock('2026-12-19 13:02');
+		await drop(c, { action: 'setAway', id: LATE, person: 'Jordan', away: false });
+		await put(c, LATE, { tradStream: 'Jordan' });
+		expect(subjects(changed(await c.at('2026-12-19 13:20')))).toEqual([
+			'jordan: Your Thursday, December 24 changed'
+		]);
+		await put(c, LATE, { tradStream: '' });
+		const off = changed(await c.at('2026-12-19 13:45'));
+		expect(subjects(off)).toEqual(['jordan: Your Thursday, December 24 changed']);
+		expect(off[0].text).toContain('you are off the rota');
+	},
+	LONG
+);
+
+it(
 	'two jobs, a team added in the hub, and someone on no rota',
 	async () => {
 		const c = await christmasEve('2026-12-18 10:00');

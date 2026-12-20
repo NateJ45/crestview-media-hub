@@ -284,6 +284,37 @@ async function withoutRecorded(db: D1Database, rows: NoticeRow[], now: Date): Pr
 }
 
 /**
+ * Without what a person did themself: their own "I can't make it" is no news to them (Nathan,
+ * 2026-12-20). Only the places they gave back are taken out, so a change a leader made in the same
+ * copy is still told. A press is spent once they were told of that service again: a leader who put
+ * them back and takes them off later is news.
+ */
+async function withoutOwnPress(db: D1Database, rows: NoticeRow[], now: Date): Promise<NoticeRow[]> {
+	if (!rows.some((r) => r.kind === 'sunday')) return rows;
+	const since = new Date(now.getTime() - RECORDED_MINUTES * 60_000).toISOString();
+	const { results } = await db
+		.prepare(
+			`SELECT d.person, d.service_id AS id, d.slot FROM declines d
+			 WHERE d.recorded_by IS NULL AND d.returned_at IS NULL AND d.at >= ?1
+			   AND NOT EXISTS (SELECT 1 FROM notifications n
+			     WHERE n.person = d.person AND n.ref = d.service_id AND n.created_at > d.at)`
+		)
+		.bind(since)
+		.all<{ person: string; id: string; slot: string }>();
+	if (!results.length) return rows;
+	return rows.filter((r) => {
+		const [was, is] = r.change.split('>').map((v) => v.split('+'));
+		if (!is) return true;
+		const gave = results.filter((d) => d.person === r.person && d.id === r.ref).map((d) => d.slot);
+		if (!gave.some((k) => was.includes(k) && !is.includes(k))) return true;
+		// The press marks them away too, so that word is theirs as well.
+		const rest = (part: string[]) =>
+			part.filter((k) => k !== 'away' && !gave.includes(k)).join('+');
+		return rest(was) !== rest(is);
+	});
+}
+
+/**
  * Write the rows for one pull and prune old ones. NEVER throws: a failure is logged and the
  * pull carries on. `before` null = no previous copy (the first sync): nothing is written.
  */
@@ -301,7 +332,11 @@ export async function recordScheduleNotices(
 			services: quietBefore(before.services, next.services, await recentActs(db, now))
 		};
 		const rows = was
-			? await withoutRecorded(db, scheduleNotices(was, next, todayIso(now)), now)
+			? await withoutOwnPress(
+					db,
+					await withoutRecorded(db, scheduleNotices(was, next, todayIso(now)), now),
+					now
+				)
 			: [];
 		// The same change seen twice in a day (two pulls at once) is stored once.
 		const statements = rows.map((r) =>

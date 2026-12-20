@@ -142,6 +142,8 @@ export interface BuildInput {
 	today: string;
 	url: URL;
 	links: PreviewLinks;
+	/** Their other services that day, each with its own links (the special-service reminder). */
+	also?: { row: Service; links: PreviewLinks }[];
 	/** Words to use instead of the published template (the editor's draft). */
 	copy?: EmailCopy;
 	/** Add "View in the hub" (the previews only). */
@@ -212,15 +214,16 @@ async function buildEmailForInner(
 		assets: i.assets,
 		share: await publishedShare(db)
 	};
-	const row: PreviewRow = {
-		date: i.row.date,
-		special: i.row.special,
-		note: i.row.note,
-		times: servicesOn(i.row.slots, i.row.date).map((service) => ({
+	const rowFor = (r: Service): PreviewRow => ({
+		date: r.date,
+		special: r.special,
+		note: r.note,
+		times: servicesOn(r.slots, r.date).map((service) => ({
 			service,
-			time: serviceTime(setup, service, i.row.date, i.row.special)
+			time: serviceTime(setup, service, r.date, r.special)
 		}))
-	};
+	});
+	const row = rowFor(i.row);
 
 	if (i.kind === 'wednesday') {
 		const [open, pinned, ahead] = await Promise.all([
@@ -265,21 +268,32 @@ async function buildEmailForInner(
 		};
 	}
 	if (i.kind === 'friday') {
+		const trainees = card.jobs.length ? await traineesFor(db) : new Set<string>();
+		const linesFor = (r: Service, c: typeof card) =>
+			jobHolderLines(
+				r,
+				i.person,
+				c.jobs.map((j) => j.role),
+				trainees,
+				setup
+			);
+		const also = (i.also ?? []).map((a) => ({
+			...a,
+			card: toCard(a.row, i.person, setup, lists, i.today)
+		}));
 		const preview = buildFriday({
 			name: i.person,
 			forChild: i.child,
 			row,
 			jobs,
-			extraLines: card.jobs.length
-				? jobHolderLines(
-						i.row,
-						i.person,
-						card.jobs.map((j) => j.role),
-						await traineesFor(db),
-						setup
-					)
-				: [],
+			extraLines: card.jobs.length ? linesFor(i.row, card) : [],
 			links,
+			also: also.map((a) => ({
+				row: rowFor(a.row),
+				jobs: mailJobs(a.card, a.card.jobs),
+				extraLines: linesFor(a.row, a.card),
+				links: a.links
+			})),
 			logo,
 			copy,
 			origin: origin || undefined,
@@ -287,7 +301,7 @@ async function buildEmailForInner(
 		});
 		return {
 			preview,
-			ics: preview ? cardCalendar(card) : null,
+			ics: preview ? cardCalendar([card, ...also.map((a) => a.card)]) : null,
 			noEmail: preview
 				? null
 				: `${firstName(i.person)} has no job this Sunday, so gets no Friday reminder.`

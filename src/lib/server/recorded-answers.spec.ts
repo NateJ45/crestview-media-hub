@@ -224,10 +224,10 @@ describe("a can't on the rota", () => {
 		expect(notices('Casey').length).toBe(1);
 	});
 
-	it('their own press is still news, as before', async () => {
+	it('their own press is no news to them either', async () => {
 		const d = { db: db as unknown as D1Database, sheet: env as never, refresh: mirror };
 		await cantMakeIt(d, 'Morgan', SUNDAY, '', TODAY);
-		expect(notices('Morgan').length).toBe(1);
+		expect(notices('Morgan')).toEqual([]);
 	});
 
 	it('Undo puts them back on every job, not away, with their own yes, and no message', async () => {
