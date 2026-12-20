@@ -263,9 +263,19 @@ it(
 			`Thu, Dec 24 | You: Sound, ${FIVE} and ProPresenter, ${FIVE} | Christmas Eve, 5:00 pm`,
 			`Thu, Dec 24 | You: Sound, ${ELEVEN} | Christmas Eve, 11:00 pm`
 		]);
+		// Asked about each of them, with its own answer.
+		const asked = async () =>
+			(await c.bell('Sam')).filter((i) => i.kind === 'confirm').map((i) => [i.title, i.detail]);
+		const both = [
+			['Will you be there Thu, Dec 24?', `Sound, ${FIVE} and ProPresenter, ${FIVE}.`],
+			['Will you be there Thu, Dec 24?', `Sound, ${ELEVEN}.`]
+		];
+		expect((await asked()).sort()).toEqual([...both].sort());
+		expect((await c.phone('Sam')).filter((l) => l.startsWith('Will you be there'))).toHaveLength(2);
 		// A yes to one is not a yes to the other.
 		await c.yes('Sam', LATE);
 		expect((await c.home('Sam')).cards.map((x) => x.confirmed)).toEqual([false, true]);
+		expect((await asked()).filter(([t]) => t.startsWith('Will you'))).toEqual([both[0]]);
 		// Health lists the same job open at both, each by its own name.
 		await put(c, EVE, { tradCamera: '' });
 		expect(

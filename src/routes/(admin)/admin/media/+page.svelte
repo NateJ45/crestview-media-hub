@@ -11,7 +11,8 @@
 	// "Archive 3 pictures" at once with a ten second Undo toast (no confirm first), and "Set release and
 	// approver" for the pictures of one upload batch (the ones you added today, `?batch=today`).
 	import { deserialize } from '$app/forms';
-	import { goto, invalidateAll } from '$app/navigation';
+	import { goto } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { page } from '$app/state';
 	import { mediaPick, mediaShown } from '#lib/admin-views.js';
 	import {
@@ -120,7 +121,7 @@
 			headers: { 'x-sveltekit-action': 'true' }
 		});
 		const out = deserialize(await res.text());
-		await invalidateAll();
+		await reloadPage();
 		return out;
 	}
 

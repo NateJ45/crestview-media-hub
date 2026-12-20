@@ -65,6 +65,14 @@ describe('homeNeeds', () => {
 		expect(list.rows.length).toBe(Math.min(list.total, 5));
 	});
 
+	it('says how many rows to leave room for: a full list at first, then as many as last time', async () => {
+		const sam = { key: 'Sam', roles: ['volunteer', 'coordinator'] as AnyRole[] };
+		const first = await homeNeeds({}, db, sam, today);
+		expect(first?.rows).toBe(5);
+		const { rows } = await first!.list;
+		expect((await homeNeeds({}, db, sam, today))?.rows).toBe(Math.max(1, rows.length));
+	});
+
 	it('sends a Creative leader to the one queue', async () => {
 		const needs = await homeNeeds({}, db, who('volunteer', 'creative:lead'), today);
 		expect(needs?.all).toBe('/admin');

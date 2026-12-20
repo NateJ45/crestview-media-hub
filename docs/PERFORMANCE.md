@@ -282,7 +282,7 @@ makes (local dev, a fixture person, `/my` to `/my/rota` to `/my/this-sunday` to 
 ## Streaming, 2026-12-04
 
 A loader awaits what the first screen needs and returns a secondary card as a promise; the page
-draws it with `{#await}` and a `Skeleton` (the repo's calm stand-in: `delay={0}`, same card, no
+draws it with `ui/Streamed` (2026-12-20, before that a bare `{#await}`; DESIGN.md "Waiting") and a `Skeleton` (the repo's calm stand-in: `delay={0}`, same card, no
 shimmer, still under reduced motion) so the card keeps its place. `streamed()`
 (`src/lib/server/stream.ts`) starts the read at once and turns any failure into a safe empty
 value, so a streamed promise can never reject unhandled; every `requireCan` still runs before
@@ -304,7 +304,7 @@ what the browser waits for, `all bytes` includes the streamed parts:
   chains now start together and beside the inbox list instead of after it.
 - `/admin/people/<name>`: the Academy level card (about 15 reads) and "What they see" with its
   teams stream. The first-Sunday, under-18, interests and thanks reads were one after another;
-  they are awaited now, but together. A failed streamed read shows "Could not load this just now"
+  they are awaited now, but together. A failed streamed read says so with "Try again"
   (or hides the level card) and never a 500.
 
 Looked at and left alone, with the reason (the fix there is not streaming):
@@ -1852,6 +1852,15 @@ time to the first byte.
 | `/learn`                                        | signed out |            |           | 194 > 154  |            |
 | `/try`                                          | signed out |            |           | 149 > 172  |            |
 | `/sign-in`                                      | signed out |            |           | 193 > 152  |            |
+
+## Two lists that went to pages with no use for them, 2026-12-20
+
+`/worship-team` sat at 299.7 KB of its 300, and the waiting parts and the drawings together took it over:
+
+- The drawings' addresses go to every page that can be empty. The small cut, which no page draws yet,
+  now has its own list (`sketches-small.ts`).
+- `GapCover` (who could cover) is fetched when a gap is opened in Needs you, inside `ui/Streamed`. Worship
+  home draws that list and never has a gap. `/worship-team`: 302.8 > 296.8 KB.
 
 ## The last three, 2026-12-20
 

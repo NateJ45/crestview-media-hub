@@ -186,27 +186,35 @@ const confirmNext: ForYouSource = {
 	cap: 'team.enter',
 	async load(db, v) {
 		const rows = await sundaysFor(db, v.rota, v.today, 8);
-		const row = rows.find((r) => r.jobs.length > 0 && !r.away);
-		if (!row || row.service.date > addDays(v.today, CONFIRM_DAYS)) return [];
-		const id = row.service.id;
-		const mine = (await confirmationsFor(db, [id])).find((c) => c.person === v.rota);
-		const yes = isConfirmed(row.service, v.rota, mine);
-		const jobs = row.jobs.map((k) => jobWordsOn(k, row.service)).join(' and ');
-		return [
-			{
-				kind: 'confirm',
+		const on = rows.filter((r) => r.jobs.length > 0 && !r.away);
+		const date = on[0]?.service.date;
+		if (!date || date > addDays(v.today, CONFIRM_DAYS)) return [];
+		// Every service of that day they are on, each with its own answer (Nathan, 2026-12-20): a yes to
+		// the first of two on Christmas Eve says nothing about the second.
+		const sameDay = on.filter((r) => r.service.date === date);
+		const said = await confirmationsFor(
+			db,
+			sameDay.map((r) => r.service.id)
+		);
+		return sameDay.map((row) => {
+			const id = row.service.id;
+			const mine = said.find((c) => c.serviceId === id && c.person === v.rota);
+			const yes = isConfirmed(row.service, v.rota, mine);
+			const jobs = row.jobs.map((k) => jobWordsOn(k, row.service)).join(' and ');
+			return {
+				kind: 'confirm' as const,
 				key: `confirm:${id}`,
 				at: yes ? (mine?.at ?? '') : '',
 				title: yes ? `You said you'll be there, ${day(id)}` : `Will you be there ${day(id)}?`,
 				detail: `${jobs}.`,
 				href: '/my',
 				team: noticeTeam(row.jobs),
-				priority: yes ? 'fyi' : 'answer',
+				priority: yes ? ('fyi' as const) : ('answer' as const),
 				read: yes,
-				action: yes ? undefined : { type: 'confirm', serviceId: id },
+				action: yes ? undefined : { type: 'confirm' as const, serviceId: id },
 				lines: ["A tap on I'll be there tells the leaders. Nothing is emailed."]
-			}
-		];
+			};
+		});
 	}
 };
 

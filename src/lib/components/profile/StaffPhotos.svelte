@@ -9,7 +9,7 @@
 	import { Avatar, Button, Field } from '#lib/components/ui/index.js';
 	import { setField } from '#lib/components/content/list-editor.js';
 	import { staffPhotoSrc, type StaffItem } from '#lib/church-staff.js';
-	import { NETWORK_WORDS } from '#lib/forms/enhance.js';
+	import { lostWords } from '#lib/forms/enhance.js';
 	import { cropSquare, PROFILE_LIMITS } from '#lib/profiles.js';
 	import { toast } from '#lib/toast.svelte.js';
 
@@ -118,8 +118,8 @@
 				problem =
 					result.type === 'failure' ? String(result.data?.message ?? '') : 'That did not save.';
 			}
-		} catch {
-			problem = NETWORK_WORDS;
+		} catch (e) {
+			problem = lostWords(e);
 		} finally {
 			saving = false;
 		}

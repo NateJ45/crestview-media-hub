@@ -4,7 +4,7 @@
 	// re-checks the capability), then says so in a toast; Archive has Undo. Nothing is deleted.
 	// DESIGN.md "Content lists and editors".
 	import { deserialize } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import Button from '../ui/Button.svelte';
 
@@ -34,7 +34,7 @@
 			const d = out.type === 'failure' ? (out.data as { message?: string } | undefined) : undefined;
 			throw new Error(d?.message ?? 'That did not work. Try again.');
 		}
-		await invalidateAll();
+		await reloadPage();
 	}
 
 	async function run() {

@@ -99,7 +99,7 @@ describe('Skeleton rows', () => {
 		const { body } = render(Skeleton, { props: { variant: 'rows', lines: 4 } });
 		expect(body).not.toContain('srow');
 	});
-	it('with no delay it is in the server markup, so a streamed card is never a bare bar', () => {
+	it('with no delay it is in the first page sent, so a slow phone never sees an empty card', () => {
 		const { body } = render(Skeleton, { props: { variant: 'rows', lines: 4, delay: 0 } });
 		expect(body).toContain('role="status"');
 	});

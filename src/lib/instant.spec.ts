@@ -218,6 +218,48 @@ describe('the in-tab store', () => {
 		expect(h.inst.size()).toBe(0);
 	});
 
+	it('never keeps an answer that set out before a write was done', async () => {
+		// A slow read of the page is out when something on it is deleted: it must not come back as
+		// the page's copy, or the reload after the delete draws the deleted thing again first.
+		let page = 'with the service';
+		const waiting: (() => void)[] = [];
+		const inst = createInstantFetch({
+			fetch: ((input: RequestInfo | URL, init?: RequestInit) => {
+				const body = page;
+				const answer = () =>
+					new Response(init?.method === 'POST' ? 'ok' : body, {
+						headers: { 'content-type': 'application/json', [WHO_HEADER]: 'mark-a' }
+					});
+				return new Promise<Response>((done) => {
+					if (String(input).includes('slow')) waiting.push(() => done(answer()));
+					else done(answer());
+				});
+			}) as typeof fetch,
+			now: () => 1000,
+			origin: ORIGIN,
+			onFresh: () => {}
+		});
+		const at = `${ORIGIN}/my/schedule/__data.json`;
+		// Out before the write leaves, and another while the write is under way.
+		const before = inst.fetch(`${at}?slow=1`);
+		const write = inst.fetch(`${ORIGIN}/my/schedule?/slow`, { method: 'POST' });
+		await settle();
+		const during = inst.fetch(`${at}?slow=1`);
+		await settle();
+		waiting.splice(0, 1)[0]();
+		await (await before).text();
+		await settle();
+		page = 'without it';
+		waiting.splice(0, 1)[0]();
+		await write;
+		waiting.splice(0, 1)[0]();
+		await (await during).text();
+		await settle();
+		expect(inst.size()).toBe(0);
+		expect(inst.backSize()).toBe(0);
+		expect(await (await inst.fetch(at)).text()).toBe('without it');
+	});
+
 	it('keeps the copies through a background mark or a chat message', async () => {
 		const h = harness({ '/admin/content/__data.json': 'v1' });
 		await get(h, '/admin/content');

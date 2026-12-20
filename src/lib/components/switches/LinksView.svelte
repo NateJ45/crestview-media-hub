@@ -7,7 +7,7 @@
 	// draft: a change is live straight away. A setting this person may not change stays on the
 	// page, switched off for them, with the reason. Earlier versions come back from the history.
 	import { deserialize, type SubmitFunction } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import { Field, SettingRow, SettingsGroup, Switch } from '#lib/components/ui/index.js';
@@ -69,7 +69,7 @@
 		busy = key;
 		try {
 			const out = await post(key, value);
-			await invalidateAll();
+			await reloadPage();
 			delete typed[key];
 			delete problems[key];
 			if (out.unchanged) return;
@@ -82,7 +82,7 @@
 			});
 		} catch (e) {
 			const message = (e as Error).message;
-			await invalidateAll();
+			await reloadPage();
 			// A switch goes back to what is saved; typed words stay, with the reason under them.
 			if (fieldKinds.has(key)) problems[key] = message;
 			else delete typed[key];
@@ -93,7 +93,7 @@
 	}
 	async function undo(key: SettingKey, before: string) {
 		const out = await post(key, before);
-		await invalidateAll();
+		await reloadPage();
 		delete typed[key];
 		delete problems[key];
 		toast.show({ message: out.message ?? 'Put back.', tone: 'ok' });

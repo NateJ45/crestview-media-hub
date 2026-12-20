@@ -10,12 +10,15 @@
 import { invalidate, invalidateAll, preloadData } from '$app/navigation';
 import { version } from '$app/env';
 import { navigating } from '$app/state';
+import { reloadPage } from '#lib/reload.js';
 import { createInstantFetch, keepsNoBackCopy, viewerMark } from '#lib/instant.js';
 import { deserialize } from '$app/forms';
 import { loadOutbox, saveOutbox, sendOutbox } from '#lib/forms/outbox.js';
 import { toast } from '#lib/toast.svelte.js';
+import { limitWrites } from '#lib/time-limit.js';
 import { browserCopyStore } from '#lib/instant-store.js';
 import { keepViewOnSubmit } from '#lib/forms/keep-view.js';
+import { plainPost, plainPosts } from '#lib/forms/plain-posts.js';
 import { oldAddressMove } from '#lib/old-address.js';
 import { RECORDS_ON_OPEN, preloadData as preloadDataFor } from '#lib/nav-pending.js';
 
@@ -35,7 +38,7 @@ if (typeof window !== 'undefined') {
 	const kept = browserCopyStore(version);
 	const instant = createInstantFetch({
 		kept,
-		fetch: nativeFetch,
+		fetch: limitWrites(nativeFetch, location.origin),
 		now: () => Date.now(),
 		origin: location.origin,
 		onFresh: (path) => refresh(path),
@@ -185,7 +188,22 @@ if (typeof window !== 'undefined') {
 		);
 	}
 
-	window.fetch = instant.fetch;
+	// A plain form whose post gets no answer keeps its page and what was typed (plain-posts.ts).
+	const plain = plainPosts(instant.fetch, (message) => {
+		// Most forms show a refusal themselves; the toast is for those that do not.
+		setTimeout(() => {
+			if (!document.body.textContent?.includes(message)) toast.show({ message, tone: 'error' });
+		}, 400);
+	});
+	document.addEventListener(
+		'submit',
+		(e) => {
+			const url = plainPost(e.target as HTMLFormElement, e.submitter);
+			if (url) plain.expect(url);
+		},
+		true
+	);
+	window.fetch = plain.fetch;
 	// The rota room says the rota changed (LiveRota, src/lib/live.svelte.ts): the page on screen
 	// reloads itself; the copies of other pages that read the rota are brought up to date quietly.
 	window.addEventListener('cv:changed', (event) => {
@@ -231,7 +249,7 @@ if (typeof window !== 'undefined') {
 			if (viewerMark()) saveOutbox(localStorage, left);
 			if (sent) {
 				toast.show({ message: 'Sent what was saved on this phone.', tone: 'ok' });
-				await invalidateAll();
+				await reloadPage();
 			}
 			if (refused.length)
 				toast.show({

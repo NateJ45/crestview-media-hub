@@ -1191,8 +1191,10 @@ scroll, is the web version of it.
 Every press gets an answer on screen within 100ms, however slow the save (a Sheet write: 10 to 20 s).
 
 - **A refused form shows why.** A long form puts each message beside its field, which can be far above the button, so focus moves to the first field marked `aria-invalid` (`showFirstProblem`, `#lib/forms/first-problem.ts`). `busyEnhance` does it itself; a hand-written `enhance` calls it on a failure.
-- **Busy buttons.** `Button busy`: a spinner where the icon goes (or in the left padding), disabled,
-  `aria-busy`, same width; reduced motion: a still dot. Forms use `use:busyEnhance`
+- **Busy buttons.** `Button busy`: a spinner where the icon goes; with no icon, in the middle of the
+  button beside its words, or alone where they do not both fit (a small button), never against the
+  label. Disabled, `aria-busy`, same width, an outlined button keeps its outline; reduced motion: a
+  still dot. It always ends ("Waiting" below). Forms use `use:busyEnhance`
   (`#lib/forms/enhance.ts`): drops a second submit, keeps no-JS posts and `form` working, `toast:
 true` toasts `message` or `problem`, `update: false` for a component that draws its own answer.
   Sign out stays a plain post (a full reload).
@@ -1261,10 +1263,43 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
   never a shimmer. Only for slow parts of a page (the health year); a whole page on its way gets
   the page shell below, never a layout's own table of slow routes.
   **Streamed cards** (2026-12-04, docs/PERFORMANCE.md "Streaming"): a loader may return a side
-  card as a promise (`streamed()`, never rejects) and the page draws it with `{#await}` and
-  `<Skeleton delay={0}>` inside the same `Card`, so the card keeps its place; with no delay the
-  blocks are in the server's HTML, so it is never a bare bar (2026-12-20). Never the lead of the
+  card as a promise (`streamed()`, never rejects) and the page draws it with `ui/Streamed`
+  ("Waiting" below) inside the same `Card`, so the card keeps its place. Never the lead of the
   page, never anything a `requireCan` has not already allowed.
+
+### Waiting (2026-12-20)
+
+No wait in the hub is blank, silent or endless.
+
+- **An outline at once.** A part that arrives after the page is `ui/Streamed`, never a bare `{#await}`:
+  its outline is in the server's own page, so it shows before any script has run, and it takes the
+  height the part will have. `outline` draws the part's own shape (same card, same heading and link);
+  the default is `Skeleton` rows. `Skeleton variant="words"` is a list of a title over one quiet line,
+  row for row the height of the real one. A list of changing length sends how many rows it had last
+  time (Home's "Needs you": `rows`), and keeps its second line to one line so the count is the height.
+  A title that wraps on a phone still adds a line.
+- **It says when it failed.** A failed read, or one still out after 20 seconds, shows `ui/LoadProblem`
+  where the part would be: one sentence, and "Try again". An answer that comes late is still shown. A
+  load that can fail gives `streamed()` an empty value that cannot be a real answer (`null`, not `[]`),
+  so "nothing here" is never said about a list that did not load. A side panel or sheet that fetches
+  for itself uses `readPart` and the same `LoadProblem`.
+- **A reload keeps what is there.** After a save `Streamed` keeps the old part until the new one lands.
+  Where the page can change to another record, put it in a `{#key}`.
+- **Every wait has a limit** (`src/lib/time-limit.ts`): a write 45 seconds, one with a file 5 minutes, the
+  page's own reload after a save 12, a part 20. `limitWrites` is put round the page's `fetch` once, in
+  `hooks.client.ts`, so a form or a button needs nothing of its own. Giving up never cancels the
+  request, so the words never say it was not saved: "It may still have saved, so check before you try
+  again." (`lostWords` picks between that and a lost connection).
+- **A lost post keeps the page.** SvelteKit draws its error page when a post gets no answer, and the form
+  goes with it. `plainPosts` (`src/lib/forms/plain-posts.ts`, round the page's `fetch`) turns that into
+  an ordinary refusal for every plain `use:enhance` form: what was typed stays, the button comes back,
+  and a toast says why if the form does not. `busyEnhance` forms have had their own words all along.
+- **After a save use `reloadPage()`** (`src/lib/reload.ts`), never a bare `await invalidateAll()`: a slow
+  reload must not hold the button of a save that is already in. `reload.spec.ts` checks it. The service
+  page and the schedule still have theirs.
+- **What was deleted stays deleted.** The tab's kept copies are dropped when a write leaves and again
+  when it is answered, and a read that set out before then is never kept (docs/REFERENCE.md "Instant
+  revisits").
 
 ### Page shell while a page loads (2026-12-10)
 
@@ -2152,11 +2187,14 @@ never a chip whose word is the only place a fact is shown, never without a glyph
 
 ### Toasts, busy buttons, skeletons
 
+- A toast is solid: an error's tint sits over the card colour, so the page never shows through. The same
+  words twice are one toast (the newer), except Undo toasts (2026-12-20).
 - An Undo toast stays at least 8 seconds (`TOAST_UNDO_DURATION`), others 5. On a phone toasts sit
   above the tab bar, a live strip and a docked bar (`--above-bar`).
 - `Button busyLabel` (and `Action.busyLabel`): after 300ms of `busy` the label becomes a short
   verb ("Saving"); the width does not change.
-- `Skeleton variant="rows"` for a list that loads slowly.
+- `Skeleton variant="rows"` for a list whose rows start with a picture, `"words"` for a title over one
+  line. A part that streams in is `ui/Streamed` ("Waiting").
 
 ### Settings (`SettingsGroup`, `SettingRow`)
 
@@ -2294,7 +2332,12 @@ work everywhere else.
   that say the same thing, and is hidden from screen readers.
 - **Always centred on its card** (Nathan, 2026-12-20): `Sketch` centres itself, and the words that belong
   to it (a job sheet's title, the empty page's line, "You're ready for Sunday") are centred under it.
-- **How:** `ui/Sketch` (`name`, `size`, 120px by default; 96 to 140, or 48 for the small cut). Files are
+- **Emails:** every email without a photo at the top opens with one, centred over its title, chosen by the
+  email's label (`server/email-art.ts`; a label it does not know gets the envelope). Sign-in emails have
+  none: the code comes first. `node scripts/email-art.mjs` makes the pictures (`static/email/art-*.png`)
+  on a pale tile, because email apps cannot show SVG and a navy line would vanish in a dark inbox.
+- **How:** `ui/Sketch` (`name`, `size`, 120px by default; 96 to 140). At 64px and under pass `cut={smallSketchUrl}` (`sketches-small.ts`): the
+  small cut has its own list, so the pages that never draw one do not carry it. Files are
   `src/lib/assets/sketch/<name>-<light|dark>[-small].svg`; the shared theme switch picks one and the
   other is never fetched. `sketches.spec.ts` holds the set complete, plain and under 15 KB a file.
 - **A new one** is drawn with the same source as the rest (the craft studio's hub graphics folder), in

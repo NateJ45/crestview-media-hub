@@ -4,14 +4,23 @@
 	// the shared theme switch shows one; the other is lazy and never drawn, so it is never fetched.
 	import { sketchUrl, type SketchName } from '#lib/sketches.js';
 
-	let { name, size = 120 }: { name: SketchName; size?: number } = $props();
+	let {
+		name,
+		size = 120,
+		cut = sketchUrl
+	}: {
+		name: SketchName;
+		size?: number;
+		/** At 64px and under, `smallSketchUrl` (sketches-small.ts): fewer, heavier lines. */
+		cut?: typeof sketchUrl;
+	} = $props();
 </script>
 
 <span class="sketch" aria-hidden="true">
 	{#each ['light', 'dark'] as const as theme (theme)}
 		<img
 			class={theme}
-			src={sketchUrl(name, theme, size)}
+			src={cut(name, theme)}
 			alt=""
 			width={size}
 			height={size}

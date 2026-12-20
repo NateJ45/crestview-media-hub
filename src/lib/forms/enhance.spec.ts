@@ -10,8 +10,16 @@ vi.mock('$app/forms', () => ({
 	deserialize: JSON.parse
 }));
 vi.mock('$app/navigation', () => ({ invalidateAll: async () => {} }));
-const { NETWORK_WORDS, ROLLBACK_WORDS, busyEnhance, postAction, rollbackWords, toastFor } =
-	await import('./enhance.js');
+const {
+	NETWORK_WORDS,
+	ROLLBACK_WORDS,
+	busyEnhance,
+	lostWords,
+	postAction,
+	rollbackWords,
+	toastFor
+} = await import('./enhance.js');
+const { SLOW_WORDS, SlowError, WRITE_LIMIT_MS } = await import('#lib/time-limit.js');
 const { toast } = await import('#lib/toast.svelte.js');
 
 describe('rollbackWords', () => {
@@ -118,5 +126,28 @@ describe('postAction', () => {
 			vi.fn(async () => Promise.reject(new Error('down')))
 		);
 		await expect(postAction('/my?/confirm', {})).rejects.toThrow(NETWORK_WORDS);
+	});
+});
+
+describe('busyEnhance and a post with no answer', () => {
+	it('puts the change back, says it may have saved, and frees the button', async () => {
+		vi.useFakeTimers();
+		toast.clear();
+		const putBack = vi.fn();
+		const busy = vi.fn();
+		busyEnhance({} as HTMLFormElement, { optimistic: () => putBack, busy });
+		const done = seen.submit!({ cancel() {}, formData: new FormData() }) as (
+			r: unknown
+		) => Promise<void>;
+		vi.setSystemTime(Date.now() + WRITE_LIMIT_MS);
+		await done({ result: { type: 'error', error: { message: '' } }, update: vi.fn() });
+		vi.useRealTimers();
+		expect(putBack).toHaveBeenCalledOnce();
+		expect(toast.items.map((t) => t.message)).toEqual([SLOW_WORDS]);
+		expect(busy.mock.calls).toEqual([[true], [false]]);
+	});
+	it('tells a wait that ran out from a lost connection', () => {
+		expect(lostWords(new SlowError())).toBe(SLOW_WORDS);
+		expect(lostWords(new TypeError('Failed to fetch'))).toBe(NETWORK_WORDS);
 	});
 });

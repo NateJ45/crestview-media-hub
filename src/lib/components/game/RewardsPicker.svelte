@@ -3,7 +3,7 @@
 	// ring's look. Locked ones say which level opens them. Choosing previews at once (the ring's
 	// stroke fades to the new colour) and saves with the form; nothing here is a prize.
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { xpRailStore } from '#lib/xp-rail.svelte.js';
 	import Icon from '../Icon.svelte';
 	import AvatarRing from './AvatarRing.svelte';
@@ -35,7 +35,7 @@
 		saving = true;
 		return async ({ update }) => {
 			await update({ reset: false });
-			await invalidateAll();
+			await reloadPage();
 			// The ring in the top bar comes from the frame's own fetch (xp-rail.svelte.ts).
 			await xpRailStore.refresh();
 			saving = false;

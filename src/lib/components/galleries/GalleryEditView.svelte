@@ -5,7 +5,7 @@
 	// later held simply stops showing. A new link's address appears once, with a copy button.
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { page } from '$app/state';
 	import {
 		Button,
@@ -57,7 +57,7 @@
 				const d = result.data as Shape;
 				if (d?.message) toast.show({ message: d.message, tone: 'ok' });
 				if (action.search === '?/makeLink') await update({ reset: false });
-				else await invalidateAll();
+				else await reloadPage();
 				if (pics) picked = [...picked];
 			} else if (result.type === 'failure') {
 				toast.show({

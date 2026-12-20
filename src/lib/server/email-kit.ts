@@ -17,6 +17,7 @@
 // width, height and alt, and sits beside a word; no tracking pixel, no script, no outside font
 // but Geist from Google Fonts (Helvetica or Arial when a mail app will not load it). Every builder
 // is pure and escapes what it is given.
+import { artForLabel } from './email-art.js';
 import {
 	DEFAULT_JOBS,
 	FIRST_JOB_STEM,
@@ -728,7 +729,23 @@ const WIDTH = 600;
 
 /** The whole email: HTML and its plain-text twin. */
 export function layout(m: MailLayout): { html: string; text: string } {
-	const body = pairButtons(m.blocks).join('\n');
+	// The drawing for this kind of email, where no photo leads it: centred, its title under it.
+	const art = m.hero || !m.origin ? null : artForLabel(m.label);
+	const top = art ? m.blocks.findIndex((b) => b.html.startsWith('<h1')) + 1 : 0;
+	const body = [
+		art
+			? `<table ${TABLE} width="100%"><tr><td align="center" style="padding:0 0 18px 0;text-align:center;"><img src="${esc(m.assets || m.origin)}/email/art-${art}.png" width="96" height="96" alt="" style="display:block;margin:0 auto;border:0;width:96px;height:96px;"></td></tr></table>`
+			: '',
+		top
+			? `<div style="text-align:center;">${m.blocks
+					.slice(0, top)
+					.map((b) => b.html)
+					.join('\n')}</div>`
+			: '',
+		...pairButtons(m.blocks.slice(top))
+	]
+		.filter(Boolean)
+		.join('\n');
 	const share = m.share && m.origin ? shareBand(m.share, m.origin) : null;
 	const logo = m.origin
 		? `<img src="${esc(m.assets || m.origin)}${EMAIL_LOGO_PATH}" alt="${esc(TEAM_NAME)}" width="${LOGO_W}" height="${LOGO_H}" style="display:block;border:0;width:${LOGO_W}px;height:${LOGO_H}px;">`

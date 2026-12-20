@@ -11,7 +11,7 @@
 	// each opening the form with that kind already picked. A row's menu holds only what the row
 	// offers: take it back, open a picture.
 	import { applyAction, deserialize, enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { page } from '$app/state';
 	import { clearDraft, keepDraft } from '#lib/form-draft.js';
 	import {
@@ -110,7 +110,7 @@
 		const result = deserialize(await res.text());
 		busy = false;
 		if (result.type === 'success') {
-			await invalidateAll();
+			await reloadPage();
 			toast.show({ message: 'Taken back.', tone: 'ok' });
 		} else if (result.type === 'failure')
 			toast.show({ message: String(result.data?.message ?? 'That did not work.') });

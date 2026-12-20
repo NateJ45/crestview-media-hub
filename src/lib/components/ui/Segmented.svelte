@@ -73,7 +73,10 @@
 	.opt {
 		position: relative;
 		display: inline-flex;
+		/* On a second row (Large text at 320px) a choice fills it, so the box stays square. */
+		flex: 1 0 auto;
 		min-width: 0;
+		max-width: 100%;
 	}
 	.opt input {
 		position: absolute;
@@ -85,6 +88,7 @@
 		cursor: pointer;
 	}
 	.opt span {
+		flex: 1;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;

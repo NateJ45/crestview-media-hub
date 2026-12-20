@@ -5,7 +5,7 @@
 	// it is due the day after). A leader also sees everything that is out, with "Mark as back".
 	// Plain words, first names only, past due is never red. Posts to /my/kit.
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { Button, Field, Sheet } from '#lib/components/ui/index.js';
 	import { GEAR_JOB_WORDS, gearHref, type GearJob } from '#lib/gear.js';
 	import { addDays, DEFAULT_LOAN_DAYS, dayWords, MAX_LOAN_DAYS, loanWords } from '#lib/kit.js';
@@ -60,7 +60,7 @@
 			busy = true;
 			return async ({ result }: Done) => {
 				// The action lives on /my/kit, so stay here and just refresh this page's data.
-				await invalidateAll();
+				await reloadPage();
 				busy = false;
 				if (result.type === 'success') {
 					toast.show({ message: ok, tone: 'ok' });

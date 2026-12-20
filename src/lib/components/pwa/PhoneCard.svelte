@@ -16,7 +16,7 @@
 	// is asked for permission only after the person presses a button that says what they will
 	// get. Each row says its state in words beside a mark, never colour alone.
 	import { onMount } from 'svelte';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import Button from '../ui/Button.svelte';
 	import SettingRow from '../ui/SettingRow.svelte';
 	import { device, thisDeviceId, turnPushOff, turnPushOn } from '#lib/install.svelte.js';
@@ -46,7 +46,7 @@
 		busy = true;
 		try {
 			await f();
-			await invalidateAll();
+			await reloadPage();
 		} catch (e) {
 			toast.show({ message: (e as Error).message, tone: 'error' });
 		} finally {

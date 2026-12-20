@@ -8,7 +8,10 @@
 	import { can } from '#lib/capabilities.js';
 	import Button from '../ui/Button.svelte';
 	import Field from '../ui/Field.svelte';
+	import LoadProblem from '../ui/LoadProblem.svelte';
 	import Sheet from '../ui/Sheet.svelte';
+	import Skeleton from '../ui/Skeleton.svelte';
+	import { readPart } from '#lib/time-limit.js';
 	import Icon from '../Icon.svelte';
 	import { runName } from '#lib/run-name.js';
 	import { REPORT_MAX, RESUME_WINDOW_MS } from '#lib/live-run.js';
@@ -84,11 +87,7 @@
 		failed = false;
 		summary = null;
 		try {
-			const res = await fetch(`/live/report?run=${encodeURIComponent(run?.id ?? '')}`, {
-				headers: { accept: 'application/json' }
-			});
-			if (!res.ok) throw new Error(String(res.status));
-			const s = (await res.json()) as RunSummary;
+			const s = await readPart<RunSummary>(`/live/report?run=${encodeURIComponent(run?.id ?? '')}`);
 			summary = s;
 			good = s.report?.good ?? '';
 			bad = s.report?.bad ?? '';
@@ -164,9 +163,9 @@
 		/>
 		{#if lr.message}<p role="alert">{lr.message}</p>{/if}
 	{:else if failed}
-		<p role="alert">The report did not load. Check the connection and open it again.</p>
+		<LoadProblem words="The report did not load. Check the connection." retry={show} />
 	{:else}
-		<p>Loading the report...</p>
+		<Skeleton variant="lines" lines={6} delay={0} label="Loading the report" />
 	{/if}
 	{#snippet footer()}
 		<Button icon="check" busy={lr.busy} disabled={!summary} onclick={save}>Save report</Button>

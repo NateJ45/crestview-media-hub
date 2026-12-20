@@ -8,7 +8,8 @@
 	// note, giving it back and (leaders) editing, handing it on or taking it off the list; the
 	// row's More menu does the same. Add and edit stay in a Sheet. Nothing here emails anyone.
 	import { applyAction, deserialize, enhance } from '$app/forms';
-	import { goto, invalidateAll } from '$app/navigation';
+	import { goto } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import {
 		Badge,
 		Button,
@@ -206,7 +207,7 @@
 		const result = deserialize(await res.text());
 		busy = false;
 		if (result.type === 'success') {
-			await invalidateAll();
+			await reloadPage();
 			toast.show({ message: thanks, tone: 'ok' });
 		} else if (result.type === 'failure')
 			toast.show({ message: String(result.data?.message ?? 'That did not work.') });

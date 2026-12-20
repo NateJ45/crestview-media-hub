@@ -17,7 +17,8 @@
 	import { Button, EmptyState, IconButton, Sheet } from '../ui/index.js';
 	import NoticeRow from './NoticeRow.svelte';
 	import { postQuietly } from './send.js';
-	import { NETWORK_WORDS, ROLLBACK_WORDS } from '#lib/forms/enhance.js';
+	import { reloadPage } from '#lib/reload.js';
+	import { lostWords, ROLLBACK_WORDS } from '#lib/forms/enhance.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { listFlip, rise } from '#lib/motion.js';
 	import { whenQuiet } from '#lib/quiet.js';
@@ -132,10 +133,10 @@
 		try {
 			const r = await postQuietly('/my/for-you?/readAll', {});
 			if (r.type !== 'success') throw new Error(ROLLBACK_WORDS);
-			await invalidate('hub:notices');
+			await reloadPage(() => invalidate('hub:notices'));
 		} catch (e) {
 			toast.show({
-				message: e instanceof TypeError ? NETWORK_WORDS : ROLLBACK_WORDS,
+				message: e instanceof Error && e.message === ROLLBACK_WORDS ? ROLLBACK_WORDS : lostWords(e),
 				tone: 'error'
 			});
 		} finally {

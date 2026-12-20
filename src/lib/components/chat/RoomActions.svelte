@@ -20,7 +20,7 @@
 	import { roomHref } from '#lib/chat-ui.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { roomMarks } from '#lib/chat-marks.svelte.js';
-	import { NETWORK_WORDS } from '#lib/forms/enhance.js';
+	import { lostWords } from '#lib/forms/enhance.js';
 	import ConfirmSheet from '../ui/ConfirmSheet.svelte';
 	import { linkMenu } from '../ui/context-menu.svelte.js';
 
@@ -83,8 +83,8 @@
 			if (!(await markRoom(id, read)))
 				toast.show({ message: 'There is nothing new in it to mark.', tone: 'info' });
 			await invalidate('chat:rooms');
-		} catch {
-			toast.show({ message: NETWORK_WORDS, tone: 'error' });
+		} catch (e) {
+			toast.show({ message: lostWords(e), tone: 'error' });
 		} finally {
 			delete roomMarks.pending[id];
 		}

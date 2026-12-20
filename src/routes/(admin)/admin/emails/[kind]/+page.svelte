@@ -6,7 +6,7 @@
 	// draft. Nothing is sent.
 	import { untrack } from 'svelte';
 	import { deserialize, enhance, type SubmitFunction } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { Button, Card, Field, FormLayout, Hidden, Menu } from '#lib/components/ui/index.js';
 	import EmailSending from '#lib/components/content/EmailSending.svelte';
 	import MediaChoiceSheet from '#lib/components/content/MediaChoiceSheet.svelte';
@@ -171,7 +171,7 @@
 					{ updatedAt?: string; restored?: boolean; message?: string } | undefined;
 				saveOpen = false;
 				note = '';
-				await invalidateAll();
+				await reloadPage();
 				toast.show({ message: d?.message ?? 'Done.', tone: 'ok' });
 				if (d?.restored) {
 					subject = data.copy.subject;

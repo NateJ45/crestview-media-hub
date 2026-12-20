@@ -4,7 +4,7 @@
 	// files or links". Several files at once, each with what it is, its part and its key, one after
 	// another with its progress. Adding, changing or taking off tells nobody.
 	import { onDestroy, untrack } from 'svelte';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { Button, Field, IconButton, ProgressBar, Sheet } from '#lib/components/ui/index.js';
 	import { useUnsavedGuard } from '#lib/editor/unsaved.svelte.js';
 	import { expand } from '#lib/motion.js';
@@ -98,7 +98,7 @@
 	async function use(ids: string[]) {
 		const r = await act('musicUse', { ids: JSON.stringify(ids) });
 		toast.show({ message: r.message, tone: r.ok ? 'ok' : 'error' });
-		await invalidateAll();
+		await reloadPage();
 		await askOffers();
 	}
 	async function forget(o: MusicOffer) {
@@ -171,7 +171,7 @@
 		working = false;
 		if (added) {
 			toast.show({ message: added === 1 ? 'Added.' : `${added} files added.`, tone: 'ok' });
-			await invalidateAll();
+			await reloadPage();
 		}
 		if (!queue.length) adding = false;
 	}
@@ -191,7 +191,7 @@
 		}
 		link = { url: '', label: 'recording', part: '', songKey: '' };
 		toast.show({ message: r.message, tone: 'ok' });
-		await invalidateAll();
+		await reloadPage();
 	}
 
 	// ---------- what is there ----------
@@ -207,7 +207,7 @@
 		editProblem = r.ok ? '' : r.message;
 		if (!r.ok) return;
 		editing = null;
-		await invalidateAll();
+		await reloadPage();
 	}
 	async function takeOff(m: MusicView) {
 		const r = await act('musicOff', { useId: m.useId });
@@ -218,17 +218,17 @@
 				? {
 						undo: async () => {
 							await act('musicBack', { useId: m.useId });
-							await invalidateAll();
+							await reloadPage();
 						}
 					}
 				: {})
 		});
-		await invalidateAll();
+		await reloadPage();
 	}
 	async function keep(m: MusicView) {
 		const r = await act('musicKeep', { id: m.id });
 		toast.show({ message: r.message, tone: r.ok ? 'ok' : 'error' });
-		await invalidateAll();
+		await reloadPage();
 	}
 	const more = (m: MusicView) => [
 		{

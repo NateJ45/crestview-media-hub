@@ -6,7 +6,7 @@
 	// "Hide the list" archives, never deletes. Real names are typed here, never committed.
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { FormLayout, Hidden } from '#lib/components/ui/index.js';
 	import StaffList from '#lib/components/profile/StaffList.svelte';
 	import StaffPhotos from '#lib/components/profile/StaffPhotos.svelte';
@@ -106,7 +106,7 @@
 			const ok = await afterAction({
 				result,
 				update,
-				refresh: () => invalidateAll(),
+				refresh: () => reloadPage(),
 				onSuccess: (d) => {
 					saveOpen = false;
 					note = '';

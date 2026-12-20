@@ -194,7 +194,8 @@
 		}
 	}
 	.toast.error {
-		background: var(--badbg);
+		/* The tint is see-through in the hub look: it goes over the solid card, never over the page. */
+		background: linear-gradient(var(--badbg), var(--badbg)) var(--sf);
 		color: var(--badink);
 		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 			inset 0 0 0 2px color-mix(in srgb, var(--bad) 40%, transparent),

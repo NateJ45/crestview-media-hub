@@ -4,7 +4,7 @@
 	// back". With someone else: their first name and day, and for a leader "Mark as back". Past
 	// due is plain words ("due back Tue 2 Dec"), never red, never a nag. Posts to /my/kit.
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { Button, Field } from '#lib/components/ui/index.js';
 	import { addDays, DEFAULT_LOAN_DAYS, loanWords, MAX_LOAN_DAYS, type KitLoan } from '#lib/kit.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -37,7 +37,7 @@
 		busy = true;
 		return async ({ result }: Done) => {
 			// The action lives on /my/kit, so stay here and just refresh this page's data.
-			await invalidateAll();
+			await reloadPage();
 			busy = false;
 			if (result.type === 'success') toast.show({ message: ok, tone: 'ok' });
 			else if (result.type === 'failure')

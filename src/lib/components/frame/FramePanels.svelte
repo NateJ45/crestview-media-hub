@@ -4,11 +4,20 @@
 	// screen. Escape or Close shuts it and focus goes back to the button. Each has its full page in
 	// the footer. The bodies are fetched when a panel is first opened, so the frame stays small.
 	import { afterNavigate, invalidate } from '$app/navigation';
-	import { Button, Sheet } from '../ui/index.js';
+	import { Button, Sheet, Skeleton, Streamed } from '../ui/index.js';
 	import { roomHref, type PanelRoom } from '#lib/chat-ui.js';
 	import { framePanels } from '#lib/frame-panels.svelte.js';
 
 	let room = $state<PanelRoom | null>(null);
+	// Each body's code, fetched on the first opening; "Try again" asks for it once more.
+	const todosBody = () => import('./TodosPanel.svelte');
+	const chatBody = () => import('./ChatPanel.svelte');
+	let todos = $state.raw<ReturnType<typeof todosBody> | null>(null);
+	let chat = $state.raw<ReturnType<typeof chatBody> | null>(null);
+	$effect(() => {
+		if (framePanels.open === 'todos') todos ??= todosBody();
+		if (framePanels.open === 'chat') chat ??= chatBody();
+	});
 	let read = false;
 	$effect(() => {
 		if (room) read = true;
@@ -34,7 +43,7 @@
 		Open in Chat
 	</Button>
 {/snippet}
-{#snippet late()}<p class="late" role="status">Opening.</p>{/snippet}
+{#snippet late()}<Skeleton variant="rows" lines={5} delay={0} label="Opening" />{/snippet}
 
 <Sheet
 	bind:open={() => framePanels.open === 'todos', (v) => (framePanels.open = v ? 'todos' : null)}
@@ -44,8 +53,15 @@
 	veil="light"
 	footer={todosFoot}
 >
-	{#if framePanels.open === 'todos'}
-		{#await import('./TodosPanel.svelte')}{@render late()}{:then m}<m.default />{/await}
+	{#if framePanels.open === 'todos' && todos}
+		<Streamed
+			value={todos}
+			words="This did not open. Check your connection."
+			retry={() => (todos = todosBody())}
+			outline={late}
+		>
+			{#snippet children(m)}<m.default />{/snippet}
+		</Streamed>
 	{/if}
 </Sheet>
 
@@ -57,15 +73,14 @@
 	veil="light"
 	footer={chatFoot}
 >
-	{#if framePanels.open === 'chat'}
-		{#await import('./ChatPanel.svelte')}{@render late()}{:then m}<m.default bind:room />{/await}
+	{#if framePanels.open === 'chat' && chat}
+		<Streamed
+			value={chat}
+			words="This did not open. Check your connection."
+			retry={() => (chat = chatBody())}
+			outline={late}
+		>
+			{#snippet children(m)}<m.default bind:room />{/snippet}
+		</Streamed>
 	{/if}
 </Sheet>
-
-<style>
-	.late {
-		margin: 0;
-		font-size: var(--t-sm);
-		color: var(--ink2);
-	}
-</style>

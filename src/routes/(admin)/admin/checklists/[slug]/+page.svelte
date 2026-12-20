@@ -7,7 +7,7 @@
 	import { serviceName, jobName } from '#lib/catalog.js';
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { Field, FormLayout } from '#lib/components/ui/index.js';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
@@ -95,7 +95,7 @@
 					{ updatedAt?: string; restored?: boolean; message?: string } | undefined;
 				saveOpen = false;
 				note = '';
-				await invalidateAll();
+				await reloadPage();
 				toast.show({ message: d?.message ?? 'Done.', tone: 'ok' });
 				// A restore replaces the text; a save keeps what is on screen.
 				if (d?.restored) {
