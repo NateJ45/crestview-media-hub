@@ -28,7 +28,7 @@ import { gearHref } from '#lib/gear.js';
 import { OPEN_JOBS_PATH } from './hub-paths.js';
 import { serviceOn, weekdayOf } from './mail-words.js';
 import type { Person, SlotKey, Slots } from '#lib/rota-types.js';
-import { allSlots, isTeamSeat } from '#lib/slots.js';
+import { allSlots } from '#lib/slots.js';
 import { slotTeam } from '#lib/rota-teams.js';
 import { addDays, listPeople, servicesInRange } from './db.js';
 import { creativeCover } from './email-preview-data.js';
@@ -526,7 +526,8 @@ export async function creativeAlerts(
 	]);
 	return [
 		...cant.results
-			.filter((d) => !isTeamSeat(d.slot))
+			// Creative's own jobs only: an AV one is the AV leaders' alert (team-actions.ts).
+			.filter((d) => slotTeam(d.slot) === 'creative')
 			.map((d) => {
 				const { job: name, service } = SLOT_INFO[d.slot];
 				const special = !!d.special;

@@ -182,7 +182,7 @@
 	{#if showJob}
 		<p class="what">
 			<Badge tone={info.tone as 'sound' | 'pp' | 'stream' | 'cam'} dot>{info.job}</Badge>
-			<span>{serviceName(info.service)}, {fmtDay(gap.date)}</span>
+			<span>{gap.place ?? serviceName(info.service)}, {fmtDay(gap.date)}</span>
 		</p>
 	{/if}
 
@@ -283,7 +283,7 @@
 				{#if !sheet}
 					<Button type="submit" size="sm" variant="secondary" icon="clock" disabled={busy}>
 						Ask in turn<span class="visually-hidden">
-							, {info.job}, {serviceName(info.service)}
+							, {info.job}, {gap.place ?? serviceName(info.service)}
 						</span>
 					</Button>
 					<span class="why">The hub asks them one at a time, best first, in the hub only.</span>

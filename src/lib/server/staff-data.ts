@@ -10,6 +10,7 @@ import { addDays, getMeta, listPeople, listTraining, servicesInRange } from './d
 import { confirmationsFor, slotStates, swapEntries } from './confirmations.js';
 import { ADMIN_WEEKS, trainStats, trainedPeople } from './admin-data.js';
 import { listPages } from './wiki.js';
+import { placeOn } from './mail-words.js';
 
 export type StaffSlotStatus = 'confirmed' | 'not-yet' | 'open';
 
@@ -77,7 +78,7 @@ export function staffWeeks(services: Service[]): StaffWeek[] {
 			if (v === '') {
 				w.open++;
 				const i = SLOT_INFO[k];
-				w.openJobs.push({ job: i.job, service: i.service, tone: i.tone });
+				w.openJobs.push({ job: i.job, service: placeOn(s) ?? i.service, tone: i.tone });
 			}
 		}
 	}

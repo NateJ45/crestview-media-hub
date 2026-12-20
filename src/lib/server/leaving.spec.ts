@@ -44,6 +44,15 @@ describe('leaving the rota', () => {
 		expect(await holds(name, '2020-01-01')).toBe(before - ahead);
 	});
 
+	it('names a special service by its own name', async () => {
+		const { name, jobs } = await busy();
+		db.raw
+			.prepare(`UPDATE services SET special = 1, note = 'Christmas Eve, 5:00 pm' WHERE id = ?`)
+			.run(jobs[0].id);
+		const job = (await futureJobs(db, TODAY))[name.toLowerCase()].find((j) => j.id === jobs[0].id);
+		expect(job?.job).toMatch(/, Christmas Eve$/);
+	});
+
 	it('keeps the Sundays up to their last one', async () => {
 		const { name, jobs } = await busy();
 		const last = jobs[0].date;
