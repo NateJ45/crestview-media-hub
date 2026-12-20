@@ -4,6 +4,7 @@
 import { cantAlert, sendLeaderAlert, type AlertEnv } from './leader-alerts.js';
 import type { ActionResult, Choices, Person, Prefs, SlotKey } from '#lib/rota-types.js';
 import { recordDeclines } from './declines.js';
+import { slotTeam } from '#lib/rota-teams.js';
 import { finishedToday } from '#lib/service-day.js';
 import { jobsOf, longDate } from '#lib/team.js';
 import { heldWordsOn } from './mail-words.js';
@@ -139,9 +140,13 @@ export async function cantMakeIt(
 		recordedBy,
 		told
 	);
-	await sendLeaderAlert(d.db, alert, cantAlert(s, jobs, trimmed, !!recordedBy), {
-		fetch: d.fetcher
-	});
+	// Each team's leaders hear about their own jobs only (Nathan, 2026-12-20). Photo and Video reach
+	// the Creative leaders from the 5-minute pull (`creativeAlerts`).
+	const avJobs = jobs.filter((j) => slotTeam(j.slot) === 'av');
+	if (avJobs.length)
+		await sendLeaderAlert(d.db, alert, cantAlert(s, avJobs, trimmed, !!recordedBy), {
+			fetch: d.fetcher
+		});
 	await afterOk(d);
 	return { ok: true, message: 'Thanks for telling us.' };
 }

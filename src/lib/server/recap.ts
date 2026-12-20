@@ -33,6 +33,7 @@ import { sundayTeam, thanksOn } from './thanks.js';
 import { streamEvents } from './booth.js';
 import { streamLine, streamSummary } from '#lib/booth.js';
 import { recapLine, streamDayLine } from './chat-lines.js';
+import { placeOn } from './mail-words.js';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -90,7 +91,7 @@ export async function gatherRecap(
 			const yes = confirms.find((c) => c.person === person && c.serviceId === row.id);
 			if (isConfirmed(row, person, yes)) confirmed = true;
 			for (const j of held) {
-				jobs.push({ role: j.role, service: j.service });
+				jobs.push({ role: j.role, service: placeOn(row) ?? j.service });
 				const list = lists.find((l) => l.service === j.service && l.role === j.role);
 				if (!list || !list.steps.length) continue;
 				const done = list.steps.filter((_, i) =>

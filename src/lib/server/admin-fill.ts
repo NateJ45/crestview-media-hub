@@ -1,6 +1,7 @@
 // "Who could fill it": for each open slot, the people on rota who are trained on that
 // job, free that Sunday and happy with that service. A pure function over the mirror's
 // rows, so the overview stays a thin load and the rules are tested on their own.
+import { placeOn } from './mail-words.js';
 import { jobName } from '#lib/catalog.js';
 import { allSlots } from '#lib/slots.js';
 import {
@@ -68,6 +69,8 @@ export interface FillSlot {
 	id: string;
 	date: string;
 	special: boolean;
+	/** A special service's own name, for the words people see; its places sit on the usual seats. */
+	place?: string;
 	slot: SlotKey;
 	candidates: Candidate[];
 	/** A Photo or Video job nobody free is trained for: the Creative team free that day, any
@@ -172,6 +175,7 @@ export function fillCandidates(
 				id: s.id,
 				date: s.date,
 				special: s.special,
+				place: placeOn(s),
 				slot: k,
 				candidates: candidates.slice(0, max),
 				...(creative && !candidates.length
