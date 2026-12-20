@@ -669,3 +669,63 @@ describe('events', () => {
 		expect(FOR_YOU_SOURCES.find((x) => x.kind === 'event-crew')?.cap).toBe('events.manage');
 	});
 });
+
+describe('a special service in the bell', () => {
+	const NOTE = 'Christmas Eve, one service at 5:00 pm';
+	const special = () =>
+		db
+			.prepare(`UPDATE services SET special = 1, note = ? WHERE id = '2026-11-29'`)
+			.bind(NOTE)
+			.run();
+	const texts = async (v: ForYouViewer, kind: string) =>
+		(await forYou(db, v)).items
+			.filter((i) => i.kind === kind)
+			.map((i) => `${i.title} ${i.detail ?? ''}`)
+			.join(' | ');
+
+	it('names an accepted offer by the special, not the seat', async () => {
+		await offer('o1', 'accepted', '2026-11-20T12:00:00.000Z');
+		expect(await texts(pat('2026-11-21T08:00:00.000Z'), 'offer')).toContain('Traditional');
+		await special();
+		const said = await texts(pat('2026-11-21T08:00:00.000Z'), 'offer');
+		expect(said).toContain('Christmas Eve');
+		expect(said).not.toContain('Traditional');
+	});
+
+	it('names an open offer and an open ask for a leader by the special', async () => {
+		await db
+			.prepare(
+				`INSERT INTO slot_offers (id, service_id, slot, person, created_at, status)
+				 VALUES ('o2', '2026-11-29', 'tradCamera', 'Pat', '2026-11-20T10:00:00.000Z', 'open')`
+			)
+			.run();
+		await ask('a1', 'Jordan', '2026-11-20T11:00:00.000Z');
+		await special();
+		const lead = viewer('Sam', ['coordinator'], '2026-11-21T08:00:00.000Z');
+		const said = `${await texts(lead, 'open-offer')} ${await texts(lead, 'open-ask')}`;
+		expect(said).toContain('Camera, Christmas Eve');
+		expect(said).not.toContain('Traditional');
+	});
+
+	it('names a swap by the special on both sides', async () => {
+		await db
+			.prepare(
+				`INSERT INTO swaps (id, person, service_id, slot, taker, status, created_at, expires_at, want_service_id, want_slot, agreed_at)
+				 VALUES ('w1', 'Pat', '2026-11-29', 'tradCamera', 'Sam', 'agreed', '2026-11-20T10:00:00.000Z', '2099-01-01T00:00:00.000Z', '2026-12-06', 'tradCamera', '2026-11-20T11:00:00.000Z')`
+			)
+			.run();
+		expect(
+			await texts(
+				viewer('Pat', ['volunteer', 'av:member'], '2026-11-21T08:00:00.000Z'),
+				'swap-news'
+			)
+		).toContain('Traditional');
+		await special();
+		const said = await texts(
+			viewer('Pat', ['volunteer', 'av:member'], '2026-11-21T08:00:00.000Z'),
+			'swap-news'
+		);
+		expect(said).toContain('Christmas Eve Camera');
+		expect(said).toContain('Traditional Camera');
+	});
+});

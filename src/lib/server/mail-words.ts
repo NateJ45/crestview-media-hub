@@ -8,7 +8,7 @@ import { jobName, serviceName } from '#lib/catalog.js';
 import { jobWords } from '#lib/part-words.js';
 import type { SlotKey } from '#lib/rota-types.js';
 import { timeIn } from '#lib/special-services.js';
-import { JOBS } from '#lib/team.js';
+import { JOBS, jobWords as teamJobWords } from '#lib/team.js';
 import type { MyJob } from './team-sundays.js';
 
 /** "Thursday" */
@@ -42,6 +42,16 @@ export function serviceOn(service: string, row: RowWords): string {
 /** "Sound, Traditional" for a notice on the phone or in the bell; "Sound, Christmas Eve" on a special. */
 export const jobWordsOn = (slot: SlotKey, row: RowWords): string =>
 	row.special ? `${jobName(JOBS[slot].role)}, ${serviceOn('', row)}` : jobWords(slot);
+
+/** A special row's own name, or undefined on an ordinary Sunday (the seat's own service then stands). */
+export const placeOn = (row: RowWords | undefined | null): string | undefined =>
+	row?.special ? serviceOn('', row) : undefined;
+
+/** The jobs a person holds on a row, in words: "Sound, Traditional" or "Sound, Christmas Eve". */
+export const heldWordsOn = (jobs: { role: string; service: string }[], row: RowWords): string =>
+	teamJobWords(
+		row.special ? jobs.map((j) => ({ ...j, service: serviceOn(j.service, row) })) : jobs
+	);
 
 /**
  * A person's jobs as an email draws them: on a special, its own name and the time in its note.

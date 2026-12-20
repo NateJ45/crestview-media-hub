@@ -9,6 +9,7 @@ import type { Service, Setup, Snapshot } from '#lib/rota-types.js';
 import { quietBefore } from '#lib/service-acts.js';
 import { shortDay } from '#lib/search/dates.js';
 import { JOBS, serviceTime, type ServiceName } from '#lib/team.js';
+import { placeOn } from './mail-words.js';
 import { isSlotKey } from '#lib/slots.js';
 import { byDesk } from '#lib/team-pick.js';
 import { addDays, todayIso } from './db.js';
@@ -113,7 +114,7 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 	const addedIds = new Set(added.map((s) => s.id));
 	for (const person of people) {
 		const mine: NoticeRow[] = [];
-		const onNew: { date: string; ref: string; part: string }[] = [];
+		const onNew: { date: string; ref: string; part: string; place?: string }[] = [];
 		const timeMoves = new Map<
 			string,
 			{ date: string; ref: string; count: number; service: string; was: string; now: string }
@@ -126,11 +127,12 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 			const was = partOf(a, person);
 			const now = partOf(b, person);
 			if (addedIds.has(id)) {
-				if (now && now !== 'away') onNew.push({ date, ref: id, part: now });
+				if (now && now !== 'away') onNew.push({ date, ref: id, part: now, place: placeOn(b) });
 				continue;
 			}
 			if (was !== now) {
-				const words = partWords(now, date);
+				const place = placeOn(b ?? a);
+				const words = partWords(now, date, place);
 				// Marking yourself away on a day you had nothing is not news.
 				if (!was && now === 'away') continue;
 				if (was === 'away' && !now) continue;
@@ -144,7 +146,7 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 						: !was
 							? `${shortDay(date)}: you are now ${words === 'away' ? 'marked away' : `on ${words}`}`
 							: `${shortDay(date)} changed: now ${words === 'away' ? 'marked away' : words}`,
-					detail: was ? `Was ${partWords(was, date)}.` : 'New on your Sundays.',
+					detail: was ? `Was ${partWords(was, date, place)}.` : 'New on your Sundays.',
 					change: `${was}>${now}`
 				});
 				continue;
@@ -189,7 +191,7 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 				kind: 'sunday',
 				date: o.date,
 				ref: o.ref,
-				title: `${shortDay(o.date)}: you are now on ${partWords(o.part, o.date)}`,
+				title: `${shortDay(o.date)}: you are now on ${partWords(o.part, o.date, o.place)}`,
 				detail: 'New on your Sundays.',
 				change: `new:${o.part}`
 			});

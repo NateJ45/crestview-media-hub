@@ -8,6 +8,7 @@
 // No email or text is sent from here. App-owned tables; the Sheet stays the master for the slot.
 import { creativeTeam, slotTeam } from '#lib/rota-teams.js';
 import { creativeRoleRows } from './creative-team.js';
+import { placeOn } from './mail-words.js';
 import {
 	NOT_NEEDED,
 	isCreativeSlot,
@@ -113,9 +114,9 @@ const waitWords = (r: SlotRequest): string =>
 		: `${r.askedBy} already asked ${r.asked}. Wait for their answer, or take that ask back first.`;
 
 /** "Sound, Traditional" ("Photo, both services"). */
-export function slotWords(slot: SlotKey): string {
+export function slotWords(slot: SlotKey, place?: string): string {
 	const i = SLOT_INFO[slot];
-	return `${i.job}, ${serviceWords(i.service)}`;
+	return `${i.job}, ${place || serviceWords(i.service)}`;
 }
 
 const addHours = (iso: string, h: number) =>
@@ -648,7 +649,7 @@ export async function answerRequest(
 		return {
 			ok: true,
 			filled: true,
-			message: `Thank you! You're on ${slotWords(r.slot)} on ${day}.`
+			message: `Thank you! You're on ${slotWords(r.slot, placeOn(s))} on ${day}.`
 		};
 	}
 	if (res.reason === 'stale') {

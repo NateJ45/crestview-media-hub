@@ -12,7 +12,8 @@
 import { backWords } from '#lib/cant-words.js';
 import { jobName } from '#lib/catalog.js';
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
-import { JOBS, dayDate, jobWords, longDate } from '#lib/team.js';
+import { JOBS, dayDate, longDate } from '#lib/team.js';
+import { heldWordsOn } from './mail-words.js';
 import { bySlotOn, isSlotKey } from '#lib/slots.js';
 import { storeConfirmation, heldSlots } from './confirmations.js';
 import { audit, getMeta, getService, listPeople } from './db.js';
@@ -145,7 +146,10 @@ export async function backAfterAll(
 	} catch (e) {
 		console.error('refresh after back-after-all failed', e);
 	}
-	const jobs = jobWords(filled.toSorted(bySlotOn(s.date)).map((k) => JOBS[k]));
+	const jobs = heldWordsOn(
+		filled.toSorted(bySlotOn(s.date)).map((k) => JOBS[k]),
+		s
+	);
 	return {
 		ok: true,
 		message: `You're back on ${jobs} on ${longDate(s.date)}. The leaders can see it in the hub. ${backWords(asked) || 'Nobody is emailed.'}`

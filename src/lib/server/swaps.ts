@@ -23,6 +23,7 @@ import { longDate, shortDate } from '#lib/team.js';
 import type { EditDeps } from './admin-actions.js';
 import { callAction } from './sheet.js';
 import { unconfirm } from './confirmations.js';
+import { placeOn } from './mail-words.js';
 import { addDays, audit, getMeta, listPeople, listTraining, servicesInRange } from './db.js';
 import { oncePerRequest } from './timing';
 
@@ -405,21 +406,29 @@ export async function acceptSwap(
 }
 
 /** "Contemporary Sound", or just "Photo" for a job that covers both services. */
-export function jobName(slot: SlotKey): string {
+export function jobName(slot: SlotKey, place?: string): string {
 	const { job, service } = SLOT_INFO[slot];
+	if (place) return `${place} ${job}`;
 	return service === 'Both services' ? job : `${serviceWords(service)} ${job}`;
+}
+
+/** The special service's own name for each side of a swap, when that row is a special service. */
+export interface SwapPlaces {
+	have?: string;
+	want?: string;
 }
 
 /** "Sam and Pat agreed to swap Sound, Dec 6 and Dec 20." */
 export function swapSentence(
-	s: Pick<Swap, 'person' | 'taker' | 'asked' | 'serviceId' | 'slot' | 'wantServiceId' | 'wantSlot'>
+	s: Pick<Swap, 'person' | 'taker' | 'asked' | 'serviceId' | 'slot' | 'wantServiceId' | 'wantSlot'>,
+	places: SwapPlaces = {}
 ): string {
 	const other = s.taker || s.asked;
 	const a = shortDate(s.serviceId);
 	const b = s.wantServiceId ? shortDate(s.wantServiceId) : '';
-	const job = jobName(s.slot);
+	const job = jobName(s.slot, places.have);
 	if (!s.wantSlot || !other) return `${s.person} offered to swap ${job}, ${a}`;
-	const theirs = jobName(s.wantSlot);
+	const theirs = jobName(s.wantSlot, places.want);
 	return job === theirs
 		? `${s.person} and ${other} agreed to swap ${job}, ${a} and ${b}`
 		: `${s.person} and ${other} agreed to swap ${job}, ${a} for ${theirs}, ${b}`;
@@ -458,15 +467,24 @@ export async function swapsForAdmin(
 	const facts = await swapFacts(db, today, now);
 	return list.map((s) => {
 		const [a, b] = seatsOf(s);
+		const places = {
+			have: placeOn(facts.rows.find((r) => r.id === s.serviceId)),
+			want: placeOn(facts.rows.find((r) => r.id === s.wantServiceId))
+		};
 		const problem = s.status === 'agreed' ? tradeProblem(facts, a, b) : null;
 		return {
 			...s,
-			title: swapSentence(s),
+			title: swapSentence(s, places),
 			moves: [
-				{ date: longDate(s.serviceId), job: jobName(s.slot), from: s.person, to: s.taker },
+				{
+					date: longDate(s.serviceId),
+					job: jobName(s.slot, places.have),
+					from: s.person,
+					to: s.taker
+				},
 				{
 					date: longDate(s.wantServiceId),
-					job: jobName(s.wantSlot as SlotKey),
+					job: jobName(s.wantSlot as SlotKey, places.want),
 					from: s.taker,
 					to: s.person
 				}
