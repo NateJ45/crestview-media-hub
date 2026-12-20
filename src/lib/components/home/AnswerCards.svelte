@@ -38,7 +38,8 @@
 		wide = false,
 		music = {},
 		shoots = new Map(),
-		oncant
+		oncant,
+		onemail
 	}: {
 		cards: AnswerCard[];
 		/** How many charts, recordings and links are on a date this person sings or plays. */
@@ -56,6 +57,8 @@
 			after: (given: CantState) => Promise<void>,
 			asks: { ask: WorshipAsk; what: string }[]
 		) => void;
+		/** Opens "Email my leader" on that date. */
+		onemail?: (date: string) => void;
 	} = $props();
 
 	/** The card being answered, or 'all'; one answer at a time. */
@@ -235,6 +238,11 @@
 					{#each shoots.get(c.date) ?? [] as s (s.id)}
 						<a class="music" href={shootsAt(c.date)}>Shoot: {s.title}{s.sub ? `, ${s.sub}` : ''}</a>
 					{/each}
+					{#if onemail && c.items.some((i) => i.kind !== 'cover')}
+						<button type="button" class="music mail" onclick={() => onemail(c.date)}>
+							Email my leader<span class="visually-hidden"> about {longDate(c.date)}</span>
+						</button>
+					{/if}
 					{#if apart}
 						<ul class="parts">
 							{#each parts as p (p.items[0].key)}
@@ -318,6 +326,20 @@
 		min-height: var(--tap);
 		font-size: var(--t-sm);
 		color: var(--acc);
+	}
+	.mail {
+		align-self: flex-start;
+		padding: 0;
+		border: 0;
+		background: none;
+		font-family: inherit;
+		cursor: pointer;
+		text-decoration: underline;
+	}
+	.mail:focus-visible {
+		outline: var(--ring-w-2) solid var(--acc);
+		outline-offset: var(--ring-w-2);
+		border-radius: var(--r-xs);
 	}
 	.items {
 		list-style: none;

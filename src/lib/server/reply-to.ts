@@ -57,10 +57,18 @@ export function readerTeam(r: Reader): ReplyTeam {
  * The leaders' addresses for one team, lower-case, each once. Never throws: an error reads as
  * none, and the caller falls back to MAIL_REPLY_TO.
  */
-export async function teamLeadAddresses(db: D1Database, team: ReplyTeam): Promise<string[]> {
+export const teamLeadAddresses = async (db: D1Database, team: ReplyTeam): Promise<string[]> =>
+	(await teamLeads(db, team)).map((l) => l.address);
+
+/** The same leaders with their first names, '' where the Roster has none. Server only. */
+export async function teamLeads(
+	db: D1Database,
+	team: ReplyTeam
+): Promise<{ address: string; name: string }[]> {
 	try {
 		const people = await listPeople(db);
 		const byRota = new Map(people.map((p) => [p.rota.trim().toLowerCase(), p.email.trim()]));
+		const named = new Map(people.map((p) => [p.email.trim().toLowerCase(), p.rota.trim()]));
 		const out = new Set<string>();
 		const add = (address: string | undefined) => {
 			const a = (address ?? '').trim().toLowerCase();
@@ -93,7 +101,10 @@ export async function teamLeadAddresses(db: D1Database, team: ReplyTeam): Promis
 			rows(members.results);
 			rows(grants.results);
 		}
-		return [...out];
+		return [...out].map((address) => ({
+			address,
+			name: named.get(address)?.split(/\s+/)[0] ?? ''
+		}));
 	} catch (e) {
 		console.error('[mail] team leaders not read', (e as Error).name);
 		return [];

@@ -89,6 +89,7 @@ const READERS: Record<SampleKind, Reader[]> = {
 	'creative-alert': [CREATIVE_LEAD],
 	'leaders-cant': [LEADER],
 	leaders: [LEADER],
+	'leader-note': [LEADER],
 	'band-week': [BAND],
 	'band-friday': [BAND],
 	'band-welcome': [BAND],

@@ -19,7 +19,8 @@
 		row,
 		music = 0,
 		shoots = [],
-		oncant
+		oncant,
+		onemail
 	}: {
 		row: ComingRow;
 		/** How many charts, recordings and links are on it, when they sing or play that day. */
@@ -27,6 +28,8 @@
 		/** The shoots they have a spot on that day. */
 		shoots?: HomeShoot[];
 		oncant?: (cardId: string) => void;
+		/** Opens "Email my leader" on this date. */
+		onemail?: (date: string) => void;
 	} = $props();
 	const uid = $props.id();
 </script>
@@ -57,6 +60,9 @@
 			{/if}
 			{#if row.cardId && oncant}
 				<Button variant="quiet" onclick={() => oncant(row.cardId!)}>I can't make it</Button>
+			{/if}
+			{#if onemail}
+				<Button variant="quiet" onclick={() => onemail(row.date)}>Email my leader</Button>
 			{/if}
 		</div>
 	</section>

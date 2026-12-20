@@ -13,6 +13,7 @@ import {
 	monthDay,
 	note,
 	para,
+	quote,
 	sectionTitle,
 	statTiles,
 	steps,
@@ -377,6 +378,35 @@ export function cantBlocks(i: { origin: string; date: string; job: string }): Ma
 		]),
 		button('Find cover', hub(i.origin, '/admin'))
 	];
+}
+
+/** A person's own note to their leaders ("Email my leader"), in their words, with how to answer. */
+export function leaderNoteBlocks(i: {
+	origin: string;
+	name: string;
+	date: string;
+	what: string;
+	words: string;
+	/** Replies go to a linked child's parent or guardian. */
+	guardian: boolean;
+}): { subject: string; blocks: MailBlock[] } {
+	const first = i.name.trim().split(/\s+/)[0];
+	return {
+		subject: `A note from ${i.name.trim().replace(/\s+/g, ' ').slice(0, 80)} about ${monthDay(i.date)}`,
+		blocks: [
+			details([
+				['Date', monthDay(i.date)],
+				['On for', i.what]
+			]),
+			quote(`From ${first}`, i.words),
+			para(
+				i.guardian
+					? `Reply to this email to answer. It goes to ${first}'s parent or guardian.`
+					: `Reply to this email to answer ${first}. It goes straight to them.`
+			),
+			button('Open this service', hub(i.origin, sundayPath(i.date)))
+		]
+	};
 }
 
 /** The queue's kinds in words a leader reads. */

@@ -281,6 +281,14 @@ export const EMAIL_CONTROLS = {
 		'BAND_EMAILS',
 		'band-alert'
 	),
+	'leader-note': row(
+		'Email my leader',
+		'Leaders',
+		'When someone presses Send',
+		'MAIL_API_KEY',
+		'leader-note',
+		{ words: false, defaultOn: true }
+	),
 	'sign-in': row(
 		'Sign-in code',
 		'Always fixed',
