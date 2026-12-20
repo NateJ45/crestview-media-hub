@@ -66,6 +66,53 @@ export async function embedPending(db: D1Database, embedder: Embedder, limit = 1
 	return results.length;
 }
 
+/** The `search_built` row that says the vectors match the rest of that table. */
+const DONE = 'vectors';
+
+/**
+ * The pull's way in: `embedPending` compares every row of the index, so it runs only when a source
+ * has been rebuilt since the last time it found nothing left to do (docs/PERFORMANCE.md "Full pass,
+ * 2026-12-19"). "Reindex everything" empties `search_built`, this row with it.
+ */
+export async function embedChanged(db: D1Database, embedder: Embedder, limit = 100) {
+	const { results } = await db
+		.prepare(`SELECT source, signature, built_at FROM search_built ORDER BY source`)
+		.all<{ source: string; signature: string; built_at: string }>();
+	const signature = await digest(
+		[
+			embedder.model,
+			...results.filter((r) => r.source !== DONE).map((r) => Object.values(r).join('|'))
+		].join('\n')
+	);
+	const done = results.find((r) => r.source === DONE);
+	if (done?.signature === signature) return 0;
+	const n = await embedPending(db, embedder, limit);
+	// A full batch may have left more: look again next time.
+	if (n < limit)
+		await db
+			.prepare(
+				`INSERT INTO search_built (source, signature, units, built_at) VALUES (?1, ?2, 0, ?3)
+				 ON CONFLICT (source) DO UPDATE SET signature = ?2, built_at = ?3`
+			)
+			// The time of the newest real rebuild, so "last built" on the upkeep page is unchanged.
+			.bind(
+				DONE,
+				signature,
+				results
+					.filter((r) => r.source !== DONE)
+					.map((r) => r.built_at)
+					.sort()
+					.at(-1) ?? ''
+			)
+			.run();
+	return n;
+}
+
+const digest = async (s: string) =>
+	[...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))]
+		.map((b) => b.toString(16).padStart(2, '0'))
+		.join('');
+
 /** How long the decoded vectors are kept in the Worker. The pull re-embeds every few minutes. */
 export const VECTOR_TTL_MS = 5 * 60_000;
 /** Closest rows kept before the visibility check, so a search checks a bounded number of rows. */

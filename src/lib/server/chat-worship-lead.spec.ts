@@ -23,7 +23,7 @@ import {
 	type ChatViewer,
 	type OkAccess
 } from './chat';
-import { chatPeople, forgetChatPeople, roomPeople } from './chat-people';
+import { chatPeople, roomPeople } from './chat-people';
 import { guestLeaders } from './chat-leaders';
 import { loadDirectory } from './profiles';
 import { saveHubSettings } from './hub-settings';
@@ -65,7 +65,6 @@ const room = async (v: ChatViewer, id: string) => {
 beforeEach(async () => {
 	db = memoryD1();
 	await settings({ teamChat: true });
-	forgetChatPeople();
 });
 
 describe('the capability map', () => {

@@ -4,7 +4,7 @@
 // the thread (`openAskRoom`) and posts it. Leaders have no thread of their own here: they read
 // every ask from the rail and "Needs you". The Chat layout already 404s while chat is off or
 // closed to this person (under-18s while chatMinors is off, like every room).
-import { fail, redirect } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import { env, waitUntil } from 'cloudflare:workers';
 import { BODY_WORDS, POST_WORDS, welcomePrompts } from '#lib/chat.js';
 import { roomHref } from '#lib/chat-ui.js';
@@ -12,6 +12,7 @@ import { requireCan } from '#lib/server/guards.js';
 import {
 	accessForRoom,
 	findAskRoom,
+	listRooms,
 	notifyChat,
 	openAskRoom,
 	postMessage,
@@ -20,10 +21,12 @@ import {
 } from '#lib/server/chat.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, url, parent }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'chat.read', url);
-	const { chatRooms } = await parent();
-	if (!chatRooms.mayAsk) redirect(303, '/my/chat');
+	// The same list the Chat layout reads, never `await parent()` (it runs the whole frame again).
+	const list = await listRooms(env.DB, viewerOf(locals));
+	if (!list) error(404, 'Not found');
+	if (!list.mayAsk) redirect(303, '/my/chat');
 	const id = await findAskRoom(env.DB, viewerOf(locals));
 	if (id) redirect(303, roomHref(id));
 	return { prompts: welcomePrompts({ kind: 'ask', team: null }) };

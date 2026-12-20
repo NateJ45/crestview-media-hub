@@ -21,15 +21,16 @@ import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ depends, locals, url }) => {
 	depends('rota:data');
-	const [sunday, coordinators, settings, links, terms] = await Promise.all([
+	const hub = getHubSettings(env.DB);
+	const [sunday, coordinators, settings, faces, links, terms] = await Promise.all([
 		loadPublicSunday(env.DB, todayIso()),
 		getCoordinatorNames(env.DB),
-		getHubSettings(env.DB),
+		hub,
+		// Reads the library only once a leader photo has been chosen in Hub settings.
+		hub.then((s) => leaderFaces(env.DB, s.leaderPhotos)),
 		getTrainingLinks(env.DB),
 		locals.user ? getGlossary(env.DB) : Promise.resolve([])
 	]);
-	// Reads the library only once a leader photo has been chosen in Hub settings.
-	const faces = await leaderFaces(env.DB, settings.leaderPhotos);
 	// Whose unsent words a long form may keep on this device (form-draft.ts): an opaque mark,
 	// and none on a shared or booth computer. A leader looking as someone has their own.
 	const draftOwner =

@@ -125,28 +125,30 @@ export async function loadServicePage(
 	const roles = viewer.roles as AnyRole[];
 	const rowsP = servicesInRange(db, date, date);
 	const seriesP = can(roles, 'prep.read') ? listSeries(db).catch(() => []) : Promise.resolve([]);
-	const [prev, next] = await Promise.all([
-		neighbour(db, date, 'before'),
-		neighbour(db, date, 'after')
-	]);
-	const rows = await rowsP;
+	const aroundP = Promise.all([neighbour(db, date, 'before'), neighbour(db, date, 'after')]);
+	// The band's services for the date exist for everyone, not only after a leader opens the desk.
+	// Beside the rota rows, which it neither reads nor changes: one wait, not three.
+	const [rows] = await Promise.all([rowsP, ensureBandDay(db, date, today, viewer)]);
 	const team = PAGE_TEAM_IDS.find((t) => yourTeams(roles, []).has(t)) ?? null;
 	const day: ServiceDay = { date, today, rows, team };
-	// The band's services for the date exist for everyone, not only after a leader opens the desk.
-	await ensureBandDay(db, date, today, viewer);
 	// Your part reads the person's own rows beside everything else and never holds the page up.
 	const yours = streamed(() => loadYourPart(db, viewer, day, opts), null);
-	const [peopleRead, series, order, times, files, shoots, live, days] = await Promise.all([
-		loadPeople(db, viewer, day),
-		seriesP,
-		orderPart(db, viewer, day),
-		timesPart(db, viewer, day, { bandSalt: opts.bandSalt }),
-		filesPart(db, viewer, day, seriesP),
-		shootsPart(db, viewer, day),
-		liveLinkFor(db, viewer, date, today),
-		// A guardian opens only their child's own days, so the calendar offers them none.
-		viewer.acting ? [] : daysAround(db, date)
-	]);
+	const peopleP = loadPeople(db, viewer, day);
+	const [peopleRead, series, order, times, files, shoots, live, days, [prev, next], nextDate] =
+		await Promise.all([
+			peopleP,
+			seriesP,
+			orderPart(db, viewer, day),
+			timesPart(db, viewer, day, { bandSalt: opts.bandSalt }),
+			filesPart(db, viewer, day, seriesP),
+			shootsPart(db, viewer, day),
+			liveLinkFor(db, viewer, date, today),
+			// A guardian opens only their child's own days, so the calendar offers them none.
+			viewer.acting ? [] : daysAround(db, date),
+			aroundP,
+			// Only for someone with no job here, and it starts as soon as that is known.
+			peopleP.then(({ you }) => (you.length ? null : nextOn(db, viewer.rota, date)))
+		]);
 	const { people, you } = peopleRead;
 	// The leader part starts now and streams: null for anyone who leads nothing, so it is never in
 	// their data. A failure leaves the page as a plain read (`streamed`).
@@ -169,7 +171,7 @@ export async function loadServicePage(
 		days,
 		you: you.slice(0, 2),
 		youMore: Math.max(0, you.length - 2),
-		nextOn: you.length ? null : await nextOn(db, viewer.rota, date)
+		nextOn: nextDate
 	};
 	return {
 		date,

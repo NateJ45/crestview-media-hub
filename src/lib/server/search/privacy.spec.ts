@@ -10,7 +10,7 @@ import { runSearch } from './run';
 import { scopeFor } from './viewer';
 import { facets } from './query';
 import { retrieve, askHub } from './ai/ask';
-import { nearest, embedPending, dropKeptVectors } from './ai/meaning';
+import { nearest, embedChanged, embedPending, dropKeptVectors } from './ai/meaning';
 import { fakeProviders, fakeVector } from './ai/fake';
 import type { Passage } from './ai/provider';
 import { refreshIndex, reindexAll } from './refresh';
@@ -438,6 +438,33 @@ describe('events', () => {
 		expect(ev.length).toBe(2);
 		expect(text(ev)).not.toContain('SECRET-HOLDER');
 	});
+});
+it('compares the whole index only when a source was rebuilt since', async () => {
+	const embedder = fakeProviders().embed!;
+	while (await embedPending(db, embedder, 500));
+	const compared: string[] = [];
+	const prepare = db.prepare.bind(db);
+	db.prepare = ((sql: string) => {
+		if (/LEFT JOIN search_vectors/.test(sql)) compared.push(sql);
+		return prepare(sql);
+	}) as typeof db.prepare;
+	try {
+		await embedChanged(db, embedder);
+		await embedChanged(db, embedder);
+		expect(compared.length).toBe(1);
+		await addPage(db, { slug: 'sound/new-desk', title: 'The new desk', body: 'About it.' });
+		await refreshIndex(db, { today: TODAY });
+		expect(await embedChanged(db, embedder)).toBeGreaterThan(0);
+		expect(await embedChanged(db, embedder)).toBe(0);
+		expect(compared.length).toBe(2);
+		// Left over from a full batch: it keeps going until nothing is left.
+		db.raw.exec('DELETE FROM search_vectors');
+		db.raw.exec("UPDATE search_built SET built_at = 'x' WHERE source != 'vectors'");
+		expect(await embedChanged(db, embedder, 2)).toBe(2);
+		expect(await embedChanged(db, embedder, 2)).toBe(2);
+	} finally {
+		db.prepare = prepare;
+	}
 });
 it('reads the vectors once, not once per search, and still checks who may see each row', async () => {
 	const embedder = fakeProviders().embed!;

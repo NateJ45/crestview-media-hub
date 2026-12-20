@@ -60,15 +60,17 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 		return json({ typing: names }, { headers: noStore });
 	}
 	if (b?.op !== 'beat') error(400, 'Unknown request');
-	if (!(await heartbeat(env.DB, viewer, b.active === true))) error(404, 'Not found');
-	const people = await chatPeople(env.DB, viewer, env.BETTER_AUTH_SECRET ?? '');
+	// Together, as every open tab asks this each minute; the states are read once the beat is stored.
+	const [beat, people, access, partners] = await Promise.all([
+		heartbeat(env.DB, viewer, b.active === true),
+		chatPeople(env.DB, viewer, env.BETTER_AUTH_SECRET ?? ''),
+		isRoomId(b.room) ? accessForRoom(env.DB, viewer, b.room) : null,
+		dmPartners(env.DB, viewer)
+	]);
+	if (!beat) error(404, 'Not found');
 	// Only people this person could already see in chat: the open room's people and DM partners.
-	const keys = new Set<string>();
-	if (isRoomId(b.room)) {
-		const a = await accessForRoom(env.DB, viewer, b.room);
-		if (a.ok) for (const k of roomKeys(people, a, viewer.key)) keys.add(k);
-	}
-	for (const k of await dmPartners(env.DB, viewer)) keys.add(k);
+	const keys = new Set<string>(partners);
+	if (access?.ok) for (const k of roomKeys(people, access, viewer.key)) keys.add(k);
 	const states = await presenceFor(env.DB, [...keys]);
 	const presence: Record<string, string> = {};
 	for (const [k, s] of states) {

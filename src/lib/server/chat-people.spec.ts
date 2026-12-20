@@ -10,7 +10,7 @@ import { HUB_SETTINGS_DEFAULTS, type HubSettings } from '#lib/hub-settings.js';
 import { fakeJpeg, fakeWebp, memoryBucket } from './avatar.testutil';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
-import { chatPeople, dmCandidates, forgetChatPeople, resolvePid } from './chat-people';
+import { chatPeople, dmCandidates, resolvePid } from './chat-people';
 import { saveHubSettings } from './hub-settings';
 import { markMinor, saveConsent } from './minors';
 import { savePhoto, saveText, setHidden } from './profiles';
@@ -30,7 +30,6 @@ async function settings(over: Partial<HubSettings>) {
 }
 
 const people = async (viewer: { roles: readonly string[] } = team) => {
-	forgetChatPeople();
 	return chatPeople(db, viewer as Parameters<typeof chatPeople>[1], SALT);
 };
 
@@ -38,7 +37,6 @@ beforeEach(async () => {
 	db = memoryD1();
 	await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
 	await settings({ teamChat: true, chatDirect: true });
-	forgetChatPeople();
 });
 
 describe('people in chat', () => {
@@ -96,7 +94,6 @@ describe('people in chat', () => {
 		expect((await people()).has('Sam')).toBe(false);
 		await settings({ teamChat: true, chatDirect: true, chatMinors: true });
 		expect((await people()).has('Sam')).toBe(true);
-		forgetChatPeople();
 		const offered = await dmCandidates(db, { key: 'Pat', roles: ['volunteer'] }, SALT);
 		const sam = (await people()).get('Sam');
 		expect(offered.some((p) => p.pid === sam?.pid)).toBe(false);
