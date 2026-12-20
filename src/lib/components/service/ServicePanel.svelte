@@ -4,6 +4,7 @@
 	// Sheet, as tall as it needs to be on a phone. Escape or Close shuts it and focus
 	// goes back to what opened it. One at a time, shared with the frame (`service-panel.svelte.ts`).
 	import { onMount, tick } from 'svelte';
+	import { onNavigate } from '$app/navigation';
 	import { IconButton, Sheet } from '#lib/components/ui/index.js';
 	import { framePanels } from '#lib/frame-panels.svelte.js';
 	import { tourStore } from '#lib/tours/store.svelte.js';
@@ -20,6 +21,14 @@
 			panel.close();
 			panel.content = null;
 		};
+	});
+
+	// Emptied just before another page takes this one's place: a panel's title and words are live
+	// getters over the page's data, and by then that data is already the next page's.
+	onNavigate(({ from, to }) => {
+		if (from?.route.id === to?.route.id) return;
+		panel.close();
+		panel.content = null;
 	});
 
 	// The help panel is the tours' own: it and this one are never open together either.
