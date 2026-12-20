@@ -5,6 +5,7 @@ import { getAuth } from '#lib/server/auth-instance.js';
 import { CODE_SECONDS } from '#lib/server/auth.js';
 import { safeNext } from '#lib/server/access.js';
 import { isChildAddress } from '#lib/server/guardians.js';
+import { readForm, UNREADABLE_POST } from '#lib/server/read-form.js';
 import {
 	CODE_PROBLEMS,
 	decodePending,
@@ -48,7 +49,8 @@ export const actions: Actions = {
 	code: async ({ request, url, cookies, getClientAddress }) => {
 		const p = pendingOf(cookies);
 		if (!p) redirect(303, '/sign-in');
-		const form = await request.formData();
+		const form = await readForm(request);
+		if (!form) return fail(400, { problem: UNREADABLE_POST, locked: false });
 		const r = await verifyCode(
 			{
 				auth: getAuth(url.origin),
