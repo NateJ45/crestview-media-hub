@@ -188,3 +188,21 @@ describe('edge cache: purge', () => {
 		).toBe(false);
 	});
 });
+
+describe('edge cache: every public page is kept', () => {
+	// The three team pages (AV, Creative, Worship) are the front door's targets: /av and /worship
+	// once answered `private` on every visit because they were not on the list.
+	it.each([
+		'/(public)',
+		'/(public)/av',
+		'/(public)/creative',
+		'/(public)/worship',
+		'/(public)/watch',
+		'/(public)/learn',
+		'/(public)/try',
+		'/(public)/sign-in'
+	])('%s is in EDGE_PAGES and kept for a signed-out visitor', (routeId) => {
+		expect(EDGE_PAGES.has(routeId)).toBe(true);
+		expect(decide({ routeId }).decision).toBe('page');
+	});
+});

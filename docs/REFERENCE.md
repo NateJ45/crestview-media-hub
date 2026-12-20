@@ -149,7 +149,7 @@ Workers Caching is on (`wrangler.jsonc` `cache`): Cloudflare answers from its ow
 the Worker runs, and it would keep any 200 with no `Cache-Control` for two hours. So every
 response leaves `hooks.server.ts` through `edgeCacheHeaders` (`src/lib/server/edge-cache.ts`):
 
-- **Kept:** the public pages in `EDGE_PAGES` (home, `/creative`, `/watch`, `/learn`, `/try`,
+- **Kept:** the public pages in `EDGE_PAGES` (home, `/av`, `/creative`, `/worship`, `/watch`, `/learn`, `/try`,
   `/sign-in`) and their `__data.json`, only for a 200 GET with nobody signed in, no
   `Authorization`, no `Set-Cookie` and no cookie except `theme` and `text`. They get
   `Cache-Control: public, max-age=0` (the browser asks every time),
