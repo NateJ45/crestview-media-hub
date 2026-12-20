@@ -1903,3 +1903,25 @@ wide), so the card still grows.
   then waits on its mail state. Start there.
 - **The public film** was not measured again or changed. On a first look the video is `preload="metadata"`
   and plays from `onMount`, so it cannot start before the page's scripts have run.
+
+## Needs you costs the same whatever day it is, 2026-12-20
+
+`/admin` went over its line on a Sunday afternoon with no change to the code (96 reads against 89).
+Once the day's services are over the next service can be a special one, and the order check then
+read the documents twice: once to see whether the special has its own, once for the Sunday after.
+`loadOrderAlerts` now reads the fortnight's documents once and works out the day from them, and
+the band's answers are read only for services still to come (`bandForQueue`). That took CI to 94,
+still over, so two more went: the chat's room choices are one read for both the notification
+levels and the rail's pins (`prefRows` in `chat.ts`), and the Swap Log and Change Log are one
+query, each kept to its own limit (`swapEntries`).
+
+Three more save reads on other pages but not on this count: the frame's rail starts after the
+response is built (`streamedLater`), so its reads are not in `Server-Timing`. Both desks and the
+rail ask for the same list of new sign-ups (`newEnquiries`), and the current live run
+(`currentRun`) is one read, not two, with the stale check made only when the run it read has
+passed its end.
+
+Counted in a spec over the fixture rota with the rail left out, as the header counts it: 83 reads
+for the page and its frame on Sunday the 20th after the services, from 89 before. CI adds the
+sign-in reads on top. A count that depends on the day needs measuring on more than one, and a test
+that counts reads must leave out what the response does not wait for.

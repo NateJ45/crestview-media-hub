@@ -9,11 +9,12 @@ import type { QueueItem, QueueTeam } from '#lib/admin-queue.js';
 import { worshipQueue } from '#lib/team-queue.js';
 import { needsShort, SERVICE_KIND_LABELS, isServiceKind } from '#lib/band.js';
 import { fmtDay } from '#lib/admin-format.js';
+import { finishedToday, specialOver } from '#lib/service-day.js';
 import { getHubSettings } from './hub-settings.js';
 import { bandForQueue, bandOn, listPositions } from './band-rota.js';
 import { leaderInbox } from './band-member.js';
 import { worshipSignups } from './bring-in.js';
-import { addDays, servicesInRange } from './db.js';
+import { addDays, getMeta, servicesInRange } from './db.js';
 import { creativeDesk } from './creative-desk.js';
 import type { ChatViewer } from './chat.js';
 
@@ -40,14 +41,18 @@ export async function worshipItems(
 ): Promise<QueueItem[]> {
 	if (!can(roles, 'band.manage')) return [];
 	try {
-		const [short, inbox, positions, signups, next] = await Promise.all([
-			bandForQueue(db, true, today, addDays(today, 20)),
-			leaderInbox(db, today),
+		const at = new Date(now);
+		const [short, inbox, positions, signups, days, meta] = await Promise.all([
+			bandForQueue(db, true, today, addDays(today, 20), at),
+			leaderInbox(db, today, at),
 			listPositions(db),
 			// The one read of new worship sign-ups (bring-in.ts), with names: Needs you is leaders only.
 			worshipSignups(db, 50, { names: true }),
-			servicesInRange(db, today, addDays(today, 13)).catch(() => [])
+			servicesInRange(db, today, addDays(today, 13)).catch(() => []),
+			getMeta(db)
 		]);
+		// The next service day moves on once today's services are over, as the rest of Needs you does.
+		const next = days.filter((s) => !finishedToday(at, s, meta?.setup) && !specialOver(at, s));
 		// bandForQueue answers [] while the band rota is off; so does everything here then.
 		if (!bandOn(await getHubSettings(db))) return [];
 		const pos = new Map(positions.map((p) => [p.id, p.name]));

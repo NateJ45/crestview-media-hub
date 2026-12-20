@@ -249,30 +249,31 @@ export interface ChangeEntry {
 	by?: string;
 }
 
-async function logEntries<T>(db: D1Database, kind: LogKind, limit: number): Promise<T[]> {
-	const { results } = await db
-		.prepare(`SELECT data FROM logs WHERE kind = ? ORDER BY pos LIMIT ?`)
-		.bind(kind, limit)
-		.all<{ data: string }>();
-	return results.flatMap((r) => {
-		try {
-			return [JSON.parse(r.data) as T];
-		} catch {
-			return [];
-		}
-	});
-}
-
 /**
  * The mirrored Swap Log, newest first, with the Change Log rows where someone freed their own
  * job folded in as entries that name the job (the two logs describe the same event).
  */
 export async function swapEntries(db: D1Database, limit = 50): Promise<SwapEntry[]> {
-	const [swaps, changes] = await Promise.all([
-		logEntries<SwapEntry>(db, 'swaps', limit),
-		logEntries<ChangeEntry>(db, 'changes', limit)
-	]);
-	return [...selfFreed(changes), ...swaps];
+	// Both logs in one read, each newest first and cut to `limit` on its own.
+	const { results } = await db
+		.prepare(
+			`SELECT kind, data, pos FROM (SELECT kind, data, pos FROM logs WHERE kind = 'swaps' ORDER BY pos LIMIT ?1)
+			 UNION ALL
+			 SELECT kind, data, pos FROM (SELECT kind, data, pos FROM logs WHERE kind = 'changes' ORDER BY pos LIMIT ?1)`
+		)
+		.bind(limit)
+		.all<{ kind: string; data: string; pos: number }>();
+	results.sort((x, y) => x.pos - y.pos);
+	const of = <T>(kind: LogKind) =>
+		results.flatMap((r) => {
+			if (r.kind !== kind) return [];
+			try {
+				return [JSON.parse(r.data) as T];
+			} catch {
+				return [];
+			}
+		});
+	return [...selfFreed(of<ChangeEntry>('changes')), ...of<SwapEntry>('swaps')];
 }
 
 /** Change Log rows where a person emptied their own job, as swap entries naming that job. */

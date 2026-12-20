@@ -94,14 +94,21 @@ export interface OrderPageData {
  * service with no worship documents of its own (a Saturday concert) must not hide Sunday's
  * order for the whole week: when a usual service follows within seven days, that day is used.
  * A special service that has its own documents keeps the page, and so does one that is today
- * (the people running it want its team; the page moves on once it is over).
+ * (the people running it want its team; the page moves on once it is over). A caller that has
+ * already read which days have documents says so with `hasDocs`.
  */
-export async function orderDay(db: D1Database, from: string, today = from): Promise<string> {
+export async function orderDay(
+	db: D1Database,
+	from: string,
+	today = from,
+	hasDocs: (day: string) => Promise<boolean> = async (day) =>
+		(await docsForSunday(db, day)).some((d) => d.status === 'active')
+): Promise<string> {
 	const soon = await servicesInRange(db, from, addDays(from, 14));
 	const first = soon[0]?.date;
 	if (!first || first <= today) return from;
 	if (!soon.filter((s) => s.date === first).every((s) => s.special)) return from;
-	if ((await docsForSunday(db, first)).some((d) => d.status === 'active')) return from;
+	if (await hasDocs(first)) return from;
 	const last = addDays(first, 7);
 	return soon.find((s) => s.date > first && s.date <= last && !s.special)?.date ?? from;
 }

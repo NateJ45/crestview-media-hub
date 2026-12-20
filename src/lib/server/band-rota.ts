@@ -6,7 +6,7 @@
 // - Seats and numbers: Worship jobs and service types (the catalogue writes them; read here).
 // - Writes are one guarded statement naming what they leave (`expected`), archive never delete, and
 //   an audit row of ids only, never a name or an email. Never a phone or any contact here.
-import { specialOver } from '#lib/service-day.js';
+import { serviceOver, specialOver } from '#lib/service-day.js';
 import { byDayThenService } from '#lib/service-sort.js';
 import { serviceHistoryRow } from './service-history-row.js';
 import { error } from '@sveltejs/kit';
@@ -30,10 +30,10 @@ import {
 	type SkillLevel
 } from '#lib/band.js';
 import type { HubSettings } from '#lib/hub-settings.js';
-import type { Person, Service, Snapshot } from '#lib/rota-types.js';
+import type { Person, Service, Setup, Snapshot } from '#lib/rota-types.js';
 import { isGuestKey } from '#lib/worship-access.js';
 import { bandFirst, bandShort, guestExists, guestNames } from './band-names.js';
-import { audit, listPeople, servicesInRange } from './db.js';
+import { audit, getMeta, listPeople, servicesInRange } from './db.js';
 import { churchDay } from '#lib/church-clock.js';
 import {
 	ADDED_SERVICE_KEY,
@@ -325,9 +325,18 @@ export interface BandSeat {
 	optional: boolean;
 }
 
-/** A special's band service that has ended: its name is the special's own note (service-day.ts). */
-export const bandOver = (now: Date, v: { date: string; kind: string; name: string }) =>
-	specialOver(now, { date: v.date, special: v.kind === 'special', note: v.name });
+/**
+ * A band service that has ended today (service-day.ts): a usual one by its time in Setup, a
+ * special one by the time in its name, which is the special's own note.
+ */
+export const bandOver = (
+	now: Date,
+	v: { date: string; kind: string; name: string },
+	setup: Setup | null | undefined
+) =>
+	v.kind === 'cont' || v.kind === 'trad'
+		? serviceOver(now, v.date, serviceIdOf(v.kind), setup)
+		: specialOver(now, { date: v.date, special: v.kind === 'special', note: v.name });
 
 export interface BandServiceView {
 	key: string;
@@ -1320,26 +1329,28 @@ export async function bandForQueue(
 	now = new Date()
 ): Promise<BandQueueRow[]> {
 	if (!canManage || !bandOn(await getHubSettings(db))) return [];
-	const [stored, rows, positions] = await Promise.all([
+	const [stored, rows, positions, meta] = await Promise.all([
 		listBandServices(db, today, until),
 		servicesInRange(db, today, until),
-		listPositions(db)
+		listPositions(db),
+		getMeta(db)
 	]);
 	const out: BandQueueRow[] = [];
+	// A service that has ended is nobody's to fill, so its answers are not read either.
+	const needed = stored.filter((s) => s.needed && !bandOver(now, s, meta?.setup));
 	const have = new Set(stored.map((s) => s.key));
 	// A "can't make it" counts as an open seat (flow audit package 5), as on the band desk.
-	const states = await bandSeatStates(
-		db,
-		stored.filter((s) => s.needed)
-	).catch(() => ({}) as Record<string, BandSeatState>);
-	for (const s of stored) {
-		if (!s.needed || bandOver(now, s)) continue;
+	const states = needed.length
+		? await bandSeatStates(db, needed).catch(() => ({}) as Record<string, BandSeatState>)
+		: {};
+	for (const s of needed) {
 		const w = serviceWarnings(seatsForShort(s, states), positions);
 		if (w.length)
 			out.push({ date: s.date, kind: s.kind, name: s.name, words: w.map((x) => x.word) });
 	}
 	for (const r of rows) {
 		if (r.special || have.has(serviceKey(r.id, 'cont'))) continue;
+		if (bandOver(now, { date: r.date, kind: 'cont', name: '' }, meta?.setup)) continue;
 		const w = serviceWarnings([], positions);
 		out.push({ date: r.date, kind: 'cont', name: '', words: w.map((x) => x.word) });
 	}

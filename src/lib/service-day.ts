@@ -114,6 +114,23 @@ export function specialOver(
 	);
 }
 
+/**
+ * One usual service that is over today, by its own time rather than the day's last one: a band
+ * plays one service, and nobody can fill a seat in it once it has ended. One with no time in
+ * Setup stays until midnight.
+ */
+export function serviceOver(
+	now: Date,
+	date: string,
+	name: ServiceName,
+	setup: Setup | null | undefined
+): boolean {
+	const day = date.slice(0, 10);
+	if (day !== churchClock(now).date) return false;
+	const time = serviceTime(setup, name, day);
+	return !!time && serviceState(now, day, [{ name, time }]) === 'over';
+}
+
 function shiftDay(iso: string, days: number): string {
 	const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
 	d.setUTCDate(d.getUTCDate() + days);

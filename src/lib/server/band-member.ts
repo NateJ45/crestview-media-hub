@@ -5,7 +5,7 @@
 // field. Archive, never delete; audit rows carry ids only, never a name or an email. Nothing here
 // emails or pushes (step 5), and a decline never empties the seat by itself: a leader decides.
 import { slotWarnings, factsFor, isSkillLevel, type SkillLevel } from '#lib/band.js';
-import { audit } from './db.js';
+import { audit, getMeta } from './db.js';
 import { liveAway } from './away-store.js';
 import {
 	bandOver,
@@ -595,7 +595,8 @@ export async function openSeatsFor(
 	to: string,
 	now = new Date()
 ): Promise<OpenSeat[]> {
-	const [services, people, offers] = await Promise.all([
+	const [meta, services, people, offers] = await Promise.all([
+		getMeta(db),
 		listBandServices(db, from, to),
 		listBandPeople(db, { withContact: false }),
 		db
@@ -607,7 +608,8 @@ export async function openSeatsFor(
 	const offered = new Set((offers.results ?? []).map((o) => o.slot_id));
 	const out: OpenSeat[] = [];
 	for (const s of services) {
-		if (!s.needed || bandOver(now, s) || s.seats.some((x) => x.person === rota)) continue;
+		if (!s.needed || bandOver(now, s, meta?.setup) || s.seats.some((x) => x.person === rota))
+			continue;
 		for (const x of s.seats) {
 			if (x.person || x.optional || !skills[x.positionId]) continue;
 			out.push({
@@ -644,7 +646,8 @@ export async function setBandOffer(
 			kind: string;
 			name: string;
 		}>();
-	if (!seat || (i.on && (seat.person || bandOver(i.now ?? new Date(), seat))))
+	if (!seat) return { ok: false, reason: 'gone' };
+	if (i.on && (seat.person || bandOver(i.now ?? new Date(), seat, (await getMeta(db))?.setup)))
 		return { ok: false, reason: 'gone' };
 	const at = nowIso(i.now);
 	if (i.on) {
@@ -701,7 +704,8 @@ export async function leaderInbox(
 	from: string,
 	now = new Date()
 ): Promise<LeaderInbox> {
-	const [decAll, offAll, sw] = await Promise.all([
+	const [meta, decAll, offAll, swAll] = await Promise.all([
+		getMeta(db),
 		db
 			.prepare(
 				// A place somebody else holds now (a leader put them in, or they said yes) is settled.
@@ -745,7 +749,8 @@ export async function leaderInbox(
 		db
 			.prepare(
 				`SELECT w.id, a.person AS a_person, a.position_id, va.date AS a_date,
-				        b.person AS b_person, vb.date AS b_date
+				        va.kind AS a_kind, va.name AS a_name, b.person AS b_person, vb.date AS b_date,
+				        vb.kind AS b_kind, vb.name AS b_name
 				 FROM band_swaps w
 				 JOIN band_slots a ON a.id = w.slot_id AND a.archived_at IS NULL
 				 JOIN band_slots b ON b.id = w.with_slot_id AND b.archived_at IS NULL
@@ -759,17 +764,29 @@ export async function leaderInbox(
 				a_person: string;
 				position_id: string;
 				a_date: string;
+				a_kind: string;
+				a_name: string;
 				b_person: string;
 				b_date: string;
+				b_kind: string;
+				b_name: string;
 			}>()
 	]);
-	// A seat at a special that has ended is nobody's to fill.
-	const dec = { results: (decAll.results ?? []).filter((r) => !bandOver(now, r)) };
-	const off = { results: (offAll.results ?? []).filter((r) => !bandOver(now, r)) };
+	// A seat at a service that has ended is nobody's to fill, or to swap.
+	const over = (v: { date: string; kind: string; name: string }) => bandOver(now, v, meta?.setup);
+	const dec = { results: (decAll.results ?? []).filter((r) => !over(r)) };
+	const off = { results: (offAll.results ?? []).filter((r) => !over(r)) };
+	const sw = {
+		results: (swAll.results ?? []).filter(
+			(r) =>
+				!over({ date: r.a_date, kind: r.a_kind, name: r.a_name }) &&
+				!over({ date: r.b_date, kind: r.b_kind, name: r.b_name })
+		)
+	};
 	const names = await guestNames(db, [
 		...dec.results.flatMap((r) => [r.rota, r.suggested ?? '']),
 		...off.results.map((r) => r.rota),
-		...(sw.results ?? []).flatMap((r) => [r.a_person, r.b_person])
+		...sw.results.flatMap((r) => [r.a_person, r.b_person])
 	]);
 	return {
 		declines: dec.results.map((r) => ({
@@ -787,7 +804,7 @@ export async function leaderInbox(
 			first: bandFirst(names, r.rota),
 			positionId: r.position_id
 		})),
-		swaps: (sw.results ?? []).map((r) => ({
+		swaps: sw.results.map((r) => ({
 			id: r.id,
 			first: bandFirst(names, r.a_person),
 			positionId: r.position_id,

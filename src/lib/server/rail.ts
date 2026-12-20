@@ -31,7 +31,7 @@ import { forYou, formLinks } from './for-you.js';
 import { getHubSettings } from './hub-settings.js';
 import { overviewData } from './admin-data.js';
 import { swapsForAdmin } from './swaps.js';
-import { enquiryJobLine, listEnquiries } from './enquiries.js';
+import { enquiryJobLine, newEnquiries } from './enquiries.js';
 import { countNewFeedback } from './feedback.js';
 import { stoppingFaults } from './faults.js';
 import { asksForQueue, reportsForQueue } from './chat.js';
@@ -358,7 +358,7 @@ export async function needsItems(
 		learn
 	] = await Promise.all([
 		overviewOnce(owner, db, today),
-		listEnquiries(db, { status: 'new', limit: 20 }),
+		newEnquiries(db),
 		offersForAdmin(db, today),
 		can(roles, 'rota.edit') ? signOffsWaiting(db) : [],
 		can(roles, 'feedback.triage') ? countNewFeedback(db) : 0,
@@ -429,12 +429,14 @@ export async function needsItems(
 				// The sync line is left out of the count: the rail shows the sync state itself.
 				// One row an enquiry, as on the page, so the two counts agree.
 				{
-					enquiries: enquiriesFor(waiting, 'av').map((e) => ({
-						id: String(e.id),
-						name: e.name,
-						job: enquiryJobLine(e),
-						when: e.createdAt
-					})),
+					enquiries: enquiriesFor(waiting, 'av')
+						.slice(0, 20)
+						.map((e) => ({
+							id: String(e.id),
+							name: e.name,
+							job: enquiryJobLine(e),
+							when: e.createdAt
+						})),
 					day,
 					sync: 'ok'
 				}

@@ -27,7 +27,7 @@ import { swapsForAdmin, type AdminSwap } from './swaps.js';
 import { signOffsWaiting } from './training-paths.js';
 import { can, type AnyRole, type LeaderTeam } from '#lib/capabilities.js';
 import { asksForQueue, reportsForQueue, type ChatViewer } from './chat.js';
-import { enquiryJobLine, enquiryTeams, listEnquiries, type Enquiry } from './enquiries.js';
+import { enquiryJobLine, enquiryTeams, newEnquiries, type Enquiry } from './enquiries.js';
 import { eventsForQueue } from './events.js';
 import { countNewFeedback } from './feedback.js';
 import { newRequestsForQueue } from './media-requests.js';
@@ -127,9 +127,7 @@ export async function creativeDesk(
 		can(roles, 'rota.edit', 'creative') ? quiet(learnForAdmin(db, today), []) : []
 	]);
 	const restP = Promise.all([
-		can(roles, 'enquiries.read', 'creative')
-			? quiet(listEnquiries(db, { status: 'new', limit: 50 }), [])
-			: [],
+		can(roles, 'enquiries.read', 'creative') ? quiet(newEnquiries(db), []) : [],
 		can(roles, 'clips.approve') ? quiet(countClipsWaiting(db), 0) : 0,
 		quiet(shootsForQueue(db, roles, today), []),
 		can(roles, 'requests.manage') ? quiet(newRequestsForQueue(db), []) : [],

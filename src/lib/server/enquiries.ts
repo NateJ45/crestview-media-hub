@@ -463,6 +463,12 @@ export async function listEnquiries(
 	return results.map(toEnquiry);
 }
 
+/**
+ * The unanswered ones every Needs you works from. One size for both desks and the rail's count,
+ * so a page that asks for all three reads them once (timing.ts shares identical reads).
+ */
+export const newEnquiries = (db: D1Database) => listEnquiries(db, { status: 'new', limit: 50 });
+
 /** One enquiry, or null. For leader pages only (real contact details). */
 export async function getEnquiry(db: D1Database, id: number): Promise<Enquiry | null> {
 	const cols = `id, created_at, name, contact, job, jobs, status, stage, stage_changed_at, stage_changed_by, handled_by, handled_at, notify, notify_at, sunday, question`;
