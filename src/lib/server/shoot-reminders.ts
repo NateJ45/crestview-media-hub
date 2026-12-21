@@ -252,7 +252,12 @@ export async function shootReminderRows(
 		db
 			.prepare(
 				`SELECT id, step, title, detail, href, created_at AS at FROM shoot_reminders
-				 WHERE person = ? AND date >= ? ORDER BY created_at DESC, id LIMIT 20`
+				 WHERE person = ? AND date >= ?
+					   AND EXISTS (SELECT 1 FROM shoot_claims c WHERE c.shoot_id = shoot_reminders.shoot_id
+					               AND c.person = shoot_reminders.person AND c.archived_at IS NULL)
+					   AND EXISTS (SELECT 1 FROM shoots s WHERE s.id = shoot_reminders.shoot_id
+					               AND s.status != 'archived')
+					 ORDER BY created_at DESC, id LIMIT 20`
 			)
 			.bind(person, addDays(today, -BEHIND))
 			.all<ReminderRow>()
