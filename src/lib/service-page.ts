@@ -105,6 +105,8 @@ export interface PersonSeat {
 	tone: string | null;
 	/** An optional band seat: never counted while it is open. */
 	optional: boolean;
+	/** Held through the service's shoot crew, not the rota (the rota's place is empty). */
+	crew?: true;
 }
 
 export interface TeamCard {
@@ -166,6 +168,8 @@ export interface YouChip {
 	time: string | null;
 	answer: 'yes' | 'wait';
 	tone: string | null;
+	/** Held through the service's shoot crew: no rota row, nothing to answer. */
+	crew?: true;
 }
 
 export interface ServiceHeader {
@@ -185,6 +189,8 @@ export interface ServiceHeader {
 	nextOn: string | null;
 	/** On the Roster: the page says it plainly when they have no job here. */
 	member: boolean;
+	/** A guardian looking at a child's hub: the page says "They", not "You", from the first paint. */
+	acting?: true;
 }
 
 /** One song under the order's "Songs" reading. Tempo, links, notes and keys need `band.read`. */

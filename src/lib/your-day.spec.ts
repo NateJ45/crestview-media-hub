@@ -157,4 +157,16 @@ describe('before Your part is in', () => {
 		expect(dayFromChips([chip])[0]).toMatchObject({ state: 'wait' });
 		expect(dayFromChips([{ ...chip, answer: 'yes' }])[0]).toMatchObject({ state: 'yes' });
 	});
+
+	it('keeps a job held only through a shoot: on the day, nothing left to answer', () => {
+		// The header chip says Video (the shoot's crew fills the empty place); Your part has no rota row.
+		const crew: YouChip = { ...chip, job: 'Video', answer: 'yes', crew: true };
+		const asks = dayFromPart(part({}), [crew]);
+		expect(dayHeadline(asks, { past: false, today: false })).toBe("You're on this day");
+		expect(asks).toHaveLength(1);
+		expect(asks[0]).toMatchObject({ state: 'yes', jobs: [{ job: 'Video' }] });
+		expect(asksNow(asks[0], { past: false, acting: false })).toBe(false);
+		// A chip for a rota job is still not drawn twice: the rota row already says it.
+		expect(dayFromPart(part({ rota: [row()] }), [chip])).toHaveLength(1);
+	});
 });

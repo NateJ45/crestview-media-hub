@@ -61,6 +61,8 @@ export interface LeadSeat {
 	pick: string;
 	/** Who said they can't take it, while nobody else has ('' nobody). For this team's leader only. */
 	saidNo: string;
+	/** An empty Photo or Video place whose job someone holds on the service's shoot: their first name. */
+	onShoot?: string;
 	/** The rota name an answer is recorded for: who is on it, or who said no to it. */
 	answers?: string;
 	/** Writing down that person's answer (recorded-answers.ts). */

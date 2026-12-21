@@ -64,6 +64,10 @@ import {
 	type BandServiceView
 } from '../band-rota.js';
 import { creativeRoleRows } from '../creative-team.js';
+import { guestFirstNames, holderFirst } from '../guest-names.js';
+import { listShoots } from '../shoots.js';
+import { shootCrew } from '#lib/shoots.js';
+import { startOf } from '#lib/special-services.js';
 import { seatNotes } from '../band-member.js';
 import { recordInfo, recording, toldFor } from '../recorded-answers.js';
 import { jobsOf } from '#lib/team.js';
@@ -296,6 +300,16 @@ async function deskPart(
 	const preferred = new Map<string, string>();
 	const add: Record<string, AddJob[]> = {};
 	const [no, rec] = await Promise.all([noP, recP]);
+	// Who holds Photo or Video on the date's shoots: said beside an empty place, never written to the rota.
+	const shoots = rota
+		? (await listShoots(db).catch(() => [])).filter((s) => s.date === day.date)
+		: [];
+	const crewNames = shoots.length
+		? await guestFirstNames(
+				db,
+				shoots.flatMap((s) => s.claims.map((c) => c.person))
+			)
+		: new Map<string, string>();
 
 	// ---- AV and Creative: the rota's own places ----
 	if (rota) {
@@ -313,6 +327,8 @@ async function deskPart(
 			: [];
 		const lastOf = (name: string) => history.lastServed.get(name) ?? null;
 		for (const r of day.rows) {
+			const at = r.special ? startOf(r.note) : null;
+			const crewUsed = new Map<string, number>();
 			for (const t of teams)
 				if (t !== 'band') add[`${r.id}|${t}`] = jobsToAdd(r, t, { ...r.slots });
 			for (const k of allSlots(r.slots, r.date)) {
@@ -353,6 +369,16 @@ async function deskPart(
 						label: p.rota,
 						why: whyNot(r, p, k, trainingOf(p)?.[SLOT_TRAINING[k]], monthDays)
 					}));
+				const job = parseSlot(k)?.job;
+				let onShoot = '';
+				if (v === '' && (job === 'photo' || job === 'video')) {
+					const n = crewUsed.get(job) ?? 0;
+					const who = shootCrew(shoots, { date: r.date, special: r.special, at }, job)[n];
+					if (who) {
+						crewUsed.set(job, n + 1);
+						onShoot = holderFirst(who, crewNames);
+					}
+				}
 				const ask = asks.filter((a) => a.serviceId === r.id && a.slot === k).at(-1);
 				put({
 					key: `${r.id}|${k}`,
@@ -368,6 +394,7 @@ async function deskPart(
 							? { id: ask.id, asked: ask.asked, status: ask.status }
 							: null,
 					pick: '',
+					...(onShoot ? { onShoot } : {}),
 					saidNo: v ? '' : no.on(r.id, k),
 					...rec(
 						r.id,
