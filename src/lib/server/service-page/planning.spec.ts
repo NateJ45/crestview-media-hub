@@ -309,24 +309,6 @@ describe('who said no', () => {
 	});
 });
 
-describe('who said no, once the seat is cleared', () => {
-	it('is not suggested for that seat again, and is listed with the reason', async () => {
-		const key = serviceKey(SUNDAY, 'cont');
-		const at = { serviceKey: key, positionId: 'drums', seat: 1, by: 'Pat' };
-		await setBandSlot(env.DB, { ...at, person: 'Sam', expected: '' });
-		await setBandDecline(env.DB, { rota: 'Sam', serviceKey: key, on: true });
-		// The leader takes Sam off the seat they said they can't make.
-		await setBandSlot(env.DB, { ...at, person: '', expected: 'Sam' });
-		const seat = Object.values((await lead('worship')).seats).find(
-			(s) => s.band?.serviceKey === key && s.band.positionId === 'drums' && s.band.seat === 1
-		)!;
-		expect(seat.person).toBe('');
-		expect(seat.candidates.map((c) => c.name)).not.toContain('Sam');
-		expect(seat.pick).not.toBe('Sam');
-		expect(seat.others.find((o) => o.name === 'Sam')?.why).toBe("Said they can't that day");
-	});
-});
-
 describe('an empty Photo place whose job is held on the shoot', () => {
 	it('says who, for the leader, and still offers the whole list', async () => {
 		const made = await createShoot(

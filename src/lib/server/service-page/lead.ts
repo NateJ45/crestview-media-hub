@@ -175,25 +175,6 @@ function withNo(
 	};
 }
 
-/** Who has a live "can't" on each band seat (`service|position|seat`), whether or not they still hold it. */
-async function liveDeclines(db: D1Database, keys: string[]): Promise<Map<string, Set<string>>> {
-	const out = new Map<string, Set<string>>();
-	if (!keys.length) return out;
-	const { results } = await db
-		.prepare(
-			`SELECT service_key, position_id, seat, rota FROM band_declines
-			 WHERE archived_at IS NULL AND returned_at IS NULL
-			   AND service_key IN (SELECT value FROM json_each(?))`
-		)
-		.bind(JSON.stringify(keys))
-		.all<{ service_key: string; position_id: string; seat: number; rota: string }>();
-	for (const r of results ?? []) {
-		const k = `${r.service_key}|${r.position_id}|${r.seat}`;
-		out.set(k, (out.get(k) ?? new Set()).add(r.rota));
-	}
-	return out;
-}
-
 /** The jobs of a team a rota row could still be given, one entry for each service it has. */
 export function jobsToAdd(
 	row: Service,
@@ -438,12 +419,6 @@ async function deskPart(
 			rosterMaxes(db),
 			liveAway(db, { from: month.from, to: month.to })
 		]);
-		// Every "can't" not taken back, even where a leader has since cleared the seat: whoever said it
-		// is not suggested for that seat again (the seat's holder alone was not enough).
-		const declined = await liveDeclines(
-			db,
-			services.map((s) => s.key)
-		);
 		const [notes, told, states, positions] = await Promise.all([
 			seatNotes(db, services),
 			toldFor(db),
@@ -487,10 +462,6 @@ async function deskPart(
 				);
 			for (const x of s.seats) {
 				const key = `${s.serviceId}|band:${x.slotId}`;
-				const seatNo = new Set([
-					...bandNo,
-					...(declined.get(`${s.key}|${x.positionId}|${x.seat}`) ?? [])
-				]);
 				const ranked = facts
 					.filter((p) => p.skills[x.positionId] && p.rota !== x.person)
 					.map((p) => {
@@ -544,7 +515,7 @@ async function deskPart(
 					slot: null,
 					band: { serviceKey: s.key, positionId: x.positionId, seat: x.seat, version: x.version },
 					person: x.person,
-					...withNo(cands, others, seatNo),
+					...withNo(cands, others, bandNo),
 					ask: null,
 					pick: '',
 					saidNo: cant(x) ? (labelOf.get(x.person) ?? x.person) : '',
