@@ -1181,6 +1181,8 @@ The worship leader, band and singers sign in and see the AV side read only, plus
 
 ## Worship band rota (built from 2026-12-09, hub setting `bandRota`, found ON 2026-12-09)
 
+A seat's answers follow the person in it (2026-12-20): moving someone out of a seat archives their "can't make it" for it, and, if they hold no other seat that day, their yes, rehearsal answer and learned tick; leaders' rehearsal and learned lists name seated people only. The choir's yes list and cover asks count only people still on the choir list.
+
 Off the rota (flow audit 2026-12-11): every band read and write keys the person by `bandWho(locals)`, which is `personKey` (`guest:<sign-in id>` off the Roster), never the display name, so an off-Roster band member sees the seat a leader gave them and can answer it, and never a Roster person's seat who shares their name (`off-roster.spec.ts`).
 
 Seat answers on the service page and Many weeks (flow audit package 5, 2026-12-11): each filled seat shows the person's answer in the lamp words (Confirmed, Not yet, Can't make it: `bandSeatStates` in `band-rota.ts`; yes is a `band_confirmations` row for the service, "can't make it" a `band_declines` row for that very seat not taken back). "Short:" and the band's Needs you rows count a "can't make it" seat as open (`seatsForShort`). "Open the Schedule" on the band page's "Waiting on you" and the "Band cover" notice land on that Sunday's service page (People tab; `?day=` on the old band desk address forwards there). The Worship workspace's Needs you is the first block of `/worship-team` for `band.manage` ("Coordinator area", "Needs you across teams").

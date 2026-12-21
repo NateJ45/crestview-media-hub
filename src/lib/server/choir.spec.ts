@@ -11,6 +11,8 @@ import { seedRota } from './rota-seed.testutil';
 import {
 	addChoirMember,
 	choirCount,
+	choirWishes,
+	choirYes,
 	isOnChoir,
 	choirLines,
 	choirPicks,
@@ -211,5 +213,29 @@ describe('can you sing this Sunday', () => {
 		await setChoirSunday(db, { person: 'Bailey', date: '2026-12-13', answer: null });
 		expect((await myChoirAnswers(db, 'Bailey', ['2026-12-13'])).size).toBe(0);
 		expect((await choirSundays(db, ['2026-12-13']))[0].waiting).toBe(1);
+	});
+});
+
+describe('someone who has left the list', () => {
+	it('is no longer counted as singing, nor as a suggestion still worth asking about', async () => {
+		const key = await keyOf('Bailey');
+		await addChoirMember(db, { roles: LEAD, key, salt: SALT, by: 'Pat' });
+		await setChoirSunday(db, { person: 'Bailey', date: '2026-12-27', answer: 'yes' });
+		await setChoirSunday(db, {
+			person: 'Bailey',
+			date: '2026-12-27',
+			answer: 'no',
+			suggested: 'Quinn',
+			told: true
+		});
+		await setChoirSunday(db, { person: 'Bailey', date: '2027-01-03', answer: 'yes' });
+		expect(await choirYes(db, '2026-12-27', '2027-01-03')).toEqual([
+			{ date: '2027-01-03', person: 'Bailey' }
+		]);
+		const wish = { today: '2026-12-20', after: '2000-01-01', before: '2999-01-01' };
+		expect(await choirWishes(db, wish)).toHaveLength(1);
+		await endChoirMember(db, { roles: LEAD, key, salt: SALT, by: 'Pat' });
+		expect(await choirYes(db, '2026-12-27', '2027-01-03')).toEqual([]);
+		expect(await choirWishes(db, wish)).toEqual([]);
 	});
 });
