@@ -4,6 +4,7 @@ import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { audit } from '#lib/server/db.js';
 import { openGo } from '#lib/server/go-pages.js';
+import { readForm, UNREADABLE_POST } from '#lib/server/read-form.js';
 import { rowNow } from '#lib/server/team-actions.js';
 import { applyTicks, cleanOp, loadChecklist } from '#lib/server/team-ticks.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -32,7 +33,8 @@ export const actions: Actions = {
 	tick: async ({ params, locals, request }) => {
 		const o = await openGo({ env, rota: locals.rota }, 'checklist', params.token);
 		if (o.state !== 'ok') return fail(403, { message: 'This link has run out.' });
-		const f = await request.formData();
+		const f = await readForm(request);
+		if (!f) return fail(400, { message: UNREADABLE_POST });
 		const op = cleanOp({
 			serviceId: o.p.service,
 			step: f.get('step'),

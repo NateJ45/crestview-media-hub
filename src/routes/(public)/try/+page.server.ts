@@ -18,6 +18,7 @@ import { getCoordinatorNames } from '#lib/server/coordinator-names.js';
 import { notifyCoordinators } from '#lib/server/enquiry-notify.js';
 import { askFromEnquiry } from '#lib/server/guardians.js';
 import { todayIso } from '#lib/server/db.js';
+import { readForm, UNREADABLE_POST } from '#lib/server/read-form.js';
 import { loadPublicLive } from '#lib/server/public-live.js';
 import { loadPage } from '#lib/server/public-pages.js';
 import {
@@ -47,7 +48,8 @@ export const load: PageServerLoad = async ({ url }) => {
 
 export const actions: Actions = {
 	default: async ({ request, url, getClientAddress }) => {
-		const form = await request.formData();
+		const form = await readForm(request);
+		if (!form) return fail(400, { values: {}, problem: UNREADABLE_POST });
 		const text = (k: string) => String(form.get(k) ?? '').slice(0, 400);
 		// The trap: a person never fills it. Answer as if it worked and store nothing.
 		if (text('website').trim()) redirect(303, '/try/thanks?job=any');

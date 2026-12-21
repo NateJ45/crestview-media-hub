@@ -8,6 +8,7 @@ import { saidSo } from '#lib/cant-words.js';
 import { audit, getMeta, listChecklists } from '#lib/server/db.js';
 import { linksFor } from '#lib/server/go-links.js';
 import { openGo } from '#lib/server/go-pages.js';
+import { readForm, UNREADABLE_POST } from '#lib/server/read-form.js';
 import { cleanSuggestions, coverForPerson } from '#lib/server/requests.js';
 import { avPickNote, type AskEnv } from '#lib/server/suggested-asks.js';
 import { cantMakeIt } from '#lib/server/team-actions.js';
@@ -45,7 +46,8 @@ export const actions: Actions = {
 		if (o.state === 'expired') return fail(403, { message: 'This link has run out.' });
 		if (o.state === 'gone')
 			return fail(409, { message: 'That Sunday has changed.', current: o.words });
-		const f = await request.formData();
+		const f = await readForm(request);
+		if (!f) return fail(400, { message: UNREADABLE_POST });
 		const note = String(f.get('note') ?? '');
 		const cover = (await coverForPerson(env.DB, o.p.person, o.today))[o.p.service] ?? {};
 		const suggested = cleanSuggestions(f, cover);
