@@ -178,7 +178,8 @@ export async function loadServicePage(
 		you: you.slice(0, 2),
 		youMore: Math.max(0, you.length - 2),
 		nextOn: nextDate,
-		member: !!viewer.rota && !isGuestKey(viewer.person)
+		member: !!viewer.rota && !isGuestKey(viewer.person),
+		...(viewer.acting ? { acting: true as const } : {})
 	};
 	return {
 		date,
