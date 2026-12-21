@@ -36,7 +36,7 @@ const { leadPart } = await import('./lead');
 const { leadActionsWith } = await import('./lead-actions');
 const { shootsActionsWith } = await import('./shoots-actions');
 const { shootsPart } = await import('./shoots');
-const { claimShoot } = await import('../shoots');
+const { claimShoot, createShoot } = await import('../shoots');
 const { setShotTick } = await import('../shot-ticks');
 const { allShots, parseShotList } = await import('#lib/shot-list.js');
 
@@ -306,6 +306,57 @@ describe('who said no', () => {
 				Object.values((await lead(who)).seats).every((s) => !s.band && !s.saidNo),
 				who
 			).toBe(true);
+	});
+});
+
+describe('who said no, once the seat is cleared', () => {
+	it('is not suggested for that seat again, and is listed with the reason', async () => {
+		const key = serviceKey(SUNDAY, 'cont');
+		const at = { serviceKey: key, positionId: 'drums', seat: 1, by: 'Pat' };
+		await setBandSlot(env.DB, { ...at, person: 'Sam', expected: '' });
+		await setBandDecline(env.DB, { rota: 'Sam', serviceKey: key, on: true });
+		// The leader takes Sam off the seat they said they can't make.
+		await setBandSlot(env.DB, { ...at, person: '', expected: 'Sam' });
+		const seat = Object.values((await lead('worship')).seats).find(
+			(s) => s.band?.serviceKey === key && s.band.positionId === 'drums' && s.band.seat === 1
+		)!;
+		expect(seat.person).toBe('');
+		expect(seat.candidates.map((c) => c.name)).not.toContain('Sam');
+		expect(seat.pick).not.toBe('Sam');
+		expect(seat.others.find((o) => o.name === 'Sam')?.why).toBe("Said they can't that day");
+	});
+});
+
+describe('an empty Photo place whose job is held on the shoot', () => {
+	it('says who, for the leader, and still offers the whole list', async () => {
+		const made = await createShoot(
+			env.DB,
+			{
+				title: 'Morning shoot',
+				date: SUNDAY,
+				start: '09:00',
+				endTime: '',
+				place: 'Hall',
+				kind: 'photo',
+				needs: '1',
+				brief: 'Photo: The welcome',
+				situations: '',
+				uploadBy: '2026-12-09',
+				albumUrl: ''
+			},
+			'Pat'
+		);
+		if (!made.ok) throw new Error('no shoot');
+		const photo = async () =>
+			Object.values((await lead('creative')).seats).find(
+				(s) => s.slot === 'photo' && s.person === ''
+			)!;
+		expect((await photo()).onShoot).toBeUndefined();
+		await claimShoot(env.DB, made.shoot.id, 'Casey Example', 'photo', TODAY);
+		const seat = await photo();
+		expect(seat.onShoot).toBe('Casey');
+		// The leader may still put someone on the rota: the choice stays.
+		expect(seat.candidates.length + seat.others.length).toBeGreaterThan(0);
 	});
 });
 

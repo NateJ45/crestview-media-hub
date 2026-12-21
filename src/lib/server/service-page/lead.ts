@@ -64,6 +64,10 @@ import {
 	type BandServiceView
 } from '../band-rota.js';
 import { creativeRoleRows } from '../creative-team.js';
+import { guestFirstNames, holderFirst } from '../guest-names.js';
+import { listShoots } from '../shoots.js';
+import { shootCrew } from '#lib/shoots.js';
+import { startOf } from '#lib/special-services.js';
 import { seatNotes } from '../band-member.js';
 import { recordInfo, recording, toldFor } from '../recorded-answers.js';
 import { jobsOf } from '#lib/team.js';
@@ -169,6 +173,25 @@ function withNo(
 			...others.map((o) => (no.has(o.name) ? { ...o, why: SAID_NO } : o))
 		]
 	};
+}
+
+/** Who has a live "can't" on each band seat (`service|position|seat`), whether or not they still hold it. */
+async function liveDeclines(db: D1Database, keys: string[]): Promise<Map<string, Set<string>>> {
+	const out = new Map<string, Set<string>>();
+	if (!keys.length) return out;
+	const { results } = await db
+		.prepare(
+			`SELECT service_key, position_id, seat, rota FROM band_declines
+			 WHERE archived_at IS NULL AND returned_at IS NULL
+			   AND service_key IN (SELECT value FROM json_each(?))`
+		)
+		.bind(JSON.stringify(keys))
+		.all<{ service_key: string; position_id: string; seat: number; rota: string }>();
+	for (const r of results ?? []) {
+		const k = `${r.service_key}|${r.position_id}|${r.seat}`;
+		out.set(k, (out.get(k) ?? new Set()).add(r.rota));
+	}
+	return out;
 }
 
 /** The jobs of a team a rota row could still be given, one entry for each service it has. */
@@ -296,6 +319,16 @@ async function deskPart(
 	const preferred = new Map<string, string>();
 	const add: Record<string, AddJob[]> = {};
 	const [no, rec] = await Promise.all([noP, recP]);
+	// Who holds Photo or Video on the date's shoots: said beside an empty place, never written to the rota.
+	const shoots = rota
+		? (await listShoots(db).catch(() => [])).filter((s) => s.date === day.date)
+		: [];
+	const crewNames = shoots.length
+		? await guestFirstNames(
+				db,
+				shoots.flatMap((s) => s.claims.map((c) => c.person))
+			)
+		: new Map<string, string>();
 
 	// ---- AV and Creative: the rota's own places ----
 	if (rota) {
@@ -313,6 +346,8 @@ async function deskPart(
 			: [];
 		const lastOf = (name: string) => history.lastServed.get(name) ?? null;
 		for (const r of day.rows) {
+			const at = r.special ? startOf(r.note) : null;
+			const crewUsed = new Map<string, number>();
 			for (const t of teams)
 				if (t !== 'band') add[`${r.id}|${t}`] = jobsToAdd(r, t, { ...r.slots });
 			for (const k of allSlots(r.slots, r.date)) {
@@ -353,6 +388,16 @@ async function deskPart(
 						label: p.rota,
 						why: whyNot(r, p, k, trainingOf(p)?.[SLOT_TRAINING[k]], monthDays)
 					}));
+				const job = parseSlot(k)?.job;
+				let onShoot = '';
+				if (v === '' && (job === 'photo' || job === 'video')) {
+					const n = crewUsed.get(job) ?? 0;
+					const who = shootCrew(shoots, { date: r.date, special: r.special, at }, job)[n];
+					if (who) {
+						crewUsed.set(job, n + 1);
+						onShoot = holderFirst(who, crewNames);
+					}
+				}
 				const ask = asks.filter((a) => a.serviceId === r.id && a.slot === k).at(-1);
 				put({
 					key: `${r.id}|${k}`,
@@ -368,6 +413,7 @@ async function deskPart(
 							? { id: ask.id, asked: ask.asked, status: ask.status }
 							: null,
 					pick: '',
+					...(onShoot ? { onShoot } : {}),
 					saidNo: v ? '' : no.on(r.id, k),
 					...rec(
 						r.id,
@@ -392,6 +438,12 @@ async function deskPart(
 			rosterMaxes(db),
 			liveAway(db, { from: month.from, to: month.to })
 		]);
+		// Every "can't" not taken back, even where a leader has since cleared the seat: whoever said it
+		// is not suggested for that seat again (the seat's holder alone was not enough).
+		const declined = await liveDeclines(
+			db,
+			services.map((s) => s.key)
+		);
 		const [notes, told, states, positions] = await Promise.all([
 			seatNotes(db, services),
 			toldFor(db),
@@ -435,6 +487,10 @@ async function deskPart(
 				);
 			for (const x of s.seats) {
 				const key = `${s.serviceId}|band:${x.slotId}`;
+				const seatNo = new Set([
+					...bandNo,
+					...(declined.get(`${s.key}|${x.positionId}|${x.seat}`) ?? [])
+				]);
 				const ranked = facts
 					.filter((p) => p.skills[x.positionId] && p.rota !== x.person)
 					.map((p) => {
@@ -488,7 +544,7 @@ async function deskPart(
 					slot: null,
 					band: { serviceKey: s.key, positionId: x.positionId, seat: x.seat, version: x.version },
 					person: x.person,
-					...withNo(cands, others, bandNo),
+					...withNo(cands, others, seatNo),
 					ask: null,
 					pick: '',
 					saidNo: cant(x) ? (labelOf.get(x.person) ?? x.person) : '',

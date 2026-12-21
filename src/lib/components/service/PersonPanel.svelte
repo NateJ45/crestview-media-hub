@@ -88,6 +88,12 @@
 			{/if}
 		</dd>
 	</div>
+	{#if seat.onShoot}
+		<div>
+			<dt>On the shoot</dt>
+			<dd>{seat.onShoot}</dd>
+		</div>
+	{/if}
 	{#if cant && record?.reason}
 		<div>
 			<dt>Reason, for the worship leaders only</dt>
