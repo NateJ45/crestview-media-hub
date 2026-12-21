@@ -49,6 +49,16 @@ describe('homeCards', () => {
 		expect(c).toMatchObject({ title: 'Sooner', href: '/a', action: 'Continue' });
 		expect(c.meta).toBe('1 of 5 steps, Due 20 Dec');
 	});
+	it('puts learning with no due date after learning that has one', () => {
+		const [c] = homeCards({
+			...none,
+			assigned: [
+				{ title: 'Whenever', detail: '', dueWords: '', href: '/w', due: '' },
+				{ title: 'By Friday', detail: '', dueWords: 'Due 25 Dec', href: '/f', due: '2026-12-25' }
+			]
+		});
+		expect(c).toMatchObject({ title: 'By Friday', href: '/f' });
+	});
 	it('shows news with who and when, and keeps the week to two lines', () => {
 		const cards = homeCards({ ...none, news, todos });
 		expect(cards.map((c) => c.id)).toEqual(['news', 'week', 'links']);
