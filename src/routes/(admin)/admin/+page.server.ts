@@ -29,6 +29,7 @@ import { repeatedMisses } from '#lib/server/search/loop.js';
 import { repeatedGaps } from '#lib/server/search/ask-feedback.js';
 import { signOffsWaiting } from '#lib/server/training-paths.js';
 import { interestsForQueue } from '#lib/server/interests.js';
+import { SHELVED_ADMIN } from '#lib/sunday-shelf.js';
 import { licencesDue } from '#lib/server/licensing.js';
 import { childAsksForQueue } from '#lib/server/guardians.js';
 import { peopleQueueExtras } from '#lib/server/people-queue.js';
@@ -171,8 +172,11 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		can(locals.roles, 'requests.manage') ? newRequestsForQueue(env.DB).catch(() => []) : [],
 		// "I can make it after all" in the last week (rota.read, checked above): wave 2.1.
 		backForQueue(env.DB, today).catch(() => []),
-		// Licences due for renewal within 30 days (licences.manage).
-		can(locals.roles, 'licences.manage') ? licencesDue(env.DB, today).catch(() => []) : [],
+		// Licences due for renewal within 30 days (licences.manage). Quiet while the licences page is
+		// put away, as the rail's count is (rail.ts needsItems, sunday-shelf.ts).
+		can(locals.roles, 'licences.manage') && !SHELVED_ADMIN.includes('/admin/licences')
+			? licencesDue(env.DB, today).catch(() => [])
+			: [],
 		// Guardians' asks to link a child (guardians.manage; never throws).
 		can(locals.roles, 'guardians.manage') ? childAsksForQueue(env.DB) : [],
 		// Shoots stuck on one pipeline step for over a week (shoots.manage; never throws).

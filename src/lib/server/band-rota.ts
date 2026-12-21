@@ -866,6 +866,28 @@ export async function setBandSlot(
 		return row ? { ok: false, reason: 'stale', now: row.person } : { ok: false, reason: 'no-seat' };
 	}
 	const slotId = row?.id ?? 0;
+	// The answers were the person's, given for this seat: once they are out of it (an undo puts
+	// them back as they were), a "can't" or a yes no longer stands, and coming back starts clean.
+	if (expected && expected !== person && !i.undo) {
+		await db
+			.prepare(
+				`UPDATE band_declines SET archived_at = ?1
+				 WHERE service_key = ?2 AND rota = ?3 AND position_id = ?4 AND seat = ?5
+				   AND archived_at IS NULL AND returned_at IS NULL`
+			)
+			.bind(at, i.serviceKey, expected, i.positionId, i.seat)
+			.run();
+		for (const table of ['band_confirmations', 'band_rehearsal_answers', 'band_prep'])
+			await db
+				.prepare(
+					`UPDATE ${table} SET archived_at = ?1
+					 WHERE service_key = ?2 AND rota = ?3 AND archived_at IS NULL
+					   AND NOT EXISTS (SELECT 1 FROM band_slots
+					     WHERE service_key = ?2 AND person = ?3 AND archived_at IS NULL)`
+				)
+				.bind(at, i.serviceKey, expected)
+				.run();
+	}
 	await db
 		.prepare(
 			`INSERT INTO band_history (service_key, slot_id, kind, was_value, now_value, at, changed_by)

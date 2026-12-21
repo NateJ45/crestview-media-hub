@@ -82,7 +82,7 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - **A view of one page never goes to the server** (2026-12-05, `src/lib/view-param.ts`, PERFORMANCE.md "Team pages"): a `?tab=`, `?view=`, `?who=` or `?range=` that only re-slices data the page already holds is read in the page (`viewParam(page.url, ...)`), never in the load (a server load re-runs for every search param it reads), and the load returns every view's rows. Only a param that needs different data (`?when=past`, `?week=`) is read in the load. A rarely opened view's extra reads are streamed (`streamed`), not gated on the param.
 - Bindings: `import { env, waitUntil } from 'cloudflare:workers'` (SvelteKit 3 has no `platform`). Secret types live in `src/app.d.ts`.
 - POSTs from other machines must be `application/json`: SvelteKit forbids cross-site text/plain or untyped POSTs. `trustedOrigins: ['*']` is not the fix.
-- Public endpoints never write to D1 before the caller is verified.
+- Public endpoints never write to D1 before the caller is verified. A public action reads its post with `readForm` (`src/lib/server/read-form.ts`), so a post that is not a form answers 400 in the form's own words, never a 500.
 - Desktop companion feed (`/api/companion`, 2026-12-04, docs/REFERENCE.md "Desktop companion"): bearer `COMPANION_TOKEN`, member `COMPANION_MEMBER` (both secrets); counts and times only, read only, never a name.
 - Fixture mode: `ROTA_SEED=fixture` in `.dev.vars` seeds an empty local database from `fixtures/snapshot.json` (placeholder names); CI's e2e sets it. Specs seed the hub with `seedRota` (`rota-seed.testutil.ts`).
 - Tests use `src/lib/server/d1-sqlite.testutil.ts` (node:sqlite running the real migrations), not a Workers test pool.

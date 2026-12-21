@@ -9,6 +9,7 @@ import { longDate } from '#lib/team.js';
 import { verifyAskToken } from '#lib/server/ask-link.js';
 import { advanceAfterAnswer } from '#lib/server/cover-cascade.js';
 import { todayIso } from '#lib/server/db.js';
+import { readForm, UNREADABLE_POST } from '#lib/server/read-form.js';
 import { queuePush } from '#lib/server/push-run.js';
 import { answerRequest } from '#lib/server/requests.js';
 import { answerWorshipAsk, askView, factRows, findAsk } from '#lib/server/suggested-asks.js';
@@ -43,7 +44,9 @@ export const actions: Actions = {
 	answer: async ({ params, request }) => {
 		const ask = await askFor(params.token);
 		if (!ask) return fail(403, { message: 'This link does not work. Ask a leader.' });
-		const answer = (await request.formData()).get('answer') === 'yes' ? 'yes' : 'no';
+		const form = await readForm(request);
+		if (!form) return fail(400, { message: UNREADABLE_POST });
+		const answer = form.get('answer') === 'yes' ? 'yes' : 'no';
 		if ('worship' in ask) {
 			const r = await answerWorshipAsk(env.DB, ask.worship.id, answer);
 			const data = { message: r.message, done: r.ok };

@@ -374,7 +374,8 @@ export async function choirYes(
 	const { results } = await db
 		.prepare(
 			`SELECT date, person FROM choir_sundays
-			 WHERE answer = 'yes' AND archived_at IS NULL AND date >= ? AND date <= ?`
+			 WHERE answer = 'yes' AND archived_at IS NULL AND date >= ? AND date <= ?
+			   AND person IN (SELECT person FROM choir_members WHERE archived_at IS NULL)`
 		)
 		.bind(from, to)
 		.all<{ date: string; person: string }>();
@@ -418,6 +419,7 @@ export async function choirWishes(
 		.prepare(
 			`SELECT date, person, suggested FROM choir_sundays
 			 WHERE suggested IS NOT NULL AND told = ${TOLD} AND answer = 'no' AND archived_at IS NULL
+			   AND person IN (SELECT person FROM choir_members WHERE archived_at IS NULL)
 			   AND date >= ?1 AND updated_at >= ?2 AND updated_at <= ?3 ORDER BY date, person`
 		)
 		.bind(i.today, i.after, i.before)

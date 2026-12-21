@@ -17,6 +17,7 @@
 // are over) never waits for an answer.
 import { jobName, serviceName } from '#lib/catalog.js';
 import { withAmPm } from '#lib/team.js';
+import { serviceMinutes } from '#lib/service-status.js';
 import { slotTeam } from '#lib/slots.js';
 import { isDesk, type SeatTeam } from '#lib/team-pick.js';
 import { TEAM_LABELS } from '#lib/teams.js';
@@ -94,6 +95,11 @@ export interface BandSeatWithTime extends BandSeatIn {
 export interface HomeIn {
 	/** The first day that can still be answered. */
 	from: string;
+	/**
+	 * The church's today. `from` moves to tomorrow once today's services are over, but an event or a
+	 * shoot later today is still ahead of them, so those two count from here. Defaults to `from`.
+	 */
+	today?: string;
 	cards: SundayCard[];
 	handed: HandedBack[];
 	band: BandSeatWithTime[];
@@ -334,6 +340,8 @@ export interface ComingRow {
 	href: string;
 	/** The Sunday card behind a yes, so "I can't make it" can open the leaders' form; null otherwise. */
 	cardId: string | null;
+	/** A service they said yes to is on this date (a job, a band seat or the choir), whatever else is too. */
+	service?: boolean;
 }
 
 const STATE_ORDER: ComingState[] = [
@@ -397,6 +405,7 @@ export function comingUp(i: HomeIn): ComingRow[] {
 		r.states.push(state);
 		return r;
 	};
+	const arrives = new Map<string, string>();
 	for (const c of i.cards) {
 		const date = day(c.date);
 		if (date < i.from) continue;
@@ -415,8 +424,16 @@ export function comingUp(i: HomeIn): ComingRow[] {
 					jobWhen(c),
 					'yes'
 				);
+				// Times are a 12-hour clock without am/pm: "10:15" is not before "8:15" as text. Two rows on
+				// one date (a Sunday and a special service) give the earliest of all of them.
 				const times = c.jobs.map((j) => j.arrive).filter((t): t is string => !!t);
-				if (times.length) r.arrive = withAmPm([...times].sort()[0]);
+				const was = arrives.get(date);
+				if (was) times.push(was);
+				if (times.length) {
+					const first = times.sort((x, y) => serviceMinutes(x) - serviceMinutes(y))[0];
+					arrives.set(date, first);
+					r.arrive = withAmPm(first);
+				}
 				r.others = c.others ?? [];
 				r.cardId = c.id;
 			}
@@ -447,8 +464,9 @@ export function comingUp(i: HomeIn): ComingRow[] {
 		const r = add(day(h.date), jobName(h.role), h.when, 'handed');
 		if (h.coveredBy === null) r.back = h.id;
 	}
+	const keep = i.today ?? i.from;
 	for (const e of i.events) {
-		if (day(e.date) < i.from) continue;
+		if (day(e.date) < keep) continue;
 		add(day(e.date), e.title, e.roles.join(', '), 'event');
 	}
 	// A shoot on a date they already have a row for is a line on that row (`shootsOn`); on any other day
@@ -456,7 +474,7 @@ export function comingUp(i: HomeIn): ComingRow[] {
 	for (const s of i.shoots ?? []) {
 		const date = day(s.date);
 		const row = rows.get(`${date}|0`);
-		if (date < i.from || (row && !row.href)) continue;
+		if (date < keep || (row && !row.href)) continue;
 		if (i.cards.some((c) => day(c.date) === date && c.jobs.length && !c.away)) continue;
 		add(date, s.title, s.sub, 'shoot').href ??= `/my/shoots?open=${encodeURIComponent(s.id)}`;
 	}
@@ -476,10 +494,19 @@ export function comingUp(i: HomeIn): ComingRow[] {
 				arrive: r.arrive,
 				others: r.others,
 				href: r.href ?? dateHref(date),
-				cardId: r.cardId
+				cardId: r.cardId,
+				service: r.states.includes('yes')
 			};
 		});
 }
+
+/**
+ * The date "You are next on" is about: the soonest service they said yes to, whichever team it is
+ * (a band seat or the choir counts, and so does a date that also has an event or a shoot on it).
+ * Never a request, a handed-back job or a shoot with no service.
+ */
+export const leadOf = (rows: readonly ComingRow[]): ComingRow | null =>
+	rows.find((r) => r.state === 'yes' || r.service) ?? null;
 
 /** Shoots by date, for the card and row of that date. */
 export function shootsOn(shoots: readonly HomeShoot[]): Map<string, HomeShoot[]> {
