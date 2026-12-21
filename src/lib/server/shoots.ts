@@ -368,6 +368,14 @@ export async function unclaimShoot(
 		.bind(now.toISOString(), shootId, person)
 		.run();
 	if (!r.meta.changes) return false;
+	// The shots they had ticked go back to the crew: only someone holding a spot can untick, so
+	// a tick left behind would block that shot for everyone.
+	await db
+		.prepare(
+			`UPDATE shoot_shot_ticks SET archived_at = ? WHERE shoot_id = ? AND person = ? AND archived_at IS NULL`
+		)
+		.bind(now.toISOString(), shootId, person)
+		.run();
 	await audit(db, by, 'shoot.unclaim', { id: shootId, ...(by === person ? {} : { person }) });
 	return true;
 }

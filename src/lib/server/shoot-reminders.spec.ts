@@ -45,7 +45,7 @@ import {
 	shortHandedForQueue
 } from './shoot-reminders';
 import { shootsForQueue } from './shoot-pipeline';
-import { claimShoot, createShoot, markUploaded } from './shoots';
+import { claimShoot, createShoot, markUploaded, setShootStatus, unclaimShoot } from './shoots';
 import { defaultReminderItems } from '#lib/shoot-reminders.js';
 
 // A Saturday shoot, 9:30 to 11:00 in the morning, in winter (EST, UTC-5).
@@ -219,6 +219,19 @@ describe('running the pull', () => {
 });
 
 describe('the person’s own switch', () => {
+	it('stops showing a reminder once the person gave the spot back or the shoot was archived', async () => {
+		const shoot = await post();
+		await claim(shoot.id, 'Jordan');
+		await claim(shoot.id, 'Pat');
+		await runShootReminders(db, at(T.soon));
+		expect((await shootReminderRows(db, 'Jordan', DATE)).length).toBe(1);
+		await unclaimShoot(db, shoot.id, 'Jordan', at('2026-12-17T12:00:00Z'));
+		expect(await shootReminderRows(db, 'Jordan', DATE)).toEqual([]);
+		expect((await shootReminderRows(db, 'Pat', DATE)).length).toBe(1);
+		await setShootStatus(db, shoot.id, 'archived', 'Sam');
+		expect(await shootReminderRows(db, 'Pat', DATE)).toEqual([]);
+	});
+
 	it('defaults to on, and off makes nothing and shows nothing', async () => {
 		const shoot = await post();
 		await claim(shoot.id, 'Jordan');
