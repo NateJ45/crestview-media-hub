@@ -20,14 +20,21 @@ export const PAUSES = [
 ] as const;
 export type PauseChoice = (typeof PAUSES)[number]['value'];
 
-/** When a pause ends (ISO), null for "off", undefined for anything not offered. Tomorrow is 8:00. */
+/**
+ * When a pause ends (ISO), null for "off", undefined for anything not offered. "Until tomorrow" is
+ * the next 8:00 church time: the next day's, or that same morning's when paused between midnight
+ * and 8:00 (2026-12-21: a pause at 1am ran to 8am the day after, 31 hours).
+ */
 export function pauseUntil(choice: unknown, now = new Date()): string | null | undefined {
 	if (choice === 'off') return null;
 	if (choice === '30m') return new Date(now.getTime() + 30 * 60_000).toISOString();
 	if (choice === '1h') return new Date(now.getTime() + 60 * 60_000).toISOString();
 	if (choice === '2h') return new Date(now.getTime() + 120 * 60_000).toISOString();
-	if (choice === 'tomorrow')
-		return churchTimeToUtc(addDays(churchClock(now).date, 1), '08:00')?.toISOString();
+	if (choice === 'tomorrow') {
+		const c = churchClock(now);
+		const day = c.minutes < 8 * 60 ? c.date : addDays(c.date, 1);
+		return churchTimeToUtc(day, '08:00')?.toISOString();
+	}
 	return undefined;
 }
 

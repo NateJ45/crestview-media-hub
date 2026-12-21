@@ -153,6 +153,10 @@ describe('pause and Do not disturb', () => {
 		expect(pauseUntil('2h', NOW)).toBe('2026-12-07T17:00:00.000Z');
 		// Tomorrow 8:00 church time (EST, UTC-5) is 13:00 UTC the next day.
 		expect(pauseUntil('tomorrow', NOW)).toBe('2026-12-08T13:00:00.000Z');
+		// Paused at 1am church time (06:00 UTC): 8:00 that same morning, not the day after.
+		expect(pauseUntil('tomorrow', new Date('2026-12-08T06:00:00Z'))).toBe(
+			'2026-12-08T13:00:00.000Z'
+		);
 		expect(pauseUntil('off', NOW)).toBeNull();
 		expect(pauseUntil('a week', NOW)).toBeUndefined();
 		expect(paused('2026-12-07T15:30:00.000Z', NOW)).toBe(true);
