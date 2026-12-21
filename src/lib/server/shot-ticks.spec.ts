@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { allShots, parseShotList } from '#lib/shot-list.js';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { claimShoot, createShoot } from './shoots';
+import { claimShoot, createShoot, unclaimShoot } from './shoots';
 import { setShotTick, tickView, ticksForShoots } from './shot-ticks';
 
 const TODAY = '2026-12-01';
@@ -32,6 +32,16 @@ beforeEach(async () => {
 });
 
 describe('ticking a shot', () => {
+	it('frees the shots someone had ticked when they give their spot back, so the crew can take them', async () => {
+		await setShotTick(db, shootId, keys()[0], true, 'Sam Example');
+		await unclaimShoot(db, shootId, 'Sam Example');
+		expect((await ticksForShoots(db, [shootId])).get(shootId) ?? []).toEqual([]);
+		expect(await setShotTick(db, shootId, keys()[0], true, 'Pat Example')).toEqual({
+			ok: true,
+			on: true
+		});
+	});
+
 	it('needs a live claim on the shoot', async () => {
 		const r = await setShotTick(db, shootId, keys()[0], true, 'Jordan Example');
 		expect(r).toEqual({ ok: false, reason: 'no-claim' });
