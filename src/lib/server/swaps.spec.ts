@@ -342,3 +342,36 @@ describe('a swap of an extra seat', () => {
 		expect(cell('2026-12-13', 'trad_sound')).toBe('Pat');
 	});
 });
+
+describe('an offer made on the day of the service', () => {
+	// Sunday Nov 29, 9:00 in the morning on the church clock (14:00 UTC).
+	const SUNDAY = '2026-11-29';
+	const MORNING = new Date('2026-11-29T14:00:00.000Z');
+
+	it('lapses later than the moment it was made', async () => {
+		const { expiryFor } = await import('./swaps');
+		expect(new Date(expiryFor(MORNING, [SUNDAY])).getTime()).toBeGreaterThan(MORNING.getTime());
+	});
+
+	it('is still open to be taken a minute after it was posted', async () => {
+		// Lee holds Contemporary Sound on Dec 6; Morgan holds it today. Morgan offers it up this morning.
+		const r = await offerSwap(
+			db,
+			'Morgan',
+			{
+				serviceId: SUNDAY,
+				slot: 'contSound',
+				asked: 'Lee',
+				wantServiceId: '2026-12-06',
+				wantSlot: 'contSound'
+			},
+			SUNDAY,
+			MORNING
+		);
+		expect(r.ok).toBe(true);
+		const later = new Date(MORNING.getTime() + 60_000);
+		const { expireSwaps } = await import('./swaps');
+		await expireSwaps(db, later);
+		expect(await statusOf(await only())).toBe('open');
+	});
+});
