@@ -10,6 +10,7 @@ import {
 	requestSignIn
 } from '#lib/server/signin-code.js';
 import { cleanChildFirst } from '#lib/server/guardians.js';
+import { readForm, UNREADABLE_POST } from '#lib/server/read-form.js';
 import { SIGNIN_PROBLEM, TOKEN_FIELD, verifyTurnstile } from '#lib/server/turnstile.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -23,7 +24,9 @@ export const load: PageServerLoad = ({ locals, url }) => {
 
 export const actions: Actions = {
 	default: async ({ request, url, cookies, getClientAddress }) => {
-		const form = await request.formData();
+		const form = await readForm(request);
+		if (!form)
+			return fail(400, { email: '', child: '', via: '', shared: false, problem: UNREADABLE_POST });
 		const typed = String(form.get('email') ?? '');
 		const next = safeNext(String(form.get('next') ?? ''), '/start');
 		const shared = form.get('shared') === 'yes';

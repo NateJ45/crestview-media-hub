@@ -53,6 +53,13 @@ export function timeIn(text: string): string {
 	return `${Number(m[1])}:${m[2] ?? '00'} ${m[3].toLowerCase().startsWith('p') ? 'pm' : 'am'}`;
 }
 
+/** "17:00" from a special service's own words ("one service at 5:00 pm"), or null. */
+export function startOf(note: string): string | null {
+	const m = /^(\d+):(\d+) (am|pm)$/.exec(timeIn(note));
+	if (!m) return null;
+	return `${String((Number(m[1]) % 12) + (m[3] === 'pm' ? 12 : 0)).padStart(2, '0')}:${m[2]}`;
+}
+
 /** "3pm, 5:00 pm" as separate times; what does not read as a time comes back in `bad`. */
 export function parseTimes(text: string): { times: string[]; bad: string[] } {
 	const times: string[] = [];

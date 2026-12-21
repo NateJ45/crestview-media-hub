@@ -27,6 +27,7 @@
 		comingUp,
 		dayPlans,
 		homeLine,
+		leadOf,
 		marks,
 		shootsOn,
 		type AnswerCard,
@@ -44,6 +45,7 @@
 
 	const input = $derived<HomeIn>({
 		from: data.from,
+		today: data.today,
 		cards: data.cards,
 		handed: data.handed,
 		band: data.band,
@@ -65,7 +67,7 @@
 	const empty = $derived(!cards.length && !coming.length && !data.openJobs.length);
 	// The next date they said yes to is the lead card; the rest of the dates are rows. A lead is
 	// only a date they are on (never a request or a handed-back job).
-	const leadRow = $derived(coming.find((r) => r.state === 'yes' && r.cardId) ?? null);
+	const leadRow = $derived(leadOf(coming));
 	const rest = $derived(leadRow ? coming.filter((r) => r !== leadRow) : coming);
 	// Anything to put beside the answers (Coming up, Open to take, or the one calm line)?
 	const hasMid = $derived(rest.length > 0 || data.openJobs.length > 0);

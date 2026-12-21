@@ -39,7 +39,9 @@ export const PUBLIC_TAG = 'public';
 /** The public pages a signed-out visitor may be served from the edge (route ids). */
 export const EDGE_PAGES: ReadonlySet<string> = new Set([
 	'/(public)',
+	'/(public)/av',
 	'/(public)/creative',
+	'/(public)/worship',
 	'/(public)/watch',
 	'/(public)/learn',
 	'/(public)/try',
