@@ -56,13 +56,16 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		display: grid;
-		grid-template-columns: repeat(6, minmax(0, 1fr));
-		gap: var(--s-2);
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-1);
+		max-width: 24rem;
 	}
+	/* As wide as its mark: the one label, under the last, runs back from the right edge. */
 	.weeks li {
 		display: grid;
-		justify-items: center;
+		grid-template-columns: 36px;
+		justify-items: end;
 		gap: var(--s-1);
 	}
 	.dot {
