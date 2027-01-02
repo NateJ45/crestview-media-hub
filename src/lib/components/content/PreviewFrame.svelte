@@ -13,6 +13,9 @@
 	let boxH = $state(0);
 	const wide = $derived(device === 'phone' ? 390 : 1280);
 	const scale = $derived(boxW ? Math.min(1, boxW / wide) : 1);
+	// Until the scripts have measured the box, the page would show at full size with both sides cut
+	// off: the empty sheet waits instead, at the width it will have.
+	const measured = $derived(boxW > 0);
 	const tall = $derived(
 		fill && boxH ? Math.max(320, Math.round((boxH - 2) / scale)) : device === 'phone' ? 780 : 860
 	);
@@ -20,13 +23,18 @@
 </script>
 
 <div class="box" class:fill bind:clientWidth={boxW} bind:clientHeight={boxH}>
-	<div class="clip" style:width="{frame.w * scale}px" style:height="{frame.h * scale}px">
+	<div
+		class="clip"
+		style:width={measured ? `${frame.w * scale}px` : '100%'}
+		style:height={measured || !fill ? `${frame.h * scale}px` : '100%'}
+	>
 		<iframe
 			{title}
 			{src}
 			width={frame.w}
 			height={frame.h}
 			style:transform="scale({scale})"
+			style:visibility={measured ? undefined : 'hidden'}
 			loading="lazy"
 		></iframe>
 	</div>

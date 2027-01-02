@@ -288,7 +288,7 @@
 		gap: var(--s-1);
 		color: var(--ink3);
 		font-size: var(--t-sm);
-		font-weight: var(--w-reg);
+		font-weight: var(--w-regular);
 	}
 	.mark.yes {
 		color: var(--ink);
