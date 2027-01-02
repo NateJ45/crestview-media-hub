@@ -145,18 +145,21 @@ export async function recordNudge(
 	if (!left.length) return { ok: true, people: [], at: now };
 	const before = already.get(`${i.rowId}|${i.team}`);
 	const fresh = left.filter((p) => !remindedAt(before, p));
+	// The time is what takes a press back, so a second press is always a moment after the last one.
+	const last = [...(before?.values() ?? [])].reduce((a, b) => (b > a ? b : a), '');
+	const at = last >= now ? new Date(Date.parse(last) + 1).toISOString() : now;
 	const { results } = fresh.length
 		? await db
 				.prepare(
 					`INSERT OR IGNORE INTO service_nudge_people (service_id, team, person, day, by_person, at)
 					 SELECT ?1, ?2, value, ?3, ?4, ?5 FROM json_each(?6) RETURNING person`
 				)
-				.bind(i.rowId, i.team, i.today, i.by, now, JSON.stringify(fresh))
+				.bind(i.rowId, i.team, i.today, i.by, at, JSON.stringify(fresh))
 				.all<{ person: string }>()
 		: { results: [] };
 	if (!results.length)
 		return { ok: false, reason: 'today', at: remindedAt(before, left[0]) || now };
-	return { ok: true, people: results.map((r) => r.person), at: now };
+	return { ok: true, people: results.map((r) => r.person), at };
 }
 
 /** Undo of one press: that leader's own rows from that moment, and how many there were. */
