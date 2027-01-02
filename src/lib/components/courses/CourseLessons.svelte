@@ -51,6 +51,8 @@
 	} = $props();
 	const doneCount = $derived(lessons.filter((l) => l.done).length);
 
+	/** With a video in every lesson it is said once, over the list; else on the lessons that have one. */
+	const allVideos = $derived(!compact && lessons.length > 1 && lessons.every((l) => l.videos));
 	const examNext = $derived(!nextId && !passed);
 	const examLine = $derived(
 		`${questions} questions${pool && pool !== questions ? ` from a pool of ${pool}` : ''}, ${passMark}% passes`
@@ -62,6 +64,7 @@
 		<SegMeter value={doneCount} max={lessons.length} label={meter} unit="lessons done" thin />
 	</div>
 {/if}
+{#if allVideos}<p class="every">Every lesson has a Churchfront video with it.</p>{/if}
 <ol class="path" class:compact role="list">
 	{#each lessons as l (l.id)}
 		{@const here = l.id === current}
@@ -73,7 +76,9 @@
 				<span class="body">
 					<span class="title">{l.title}</span>
 					{#if !compact && l.summary}<span class="sum">{l.summary}</span>{/if}
-					{#if !compact && l.videos}<span class="sum">With a Churchfront video</span>{/if}
+					{#if !compact && l.videos && !allVideos}
+						<span class="sum">With a Churchfront video</span>
+					{/if}
 				</span>
 				<span class="end">
 					{#if here && !l.done}<span class="word now">Reading</span>
@@ -109,6 +114,12 @@
 <style>
 	.meter {
 		padding: var(--s-4) var(--card-pad) var(--s-2);
+	}
+	.every {
+		margin: 0;
+		padding: var(--s-4) var(--card-pad) 0;
+		font-size: var(--t-sm);
+		color: var(--ink2);
 	}
 	.path {
 		--stop: 40px;

@@ -2,7 +2,9 @@
 	// The slides trainer, Try it (DESIGN.md "Slides trainer"): follow a practice service. The
 	// leader's line moves at speaking or singing pace and the learner changes the slide on the last
 	// word, with a calm word after each change. Pause, Slower and Step by step (the default under
-	// reduced motion, and the screen-reader path) are always there. No score and nothing saved: the
+	// reduced motion, and the screen-reader path) are always there. A missed change is put right for
+	// the learner, so one miss never makes every later press wrong; after two in a row the leader
+	// waits once on the word to change on, with the button marked. No score and nothing saved: the
 	// round ends with counts only. Rules and judgement are pure, in #lib/slides.ts.
 	import { onDestroy, onMount } from 'svelte';
 	import Icon from '../Icon.svelte';
@@ -15,11 +17,17 @@
 		BAND_WORDS,
 		bandLine,
 		buildScript,
+		catchUp,
 		changeSteps,
 		liveOf,
+		matches,
+		missedRunning,
 		newFollow,
 		onLive,
 		onReach,
+		pressFor,
+		settle,
+		SHOW_AFTER,
 		SLOWER,
 		startScreen,
 		stepStarts,
@@ -32,6 +40,8 @@
 		type Screen,
 		type ScreenAction
 	} from '#lib/slides.js';
+	import { prefersReducedMotion } from '#lib/motion.js';
+	import { sem } from '#lib/semantics.js';
 
 	let partId = $state<FollowPart['id']>('opening');
 	let speed = $state<'normal' | 'slower' | 'step'>('normal');
@@ -43,7 +53,10 @@
 
 	let screen = $state<Screen>(startScreen(FOLLOW_PARTS[0]));
 	let follow = $state<Follow>(newFollow());
-	let phase = $state<'ready' | 'playing' | 'paused' | 'done'>('ready');
+	let phase = $state<'ready' | 'playing' | 'paused' | 'show' | 'done'>('ready');
+	/** The moment has been shown this round, and the learner has just made that press. */
+	let shown = $state(false);
+	let praise = $state(false);
 	/** Where the leader is, in words from the start of the part. */
 	let pos = $state(0);
 	let last = $state<{ step: number; judged: Judged } | null>(null);
@@ -56,6 +69,8 @@
 	);
 	const cur = $derived(steps[step]);
 	const words = $derived(wordsOf(cur.say));
+	/** The word the leader waits on, without the line's full stop: it is quoted in a sentence. */
+	const waitWord = $derived((words.at(-1) ?? '').replace(/[.,;:!?]+$/, ''));
 	const wordAt = $derived(speed === 'step' ? words.length : Math.floor(pos - starts[step]));
 	const upcoming = $derived(steps[step + 1]);
 	const hint = $derived(
@@ -67,6 +82,18 @@
 	);
 	const lastLine = $derived(speed === 'step' && changes.includes(step + 1));
 	const counts = $derived(tally(follow));
+	const missed = $derived(Object.values(follow.results).filter((r) => r.missed).length);
+	/** While the leader waits: the one press that is right, and the word it goes with. */
+	const due = $derived(phase === 'show' ? pressFor(screen, steps[step + 1].expect) : null);
+	const dueWords = $derived(
+		!due
+			? ''
+			: due.type === 'next'
+				? sem('slides-next').label
+				: due.type === 'clear'
+					? sem('slides-clear').label
+					: 'the slide marked below'
+	);
 
 	onMount(() => {
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) speed = 'step';
@@ -78,18 +105,56 @@
 		follow = newFollow();
 		pos = speed === 'step' ? starts[1] - 1 : 0;
 		last = null;
+		shown = praise = false;
 		phase = 'ready';
 	}
 
 	/** Notes the newest judgement, so its calm word shows. */
 	function record(next: Follow) {
 		for (const k of Object.keys(next.results).map(Number))
-			if (!(k in follow.results)) last = { step: k, judged: next.results[k] };
+			if (!(k in follow.results)) {
+				last = { step: k, judged: next.results[k] };
+				praise = false;
+				// A helper beside you would put it right, so the next press is right again.
+				if (next.results[k].missed) screen = catchUp(screen, steps[k].expect);
+			}
 		follow = next;
+	}
+
+	/** Two misses in a row: the next change is shown, once a round (unless they have just made it). */
+	const teach = $derived(!shown && !follow.early && missedRunning(follow) >= SHOW_AFTER);
+
+	/** The leader waits on the last word before the change after this step. */
+	function show() {
+		stop();
+		record(settle(follow, steps, step));
+		pos = starts[step + 1] - 1;
+		// A slide out of order is pressed in the grid: bring its item up, so the mark is in sight.
+		const to = pressFor(screen, steps[step + 1].expect);
+		if (to.type === 'pick') screen = { ...screen, view: to.item };
+		phase = 'show';
+	}
+
+	let beat: ReturnType<typeof setTimeout> | undefined;
+	/** The press while the leader waits: the right one carries the round on, any other is put back. */
+	function onshow(s: Screen) {
+		if (!matches(liveOf(s), steps[step + 1].expect)) {
+			screen = catchUp(s, steps[step].expect);
+			return;
+		}
+		record(onLive(follow, steps, liveOf(s), step, pos));
+		carryOn();
+		praise = true;
+	}
+	function carryOn() {
+		shown = true;
+		phase = 'playing';
+		if (speed !== 'step') beat = setTimeout(() => (raf = requestAnimationFrame(frame)), 900);
 	}
 
 	function onact(s: Screen) {
 		if (phase === 'ready' || phase === 'done') return;
+		if (phase === 'show') return onshow(s);
 		record(onLive(follow, steps, liveOf(s), step, pos));
 	}
 
@@ -101,13 +166,17 @@
 		then = t;
 		const before = step;
 		const ms = WORD_MS[cur.pace] * (speed === 'slower' ? SLOWER : 1);
-		pos = Math.min(total, pos + dt / ms);
+		const to = Math.min(total, pos + dt / ms);
+		// The word to change on: where the leader waits when the moment is being shown.
+		if (teach && changes.includes(step + 1) && to >= starts[step + 1] - 1) return show();
+		pos = to;
 		if (step !== before || pos >= total) reach(pos >= total ? steps.length : step);
 		if (pos >= total) return finish();
 		raf = requestAnimationFrame(frame);
 	}
 	function stop() {
 		if (raf) cancelAnimationFrame(raf);
+		clearTimeout(beat);
 		raf = 0;
 		then = 0;
 	}
@@ -122,8 +191,16 @@
 		phase = 'done';
 	}
 
+	/** On a phone the leader's line goes to the top as it starts, so the buttons are all in view too. */
+	let cue = $state<HTMLElement>();
+	function inView() {
+		if (matchMedia('(max-width: 719.98px)').matches)
+			cue?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+	}
+
 	function play() {
 		if (phase === 'done') reset();
+		if (phase === 'ready') inView();
 		if (speed === 'step') {
 			if (phase === 'ready') pos = starts[1] - 1;
 			phase = 'playing';
@@ -131,6 +208,13 @@
 		}
 		phase = 'playing';
 		raf = requestAnimationFrame(frame);
+	}
+
+	/** Too fast for a first round: the same part again at the slower pace. */
+	function slower() {
+		speed = 'slower';
+		reset();
+		play();
 	}
 
 	function pause() {
@@ -144,6 +228,7 @@
 		if (step + 1 >= steps.length) return finish();
 		pos = starts[step + 2] - 1;
 		reach(step);
+		if (teach && changes.includes(step + 1)) show();
 	}
 
 	function press(a: ScreenAction) {
@@ -206,14 +291,16 @@
 	</PhoneToolbar>
 	<p class="what">{part.what}</p>
 
-	<section class="cue" aria-label="The leader">
+	<section class="cue" aria-label="The leader" bind:this={cue}>
 		<div class="cue-head">
 			<span class="who">
 				<Icon name={cur.pace === 'sung' ? 'music' : 'mic'} size={16} />
 				{cur.pace === 'sung' ? 'Singing' : 'Speaking'}
 			</span>
 			<div class="go">
-				{#if phase === 'playing' && speed === 'step'}
+				{#if phase === 'show'}
+					<Button variant="quiet" onclick={carryOn}>Carry on without</Button>
+				{:else if phase === 'playing' && speed === 'step'}
 					<Button iconEnd="arrow-down" onclick={nextLine}>Next line</Button>
 				{:else if phase === 'playing'}
 					<Button variant="secondary" icon="pause" onclick={pause}>Pause</Button>
@@ -254,7 +341,20 @@
 			{#if hint && phase !== 'ready'}
 				<p class="hint"><Icon name="bulb" size={16} /> {hint}</p>
 			{/if}
-			{#if last}
+			{#if phase === 'show'}
+				<p class="show">
+					<Icon name="bulb" size={20} />
+					<span>
+						<strong>This is the moment.</strong> The leader is waiting on “{waitWord}”. Press
+						<strong>{dueWords}</strong> now.
+					</span>
+				</p>
+			{:else if praise}
+				<p class="show">
+					<Icon name="check" size={20} />
+					<span><strong>That is it.</strong> On the last word, every time.</span>
+				</p>
+			{:else if last}
 				<p class="band band-{last.judged.band}">
 					<span class="word">
 						<Icon name={BAND_ICON[last.judged.band]} size={16} />
@@ -273,11 +373,19 @@
 					On time {counts.ontime}, a little early {counts.early}, a little late {counts.late}.
 					Nothing is saved: have another go, or try another part.
 				</p>
+				{#if missed >= SHOW_AFTER && speed === 'normal'}
+					<Button variant="secondary" icon="play" onclick={slower}>Go again, slower</Button>
+				{/if}
 			</div>
 		{/if}
 	</section>
 
-	<SlidesScreen bind:screen {onact} running={phase === 'playing' || phase === 'paused'}>
+	<SlidesScreen
+		bind:screen
+		{onact}
+		point={due}
+		running={phase === 'playing' || phase === 'paused' || phase === 'show'}
+	>
 		{#snippet lead()}
 			<span class="dock-line">
 				{#each words as w, i (i)}
@@ -319,9 +427,13 @@
 		background: var(--face);
 		color: var(--faceink);
 	}
-	/* The quiet "Start over" on the dark face: the face's own ink, so it keeps AA contrast. */
+	/* The quiet "Start over" on the dark face: the face's own ink, so it keeps AA contrast, under the
+	   pointer too (the light theme's own hover is a light fill). */
 	.go :global(.btn.quiet) {
 		color: var(--faceink);
+	}
+	.go :global(.btn.quiet:hover) {
+		background: color-mix(in srgb, var(--faceink) 16%, transparent);
 	}
 	.cue-head {
 		display: flex;
@@ -379,7 +491,7 @@
 	}
 	.dock-next {
 		margin-left: var(--s-2);
-		min-height: 36px;
+		min-height: var(--tap);
 		padding: 0 var(--s-3);
 		border: 1px solid var(--ln);
 		border-radius: var(--r-pill);
@@ -411,6 +523,17 @@
 	.done h3 {
 		margin: 0;
 		color: var(--faceink);
+	}
+	/* The moment, shown once: larger than a hint, on the face itself. */
+	.show {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: var(--s-3);
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-sm);
+		background: color-mix(in srgb, var(--faceink) 22%, transparent);
+		font-size: var(--t-md);
+		line-height: var(--lh-snug);
 	}
 	.hint,
 	.band {

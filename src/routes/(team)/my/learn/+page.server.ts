@@ -91,6 +91,11 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	return {
 		assigned,
 		learn,
+		// A level or badges not shown yet, for the strip under the lead card (`Earned`).
+		earned:
+			xpFull && !xpFull.quiet && (xpFull.moment.level || xpFull.moment.badges.length)
+				? { ...xpFull.moment, xp: xpFull.total }
+				: null,
 		name: locals.rota ?? '',
 		resume: courses.resume,
 		// The guide you were part way through, only when it is newer than the course on the go.

@@ -21,7 +21,7 @@
 	import LearningRhythm from '#lib/components/courses/LearningRhythm.svelte';
 	import Milestones from '#lib/components/courses/Milestones.svelte';
 	import ThanksList from '#lib/components/thanks/ThanksList.svelte';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import WhatsDone from '#lib/components/academy/WhatsDone.svelte';
 	import {
@@ -35,7 +35,8 @@
 		Switch
 	} from '#lib/components/ui/index.js';
 	import { BADGES, badgeById } from '#lib/badges.js';
-	import { setCelebrations, xpRailStore } from '#lib/xp-rail.svelte.js';
+	import { SEEN_MS } from '#lib/moment-spot.js';
+	import { momentSeen, setCelebrations, xpRailStore } from '#lib/xp-rail.svelte.js';
 	import { accentColor } from '#lib/rewards.js';
 	import type { PageProps } from './$types';
 
@@ -82,6 +83,15 @@
 		!sel ? 'locked' : data.earned.includes(sel.id) ? 'earned' : sel.hidden ? 'hidden' : 'locked'
 	);
 	const selGoal = $derived(sel ? (data.close.find((g) => g.id === sel.id) ?? null) : null);
+
+	// What is new since they last looked is marked here, in its own place, for this visit (the
+	// celebration card never floats over this page: `momentPlace`).
+	const news = untrack(() => (data.quiet ? { level: null, badges: [] } : data.moment));
+	onMount(() => {
+		if (!news.level && !news.badges.length) return;
+		const t = setTimeout(() => void momentSeen(), SEEN_MS);
+		return () => clearTimeout(t);
+	});
 
 	// Reading the thanks list is what marks them seen (there is no card laid over a page).
 	onMount(() => {
@@ -187,7 +197,7 @@
 					</Button>
 				{/snippet}
 				{#if earnedCount}
-					<BadgeRow earned={data.earned} onpick={openAll} />
+					<BadgeRow earned={data.earned} fresh={news.badges} onpick={openAll} />
 				{:else}
 					<QuietText>Your first badge comes with your first ticked step.</QuietText>
 				{/if}

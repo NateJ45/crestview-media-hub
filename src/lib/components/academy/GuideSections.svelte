@@ -27,8 +27,17 @@
 </Card>
 
 <style>
+	/* Hairlines between the cells only, however many columns fit: every cell draws its top and its
+	   left one, and the first row's and column's fall outside the list, which cuts them off. */
 	.sections {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+		overflow: hidden;
+	}
+	.sections > :global(li) {
+		margin-block-start: -1px;
+		margin-inline-start: -1px;
+		border-block-start: 1px solid var(--ln);
+		border-inline-start: 1px solid var(--ln);
 	}
 </style>

@@ -3,7 +3,7 @@
 	// sound at home and shots. Picks are marked like "Which first?" (first pick counts most);
 	// the order question is marked by how many checks it took. No clock. A wrong pick is calm
 	// and says why.
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import type { Dock } from './DrillFrame.svelte';
 	import { Button, IconButton, SegMeter } from '../ui/index.js';
@@ -29,13 +29,15 @@
 
 	const list = $derived(checkRound(round * 41 + 9));
 	let at = $state(0);
+	const q = $derived(list[at]);
 	let tried = $state<number[]>([]);
-	let order = $state<string[]>([]);
+	// A first question that is an order has its list from the first paint (an effect does not run on
+	// the server).
+	let order = $state<string[]>(untrack(() => (q?.kind === 'order' ? [...q.start] : [])));
 	let checks = $state(0);
 	let orderOk = $state(false);
 	let said = $state('');
 	let counts: number[] = [];
-	const q = $derived(list[at]);
 	$effect.pre(() => {
 		if (q?.kind === 'order') order = [...q.start];
 	});

@@ -15,8 +15,11 @@
 		lit = null,
 		onact,
 		running = false,
-		lead
+		lead,
+		point = null
 	}: {
+		/** Try it, showing the moment once: the press to make now, marked. */
+		point?: ScreenAction | null;
 		/** Try it, during a run: on a phone the actions dock above the tab bar with the leader's
 		 *  line (`lead`), and the playlist folds away (DESIGN.md "Trainers", long phone layouts). */
 		running?: boolean;
@@ -47,6 +50,10 @@
 	// Explore: which regions a part lights.
 	const dim = (...keys: PartKey[]) => (lit ? !keys.includes(lit) : false);
 	const on = (...keys: PartKey[]) => (lit ? keys.includes(lit) : false);
+
+	const pointsAt = (type: ScreenAction['type']) => point?.type === type;
+	const pointsTile = (item: number, slide: number) =>
+		point?.type === 'pick' && point.item === item && point.slide === slide;
 
 	const ACTIONS = [
 		{ key: 'previous', sem: 'slides-prev', a: { type: 'previous' }, kbd: 'Left arrow' },
@@ -136,6 +143,7 @@
 							type="button"
 							class="tile"
 							class:is-live={isLive(screen.view, j)}
+							class:point={pointsTile(screen.view, j)}
 							onclick={() => run({ type: 'pick', item: screen.view, slide: j })}
 						>
 							<!-- Named by what the tile shows (number, words, group, Live or Next), never an
@@ -148,6 +156,7 @@
 								{#if isLive(screen.view, j)}<span class="tag live-tag">
 										<Icon name="live" size={14} /> Live
 									</span>
+								{:else if pointsTile(screen.view, j)}<span class="tag">Press this one</span>
 								{:else if isNext(screen.view, j)}<span class="tag">Next</span>{/if}
 							</span>
 						</button>
@@ -190,6 +199,7 @@
 					class="act region"
 					class:dim={dim(b.key)}
 					class:on={on(b.key)}
+					class:point={pointsAt(b.key)}
 					aria-keyshortcuts={b.key === 'next'
 						? 'ArrowRight Space'
 						: b.key === 'previous'
@@ -304,6 +314,26 @@
 			display: none;
 		}
 	}
+	/* Four across on a phone: the picture over the word, so "Previous" stays inside its button. */
+	@container slides (max-width: 459.98px) {
+		.run .act {
+			padding-inline: 0;
+		}
+		.run .lbl {
+			flex-direction: column;
+			gap: var(--s-h);
+			font-size: var(--t-sm);
+			line-height: var(--lh-head);
+		}
+	}
+	@container slides (max-width: 310px) {
+		.run .actions {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.run .lbl {
+			flex-direction: row;
+		}
+	}
 	@media (min-width: 1024px) {
 		.run .actions {
 			bottom: var(--s-2);
@@ -408,6 +438,17 @@
 	.tile.is-live {
 		border-color: var(--acc);
 		--own-shadow: 0 0 0 2px var(--acc);
+		box-shadow: var(--own-shadow);
+	}
+	/* The one press to make while the leader waits: filled, among outlined ones. */
+	.act.point {
+		background: var(--btn);
+		border-color: var(--btn);
+		color: var(--btnink);
+	}
+	.tile.point {
+		border-color: var(--btn);
+		--own-shadow: 0 0 0 4px var(--btn);
 		box-shadow: var(--own-shadow);
 	}
 	.num {
