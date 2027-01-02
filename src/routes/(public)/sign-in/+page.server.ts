@@ -47,8 +47,8 @@ export const actions: Actions = {
 						? 'That does not look like an email address.'
 						: viaGuardian
 							? "Type your guardian's email address."
-							: 'Type the email address the rota uses.'
-					: 'Type your first name, the way it is on the rota.'
+							: 'Type the email your team has for you.'
+					: 'Type your first name, the way it is on the schedule.'
 			});
 		}
 		let ip = 'unknown';
