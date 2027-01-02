@@ -146,6 +146,7 @@
 			{shoots}
 			music={data.music}
 			wide={cards.length > 1 && !hasMid}
+			helpOn={can(page.data.myRoles, 'gear.read') ? data.today : ''}
 		/>
 	{/snippet}
 	{#snippet more()}

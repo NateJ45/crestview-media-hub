@@ -23,9 +23,13 @@
 	let {
 		job,
 		lead = false,
-		stay = false
+		stay = false,
+		title = ''
 	}: {
 		job: GearJob | '';
+		/** A heading over the people, for a place with no "Who to grab" of its own (the list of
+		 *  problems). Drawn only while there is somebody to name. */
+		title?: string;
 		/** Reaching somebody is the main thing to do here: the first button is the solid one. */
 		lead?: boolean;
 		/** Keep the screen that is open (the live sheet): no "Write", which would leave it. */
@@ -59,9 +63,13 @@
 </script>
 
 {#if asking}
-	<Skeleton variant="rows" lines={2} delay={0} label="Finding who is here today" />
+	{#if title}<h2 class="title">{title}</h2>{/if}
+	<div class:card={!!title}>
+		<Skeleton variant="rows" lines={2} delay={0} label="Finding who is here today" />
+	</div>
 {:else if people.length || ask}
-	<div class="who" in:rise={{ y: 4 }}>
+	{#if title}<h2 class="title">{title}</h2>{/if}
+	<div class="who" class:card={!!title} in:rise={{ y: 4 }}>
 		{#if people.length}
 			<ul aria-label="Who that is today">
 				{#each people as p (`${p.name} ${p.here}`)}
@@ -110,6 +118,19 @@
 {/if}
 
 <style>
+	.title {
+		margin: 0;
+		font-size: var(--t-sm);
+		font-weight: var(--w-bold);
+		color: var(--ink2);
+	}
+	/* On a page of its own it is a card, like the rows it stands under. */
+	.card {
+		padding: var(--s-1) var(--s-3) var(--s-1) var(--s-4);
+		border-radius: var(--r-sm);
+		background: var(--sf);
+		box-shadow: var(--e-1);
+	}
 	.who {
 		display: flex;
 		flex-direction: column;

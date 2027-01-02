@@ -6,7 +6,8 @@
 	// lays out by the width of its box, not the window (docs/DESIGN.md "Panic cards").
 	// Two props are the help door's only (`/my/help`): `foldOthers` (the cards for other jobs
 	// fold under one row) and `dockOutcome` (under 1024px the outcome lives in the docked bar).
-	// `names` draws who "Who to grab" is today (WhoToday), on the card and after "Still broken".
+	// `names` draws who "Who to grab" is today (WhoToday): on the card, after "Still broken", and with
+	// no card open under the list (beside it on a computer), for a problem that is not on it.
 	import { tick } from 'svelte';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
@@ -83,6 +84,10 @@
 	const folding = $derived(foldOthers && deck.jobs.length > 0);
 	const own = $derived(folding ? deck.cards.filter((c) => !c.job || mine.includes(c)) : mine);
 	const folded = $derived(folding ? deck.cards.filter((c) => !own.includes(c)) : []);
+	/** Which jobs are in the fold: somebody on the slides who hears nothing looks for "Sound". */
+	const foldedJobs = $derived(
+		[...new Set(folded.flatMap((c) => (c.job ? [jobWords(c.job)] : [])))].join(', ')
+	);
 	const others = $derived(folding ? [] : deck.cards.filter((c) => !own.includes(c)));
 	const groups = $derived(
 		[
@@ -205,7 +210,10 @@
 						aria-controls="{uid}-others"
 						onclick={() => (showOthers = !showOthers)}
 					>
-						<span>Other jobs, {folded.length}</span>
+						<span class="words">
+							<span class="t">Other jobs, {folded.length}</span>
+							{#if foldedJobs}<span class="j">{foldedJobs}</span>{/if}
+						</span>
 						<span class="chev" class:on={showOthers}><Icon name="chevron" size={22} /></span>
 					</button>
 					{#if showOthers}
@@ -329,6 +337,11 @@
 							on.
 						</EmptyState>
 					</div>
+					{#if names}
+						<div class="somebody">
+							<WhoToday job="" title="Or ask somebody" stay={mapInNewTab} />
+						</div>
+					{/if}
 				{/if}
 			</div>
 		</div>
@@ -343,7 +356,7 @@
 					: { label: 'This fixed it', icon: 'check', busy, onclick: () => outcome(true, false) }}
 				secondary={asking
 					? { label: 'No, we can carry on', disabled: busy, onclick: () => outcome(false, false) }
-					: { label: 'Still broken', icon: 'arrow-right', disabled: busy, onclick: stillBroken }}
+					: { label: 'Still broken', disabled: busy, onclick: stillBroken }}
 			/>
 		{/if}
 	{/if}
@@ -417,7 +430,8 @@
 		min-height: var(--btn-h-lg);
 		padding-block: var(--s-2);
 	}
-	.sym.compact .t {
+	.sym.compact .t,
+	.more .t {
 		font-size: var(--t-md);
 	}
 	.sym:focus-visible {
@@ -461,7 +475,6 @@
 		background: transparent;
 		color: var(--ink2);
 		font: inherit;
-		font-weight: var(--w-semi);
 		text-align: left;
 		cursor: pointer;
 	}
@@ -547,6 +560,11 @@
 	/* Narrow (a phone, a sheet): the list, or one card, never both. */
 	.cols .pane .hint {
 		display: none;
+	}
+	.somebody {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-1);
 	}
 	.cols.open .list {
 		display: none;

@@ -3377,6 +3377,7 @@ const deck = await loadPanicDeck(env.DB, { jobs: await viewerJobs(env.DB, rota, 
 
 - **Call** where the team directory already shows this viewer that number (from 640px the number is there to read as well: the booth's computer has no phone in it), otherwise **Write**, which opens the conversation in Chat. Somebody with neither is named with no button and no reason given. With nobody to reach, one button: "Ask the leaders".
 - It is the page's own request (`/my/help/who`) once the card is open, two grey rows until it answers, and nothing at all when it cannot be read: the card already says who to grab.
+- On a phone's list of problems the leaders are named before any card is open, under "Or ask somebody" (`title`), so somebody whose problem is not on the list is two presses from a person: "Something's wrong?" on the home, then "Call" or "Write". The home has that door on today's date whether it is answered (`NextDate`) or still waiting (`AnswerCards`, `helpOn`).
 - After "Still broken" the rows come again under the answer (not where the card's own list is in view), the first button solid, and the answer is scrolled to: on a phone it was pressed in the docked bar. The guided walk ends on the same rows.
 - The live sheet keeps the run on screen, so there it has Call and never Write (`stay`).
 
