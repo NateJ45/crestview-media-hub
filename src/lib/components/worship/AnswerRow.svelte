@@ -33,8 +33,8 @@
 		<span>{place ? `${place}: ${name}` : name}</span>
 		<StatusChip state={STATE[answer][0]} {label} variant="text" />
 	</span>
-	{#if info.reason}<p class="adm-meta">Reason: {info.reason}</p>{/if}
-	{#if info.suggested}<p class="adm-meta">They suggested {info.suggested}.</p>{/if}
+	{#if info.reason}<p class="meta">Reason: {info.reason}</p>{/if}
+	{#if info.suggested}<p class="meta">They suggested {info.suggested}.</p>{/if}
 	<RecordAnswer fold name={name.split(/\s+/)[0]} {answer} {kind} {fields} {info} {path} {action} />
 </li>
 
@@ -52,5 +52,9 @@
 		justify-content: space-between;
 		gap: var(--s-3);
 		width: 100%;
+	}
+	.meta {
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 </style>
