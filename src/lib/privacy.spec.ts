@@ -31,7 +31,17 @@ describe('privacy words', () => {
 
 	it('reads the built-in copy as headings, paragraphs and lists', () => {
 		const kinds = privacyBlocks(DEFAULT_PRIVACY.body).map((b) => b.kind);
-		expect(kinds.filter((k) => k === 'heading')).toHaveLength(7);
+		expect(
+			privacyBlocks(DEFAULT_PRIVACY.body).flatMap((b) => (b.kind === 'heading' ? [b.text] : []))
+		).toEqual([
+			'What we keep',
+			'Under 18s',
+			'Who can see it',
+			'Who helps us run it',
+			'How long we keep it',
+			'What we never do',
+			'How to ask'
+		]);
 		expect(kinds).toContain('list');
 		expect(privacyBlocks(DEFAULT_PRIVACY.body)[0]).toMatchObject({ kind: 'para' });
 	});
@@ -41,8 +51,9 @@ describe('privacy words', () => {
 		const all = DEFAULT_PRIVACY.title + DEFAULT_PRIVACY.body;
 		expect(all).not.toContain('—');
 		expect(all).not.toMatch(/@|https?:/);
-		expect(all).toContain('{coordinators}');
-		expect(all).toContain('month they turn 18');
+		// Any leader can be asked: the page is public, so it names nobody, by word or by token.
+		expect(all).not.toMatch(/\{\w+\}/);
+		expect(all).toContain('the month a young person turns 18, never a date of birth');
 	});
 
 	it('wants a heading and some words under the headings', () => {
