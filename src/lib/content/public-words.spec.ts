@@ -15,11 +15,22 @@ const files = import.meta.glob<string>(
 	{ query: '?raw', import: 'default', eager: true }
 );
 
+/** `src` with every stretch from `open` to `close` left out. */
+function without(src: string, open: string, close: string): string {
+	let kept = '';
+	let at = 0;
+	for (let from = src.indexOf(open); from >= 0; from = src.indexOf(open, at)) {
+		kept += src.slice(at, from);
+		const end = src.indexOf(close, from + open.length);
+		if (end < 0) return kept;
+		at = end + close.length;
+	}
+	return kept + src.slice(at);
+}
+
 /** The file without its comments: those are for us, and may use the code's own word. */
 const spoken = (src: string): string =>
-	src
-		.replace(/<!--[\s\S]*?-->/g, '')
-		.replace(/\/\*[\s\S]*?\*\//g, '')
+	without(without(src, '<!--', '-->'), '/*', '*/')
 		.replace(/^\s*\/\/.*$/gm, '')
 		.replace(/\s\/\/ .*$/gm, '');
 
@@ -27,6 +38,12 @@ const spoken = (src: string): string =>
 const OLD_WORD = /\b(?:the|a|an|our|your|team|this|that|no|on) (?:rota|roster)\b.*/i;
 
 describe('public words', () => {
+	it('reads past comments, and only past comments', () => {
+		const src = 'a<!-- the rota -->b /* our rota */c\n\t// the rota\nd // no rota\ne<!-- open';
+		expect(spoken(src)).toBe('ab c\n\nd\ne');
+		expect(spoken('<p>the rota</p>')).toContain('the rota');
+	});
+
 	it('reads the files it is meant to', () => {
 		for (const place of [
 			'routes/(public)/sign-in/',
