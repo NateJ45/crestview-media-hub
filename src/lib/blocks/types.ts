@@ -623,6 +623,8 @@ export type PerksBlock = Base & {
 	lede: string;
 	/** Up to 6. The first is the big card. */
 	items: Fact[];
+	/** The big card's drawing: the booth's own gear, or none. Decoration: the card's words say it. */
+	art?: 'booth';
 	link: Link | null;
 };
 

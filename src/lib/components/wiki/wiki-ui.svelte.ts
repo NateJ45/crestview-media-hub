@@ -18,6 +18,8 @@ export const wikiUi = $state<{
 	shareOpen: boolean;
 	/** "Edit" was pressed in the Contents sheet: the guide page opens its words for editing. */
 	editAsked: boolean;
+	/** Where the guide bar's way back leads when it is not the guide above: the path they came from. */
+	back: { href: string; label: string } | null;
 	/** This visit's reading progress, for the guide bar (wiki/ReadingTrack placement="bar"). */
 	read: BarReading | null;
 }>({
@@ -27,5 +29,6 @@ export const wikiUi = $state<{
 	activeHeading: '',
 	shareOpen: false,
 	editAsked: false,
+	back: null,
 	read: null
 });

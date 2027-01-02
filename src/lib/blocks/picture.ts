@@ -23,7 +23,7 @@ export const PICTURE_GROUPS: { id: PictureGroup; label: string; help: string }[]
 	{
 		id: 'rota',
 		label: 'Fills itself in',
-		help: 'Read live from the rota or the guides list. You write the heading; the hub fills the rest.'
+		help: 'Read live from the schedule or the guides list. You write the heading; the hub fills the rest.'
 	},
 	{ id: 'forms', label: 'Forms', help: 'Where a visitor types something.' }
 ];

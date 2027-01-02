@@ -27,7 +27,8 @@
 		label = 'About this page',
 		first = false,
 		compact = false,
-		measure
+		measure,
+		pair = false
 	}: {
 		children: Snippet;
 		aside: Snippet;
@@ -39,10 +40,20 @@
 		compact?: boolean;
 		/** A reading measure for the page beside the aside ("50rem"); omit for the full width. */
 		measure?: string;
+		/** With a `measure` and `compact`: the words and the aside sit next to each other, centred
+		 *  together, instead of the words in the middle and the aside at the panel's far edge. */
+		pair?: boolean;
 	} = $props();
 </script>
 
-<div class="pa" class:compact class:doc={!!measure} style:--pa-measure={measure} use:screenShift>
+<div
+	class="pa"
+	class:compact
+	class:pair
+	class:doc={!!measure}
+	style:--pa-measure={measure}
+	use:screenShift
+>
 	<div class="grid" class:first>
 		<div class="main">{@render children()}</div>
 		<aside class="side" aria-label={label}>
@@ -163,6 +174,19 @@
 			grid-row: 1;
 			justify-self: end;
 			width: var(--aside-w, 17rem);
+		}
+	}
+	@container pa (min-width: 54rem) {
+		.compact.doc.pair .grid {
+			grid-template-columns: minmax(0, var(--pa-measure)) var(--aside-w, 17rem);
+			justify-content: center;
+			column-gap: var(--s-8);
+		}
+		.compact.doc.pair .main {
+			grid-column: 1;
+		}
+		.compact.doc.pair .side {
+			grid-column: 2;
 		}
 	}
 	/* Folded: an aside whose every block is beside-only has nothing to say, so no empty landmark. */

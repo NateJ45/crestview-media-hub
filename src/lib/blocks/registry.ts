@@ -267,7 +267,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 	},
 	openRoles: {
 		label: 'Where we need people',
-		help: 'Live from the rota: how many of the next eight Sundays each job still needs someone.',
+		help: 'Live from the schedule: how many of the next eight Sundays each job still needs someone.',
 		fields: [
 			sel('variant', 'Style', ['card', 'line'], true),
 			t('title', 'Heading'),
@@ -289,7 +289,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 	},
 	thisSunday: {
 		label: 'This Sunday',
-		help: 'Live from the rota: what is on now and next.',
+		help: 'Live from the schedule: what is on now and next.',
 		fields: [sel('variant', 'Style', ['onAir']), span]
 	},
 	photo: {
@@ -646,7 +646,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 	},
 	bench: {
 		label: 'Who does each job',
-		help: 'Live from the rota: how many people can do each job, as counts. Never a name.',
+		help: 'Live from the hub: how many people can do each job, as counts. Never a name.',
 		fields: [
 			t('title', 'Heading'),
 			inline('lede', 'Words under the heading'),
@@ -657,7 +657,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 	},
 	figures: {
 		label: 'Numbers',
-		help: 'Three or four very large totals on ruled rows. Two are live from the rota (trainings complete and under way, added up across the AV jobs); two are fixed (jobs to try, teams). Counts only, never a name.',
+		help: 'Three or four very large totals on ruled rows. Two are live from the hub (trainings complete and under way, added up across the AV jobs); two are fixed (jobs to try, teams). Counts only, never a name.',
 		fields: [
 			t('eyebrow', 'Small label'),
 			t('title', 'Heading'),
@@ -672,12 +672,12 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 	},
 	shadowSundays: {
 		label: 'Sundays you could shadow',
-		help: 'Live from the rota: the next ordinary Sundays, dates and times only. Each one opens the "Try a Sunday" form with that date.',
+		help: 'Live from the schedule: the next ordinary Sundays, dates and times only. Each one opens the "Try a Sunday" form with that date.',
 		fields: [
 			t('title', 'Heading'),
 			inline('lede', 'Words under the heading'),
 			num('count', 'How many Sundays', 2, 8),
-			t('emptyText', 'When the rota has no dates yet'),
+			t('emptyText', 'When the schedule has no dates yet'),
 			link('button', 'Link under the dates')
 		]
 	},
@@ -742,7 +742,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 	},
 	firstSunday: {
 		label: 'Your first Sunday',
-		help: 'One section: what happens before, on the day and after, the next open Sundays from the rota (dates and times only, live), and the path that follows. Each date opens the "Try a Sunday" form.',
+		help: 'One section: what happens before, on the day and after, the next open Sundays from the schedule (dates and times only, live), and the path that follows. Each date opens the "Try a Sunday" form.',
 		fields: [
 			later(t('eyebrow', 'Small label')),
 			t('title', 'Heading'),
@@ -766,7 +766,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			),
 			t('datesTitle', 'Heading over the dates'),
 			num('count', 'How many Sundays', 2, 8),
-			t('emptyText', 'When the rota has no dates yet'),
+			t('emptyText', 'When the schedule has no dates yet'),
 			link('button', 'Link under the dates'),
 			t('pathTitle', 'Heading over the path that follows'),
 			items(
@@ -869,7 +869,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 	},
 	runningOrder: {
 		label: 'Running order of the week',
-		help: 'The week as the order of a programme: a time or a moment on the left, what happens on the right, on ruled rows. Name a Sunday service and its time and room fill in by themselves from the rota.',
+		help: 'The week as the order of a programme: a time or a moment on the left, what happens on the right, on ruled rows. Name a Sunday service and its time and room fill in by themselves from the schedule.',
 		fields: [
 			later(t('eyebrow', 'Small label')),
 			t('title', 'Heading'),
@@ -925,6 +925,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			t('title', 'Heading'),
 			inline('lede', 'Words under the heading'),
 			items('items', 'Cards (up to 6)', fact, 6),
+			sel('art', 'Drawing in the big card', ['booth'], true),
 			link('link', 'Link under the cards', true)
 		]
 	},
@@ -958,7 +959,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 	},
 	signIn: {
 		label: 'Sign in',
-		help: 'For people on the rota, and a card for everyone else.',
+		help: 'For people on a team, and a card for everyone else.',
 		fields: [
 			t('title', 'Heading'),
 			long('text', 'Words'),

@@ -1,6 +1,8 @@
 // "Your first week as a coordinator": the card on Today until every item is done or "Not now".
 // Shared by the card and the server. Progress is kept with the tours (tour_marks, items
 // "week:<id>"), per person, only added to.
+import { can, type AnyRole, type Capability } from './capabilities.js';
+
 export interface WeekItem {
 	id: 'tour' | 'profile' | 'needs' | 'post' | 'help' | 'live';
 	title: string;
@@ -9,6 +11,8 @@ export interface WeekItem {
 	action: string;
 	tour?: string;
 	href?: string;
+	/** Only for somebody who may do it: a step is never shown to a leader it would turn away. */
+	cap?: Capability;
 	/** Opening it counts as done. The others tick when the hub sees it happen. */
 	onOpen?: boolean;
 }
@@ -42,13 +46,15 @@ export const WEEK_ITEMS: readonly WeekItem[] = [
 		title: 'Post a meeting or news',
 		note: 'Nothing is emailed when you do.',
 		action: 'Open team news',
+		cap: 'news.write',
 		href: '/my/news?manage=1'
 	},
 	{
 		id: 'help',
 		title: 'Fix a help card',
 		note: 'The starting cards are drafts. Read them and put one right.',
-		action: "Open Something's wrong cards",
+		action: 'Open the help cards',
+		cap: 'panic.edit',
 		href: '/my/help?view=manage'
 	},
 	{
@@ -56,9 +62,14 @@ export const WEEK_ITEMS: readonly WeekItem[] = [
 		title: 'Try a live run',
 		note: 'On a Sunday before the service, call it, step through, then End.',
 		action: 'Open the service page',
+		cap: 'live.call',
 		href: '/my/schedule/next'
 	}
 ];
+
+/** The steps this leader can do, in order. */
+export const weekItems = (roles: readonly AnyRole[] | null | undefined): WeekItem[] =>
+	WEEK_ITEMS.filter((i) => !i.cap || can(roles, i.cap));
 
 export type WeekId = WeekItem['id'];
 

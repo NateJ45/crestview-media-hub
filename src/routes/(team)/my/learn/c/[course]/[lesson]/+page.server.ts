@@ -75,7 +75,7 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 				passMark: course.meta.quiz.passMark
 			}
 		},
-		course: { slug: course.slug, title: course.title },
+		course: { slug: course.slug, title: course.title, job: course.meta.job ?? '' },
 		// A lesson's words are a guide page: the same people may change them as in the full editor.
 		canEdit: canEditGuideIn(locals.roles, page.area),
 		// A lesson can read straight from a library guide: then a change shows in both.

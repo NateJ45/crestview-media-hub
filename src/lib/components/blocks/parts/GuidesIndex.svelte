@@ -18,14 +18,23 @@
 	import SectionHeader from '#lib/components/ui/SectionHeader.svelte';
 	import Sketch from '#lib/components/ui/Sketch.svelte';
 	import { jobsByTeam, type JobKey } from '#lib/content/hub.js';
-	import { guideLength, guideNote, guideThumb, guidesFor, type Guide } from '#lib/content/learn.js';
+	import {
+		guideLength,
+		guideNote,
+		guideThumb,
+		guidesFor,
+		homeJob,
+		type Guide,
+		type GuideJob
+	} from '#lib/content/learn.js';
 	import { JOB_SKETCH } from '#lib/sketches.js';
 	import { linksOf } from '#lib/training-links-page.js';
 
 	let { block }: { block: GuidesBlock } = $props();
 	const headId = $derived(`${block.id}-h`);
 
-	type Row = { n: number; guide: Guide; job: string; thumb: string | null };
+	/** `also`: "Camera", for a lesson that serves a second job. It is listed once, and says so. */
+	type Row = { n: number; guide: Guide; job: string; thumb: string | null; also: string };
 	type Group = { key: string; name: string; rows: Row[] };
 
 	/** Videos first (the start-here one leads), then courses and pages. */
@@ -34,9 +43,12 @@
 
 	const groups = $derived.by(() => {
 		const all = linksOf(page.data).guides;
+		const jobs = jobsByTeam('av');
+		const keys: GuideJob[] = [...jobs.map((j) => j.key), 'general'];
 		const out: Group[] = [];
 		let n = 0;
-		const add = (key: string, name: string, list: Guide[]) => {
+		const add = (key: GuideJob, name: string) => {
+			const list = guidesFor(key, all).filter((g) => homeJob(g, keys) === key);
 			if (!list.length) return;
 			out.push({
 				key,
@@ -45,12 +57,16 @@
 					n: ++n,
 					guide,
 					job: key,
-					thumb: guideThumb(guide.href)
+					thumb: guideThumb(guide.href),
+					also: jobs
+						.filter((j) => j.key !== key && guide.jobs.includes(j.key))
+						.map((j) => j.name)
+						.join(' and ')
 				}))
 			});
 		};
-		for (const j of jobsByTeam('av')) add(j.key, j.name, guidesFor(j.key, all));
-		add('general', 'How the room fits together', guidesFor('general', all));
+		for (const j of jobs) add(j.key, j.name);
+		add('general', 'How the room fits together');
 		return out;
 	});
 	const flat = $derived(groups.flatMap((g) => g.rows));
@@ -165,7 +181,7 @@
 										</span>
 										<span class="blurb">{r.guide.blurb}</span>
 										<span class="meta">
-											{r.guide.source} · {guideNote(r.guide)}
+											{r.guide.source} · {guideNote(r.guide)}{r.also ? ` · Also for ${r.also}` : ''}
 										</span>
 									</span>
 									<span class="side">
