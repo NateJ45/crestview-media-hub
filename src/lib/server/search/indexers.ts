@@ -23,7 +23,9 @@ import { getGlossary } from '../glossary.js';
 import { TERMS_PAGE, termAnchor } from '#lib/glossary.js';
 import { areaLabel } from '#lib/wiki/types.js';
 import { addDays, dateWords, shortDay } from '#lib/search/dates.js';
+import { jobPlace, MY_SETTINGS, SWITCH_PLACES, type Place } from '#lib/search/places.js';
 import { listChecklists, listPeople, listTraining, servicesInRange, todayIso } from '../db.js';
+import { loadCatalog } from '../catalog.js';
 import { publishedPage } from '../public-pages.js';
 import { liveCourses } from '../courses.js';
 import { listPanicRecords } from '../panic-cards.js';
@@ -711,6 +713,40 @@ const pages: Indexer = {
 	}
 };
 
+/** A job or a setting by its own name, the same rows as the quick search (#lib/search/places.ts). */
+const placeUnit = (p: Place): SearchUnit => ({
+	uid: `screen:${p.cap}:${p.href}`,
+	kind: 'screen',
+	ref: `screen:${p.href}`,
+	title: p.title,
+	body: p.text,
+	keywords: p.words,
+	href: p.href,
+	cap: p.cap,
+	note: p.where
+});
+
+/** Every job in use: its panel on People, for whoever leads its team (`lead:<team>`, viewer.ts). */
+const jobs: Indexer = {
+	source: 'jobs',
+	topics: ['code'],
+	// Adding, renaming or retiring a job counts up here, and so does a team's new name ("AV job").
+	stamp: async (db) =>
+		(
+			await db
+				.prepare(
+					`SELECT COUNT(*) || ':' || COALESCE(SUM(version), 0) || ':' ||
+					   COALESCE((SELECT MAX(changed_at) FROM teams), '') AS s FROM jobs`
+				)
+				.first<{ s: string }>()
+		)?.s ?? '',
+	async build(db) {
+		return (await loadCatalog(db)).jobs
+			.filter((j) => !j.retired)
+			.map((j) => ({ ...placeUnit(jobPlace(j)), aud: [`lead:${j.team}`] }));
+	}
+};
+
 /** The hub's own screens. The palette also matches these in the browser, instantly. */
 const screens: Indexer = {
 	source: 'screens',
@@ -778,6 +814,7 @@ const screens: Indexer = {
 				const u = screen(p.href, p.label, p.lede, p.cap, 'For leaders', p.keywords);
 				return p.needs === 'chat' ? chatOnly(u) : u;
 			}),
+			...[...MY_SETTINGS, ...SWITCH_PLACES].map(placeUnit),
 			screen('/wiki', 'Guides', '', 'guides.read', 'Academy', 'wiki help how to'),
 			// Pages that sit inside another destination (an `also` of My Sundays or the Academy).
 			screen(
@@ -962,6 +999,7 @@ export const INDEXERS: Indexer[] = [
 	glossary,
 	pages,
 	screens,
+	jobs,
 	reads,
 	library,
 	chat

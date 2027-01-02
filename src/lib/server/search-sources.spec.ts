@@ -88,6 +88,45 @@ describe('buildSearchIndex', () => {
 		expect(items.some((i) => i.key === 'action:schedule')).toBe(true);
 	});
 
+	it('opens a job by its name for whoever leads its team, and the forms that add', async () => {
+		const found = async (roles: AnyRole[], rota: string | null) =>
+			new Map(
+				(await index(roles, rota)).items
+					.filter((i) => /^\/my\/team\/people\?.*(open|add|newjob)=/.test(i.href))
+					.map((i) => [i.title, i.href])
+			);
+		const av = await found(['coordinator'], 'Sam');
+		expect(av.get('Camera')).toBe('/my/team/people?team=av&open=camera');
+		expect(av.get('Add a person')).toBe('/my/team/people?team=av&add=1');
+		expect(av.get('Add a job')).toBe('/my/team/people?team=av&newjob=1');
+		const creative = await found(['volunteer', 'creative:member', 'creative:lead'], 'Jordan');
+		expect(creative.get('Photo')).toBe('/my/team/people?team=creative&open=photo');
+		expect(creative.has('Camera')).toBe(false);
+		expect(creative.get('Add a person')).toBe('/my/team/people?team=creative&add=1');
+		for (const roles of [
+			['volunteer', 'av:member', 'creative:member'],
+			['guest', 'pastor'],
+			['guest', 'editor']
+		] as AnyRole[][])
+			expect([...(await found(roles, null)).keys()], roles.join()).toEqual([]);
+	});
+
+	it('opens a setting by its name, and a switch only for whoever may press it', async () => {
+		const at = async (roles: AnyRole[]) =>
+			(await index(roles, null)).items.map((i) => i.href).filter((h) => h.includes('#'));
+		const volunteer = await at(['volunteer', 'av:member']);
+		expect(volunteer).toContain('/my/settings#look');
+		expect(volunteer).toContain('/my/settings#notifications');
+		expect(volunteer.filter((h) => h.startsWith('/admin/'))).toEqual([]);
+		const lead = await at(['coordinator']);
+		expect(lead).toContain('/admin/switches?show=links#hs-team-chat');
+		expect(lead).toContain('/admin/switches#phones');
+		// An editor has the links and the words of the site, never the hub's own switches.
+		const editor = await at(['guest', 'editor']);
+		expect(editor).toContain('/admin/switches?show=links#hs-watch');
+		expect(editor).not.toContain('/admin/switches#phones');
+	});
+
 	it('never puts an email or phone number in any item, for anyone', async () => {
 		for (const roles of [['volunteer'], ['coordinator'], ['admin']] as AnyRole[][]) {
 			const all = everything((await index(roles, 'Sam')).items);
@@ -123,7 +162,10 @@ describe('buildSearchIndex', () => {
 		expect(k.has('guide') || k.has('fix')).toBe(true);
 		expect(k.has('sunday')).toBe(false);
 		expect(k.has('person')).toBe(false);
-		expect(items.some((i) => i.href.startsWith('/my'))).toBe(false);
+		// Their own Settings (text size, dark or light) are open to anyone signed in.
+		const mine = items.map((i) => i.href).filter((h) => h.startsWith('/my'));
+		expect(mine).toContain('/my/settings#look');
+		expect(mine.filter((h) => !h.startsWith('/my/settings#'))).toEqual([]);
 		expect(items.some((i) => i.href === '/admin/staff')).toBe(true);
 	});
 

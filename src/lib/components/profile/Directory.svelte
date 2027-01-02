@@ -289,12 +289,15 @@
 		adding = addingAv = false;
 		if (!open && asked) void goto(withWho(null), { ...stay, replaceState: true });
 	}
-	// An old link (?add=1) and "Add to the team" on a sign-up (?from=<number>) open it, once.
+	// A link (?add=1: search's "Add a person") and "Add to the team" on a sign-up (?from=<number>) open
+	// it, once. On the Creative schedule, the band and the choir the same link opens their own form.
 	const mayAddAv = $derived(teams.some((t) => t.addPerson));
 	const asked = $derived(
 		team?.addPerson || team?.add
 			? (data.signup?.id ??
-					(team.addPerson && page.url.searchParams.get('add') === '1' ? 'new' : ''))
+					(page.url.searchParams.get('add') === '1' && (team.addPerson || view === 'team')
+						? 'new'
+						: ''))
 			: ''
 	);
 	$effect(() => {

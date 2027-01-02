@@ -5,7 +5,7 @@
 //
 // Adding a kind (announcements, say): write a source below (or in your own module) and add
 // it to SOURCES. Never put an email, phone number or away date in an item.
-import { serviceName, jobName } from '#lib/catalog.js';
+import { catalog, serviceName, jobName } from '#lib/catalog.js';
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 import { MOVED_SCREENS } from '#lib/moved-screens.js';
 import { adminPages } from '../../routes/(admin)/admin/nav.js';
@@ -19,6 +19,8 @@ import { getHubSettings } from './hub-settings.js';
 import { TRAINERS, mayOpenTrainers } from '#lib/trainers.js';
 import { areaLabel } from '#lib/wiki/types.js';
 import { addDays, comingSunday, dateWords, shortDay } from '#lib/search/dates.js';
+import { jobPlace, MY_SETTINGS, SWITCH_PLACES, type Place } from '#lib/search/places.js';
+import { TEAM_LABELS } from '#lib/teams.js';
 import type { SearchIndex, SearchItem, SearchNow } from '#lib/search/types.js';
 import { voiceOn } from './search/voice.js';
 import { NOT_NEEDED, isCreativeSlot } from '#lib/rota-types.js';
@@ -36,6 +38,7 @@ import {
 } from './db.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
 import { loadDirectory } from './profiles.js';
+import { marksTeams } from './person-edit.js';
 import { publishedPage } from './public-pages.js';
 import { searchEntriesFor } from './wiki.js';
 import { courseVisibleTo, liveCourses } from './courses.js';
@@ -579,6 +582,33 @@ const screensSource: SearchSource = {
 	}
 };
 
+/**
+ * A job and a setting by its own name (#lib/search/places.ts). A job is its panel on People, so it is
+ * there only for whoever leads its team (`marksTeams`, as the panel itself asks).
+ */
+const placesSource: SearchSource = {
+	name: 'places',
+	cap: 'guides.read',
+	async load(_db, viewer) {
+		const item = (p: Place): SearchItem => ({
+			kind: 'screen',
+			key: `screen:${p.href}`,
+			href: p.href,
+			title: p.title,
+			where: p.where,
+			text: p.text,
+			keywords: p.words.split(' ')
+		});
+		const led = marksTeams(viewer.roles);
+		return [
+			...catalog()
+				.jobs.filter((j) => !j.retired && led.includes(j.team))
+				.map(jobPlace),
+			...[...MY_SETTINGS, ...SWITCH_PLACES].filter((p) => can(viewer.roles, p.cap))
+		].map(item);
+	}
+};
+
 /** Things to do, shown with nothing typed and found by their words. */
 const actionsSource: SearchSource = {
 	name: 'actions',
@@ -607,6 +637,32 @@ const actionsSource: SearchSource = {
 					keywords: ['gap', 'cover', 'replacement', 'open']
 				}
 			);
+		// The two forms on People, open as it lands, for the first team this person leads.
+		const [team] = marksTeams(viewer.roles);
+		if (team) {
+			const where = `People, ${TEAM_LABELS[team] ?? team}`;
+			const people = `/my/team/people?team=${encodeURIComponent(team)}`;
+			out.push(
+				{
+					kind: 'action',
+					key: 'action:add-person',
+					href: `${people}&add=1`,
+					title: 'Add a person',
+					where,
+					text: '',
+					keywords: ['add', 'new', 'person', 'volunteer', 'people', 'team']
+				},
+				{
+					kind: 'action',
+					key: 'action:add-job',
+					href: `${people}&newjob=1`,
+					title: 'Add a job',
+					where,
+					text: '',
+					keywords: ['add', 'new', 'job', 'role', 'position']
+				}
+			);
+		}
 		if (can(viewer.roles, 'team.enter'))
 			out.push(
 				{
@@ -931,6 +987,7 @@ export const SOURCES: SearchSource[] = [
 	videosSource,
 	pagesSource,
 	screensSource,
+	placesSource,
 	gearSource,
 	librarySource
 ];
