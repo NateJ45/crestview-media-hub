@@ -20,6 +20,7 @@ import { reachesAll } from '#lib/team-reach.js';
 import { daysAround } from '#lib/server/service-page/index.js';
 import { minutes } from '#lib/server/service-page/times.js';
 import { openOn } from '#lib/server/service-page/open-places.js';
+import { shootsAhead } from '#lib/server/shoots.js';
 import { bandOn } from '#lib/server/band-rota.js';
 import { getHubSettings } from '#lib/server/hub-settings.js';
 import { seatTeams } from '#lib/server/team-part.js';
@@ -47,7 +48,7 @@ export async function loadManyWeeks(locals: App.Locals, url: URL, cap: Capabilit
 	// A Sunday whose services are over moves on, as on This Sunday.
 	const when = url.searchParams.get('when') === 'past' ? 'past' : 'ahead';
 	// One step: the services chain onto the day they start from, beside the meta read.
-	const [rows, meta, days, groups] = await Promise.all([
+	const [rows, meta, days, groups, shoots] = await Promise.all([
 		currentTeamDay(env.DB, today).then((from) =>
 			when === 'past'
 				? servicesInRange(env.DB, addDays(from, -WEEKS * 7), addDays(from, -1)).then((r) =>
@@ -58,7 +59,8 @@ export async function loadManyWeeks(locals: App.Locals, url: URL, cap: Capabilit
 		),
 		getMeta(env.DB),
 		daysAround(env.DB, today),
-		repeatGroups(env.DB)
+		repeatGroups(env.DB),
+		can(locals.roles, 'shoots.read') ? shootsAhead(env.DB, today) : null
 	]);
 	let cut = fullRota(rows, who.rota, meta?.creativeSlots ?? []);
 	if (who.firstOnly) cut = firstNamesOnly(cut);
@@ -84,6 +86,8 @@ export async function loadManyWeeks(locals: App.Locals, url: URL, cap: Capabilit
 		today,
 		days,
 		groups,
+		/** Shoots planned from today on; null for someone who may not read them. */
+		shoots,
 		places: open.places,
 		own: open.own,
 		gaps: open.gaps,

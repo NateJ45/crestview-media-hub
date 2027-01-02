@@ -7,7 +7,7 @@ import { audit, getMeta, listChecklists } from '#lib/server/db.js';
 import { confirm, confirmationsFor, isConfirmed, unconfirm } from '#lib/server/confirmations.js';
 import { isAutomatic, linksFor } from '#lib/server/go-links.js';
 import { openGo } from '#lib/server/go-pages.js';
-import { toCard } from '#lib/server/team-sundays.js';
+import { loadThisSunday, toCard } from '#lib/server/team-sundays.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const prerender = false;
@@ -36,6 +36,17 @@ export const load: PageServerLoad = async ({ params, locals, request, url }) => 
 
 	const [meta, lists] = await Promise.all([getMeta(env.DB), listChecklists(env.DB)]);
 	const links = await linksFor(env, p.person, p.service, ['checklist', 'sunday'], now, url);
+	// Said yes: who else is on for the same service. The same names as behind "See who's on", which
+	// this page links to, so nobody is told more than they already could see.
+	let beside: string[] = [];
+	if (confirmed && links.sunday) {
+		const day = await loadThisSunday(env.DB, p.person, service.date, { exact: true });
+		const mine = day.rows
+			.filter((r) => r.id === p.service)
+			.flatMap((r) => r.groups.filter((g) => g.members.some((m) => m.you)));
+		const names = mine.flatMap((g) => g.members.filter((m) => !m.you && !m.needed));
+		beside = [...new Set(names.map((m) => m.name))];
+	}
 	return {
 		state: 'ok' as const,
 		viewer: o.viewer,
@@ -43,6 +54,7 @@ export const load: PageServerLoad = async ({ params, locals, request, url }) => 
 		card: toCard(service, p.person, meta?.setup ?? null, lists, today, confirmed),
 		confirmed,
 		refused,
+		beside,
 		links: { checklist: links.checklist ?? null, sunday: links.sunday ?? null }
 	};
 };

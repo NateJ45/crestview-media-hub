@@ -1,85 +1,29 @@
 <script lang="ts">
+	// The moment after someone asks to try a Sunday: the panel the form was on, with what they asked
+	// for where the form was, who it went to, and the steps that are left.
 	import { page } from '$app/state';
+	import type { TryFormBlock } from '#lib/blocks/types.js';
 	import Seo from '#lib/components/Seo.svelte';
-	import Icon from '#lib/components/Icon.svelte';
-	import { Button } from '#lib/components/ui/index.js';
-	import { coordinatorList } from '#lib/content/involved.js';
-	import { tryReceipt } from '#lib/components/site/helpers.js';
-	import Receipt from '#lib/components/site/Receipt.svelte';
+	import TryFormClosing from '#lib/components/blocks/parts/TryFormClosing.svelte';
+	import { goneTo, tryReceipt } from '#lib/components/site/helpers.js';
+	import { coordinators, creativeLeads, worshipLeads } from '#lib/content/involved.js';
+	import { tryPage } from '#lib/content/pages/try.js';
+	import type { PageProps } from './$types';
 
-	const who = $derived(coordinatorList(page.data.coordinators));
-	// What was asked for, from the address the form sent us to (checked again here; +page.ts
-	// sends an address with no real job back to the form).
-	const receipt = $derived(
-		tryReceipt(page.url.searchParams.get('job'), page.url.searchParams.get('sunday'))
-	);
+	let { data }: PageProps = $props();
+	const ask = $derived(page.url.searchParams);
+	const isForm = (b: { type: string }): b is TryFormBlock => b.type === 'tryForm';
+	const block = $derived<TryFormBlock>({
+		...(data.meta.blocks.find(isForm) ?? tryPage().blocks.find(isForm)!),
+		title: "Thank you, we've got it",
+		lede: `${goneTo(ask.get('job'), {
+			av: page.data.coordinators ?? coordinators,
+			creative: page.data.settings?.creativeLeads ?? creativeLeads,
+			worship: page.data.settings?.worshipLeads ?? worshipLeads
+		})} If Sunday comes first, say hello after any service.`
+	});
 </script>
 
 <Seo title="Thank you" noindex />
 
-<div class="page-wrap">
-	<section class="done" aria-labelledby="thanks-h">
-		<span class="tick" aria-hidden="true"><Icon name="check" size={36} stroke={2.6} /></span>
-		<h1 id="thanks-h">Thank you, we've got it</h1>
-		{#if receipt}
-			<Receipt rows={receipt} measure />
-		{/if}
-		<p class="lede">
-			{who} will get in touch to find a Sunday that suits you. If Sunday comes first, find one of them
-			after any service and say hello.
-		</p>
-		<div class="act">
-			<Button href="/#teams" size="lg" iconEnd="arrow-right">Meet the three teams</Button>
-			<Button href="/learn" variant="secondary" size="lg">Watch a short video first</Button>
-		</div>
-	</section>
-</div>
-
-<style>
-	.done {
-		display: grid;
-		gap: var(--s-5);
-		justify-items: start;
-		max-width: 44rem;
-		padding: var(--s-8) 0;
-	}
-	.tick {
-		display: grid;
-		place-items: center;
-		width: 72px;
-		height: 72px;
-		border-radius: var(--r-pill);
-		background: var(--okbg);
-		color: var(--ok);
-		animation: pop var(--dur-3) var(--ease-spring) both;
-	}
-	h1 {
-		font-family: var(--sans);
-		font-weight: var(--w-bold);
-		font-size: var(--t-display);
-		line-height: var(--lh-tight);
-		letter-spacing: var(--track-tight);
-	}
-	.lede {
-		font-size: var(--t-md);
-		line-height: var(--lh-body);
-		color: var(--ink2);
-	}
-	.act {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-3);
-		margin-top: var(--s-2);
-	}
-	@keyframes pop {
-		from {
-			opacity: 0;
-			transform: scale(0.6);
-		}
-	}
-	@media (min-width: 1024px) {
-		.done {
-			padding: var(--s-12) 0;
-		}
-	}
-</style>
+<TryFormClosing {block} sent={tryReceipt(ask.get('job'), ask.get('sunday')) ?? []} />

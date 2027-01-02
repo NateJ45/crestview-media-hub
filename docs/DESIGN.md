@@ -859,7 +859,7 @@ at the far end search (a field, "Ctrl K") and the person.
   Roster address) and takes focus for a fine pointer only, never on a phone. Round 2 (2026-12-02,
   after Details Grail and Ando): `/sign-in`, `/sign-in/code` and `/sign-in/check-email` sit on one
   quiet navy stage (`components/signin/SignInStage.svelte`, the same inset panel as the /try closing
-  band): one column at every width ("Sign in is one column" below), with two step dots and their
+  band; `/sign-out` too, without the step dots): one column at every width ("Sign in is one column" below), with two step dots and their
   words (Your email, The code; `aria-current="step"`), a `--t-display` title, the lede, the form and
   the quiet help. `signin/EmailField` is the one large field (bound value, problem tied by
   `aria-describedby`), `signin/SharedTick` the shared-computer tick, and the buttons are the closing
@@ -899,7 +899,7 @@ at the far end search (a field, "Ctrl K") and the person.
 clears the corners (`--topline-h`); the home hero runs under them. `--dock-clear` keeps the foot
 of the page above the Dock; a sticky card uses `--sticky-top`.
 Moving between public pages (2026-12-11): a page the browser prerendered on hover or press opens as a whole-page load, and `@view-transition { navigation: auto }` on public pages fades it like a router move (motion allowed only), so nothing snaps; home's film opening is skipped on a prerendered home page. Rules and why: docs/REFERENCE.md "Security headers", Speculation rules.
-The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw no Dock, so the page's docked `ActionBar` on the bottom edge has nothing floating over it (wave 2.9). A notice (`GoNotice`) already carries its own sign-in button, so its page passes `prompt={false}` and never repeats it (public polish, 2026-12-05). The bare "not switched on yet" answer for an unset `LINK_SECRET` (`notSwitchedOn`) is a small self-contained page with a heading and a Team sign in button, dark-mode aware, no assets. The sign-in form is `novalidate`: a bad or empty email shows the field's own calm message, never the browser's tooltip.
+The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw no Dock, so the page's docked `ActionBar` on the bottom edge has nothing floating over it (wave 2.9). A notice (`GoNotice`) is a whole page with its own button, so it never repeats the quiet sign-in link. The bare "not switched on yet" answer for an unset `LINK_SECRET` (`notSwitchedOn`) is a small self-contained page with a heading and a Team sign in button, dark-mode aware, no assets. The sign-in form is `novalidate`: a bad or empty email shows the field's own calm message, never the browser's tooltip.
 
 - **The shape** (2026-11-28): the public side is one landing page (home) with a few pages beside
   it. Since 2026-12-09 home is the front door of "Crestview Media & Worship": the three teams as
@@ -917,7 +917,11 @@ The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw 
 - **`TopLine`:** two corners fixed over the top, not a bar. Left: the Media Team logo (`Logo`, 34px tall, 28px under 480px via `--logo-fit`; "The logo" under "Frame").
   Right: "Try a Sunday" (from 480px; hidden on `/try`, on home, where the hero and the Dock's Join carry it, and on `/creative`, whose hero carries it) and, always, **"Team sign in"** to
   `/sign-in` (signed in: "Back to the hub", see below), an outlined pill with an icon and words at every width (over the film it is filled with `--chrome` at 72%, so white words keep 4.5:1 over any frame).
-  It never hides on scroll and nothing replaces it. **Scrolled state** (2026-12-05): while
+  It never hides on scroll and nothing replaces it, with one exception (2027-01-02): while the
+  closing's own "Team sign in" (`data-signin-twin`) is on screen, the corner's steps aside, out of the
+  tab order too, because there it lay over the closing's last words; it is back as soon as that link
+  is not in view, never leaves the top of a page, and never goes while it holds the keyboard.
+  **Scrolled state** (2026-12-05): while
   someone reads down the page (`data-corners='hidden'`) it folds to its icon, a round `--tap`
   button in its pill, so it no longer lies over headings and the controls at a section's right
   edge. The words stay inside the link (`.w`, its name for a screen reader, never `display:
@@ -978,9 +982,13 @@ none`) and come back on hover, on keyboard focus and, from 720px, with the other
   keyboard; from 720px it stays at the end of the form. The thanks is a receipt: two labelled
   rows, Job and Sunday ("Any Sunday" when none was picked), from `tryReceipt` in
   `site/helpers.ts`, drawn by `site/Receipt.svelte`, never the visitor's name or contact, with Close in the footer. The sheet
-  never closes itself. `/try/thanks` draws the same rows from `?job=` and `?sunday=`, which the
-  action adds to its redirect and the page checks again; opened with no real job it goes to
-  `/try`, so nobody is thanked for a form they never sent.
+  never closes itself. `/try/thanks` (without scripts) is the form's own panel a moment later (2027-01-02,
+  `TryFormClosing` with `sent`): the same rows stand where the form was, over two ways to spend the
+  wait, and the steps beside it start at the next one. The rows come from `?job=` and `?sunday=`,
+  which the action adds to its redirect and the page checks again; opened with no real job it goes
+  to `/try`, so nobody is thanked for a form they never sent. Both thank-yous say who it went to
+  (`goneTo`): the leaders' names when one team was asked for, and no names when it went to more
+  than one team.
 - **A refused send goes to the first problem** (every `TryForm`): it takes the focus and scrolls
   to mid screen. The home and `/creative` forms post to `/try`, so a mistake there lands on that
   page, where the field would otherwise be well below the fold.
@@ -994,7 +1002,7 @@ none`) and come back on hover, on keyboard focus and, from 720px, with the other
   (2027-01-01: it used to list nine places, four of them sections of home, and sign in twice);
   signed in it offers Search and three hub places. From 1024px the words sit left and the list right. A 500 says it was our
   side and who to tell: the leaders' names from Setup (`coordinatorList`, "a leader" when there
-  are none), never a name in the copy. The `/go` link pages are not restyled here.
+  are none), never a name in the copy. The `/go` link pages have their own look ("One-tap email link").
 
 ### Closing form, roles line and filled Join (2026-11-30)
 
@@ -2778,7 +2786,7 @@ One layout for an order of service, for everyone (`service/order/`). It replaced
 - **Could not be placed** (`WaitingLines`, leaders): the document's own words in a card beside the list from 720px of list width, above it when narrower. Each line has a grip, "Add" and "Leave out": the drag is never the only way.
 - **A newer document** (`NewerDocument`, leaders): a card over the list, one sentence a difference with "Use this" and "Keep ours", and "Use all" and "Keep ours" in its head. It always says the order has not been changed.
 - **Changed late** (`LateNote`): the warning tint with a clock and the words, what changed as a list, and one solid "Seen it" for a person on the service. Leaders see "Seen by 1 of 4" and the names. The lines themselves wear a "Changed late" chip. Never red, and never in the way of the list.
-- Do: say where an order came from in one quiet line. Do not: bring back tiles, a second view of the same order, or a button that only shows on hover.
+- Do: say where an order came from in one short quiet line ("The usual order, not this week's."), with anything wrong with this one beside it. What is true of every such order (who wins on the day, still being checked, that only leaders see a change until it is shown) waits behind the "?" after it (2027-01-02). Do not: bring back tiles, a second view of the same order, or a button that only shows on hover.
 
 ## Station tiles (2026-11-29)
 
@@ -4038,10 +4046,10 @@ Cal.com and Luma on Mobbin (patterns only).
   the card comes straight after the title. Never five controls on one row.
 - **Job cards fill the column** (`JobCardsGrid`): columns are `1fr`, so the cards' edges sit on
   the heading's. A pair is wide, so from 1024px its pictures take a 4:3 frame.
-- **One-tap pages** (`GoPage`): the page's answer is the only button. Under the card it runs
-  the card's full width from 1024px; on a phone two buttons never share a line (the answer is
-  full width by the thumb, the other way above it). "Sign in to see all your Sundays" is a
-  quiet link, never a second button.
+- **One-tap pages** (`GoPage`): the page's answer is the only button, the column's full width; on a
+  phone two buttons never share a line (the answer is full width by the thumb, the other way above
+  it). "Sign in to see all your Sundays" is a quiet link, never a second button. Somebody already
+  signed in gets "Open My Schedule" instead.
 
 #### Latest sermons block (2026-12-04, dark until the Subsplash feed is on)
 
@@ -4531,9 +4539,18 @@ list (`menuOf`). On a phone the row is the title, the summary and one line of st
 document library list has the same toolbar (counted views, a title search) and an empty state per
 view.
 
-**One-tap email link** (`/go/<kind>/<token>`, `GoPage`, `GoNotice`): a centred column (max 40rem)
-on the public frame: one lead card with at most one primary action, then one calm secondary prompt.
-A link that has run out is a `GoNotice` in words with a sign-in button, never an error page.
+**One-tap email link** (`/go/<kind>/<token>`, `GoPage`, `GoFacts`, `GoNotice`; redone 2027-01-02): a
+centred column (max 40rem) on the public frame, with no card. The question, or its answer, is the
+`h1` at `--t-display` ("Can you cover Sound on Sunday, January 10?", "Thanks, Sam"); one line under it;
+the facts as ruled rows (`GoFacts`: label quiet, answer in ink, a job with its own mark); then the one
+button. A yes or no with no wrong answer is two equal buttons side by side from 640px, the one the
+email pressed first and filled. After a yes the tick is drawn once and a row says who is on with them
+("On with you: Jamie, Taylor and Morgan"), the same names as behind "See who's on". The foot of these
+pages, and of signing in and out, is its links in one row (`Closing`, `quiet`): nothing under the
+question is as loud as the question. When the answer comes back the heading takes the focus, so the
+page says what happened. A link that has run out is a `GoNotice`: the same page with plain words and one
+button (My Schedule for somebody already signed in, else sign in), never an error page. References:
+Open's confirmed booking, Meetup's two answers and Amie's when and where (Mobbin, patterns only).
 
 ## Accessibility: WCAG 2.2 AA (2026-12-04)
 
@@ -5235,6 +5252,8 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 - **Groups** fold from their heading (plain count beside it). Each shows eight rows, then "Show all 53"; focus moves to the ninth.
 - **A row** is one link in five columns: date, services and times, "You: Sound", places open, chevron. Under 40rem of its own width it stacks, with the places open at the top right. Regular weight, the date and your jobs semibold, no tint and no coloured count. A leader of some of the teams reads their own count first ("1 place open", or "All filled"), then "9 in other teams" in `--ink2` under it (`ownOpenWords`).
 - **Under a leader's row**, for the next eight weeks, is every open job of their own teams, as buttons: "Open places you can press", below.
+- **Under the kinds of service** (2027-01-02), for people who may read shoots: "Shoots", how many are coming up (or "None planned") and the arrow a date has, to the team's Shoots page. Every row in this column says how many; a lone word is not a row.
+- **"Edit the rota"**, in the header and in a phone's "More", says what it edits. Never a bare "Edit" over a list of other things.
 - **Add a service** is the one solid button. The panel's sentence says "Every place arrives open. Nobody is asked or told."
 - **Edit the title, Clear this service, Delete this service** (2026-12-19) each open the same panel: which service (only when the date has more than one), what is in it as a short list, one shaded line for how many people will not be told, then the button in `danger` with "Cancel" beside it. No second confirm: the panel is the confirm, and the toast has Undo.
 - **Change this service** is two steps in the panel: the fields, then the dates. The second step's heading takes focus and says how many dates change; its button says "Save 12 dates".
@@ -5391,7 +5410,7 @@ The focused editors have no shell: they draw `TourSlot part="help"` in their bar
 Designed at 375px first; the desktop layout is the adaptation. These replace the matching lines above where they differ.
 
 - **Order.** Phone: lead, cover asks, open jobs, your next Sundays, fixes, path, "Get set up". From 1024px the right column leads with what needs you (cover asks, then open jobs) and "Get set up" comes after them (`.my .b-first { order: 4 }`): a job waiting on an answer outranks housekeeping.
-- **After a yes** the ticket says "The leaders can see this. Nothing is sent." with "Add to calendar" beside it (the one Sunday's `.ics`). The same line is on `/go/confirm`. A yes that stopped counting because the person's jobs on that Sunday changed shows the neutral chip "Your jobs changed. Say it again?" (`SundayCard.lapsed`), never red.
+- **After a yes** the ticket says "The leaders can see this. Nothing is sent." with "Add to calendar" beside it (the one Sunday's `.ics`). `/go/confirm` says it in one sentence: "You're down for Sunday, January 10, and the leaders can see it." A yes that stopped counting because the person's jobs on that Sunday changed shows the neutral chip "Your jobs changed. Say it again?" (`SundayCard.lapsed`), never red.
 - **The rail chip lands on the answer**: while the next Sunday is unanswered the chip links to `/my#answer`.
 - **A cover ask carries what you need to decide** (`CoverAsks`): one sentence ("Sam asked if you can do Camera on Sun, Dec 14."), then a fact row (service and time, "Arrive by", the room), "On with you:" first names, and the day it runs until as a fixed date ("After Tue, Dec 9, Sam will ask someone else."), never time left. Two equal default-size buttons side by side; where both cannot keep their words on one line (320px, Large text) they stack at full width (`flex: 1 1 0; min-width: max-content` in a wrapping row). After a yes: "Add to calendar".
 - **Open jobs** are dense `ListRow`s with `facts` (service and time, arrive by) and a small "I'll do it", which saves at once (a "Yours" `StatusChip` until the row leaves) with Undo in the toast.
@@ -5673,7 +5692,7 @@ Nathan asked for chat to work like Discord's interface: channel list, rows not b
 - **The composer:** an "Add a picture" `IconButton` beside the emoji and GIF buttons, paste to attach, and an attach tile above the field (`transition:expand`, thumbnail `in:rise`) with "Picture ready" and "Add words as a caption, or just send it." Its round remove button has a 44px hit area under a coarse pointer. Send is enabled with words or a picture.
 - **The viewer** (`PictureViewer`): a native `dialog` (top layer, focus kept inside), the picture at its own ratio on a dark veil, who and when above it, "2 of 5" beside who and when, the caption below, round previous and next buttons at the sides from 640px and under the picture on a phone, Left and Right arrows, Esc. A leader with library rights gets a quiet "Move to the media library" (then an "In the library" mark). Entry is a short scale from 0.97 with a fade; a fade only under reduced motion.
 - **Ask the leaders** (`/my/chat/ask`, `AskStart`): one card on a measure. No badge or tile (final pass, 2026-12-15): the heading "Something you would rather not say in a room?", the who-reads line in `--ink2`, three facts each beside an icon (every leader sees it together; nobody else can read or search it; nothing is emailed), prompt chips that only fill the field, then the field and Send. In the rail it is its own row under Mentions, a `lock` tile and a second line "Only the leaders can read it"; leaders get an "Asks to the leaders" group whose rows show the asker's first name and a neutral `Waiting` chip (never amber or red). Its Needs you row is `need-ask` (chat icon, indigo, "Ask the leaders").
-- **The live sheet** (`LiveChat`): a secondary `sm` "Crew chat" button in `LiveNow`'s top row (the word hides below 720px, the label stays), with a neutral count pill (`--sf2`, `--ring-firm`, `--t-xs`) and never a pulse or sound. It opens a right-side `Sheet` ("Traditional crew", close "Back to the cues") holding `ChatRoom embedded`: the who-reads line instead of the header, no ticket, no threads, the room at `min(70dvh, 40rem)`. Opening it shuts the other live sheets; Big cue shuts it.
+- **The live sheet** (`LiveChat`): a secondary `sm` "Crew chat" button in `LiveNow`'s top row (the word hides below 720px, the label stays), with a neutral count pill (`--sf2`, `--ring-firm`, `--t-xs`) and never a pulse or sound. It opens a right-side `Sheet` ("Traditional crew", close "Back to the cues") holding `ChatRoom embedded`: the who-reads line instead of the header, no ticket, no threads, the room at `min(70dvh, 40rem)`. Opening it shuts the other live sheets; Big cue shuts it. The room stays drawn behind a shut sheet, so a half-typed message is kept, and nothing that arrives meanwhile is marked read (`Feed.show`): the count on the button is what this person has not seen.
 
 ### GIF search tab (2026-12-05, step 6)
 

@@ -20,22 +20,23 @@ const PROSEMIRROR = [
 ];
 
 /**
- * The UI kit's index only passes components on. Without this the bundler keeps everything it names
- * together, so every signed-in page downloaded every chart, table and board in one 50 KB file
- * (docs/PERFORMANCE.md "Full pass, 2026-12-19"). With it a page takes what it uses.
+ * Two indexes only pass components on: the UI kit's and the block editor's. Without this the bundler
+ * keeps everything an index names together, so every signed-in page downloaded every chart, table and
+ * board in one 50 KB file (docs/PERFORMANCE.md "Full pass, 2026-12-19"), and a page that only shows a
+ * guide's words downloaded the editor that writes them. With it a page takes what it uses. An index
+ * listed here must do nothing of its own when it loads.
  */
-const uiKitByPiece = {
-	name: 'hub:ui-kit-by-piece',
+const INDEXES = /[\\/]src[\\/]lib[\\/](components[\\/]ui|editor)[\\/]index\.ts$/;
+const indexByPiece = {
+	name: 'hub:index-by-piece',
 	transform(code: string, id: string) {
-		return /[\\/]src[\\/]lib[\\/]components[\\/]ui[\\/]index\.ts$/.test(id.split('?')[0])
-			? { code, map: null, moduleSideEffects: false }
-			: null;
+		return INDEXES.test(id.split('?')[0]) ? { code, map: null, moduleSideEffects: false } : null;
 	}
 };
 
 export default defineConfig({
 	plugins: [
-		uiKitByPiece,
+		indexByPiece,
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.

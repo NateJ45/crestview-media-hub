@@ -309,6 +309,16 @@ describe('the answer', () => {
 		expect(await holder()).toBe('Alex');
 	});
 
+	it('an old link for a place that is not on the rota any more still opens', async () => {
+		await cant();
+		await run();
+		const { id } = asks()[0];
+		await db.prepare(`UPDATE slot_requests SET slot = 'gone' WHERE id = ?`).bind(id).run();
+		const view = await askView(db, (await findAsk(db, id))!, later(15));
+		expect(view.closed).toBeTruthy();
+		expect(view.facts).toBeNull();
+	});
+
 	it('keeps two special services on one date apart', async () => {
 		const [first, second] = ['2026-12-24', '2026-12-24#2'];
 		const cover = await coverForPerson(db, 'Robin', TODAY);
