@@ -23,7 +23,7 @@ export interface PrivacyWords {
 
 export const DEFAULT_PRIVACY: PrivacyWords = {
 	title: 'Privacy',
-	body: `This page says what the Crestview Media & Worship hub keeps about you, who can see it and how long it stays. The hub is the website our three volunteer teams use for the rota, training and Sunday mornings.
+	body: `This page says what the Crestview Media & Worship hub keeps about you, who can see it and how long it stays. The hub is the website our three volunteer teams use for the rota (who serves when), training and Sunday mornings.
 
 ## What we keep
 
