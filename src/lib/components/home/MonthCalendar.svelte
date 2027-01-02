@@ -15,14 +15,8 @@
 	import { dayDate, longDate } from '#lib/team.js';
 	import { DUR, prefersReducedMotion } from '#lib/motion.js';
 	import { toast } from '#lib/toast.svelte.js';
-	import {
-		dateHref,
-		monthGrid,
-		monthWords,
-		shiftMonth,
-		type Mark,
-		type MonthCell
-	} from '#lib/home/my-home.js';
+	import { dateHref } from '#lib/home/my-home.js';
+	import { monthGrid, monthWords, shiftMonth, type Mark, type MonthCell } from '#lib/month-grid.js';
 	import AwayBar from './AwayBar.svelte';
 	import AwayList from './AwayList.svelte';
 	import HomeSection from './HomeSection.svelte';

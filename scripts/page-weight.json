@@ -1,7 +1,7 @@
 {
 	"areas": { "admin": 335, "team": 345, "other": 300 },
 	"pages": {
-		"/(team)/my/schedule/[date]": 395,
+		"/(team)/my/schedule/[date]": 335,
 		"/(team)/my/chat/r/[room]": 425
 	}
 }

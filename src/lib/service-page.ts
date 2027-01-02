@@ -49,6 +49,8 @@ export const PAGE_TEAM_IDS: readonly PageTeam[] = PAGE_TEAMS.map((t) => t.id);
  */
 export type CardTeam = PageTeam | (string & {});
 export const teamLabel = (t: PageTeam): string => PAGE_TEAMS.find((x) => x.id === t)!.label;
+/** Whose leaders decide a card's places (`mayLead`): the band and the choir are Worship's. */
+export const ledBy = (t: CardTeam): string => (t === 'band' || t === 'choir' ? 'worship' : t);
 
 /** Where "back to Schedule" goes: Many weeks (slice 10). */
 export const MANY_WEEKS_HREF = '/my/schedule';

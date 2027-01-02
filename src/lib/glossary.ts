@@ -4,7 +4,7 @@
 // the reader marks the FIRST use of each term in a body with a dotted underline that opens a
 // small card: the short meaning, an optional longer note, an optional link.
 //
-// Pure: no server imports, so the matcher is unit-tested and shared by server and browser.
+// Pure: no server imports, so the checks are unit-tested and shared by server and browser.
 // The defaults are generic AV words in our own words: never real guide text, names or gear.
 import {
 	assignIds,
@@ -14,15 +14,17 @@ import {
 	type ListItem,
 	type ListProblems
 } from '#lib/components/content/list-editor.js';
-import type { Block, Inline, ParsedDoc } from '#lib/editor/types.js';
 import { GLOSSARY_ROWS } from '#lib/content/glossary-terms.js';
+import { wordsOf, type GlossaryTerm } from '#lib/glossary-match.js';
+
+// Finding the words in a text lives in `glossary-match.ts`, without the list: a page that only reads
+// imports that one, so it never carries every word and its meaning. Here for the server and the editor.
+export * from '#lib/glossary-match.js';
 
 export const GLOSSARY_KIND = 'glossary';
 export const GLOSSARY_SLUG = 'terms';
 export const GLOSSARY_TITLE = 'Glossary terms';
 export const MAX_TERMS = 400;
-/** Where the A to Z list lives (each term at `#t-<id>`). */
-export const TERMS_PAGE = '/my/learn/terms';
 
 export const TERM_LIMITS = {
 	term: 40,
@@ -42,17 +44,6 @@ export type TermItem = ListItem & {
 	href?: string;
 	hrefLabel?: string;
 };
-
-/** What readers get: only live items, aliases split. */
-export interface GlossaryTerm {
-	id: string;
-	term: string;
-	aliases: string[];
-	short: string;
-	more: string;
-	href: string;
-	hrefLabel: string;
-}
 
 export const TERM_FIELDS: ListField[] = [
 	{
@@ -121,22 +112,6 @@ export function defaultTermItems(): TermItem[] {
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 const live = <T extends ListItem>(items: T[]) => items.filter((i) => !i.archived);
 const KEYS = TERM_FIELDS.map((f) => f.key);
-
-/** The words a term is found by: its name and every alias, lower-cased, no blanks. */
-export function wordsOf(i: { term?: unknown; aliases?: unknown }): string[] {
-	const all = [
-		str(i.term),
-		...str(i.aliases)
-			.split(',')
-			.map((a) => a.trim())
-	];
-	const out: string[] = [];
-	for (const w of all) {
-		const k = w.replace(/\s+/g, ' ').toLowerCase();
-		if (k && !out.includes(k)) out.push(k);
-	}
-	return out;
-}
 
 /** Keeps only the known keys, trims text, gives every item a permanent id. */
 export function cleanTermItems(raw: unknown): TermItem[] {
@@ -230,91 +205,3 @@ export function resolveTerms(meta: unknown): GlossaryTerm[] {
 }
 
 export const DEFAULT_TERMS: GlossaryTerm[] = resolveTerms(undefined);
-
-// ---------- finding terms in text ----------
-
-export interface TermMatcher {
-	re: RegExp | null;
-	byWord: Map<string, GlossaryTerm>;
-}
-
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/** One regular expression for every word, longest first so "lower thirds" beats "lower third". */
-export function termMatcher(terms: readonly GlossaryTerm[]): TermMatcher {
-	const byWord = new Map<string, GlossaryTerm>();
-	for (const t of terms)
-		for (const w of wordsOf({ term: t.term, aliases: t.aliases.join(',') }))
-			if (w.length >= 2 && !byWord.has(w)) byWord.set(w, t);
-	const words = [...byWord.keys()].sort((a, b) => b.length - a.length);
-	if (!words.length) return { re: null, byWord };
-	// Whole words only: no letter or digit either side. Spaces inside a phrase match any run of
-	// white space, so a line break in the middle of "lower third" still counts.
-	const alts = words.map((w) => escape(w).replace(/ /g, '\\s+'));
-	const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${alts.join('|')})(?![\\p{L}\\p{N}])`, 'giu');
-	return { re, byWord };
-}
-
-export type TermPiece = { text: string; term?: GlossaryTerm };
-
-/**
- * Splits one run of text into plain pieces and term pieces. `seen` holds term ids already
- * marked on this page: only the first use of a term is marked, later ones stay plain.
- */
-export function splitTerms(text: string, m: TermMatcher, seen: Set<string>): TermPiece[] {
-	if (!m.re || !text) return [{ text }];
-	const out: TermPiece[] = [];
-	let at = 0;
-	m.re.lastIndex = 0;
-	for (const hit of text.matchAll(m.re)) {
-		const term = m.byWord.get(hit[0].replace(/\s+/g, ' ').toLowerCase());
-		if (!term || seen.has(term.id)) continue;
-		seen.add(term.id);
-		if (hit.index > at) out.push({ text: text.slice(at, hit.index) });
-		out.push({ text: hit[0], term });
-		at = hit.index + hit[0].length;
-	}
-	if (at < text.length) out.push({ text: text.slice(at) });
-	return out.length ? out : [{ text }];
-}
-
-/**
- * Walks a parsed body in reading order and returns the text nodes that hold a first use,
- * each with its pieces. Headings, links, code, expander titles and tickable steps are left
- * alone (a heading is a title, a link is already a link, and a step is one big checkbox
- * label, where a second control would not be allowed).
- */
-export function markDoc(doc: ParsedDoc, m: TermMatcher, seen = new Set<string>()) {
-	const marks = new Map<Inline, TermPiece[]>();
-	if (!m.re) return marks;
-	const inlines = (list: Inline[]) => {
-		for (const n of list) {
-			if (n.t === 'text') {
-				const pieces = splitTerms(n.text, m, seen);
-				if (pieces.some((p) => p.term)) marks.set(n, pieces);
-			} else if (n.t === 'strong' || n.t === 'em') inlines(n.children);
-		}
-	};
-	const blocks = (list: Block[]) => {
-		for (const b of list) {
-			if (b.t === 'p') inlines(b.children);
-			else if (b.t === 'list') b.items.forEach(blocks);
-			else if (b.t === 'callout' || b.t === 'quote' || b.t === 'details') blocks(b.blocks);
-			else if (b.t === 'table') {
-				b.header.forEach(inlines);
-				b.rows.forEach((r) => r.forEach(inlines));
-			}
-		}
-	};
-	blocks(doc.blocks);
-	return marks;
-}
-
-/** Several strings read in order (help card steps): each one's pieces, first uses only. */
-export function markTexts(texts: readonly string[], m: TermMatcher): TermPiece[][] {
-	const seen = new Set<string>();
-	return texts.map((t) => splitTerms(t, m, seen));
-}
-
-/** The A to Z page's anchor for a term. */
-export const termAnchor = (id: string) => `t-${id.replace(/[^a-z0-9-]/gi, '')}`;

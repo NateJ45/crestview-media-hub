@@ -6,7 +6,7 @@ import {
 	askedTodayWords,
 	bannerWords,
 	canStep,
-	canStepDown,
+	fewestOf,
 	leadTeams,
 	messageWords,
 	nudgeWords,
@@ -15,6 +15,7 @@ import {
 	putOnWords,
 	rankCandidates,
 	sharePicks,
+	stepWords,
 	undoStopWords,
 	type LeadSeat
 } from './service-lead';
@@ -130,10 +131,17 @@ describe('how many are needed', () => {
 		expect(canStep(band(1), '2026-12-24')).toBe(false);
 	});
 	it('goes down only over an open place, for the band the last one', () => {
-		expect(canStepDown([rota('tradPro', 'Sam'), rota('trad:pro:2')])).toBe(true);
-		expect(canStepDown([rota('tradPro', 'Sam')])).toBe(false);
-		expect(canStepDown([band(1, 'Sam'), band(2)])).toBe(true);
-		expect(canStepDown([band(1), band(2, 'Sam')])).toBe(false);
-		expect(canStepDown([])).toBe(false);
+		expect(fewestOf([rota('tradPro', 'Sam'), rota('trad:pro:2'), rota('trad:pro:3')])).toBe(1);
+		expect(fewestOf([rota('tradPro', 'Sam')])).toBe(1);
+		expect(fewestOf([band(1, 'Sam'), band(2), band(3)])).toBe(1);
+		expect(fewestOf([band(1), band(2, 'Sam'), band(3)])).toBe(2);
+		expect(fewestOf([rota('tradPro')])).toBe(0);
+		expect(fewestOf([])).toBe(0);
+		expect([1, -1, 3, -2].map(stepWords)).toEqual([
+			'One more needed.',
+			'One fewer needed.',
+			'3 more needed.',
+			'2 fewer needed.'
+		]);
 	});
 });

@@ -23,6 +23,7 @@ import {
 	askedTodayWords,
 	nudgedWords,
 	putOnWords,
+	stepWords,
 	undoStopWords,
 	type PutOn
 } from '#lib/service-lead.js';
@@ -306,7 +307,7 @@ export function leadActionsWith(
 					? await stepBand(d, by, today(), { part, job, seen, to, date })
 					: await stepRota(d, by, { team, id: text(f, 'id'), part, job, seen, to, date });
 			if (refused) return fail(409, { message: refused });
-			return { message: to > seen ? 'One more needed.' : 'One fewer needed.' };
+			return { message: stepWords(to - seen) };
 		},
 
 		// "Put on 3 people": the people a leader ticked for the open places of one job. Their choice

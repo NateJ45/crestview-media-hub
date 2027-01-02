@@ -7,7 +7,7 @@
 	// Pieces from `markLinkTexts` (#lib/hub-places.js) may also carry a hub place: drawn as a link.
 	import { page } from '$app/state';
 	import Term from './Term.svelte';
-	import { splitTerms, termMatcher, type GlossaryTerm } from '#lib/glossary.js';
+	import { splitTerms, termMatcher, type GlossaryTerm } from '#lib/glossary-match.js';
 	import type { LinkPiece } from '#lib/hub-places.js';
 
 	let { text = '', pieces }: { text?: string; pieces?: LinkPiece[] } = $props();

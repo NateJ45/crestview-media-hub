@@ -6,7 +6,7 @@
 	// letter row is one scrolling line that stays under the app header on a phone and steps
 	// aside while the field has words in it.
 	import { EmptyState, Field } from '#lib/components/ui/index.js';
-	import { termAnchor, type GlossaryTerm } from '#lib/glossary.js';
+	import { termAnchor, type GlossaryTerm } from '#lib/glossary-match.js';
 
 	let { terms }: { terms: GlossaryTerm[] } = $props();
 

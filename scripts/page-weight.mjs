@@ -71,6 +71,9 @@ const limitOf = (id) =>
 pages.sort((a, b) => b.js - a.js);
 if (process.argv.includes('--list'))
 	for (const p of pages) console.log(`${p.js} KB js, ${p.css} KB css, ${p.files} files  ${p.id}`);
+// A page with a limit of its own says how near it is on every build, so the limit can follow it down.
+for (const [id, limit] of Object.entries(LIMITS.pages))
+	console.log(`${id} ${pages.find((p) => p.id === id)?.js ?? 'not found'} of ${limit} KB`);
 const over = pages.filter((p) => p.js > limitOf(p.id));
 for (const p of over)
 	console.error(`over: ${p.id} sends ${p.js} KB of script (limit ${limitOf(p.id)})`);
