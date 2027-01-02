@@ -33,10 +33,26 @@ export const emailSlip = (v: string): string | null =>
 		? 'Enter the whole address, like name@example.com.'
 		: null;
 
+/** What the schedule calls a new person: the first name, or with as much of the last name as tells them
+ *  from everybody else ("Robin T", then "Robin Ta"). '' where only another name would. */
+export function scheduleName(full: string, taken: Iterable<string>): string {
+	const used = new Set([...taken].map((n) => n.trim().toLowerCase()));
+	const parts = full.trim().split(/\s+/).filter(Boolean);
+	if (!parts.length) return '';
+	const last = parts.length > 1 ? [...parts[parts.length - 1]] : [];
+	const names = [parts[0], ...last.map((_, i) => `${parts[0]} ${last.slice(0, i + 1).join('')}`)];
+	return names.find((n) => !used.has(n.toLowerCase())) ?? '';
+}
+
 /** Roster S "Creative rota" (contract 1.10): the Sheet holds 'Yes' or blank. */
 export const CREATIVE_ROTA_YES = 'Yes';
 
 export const ROSTER_STATUSES = ['On rota', 'Not on rota'] as const;
+/** The stored status as the answer to "On the schedule". */
+export const STATUS_WORDS: Record<(typeof ROSTER_STATUSES)[number], string> = {
+	'On rota': 'Yes',
+	'Not on rota': 'No'
+};
 
 export const SETUP_KEYS: readonly SetupKey[] = [
 	'service1Before',
