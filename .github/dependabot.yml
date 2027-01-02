@@ -10,10 +10,13 @@ updates:
       # (tried 2026-12-03: "typescript_compiler_api_missing"). Revisit when they support it.
       - dependency-name: typescript
         update-types: [version-update:semver-major]
-      # 4.177 compresses less under `wrangler dev` (`/try` 470 KB, was 372 KB, same files), so the
+      # 4.176.1 to 4.177 compress less under `wrangler dev` (`/try` 470 KB, was 372 KB, same files), so the
       # Lighthouse job fails on it. Only the local server; later versions are tried as usual.
       - dependency-name: wrangler
-        versions: [4.177.x]
+        versions: ['>=4.176.1 <4.178.0']
+      # 18.4.5 adds about 3 KB of script to five pages, over their limits (scripts/page-weight.json).
+      - dependency-name: marked
+        versions: [18.4.5]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
