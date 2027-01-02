@@ -18,4 +18,23 @@ describe('othersOn', () => {
 		expect(names).toEqual(['Pat']);
 		expect(names.join(', ')).not.toContain('—');
 	});
+
+	const sunday = (over: object) =>
+		({
+			slots: { contPro: 'Sam Rivers', tradSound: 'Jamie Lee', tradPro: 'Taylor Example', ...over }
+		}) as unknown as Service;
+
+	it('names only the people at the same service', () => {
+		expect(othersOn(sunday({}), 'Sam Rivers')).toEqual([]);
+		expect(othersOn(sunday({ contSound: 'Pat Lee' }), 'Sam Rivers')).toEqual(['Pat']);
+	});
+
+	it('names both teams for someone on both services, and everyone at a special service', () => {
+		expect(othersOn(sunday({ tradCamera: 'Sam Rivers' }), 'Sam Rivers').sort()).toEqual([
+			'Jamie',
+			'Taylor'
+		]);
+		const special = { ...sunday({}), special: true } as Service;
+		expect(othersOn(special, 'Sam Rivers').sort()).toEqual(['Jamie', 'Taylor']);
+	});
 });

@@ -13,7 +13,9 @@
 //      of `main`; pictures may bleed, and what a scroller has clipped does not count), or a
 //      signed-in page whose title touches that edge,
 //   3. a console error or an uncaught page error,
-//   4. a listed page that does not open (status 400 or more, or a redirect somewhere else).
+//   4. a listed page that does not open (status 400 or more, or a redirect somewhere else),
+//   5. a page that stops answering after two letters in its own search box. The walk ends there: a
+//      frozen page eats the machine's memory.
 // A finding that is written up and waiting for a fix goes in scripts/ui-walk-allow.json with a
 // dated reason: it is still printed, as "known", and no longer fails the run.
 // --out keeps every measurement as <dir>/walk.json (read it with ui-walk-report.mjs) and, with
@@ -306,6 +308,25 @@ const fail = (w, role, path, what) => {
 };
 let checked = 0;
 
+/** Types two letters in the page's own search box: false when the page no longer answers. */
+async function survivesTyping(page) {
+	const box = page.locator('main input[type="search"]:visible').first();
+	if (!(await box.count())) return true;
+	if (
+		!(await box.focus({ timeout: 2000 }).then(
+			() => true,
+			() => false
+		))
+	)
+		return true;
+	const answers = page.keyboard
+		.type('gu')
+		.then(() => page.waitForTimeout(300))
+		.then(() => page.evaluate(() => true))
+		.catch(() => false);
+	return Promise.race([answers, new Promise((r) => setTimeout(r, 6000, false))]);
+}
+
 const people = [['out', PUBLIC], ...Object.entries(SIGNED_IN_ROUTES).filter(([r]) => cookies[r])];
 for (const [role, listed] of people) {
 	const ctx = await browser.newContext({
@@ -429,7 +450,14 @@ for (const [role, listed] of people) {
 					.catch(() => {});
 			}
 		}
-		// Errors from the load and from every resize belong to the page, not to one width.
+		// Team news once fed its own effect and froze on the first letter (2027-01-01).
+		if (!crawl && !(await survivesTyping(page))) {
+			fail('-', role, path, 'froze after two letters in its search box; the walk stops here');
+			save(rows);
+			await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 3000))]);
+			process.exit(1);
+		}
+		// Errors from the load, from every resize and from typing belong to the page, not to one width.
 		const row = rows.findLast((r) => r.role === role && r.path === path && r.w === widths[0]);
 		if (row) row.errors = errors.slice(0, 3);
 		for (const e of new Set(errors.slice(0, 3))) fail('-', role, path, `console error: ${e}`);

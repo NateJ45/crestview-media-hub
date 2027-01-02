@@ -154,16 +154,24 @@ export function toCard(
 		when: inDays(today, s.date),
 		confirmed,
 		...(lapsed && !confirmed && jobs.length ? { lapsed: true } : {}),
-		...(jobs.length ? { others: othersOn(s, rota) } : {})
+		...(jobs.length ? { others: othersOn(s, rota, on) } : {})
 	};
 }
 
-/** First names of everyone else on a day's rota, once each, in seat order (at most eight). */
-export function othersOn(s: Service, rota: string): string[] {
+/**
+ * First names of everyone serving beside them, once each, in seat order (at most eight): the people at
+ * their own services, so the 11:00 team is never "on with you" at 9:00 (found 2027-01-01). A special
+ * service is one service, and a whole-Sunday job is beside everyone.
+ */
+export function othersOn(s: Service, rota: string, on = jobsOf(s, rota)): string[] {
+	const mine = new Set(on.map((j) => j.service));
+	const everyone = s.special || mine.has('Both services');
 	const names: string[] = [];
 	for (const k of allSlots(s.slots)) {
 		const who = String((s.slots as Record<string, unknown>)[k] ?? '').trim();
 		if (!who || who === NOT_NEEDED || who === rota) continue;
+		const at = JOBS[k].service;
+		if (!everyone && at !== 'Both services' && !mine.has(at)) continue;
 		const first = who.split(/\s+/)[0];
 		if (!names.includes(first)) names.push(first);
 	}
