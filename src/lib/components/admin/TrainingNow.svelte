@@ -69,7 +69,9 @@
 				{#each ready as l (learnerKey(l))}
 					{#snippet face()}<Avatar name={l.person} size={40} />{/snippet}
 					{#snippet when()}
-						<span class="when">{[sundayWords(l), readyWords(l, today)].filter(Boolean).join('. ')}</span>
+						<span class="when">
+							{[sundayWords(l), readyWords(l, today)].filter(Boolean).join('. ')}
+						</span>
 					{/snippet}
 					{#snippet press()}
 						<Button type="button" variant="secondary" icon="check" onclick={() => sign(l)}>

@@ -107,15 +107,21 @@ export function pathProgress(
 
 /**
  * Is this person waiting on a leader for this job? True when they have started the path (a
- * stored tick), the Training tab does not already say Trained, and the next step by those
- * ticks is one a leader signs off. The leaders' queue (`signOffsWaiting`) and the volunteer's
- * own "have been told" line both ask this, so the line is only ever shown when it is true.
+ * stored tick, or a course passed: `passed`), the Training tab does not already say Trained, and
+ * the next step is one a leader signs off. The leaders' queue (`signOffsWaiting`), the top of Team
+ * training (`learnersNow`) and the volunteer's own "have been told" line keep this one rule, so the
+ * line is only ever shown when it is true.
  */
 export function waitingForSignOff(
 	steps: PathStep[],
-	marks: Pick<ProgressMark, 'stepId'>[],
-	level: unknown
+	ticks: Pick<ProgressMark, 'stepId'>[],
+	level: unknown,
+	passed: ReadonlySet<string> = new Set()
 ): boolean {
+	const marks = [
+		...ticks,
+		...steps.filter((s) => s.kind === 'course' && passed.has(s.ref)).map((s) => ({ stepId: s.id }))
+	];
 	if (!marks.length) return false;
 	if (
 		String(level ?? '')

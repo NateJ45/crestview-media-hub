@@ -105,7 +105,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 					waitingForSignOff(
 						p.steps,
 						marks.filter((m) => m.job === p.job),
-						row?.[p.job]
+						row?.[p.job],
+						passed
 					)
 				)
 				.map((p) => p.job)

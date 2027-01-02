@@ -92,11 +92,7 @@ describe('learnersNow', () => {
 	});
 
 	it('keeps somebody marked as learning with no step yet, never ready and with no date', () => {
-		const [row] = learnersNow(
-			[{ person: 'Sam', paths: [path({ level: 'Training' })] }],
-			[],
-			TODAY
-		);
+		const [row] = learnersNow([{ person: 'Sam', paths: [path({ level: 'Training' })] }], [], TODAY);
 		expect(row).toMatchObject({ ready: false, since: '', at: 1, done: 0, level: 'Training' });
 	});
 
