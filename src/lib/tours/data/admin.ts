@@ -294,6 +294,11 @@ export const adminTours: Tour[] = [
 				'Sign off is one press, for the day they were on the job. Undo puts it back.'
 			),
 			at(
+				'training-now',
+				'Who is on the way',
+				'Everybody else with a step done, longest on one step first, so you can see who is stuck.'
+			),
+			at(
 				'training-main',
 				'Everybody, one job at a time',
 				'Who is learning and who is trained. Moving someone up signs off their step; it never moves anyone down.',
@@ -303,6 +308,11 @@ export const adminTours: Tour[] = [
 				'training-view',
 				'Levels, passed and assigned',
 				'The same menu has everybody in one table, who has passed a course, and what you have given people to learn.'
+			),
+			at(
+				null,
+				'Give somebody the next thing',
+				'Under Assigned you pick the people, and a guide or a course for them to do next.'
 			)
 		]
 	),

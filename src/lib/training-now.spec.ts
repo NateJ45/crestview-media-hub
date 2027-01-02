@@ -172,7 +172,7 @@ describe('the words', () => {
 		const l = { label: 'Camera', been: '', coming: '' };
 		expect(sundayWords({ ...l, been: '2026-12-27' })).toBe('On Camera Sun, Dec 27');
 		expect(sundayWords({ ...l, coming: '2027-01-10' })).toBe('Next on Camera Sun, Jan 10');
-		expect(sundayWords(l)).toBe('No day on Camera yet');
+		expect(sundayWords(l)).toBe('Needs a day on Camera first');
 	});
 });
 
