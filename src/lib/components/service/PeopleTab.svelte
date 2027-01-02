@@ -402,23 +402,24 @@
 		if (await need(f, 0, 1)) done();
 	}
 
-	// Who has not answered, for the whole day: an answer covers it, whichever service was pressed.
 	let reminding = $state.raw<{ rowId: string; team: string } | null>(null);
-	const waiting = $derived.by(() => {
-		const now = reminding;
-		if (!now) return [];
-		const reminded = leadData?.cards[`${now.rowId}|${now.team}`]?.reminded;
-		const blocks = people.services.filter((b) => b.rowId === now.rowId);
+	/** Who else of a team has not answered, for the whole day: one answer covers it, so the list is the
+	 *  same whichever of the day's services it was opened from. */
+	function waitingOn(rowId: string, team: string): RemindRow[] {
+		const card = past ? null : leadData?.cards[`${rowId}|${team}`];
+		if (!card) return [];
+		const blocks = people.services.filter((b) => b.rowId === rowId);
 		const by: Record<string, RemindRow> = {};
 		for (const b of blocks)
-			for (const s of b.cards.find((c) => c.team === now.team)?.seats ?? []) {
-				const name = s.mark === 'wait' ? seatOf(b, s)?.person : '';
+			for (const s of b.cards.find((c) => c.team === team)?.seats ?? []) {
+				const name = s.mark === 'wait' && !s.you ? seatOf(b, s)?.person : '';
 				if (!name) continue;
-				by[name] ??= { name, label: s.name, jobs: [], at: reminded?.[name] ?? '' };
+				by[name] ??= { name, label: s.name, jobs: [], at: card.reminded[name] ?? '' };
 				by[name].jobs.push(blocks.length > 1 ? `${s.job}, ${b.title}` : s.job);
 			}
 		return Object.values(by);
-	});
+	}
+	const waiting = $derived(reminding ? waitingOn(reminding.rowId, reminding.team) : []);
 	function openWaiting(b: ServiceBlock, c: TeamCard) {
 		reminding = { rowId: b.rowId, team: c.team };
 		show({
@@ -440,11 +441,12 @@
 	function teamItems(b: ServiceBlock, c: TeamCard) {
 		const card = cardOf(b, c);
 		if (!card) return [];
+		const left = waitingOn(b.rowId, c.team).length;
 		return [
 			{
-				label: nudgeWords(card.unanswered),
+				label: nudgeWords(left),
 				meta: card.nudgedAt ? `Reminded ${card.nudgedAt}` : undefined,
-				show: card.unanswered > 0 && !past,
+				show: left > 0,
 				onselect: () => openWaiting(b, c)
 			},
 			{ label: `Message ${c.label}`, show: !!card.room, onselect: () => message(b, c) },
@@ -651,7 +653,7 @@
 								<p class="tally">
 									<StatusChip state="state-confirmed" label="{c.yes} yes" variant="text" />
 									{#if c.filled > c.yes}
-										{#if cardOf(b, c)?.unanswered && !past}
+										{#if waitingOn(b.rowId, c.team).length}
 											<button
 												type="button"
 												class="pill wait tap-hit"
