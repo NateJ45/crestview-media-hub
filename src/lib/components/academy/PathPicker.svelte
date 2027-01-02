@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Which job's path to read: one cell per job with its icon, its colour edge, its name and
-	// how far along you are in words and a small segmented meter. One is picked at a time
+	// how far along you are in words, with a small segmented meter once a step is done. One is picked at a time
 	// (`value`, buttons with aria-pressed). Wide screens lay the cells out in a grid; a phone
 	// gets one row that scrolls sideways with a soft fade at the edge.
 	// `compact` (the page uses it under 720px): one 44px button, "Sound, 3 of 7 steps", that opens
@@ -68,7 +68,7 @@
 				>
 					{#snippet trailing()}
 						<span class="sheet-meter">
-							{#if !trained(p)}
+							{#if !trained(p) && p.done}
 								<SegMeter
 									value={p.done}
 									max={p.total}
@@ -102,7 +102,7 @@
 			>
 				<JobCell job={p.tone as Job} name={p.label} />
 				<span class="prog">
-					{#if !trained(p)}
+					{#if !trained(p) && p.done}
 						<SegMeter
 							value={p.done}
 							max={p.total}

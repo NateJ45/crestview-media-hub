@@ -1580,6 +1580,11 @@ computers, and Cloudflare's own figures. What had made it slower since the 11 De
   `scripts/page-weight.json`; `-- --list` prints every page. Over the limit, look for what can load
   late before you think of raising it. Two pages have a line of their own: a service date and a chat
   room.
+- **Code only some people press for comes late** (2027-01-02): `new Late(() => import(...))`
+  (`src/lib/late.svelte.ts`) asks for it with `soon()` once the page is idle and with `now()` when
+  something opens; `LatePart` draws it, grey lines first and "Try again" if it does not come. Ask with
+  `soon()` only where this person can use it: the People section's leader panels follow the leader
+  part, and the pick-a-person list is asked for only where the page shows a place they may fill.
 - **wrangler stays at 4.176.0** (2027-01-01): 4.176.2 and 4.177 send the same files less compressed from
   `wrangler dev`, which the Lighthouse job measures (`/try` 372 KB to 470 KB, score 0.76, floor 0.79).
   The live site is compressed by Cloudflare, not by this.
@@ -1594,7 +1599,7 @@ Script a first open sends (compressed), before > after the UI kit by the piece a
 window: `/my` 344 > 279 KB, a service date 432 > 386, a chat room 486 > 424, the live page 507 > 457.
 Styles on `/my` 67 > about 45 KB. The public home sends about 5 KB more script than before.
 
-Two more, 2027-01-02:
+Three more, 2027-01-02:
 
 - **The editor stays home.** A page that only reads (a guide's words, a canvas card) took the whole
   block editor with it through its index: My details 342 > 286 KB, a course in admin 319 > 263, an
@@ -1602,6 +1607,9 @@ Two more, 2027-01-02:
   433 > 418.
 - **The live page's crew chat** brings its room in only when there is a crew room to open
   (`components/live/LiveChat.svelte`): 465 > 337 KB, on the phone somebody holds backstage.
+- **The page editor** (`/admin/pages/[slug]`) opens on a list of sections, so the box for formatted
+  words and the QR code come after it: 335 > 278 KB. The box is fetched as soon as the page is up, so the
+  first section opened usually finds it there (`FieldForm.svelte`).
 
 Simulated phone (CPU 4x slower, 1.6 Mbit/s, 150 ms, local build, middle of three), first paint:
 
