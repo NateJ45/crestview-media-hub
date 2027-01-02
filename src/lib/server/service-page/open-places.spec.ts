@@ -159,6 +159,17 @@ describe('the jobs a leader may fill from the list', () => {
 		expect(await gaps([])).toEqual({});
 	});
 
+	it('counts a leader’s own teams by themselves, beside everyone’s', async () => {
+		const id = await openSound();
+		const av = await openOn(db, rows, TODAY, ['av']);
+		expect(av.own[id].open).toBeGreaterThan(0);
+		expect(av.own[id].total).toBeLessThan(av.places[id].total);
+		const all = await openOn(db, rows, TODAY, EVERY);
+		expect(all.places).toEqual(av.places);
+		expect(all.own).toEqual(all.places);
+		expect((await openOn(db, rows, TODAY, [])).own).toEqual({});
+	});
+
 	it('says who can’t and who was asked, by first name, to that team’s leader only', async () => {
 		const id = await openSound();
 		await db

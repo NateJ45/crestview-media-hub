@@ -7,20 +7,23 @@
 		keys: string[];
 		/** The job: the panel's title. */
 		job: string;
-		/** The date and the service, under it. */
-		where: string;
+		/** "Sun, Jan 3": under the title, and in what the toast says. */
+		day: string;
+		/** "Contemporary", "All day", or '' where the day has one service. */
+		at: string;
 		/** What the page marks as open while the panel is ("2027-01-03|Sound|Contemporary"). */
 		id: string;
 	}
 </script>
 
 <script lang="ts">
-	// Fills a place from a page that is not the date's own: the Services list, and "Needs you" on My
-	// Schedule (DESIGN.md "Open places you can press"). `open()` shows the shared side panel at once
-	// with the job and the date, reads who could take it, and draws the one list, `PickPeople`, whose
-	// writes go to that date's page. The page draws `ServicePanel` itself.
+	// Fills a place from a page that is not the date's own: the Services list (DESIGN.md "Open places
+	// you can press"). `open()` shows the shared side panel at once with the job and the date, reads
+	// who could take it, and draws the one list, `PickPeople`, whose writes go to that date's page.
+	// The page draws `ServicePanel` itself.
 	import { onDestroy, untrack } from 'svelte';
-	import { seatsNamed } from '#lib/open-jobs.js';
+	import { firstNames, seatsNamed } from '#lib/open-jobs.js';
+	import { reloadPage } from '#lib/reload.js';
 	import { neededWords, servicePath } from '#lib/service-page.js';
 	import LeadWait from './LeadWait.svelte';
 	import { LeadReader } from './lead-reader.svelte.js';
@@ -47,11 +50,20 @@
 		return open.length ? open : seats.filter((s) => s.saidNo).slice(0, 1);
 	});
 
+	// Somebody else filled it since the page was read: say who, and read the page again, once.
+	const taken = $derived(free.length ? '' : firstNames(seats.map((s) => s.person)));
+	let told: FillJob | null = null;
+	$effect(() => {
+		if (!taken || reader.phase !== 'ready' || told === job) return;
+		told = job;
+		void reloadPage();
+	});
+
 	export function open(j: FillJob) {
 		job = j;
 		servicePanel.show({
 			title: j.job,
-			subtitle: `${j.where}, ${neededWords(j.keys.length)}`,
+			subtitle: [j.day, j.at, neededWords(j.keys.length)].filter(Boolean).join(', '),
 			body
 		});
 		void reader.open(j.date);
@@ -85,9 +97,13 @@
 			seats={free}
 			all={reader.part?.seats}
 			path={servicePath(job.date)}
+			on="{job.job}, {job.day}"
 			quick
 			ondone={done}
 		/>
+	{:else if job && taken}
+		<p>{taken} {seats.length > 1 ? 'are' : 'is'} on it now.</p>
+		<p><a href={servicePath(job.date)}>Open {job.day}</a></p>
 	{:else}
 		<LeadWait {reader} />
 	{/if}

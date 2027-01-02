@@ -11,6 +11,8 @@ import { servicePanel } from './service-panel.svelte.js';
 
 export interface LeadResult {
 	ok: boolean;
+	/** What a refusal answered with: 409 is a change that somebody else got in first. */
+	status?: number;
 	message: string;
 	data: Record<string, unknown>;
 }
@@ -49,6 +51,7 @@ export async function postLead(
 	}
 	return {
 		ok: false,
+		status: result.status,
 		message: words || 'That did not go through. Please try again.',
 		data
 	};

@@ -222,6 +222,7 @@ describe('a write is guarded by who the page saw', () => {
 		expect((await slots(db))[0].slots.tradPro).toBe('Jamie');
 		const second = await run('fillNow', avLead, { id: SUNDAY, slot: 'tradPro', person: 'Robin' });
 		expect(second.status).toBe(409);
+		expect(second.data?.message).toBe('Jamie is on it now, so nothing was changed.');
 		expect((await slots(db))[0].slots.tradPro).toBe('Jamie');
 	});
 

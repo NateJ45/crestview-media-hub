@@ -91,7 +91,8 @@
 			rowId: d.id,
 			keys: j.keys,
 			job: j.job,
-			where: [dayOf(d), at || (d.special ? d.note : '')].filter(Boolean).join(', '),
+			day: dayOf(d),
+			at: at || (d.special ? d.note : ''),
 			id: gapId(d, at, j)
 		});
 	}

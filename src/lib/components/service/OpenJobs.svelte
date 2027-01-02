@@ -105,12 +105,14 @@
 		cursor: pointer;
 		transition: background-color var(--dur-1);
 	}
-	button:hover,
-	button[aria-expanded='true'] {
-		background: var(--warnbg);
+	@media (hover: hover) {
+		button:hover {
+			background: var(--warnbg);
+		}
 	}
 	button[aria-expanded='true'] {
 		border-style: solid;
+		background: var(--warnbg);
 	}
 	button:focus-visible {
 		outline: var(--ring-w-2) solid var(--acc);

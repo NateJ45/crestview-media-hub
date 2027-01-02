@@ -8,8 +8,8 @@
 	// a long one folds the last part and gets a field to find a name.
 	// Every button posts a write that already exists (`fillNow`, `slot`, `bandSlot`, `ask`,
 	// `withdraw`, `putOn`) with the person the page saw as `expected`, and every change has an Undo
-	// that is the same write back. Used by the service page's panel, Many weeks', the Services list's
-	// and My Schedule's "Needs you" (`FillPlace`).
+	// that is the same write back. Used by the service page's panel, Many weeks' and the Services
+	// list's (`FillPlace`).
 	// A team that keeps the same people all day ("Different people at each service" off) also offers
 	// the same job at the day's other services, ticked to start with, in the one write and one Undo.
 	import Icon from '#lib/components/Icon.svelte';
@@ -33,6 +33,7 @@
 		seats,
 		all = {},
 		path,
+		on = '',
 		quick = false,
 		ondone
 	}: {
@@ -42,6 +43,8 @@
 		all?: Record<string, LeadSeat>;
 		/** The service page the writes go to, when this is opened from another page (Many weeks). */
 		path?: string;
+		/** "Bass, Sun, Jan 3": said when someone is put on, where the page does not show the name. */
+		on?: string;
 		/** The page takes a filled job off its own list, so nobody waits here for its new data. */
 		quick?: boolean;
 		/** A change went in (the panel or sheet closes); `filled`: how many of `seats` have someone now. */
@@ -180,7 +183,7 @@
 					variant={anyway ? 'quiet' : 'secondary'}
 					size="sm"
 					disabled={busy}
-					onclick={() => write(p.name, `${p.label} is on it now.`)}
+					onclick={() => write(p.name, `${p.label} is on ${on || 'it now'}.`)}
 				>
 					{anyway ? 'Put on anyway' : 'Put on'}<span class="visually-hidden">, {p.label}</span>
 				</Button>
