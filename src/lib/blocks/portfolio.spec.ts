@@ -26,6 +26,31 @@ describe('the portfolio grid', () => {
 		expect(cellAt(1).shape).toBe('portrait');
 	});
 
+	it('puts two narrow pictures side by side on a phone, and never one beside a hole', () => {
+		const ids = Array.from({ length: WORK_MAX }, (_, i) => `p${i}`);
+		const wall = (n: number) =>
+			resolveWork(
+				ids.slice(0, n).map((i) => item(i)),
+				lib(ids)
+			);
+		const halves = (n: number) =>
+			wall(n)
+				.filter((w) => w.phone === 'half')
+				.map((w) => w.index);
+		expect(halves(14)).toEqual([1, 2, 5, 6, 9, 10]);
+		expect(halves(7)).toEqual([1, 2]);
+		expect(halves(5)).toEqual([1, 2]);
+		expect(halves(2)).toEqual([]);
+		for (let n = 1; n <= WORK_MAX; n++) {
+			const list = wall(n);
+			for (let i = 0; i < list.length; i++) {
+				if (list[i].phone !== 'half') continue;
+				expect(list[i + 1]?.phone).toBe('half');
+				expect([list[i].shape, list[++i].shape]).toEqual(['portrait', 'portrait']);
+			}
+		}
+	});
+
 	it('numbers the figures from 01', () => {
 		expect(figureOf(0)).toBe('01');
 		expect(figureOf(11)).toBe('12');

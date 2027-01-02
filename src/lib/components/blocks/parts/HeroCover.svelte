@@ -1,14 +1,16 @@
 <script lang="ts">
 	// The Worship page's first screen (public lift step 11, 2026-12-12): one photograph across the
-	// whole section with a dark gradient on the left behind a calm title, and the ways in (the band,
-	// the choir) named straight away as two ruled links in the worship colour. No film, no motion,
-	// nothing laid over the faces on the right. Every word is in the server render. Patterns from
+	// whole section with a dark gradient on the left behind a calm title, then the button, and the
+	// ways in (the band, the choir) as two ruled links. On a phone the picture has the top of the
+	// screen to itself and the words stand on the navy under it. No film, no motion, nothing laid
+	// over the faces. Every word is in the server render. Patterns from
 	// Details: a title set to one side over a full-width photograph (Pacome Pertant), a programme's
 	// ruled list of choices (EchoFi, Offforum). DESIGN.md "Worship programme page".
 	import { page } from '$app/state';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import type { HeroBlock } from '#lib/blocks/types.js';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { photoSrc, photoSrcset } from '#lib/content/photos.js';
 
@@ -43,18 +45,6 @@
 		<p class="kicker"><span class="bar" aria-hidden="true"></span>Worship</p>
 		<h1 id={headId}>{block.title}</h1>
 		{#if block.lede}<p class="lede">{block.lede}</p>{/if}
-		{#if ways.length}
-			<ul class="ways" aria-label="Ways in">
-				{#each ways as w, i (i)}
-					<li>
-						<a class="way" href={w.href}>
-							<span class="wname">{w.label}</span>
-							<span class="wtext">{w.text}</span>
-						</a>
-					</li>
-				{/each}
-			</ul>
-		{/if}
 		{#if primary || second}
 			<div class="act">
 				{#if primary}
@@ -65,6 +55,19 @@
 				{/if}
 			</div>
 		{/if}
+		{#if ways.length}
+			<ul class="ways" aria-label="Ways in">
+				{#each ways as w, i (i)}
+					<li>
+						<a class="way" href={w.href}>
+							<span class="wname">{w.label}</span>
+							<span class="wtext">{w.text}</span>
+							<span class="wgo" aria-hidden="true"><Icon name="arrow-down" size={18} /></span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 	</div>
 </section>
 
@@ -72,12 +75,15 @@
 	.cover {
 		position: relative;
 		isolation: isolate;
-		display: grid;
-		align-items: end;
+		/* A phone: the picture keeps the top, and the words start where it has faded to navy. On a
+		   short phone it gives way, so the button still stands clear of the Dock. */
+		--cover-pic: clamp(
+			12rem,
+			100svh - 24rem,
+			40svh
+		); /* raw-ok: the picture's share of a phone screen */
 		width: 100%;
-		min-height: min(44rem, 100svh);
-		padding: calc(var(--topline-h) + var(--pub-section-tight)) var(--pub-gutter)
-			var(--pub-section-tight);
+		padding: calc(var(--cover-pic) - var(--s-10)) var(--pub-gutter) var(--pub-section-tight);
 		background: var(--pub-stage);
 		color: var(--pub-on-stage);
 		overflow: clip;
@@ -85,7 +91,8 @@
 	}
 	.pic {
 		position: absolute;
-		inset: 0;
+		inset: 0 0 auto;
+		height: var(--cover-pic);
 		background: var(--pub-stage);
 	}
 	.pic img {
@@ -98,11 +105,25 @@
 	.pic :global(.photo) {
 		border-radius: 0;
 	}
-	/* An even dark wash on a phone; from 720px a gradient on the left only (below). */
+	/* On a phone the picture is clear in the middle: dark under the corners, gone to navy at its
+	   foot. From 720px a gradient on the left only (below). */
 	.shade {
 		position: absolute;
-		inset: 0;
-		background: color-mix(in srgb, var(--pub-stage) 78%, transparent);
+		inset: 0 0 auto;
+		height: calc(var(--cover-pic) + 1px);
+		background:
+			linear-gradient(
+				to top,
+				var(--pub-stage) 0%,
+				color-mix(in srgb, var(--pub-stage) 88%, transparent) 16%,
+				color-mix(in srgb, var(--pub-stage) 24%, transparent) 42%,
+				transparent 62%
+			),
+			linear-gradient(
+				to bottom,
+				color-mix(in srgb, var(--pub-stage) 64%, transparent),
+				transparent 42%
+			);
 	}
 	.words {
 		position: relative;
@@ -150,18 +171,20 @@
 		list-style: none;
 		margin: var(--s-2) 0 0;
 		padding: 0;
-		display: grid;
-		gap: var(--s-2);
 		width: 100%;
 		max-width: 34rem;
 	}
 	.ways li {
 		border-top: var(--ring-w-1) solid color-mix(in srgb, var(--pub-on-stage) 30%, transparent);
+	}
+	.ways li:last-child {
 		border-bottom: var(--ring-w-1) solid color-mix(in srgb, var(--pub-on-stage) 30%, transparent);
 	}
 	.way {
 		display: grid;
-		gap: var(--s-1);
+		grid-template-columns: minmax(0, 1fr) auto;
+		column-gap: var(--s-4);
+		row-gap: var(--s-1);
 		min-height: var(--tap);
 		padding-block: var(--s-3);
 		color: inherit;
@@ -173,8 +196,24 @@
 		letter-spacing: var(--track-head);
 	}
 	.wtext {
+		grid-row: 2;
 		font-size: var(--t-sm);
+		text-wrap: pretty;
 		color: var(--pub-quiet-on-stage);
+	}
+	.wgo {
+		display: inline-flex;
+		grid-area: 1 / 2 / span 2;
+		align-self: center;
+		color: var(--pub-quiet-on-stage);
+	}
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		.wgo {
+			transition: transform var(--dur-2) var(--ease-out);
+		}
+		.way:hover .wgo {
+			transform: translateY(2px);
+		}
 	}
 	.way:hover .wname,
 	.way:focus-visible .wname {
@@ -194,13 +233,29 @@
 
 	@media (min-width: 640px) {
 		.way {
-			grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
-			gap: var(--s-4);
+			grid-template-columns: minmax(0, 7rem) minmax(0, 1fr) auto;
 			align-items: baseline;
+		}
+		.wtext {
+			grid-row: auto;
+		}
+		.wgo {
+			grid-area: auto;
 		}
 	}
 	/* The dark side: solid behind the words, gone by the right, so the picture stays clear. */
 	@media (min-width: 720px) {
+		.cover {
+			display: grid;
+			align-items: end;
+			min-height: min(44rem, 100svh);
+			padding-top: calc(var(--topline-h) + var(--pub-section-tight));
+		}
+		.pic,
+		.shade {
+			inset: 0;
+			height: auto;
+		}
 		.shade {
 			background:
 				linear-gradient(
