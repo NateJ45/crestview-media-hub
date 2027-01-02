@@ -264,17 +264,18 @@
 			: [])
 	]);
 	// The teams that are somebody else's to add to, each with its leaders' names and a note to them
-	// ("Who can"), so "Add person" never leaves a team out without a word.
+	// ("Who can"), so "Add person" never leaves a team out without a word. Three names or more would
+	// wrap the line, and the note itself says them all.
 	const askItems = $derived(
 		teams
 			.filter(
 				(t) =>
-					!mayDo(page.data.myRoles, 'people', t.id) &&
-					mayWrite(t.id, 'people', page.data.whoLeads) &&
-					leadNames(t.id, 'people', page.data.whoLeads).length
+					!mayDo(page.data.myRoles, 'people', t.id) && mayWrite(t.id, 'people', page.data.whoLeads)
 			)
-			.map((t) => ({
-				label: `${teamInWords(t.id)}: ask ${namesInWords(leadNames(t.id, 'people', page.data.whoLeads))}`,
+			.map((t) => ({ t, names: leadNames(t.id, 'people', page.data.whoLeads) }))
+			.filter(({ names }) => names.length)
+			.map(({ t, names }) => ({
+				label: `${teamInWords(t.id)}: ask ${names.length > 2 ? 'its leaders' : namesInWords(names)}`,
 				onselect: () => writeToLeads({ can: 'people', team: t.id })
 			}))
 	);
