@@ -81,7 +81,7 @@ describe('barActions', () => {
 		const a = barActions('unsaved');
 		expect(a.saveDraft.enabled).toBe(true);
 		expect(a.publish.enabled).toBe(true);
-		expect(a.preview.enabled).toBe(true);
+		expect(a.preview?.enabled).toBe(true);
 	});
 
 	it('builtin: nothing to save or publish, with a reason', () => {
@@ -113,7 +113,7 @@ describe('barActions', () => {
 		expect(a.saveDraft.enabled).toBe(false);
 		expect(a.publish.enabled).toBe(false);
 		expect(a.publish.reason).toContain('Archived');
-		expect(a.preview.enabled).toBe(true);
+		expect(a.preview?.enabled).toBe(true);
 	});
 
 	it('someone who cannot publish never gets Publish, but can still save', () => {
@@ -136,18 +136,14 @@ describe('barActions', () => {
 		expect(barActions('draft', {}).publish.enabled).toBe(true);
 	});
 
-	it('a screen with no preview gets a disabled Preview with a reason, in every state', () => {
-		for (const k of ALL) {
-			const a = barActions(k, { hasPreview: false });
-			expect(a.preview.enabled).toBe(false);
-			expect(a.preview.reason).not.toBe('');
-		}
+	it('a screen with no preview gets no Preview button, in every state', () => {
+		for (const k of ALL) expect(barActions(k, { hasPreview: false }).preview).toBeNull();
 	});
 
 	it('every disabled action carries a reason and every enabled one none', () => {
 		for (const k of ALL) {
 			for (const act of Object.values(barActions(k))) {
-				expect(act.enabled ? act.reason === '' : act.reason !== '').toBe(true);
+				expect(act?.enabled ? act.reason === '' : !!act?.reason).toBe(true);
 			}
 		}
 	});
