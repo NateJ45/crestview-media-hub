@@ -18,6 +18,10 @@
 	import SuggestFix from '#lib/components/feedback/SuggestFix.svelte';
 	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
 	import ReadingTrack from '#lib/components/wiki/ReadingTrack.svelte';
+	import EditArea from '#lib/components/wiki/EditArea.svelte';
+	import EditingCard from '#lib/components/wiki/EditingCard.svelte';
+	import EditLink from '#lib/components/wiki/EditLink.svelte';
+	import GuideFacts from '#lib/components/wiki/GuideFacts.svelte';
 	import { Badge, Button, Card, ListRow, PageAside, Sheet } from '#lib/components/ui/index.js';
 	import { CHECKING_CHIP, trainerById } from '#lib/trainers.js';
 	import { contentsOf, worthContents } from '#lib/page-aside.js';
@@ -26,16 +30,11 @@
 	import { JOBS, areaLabel } from '#lib/wiki/types.js';
 	import SourceDocs from '#lib/components/library/SourceDocs.svelte';
 	import SharePanel from '#lib/components/SharePanel.svelte';
-	import { tick, type Component, type ComponentProps } from 'svelte';
-	import { goto, invalidate } from '$app/navigation';
 	import { page as route } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import { assignHref } from '#lib/learning-assign.js';
-	import { toast } from '#lib/toast.svelte.js';
-	import { keepPlace, placeIn, type Place } from '#lib/wiki/place.js';
-	import { openWords, type OpenWords } from '#lib/wiki/words.js';
+	import { EditHere } from '#lib/wiki/edit-here.svelte.js';
 	// The type only: the editor itself comes in when someone presses Edit.
-	import type GuideWords from '#lib/components/wiki/GuideWords.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -70,66 +69,22 @@
 		void pageId;
 		wikiUi.shareOpen = false;
 		helped = null;
-		words = null;
+		edit.close();
 	});
 
-	// "Edit" turns the words into the writing area where they stand (wiki/GuideWords, DESIGN.md
-	// "Edit on the guide"). The link still goes to the full editor: with no script, in a new tab,
-	// and for a guide whose changes are not published yet.
-	const fullEditor = $derived(`/admin/wiki/${p.id}?from=guide`);
-	let words = $state.raw<OpenWords | null>(null);
-	let Editor = $state.raw<Component<ComponentProps<typeof GuideWords>> | null>(null);
-	let opening = $state(false);
-	let bodyEl = $state<HTMLElement>();
-	let place: Place | null = null;
-
-	/** A plain press edits here; with a modifier key the link opens the full editor as links do. */
-	function editHere(e: MouseEvent) {
-		if (e.ctrlKey || e.metaKey || e.shiftKey || e.button > 0) return;
-		e.preventDefault();
-		void edit();
-	}
+	// "Edit" turns the words into the writing area where they stand (wiki/edit-here.svelte.ts,
+	// DESIGN.md "Edit on the guide").
+	const edit = new EditHere(() => ({
+		id: p.id,
+		what: 'guide',
+		full: `/admin/wiki/${p.id}?from=guide`
+	}));
 	// The phone's Contents sheet has the same Edit (wiki/GuideBar).
 	$effect(() => {
 		if (!wikiUi.editAsked) return;
 		wikiUi.editAsked = false;
-		void edit();
+		void edit.start();
 	});
-	async function edit() {
-		if (opening || words) return;
-		opening = true;
-		const id = p.id;
-		try {
-			const [got, mod] = await Promise.all([
-				openWords(id),
-				import('#lib/components/wiki/GuideWords.svelte')
-			]);
-			if (id !== p.id) return;
-			if (got.ok) {
-				place = placeIn(bodyEl);
-				Editor = mod.default;
-				words = got.words;
-			} else if (got.full) await goto(fullEditor);
-			else toast.show({ message: got.message, tone: 'error' });
-		} catch {
-			// The editor itself did not load: the full one is a page of its own.
-			await goto(fullEditor);
-		} finally {
-			opening = false;
-		}
-	}
-	async function doneEditing(published: boolean) {
-		if (published) await invalidate('guide:words');
-		if (!words) return;
-		const back = placeIn(editorEl);
-		words = null;
-		await tick();
-		keepPlace(() => bodyEl, back);
-		[...document.querySelectorAll<HTMLElement>('[data-edit] a')]
-			.find((a) => a.offsetParent)
-			?.focus({ preventScroll: true });
-	}
-	let editorEl = $state<HTMLElement>();
 
 	// The answer is counted (counts only, never who) so coordinators can see which guides to
 	// improve on /admin/report. Counting must never get in the way of reading.
@@ -228,7 +183,7 @@
 			</p>
 		{/if}
 
-		{#if !words}
+		{#if !edit.words}
 			<GuideCover
 				{look}
 				{section}
@@ -236,37 +191,21 @@
 			/>
 			<h1>{p.title}</h1>
 			{#if p.summary}<p class="lede">{p.summary}</p>{/if}
-			<div class="under" class:bare={!jobs.length && !data.canEdit}>
-				<p class="meta" class:bare={!jobs.length}>
-					{#each jobs as j (j.id)}<Badge tone={j.tone}>{j.label}</Badge>{/each}
-					<span class="edited">
-						<Icon name="clock" size={16} />{data.minutes} min read · {editedLine(
-							p.updatedAt,
-							p.updatedBy
-						)}
-					</span>
-				</p>
-				{#if data.canEdit}
-					<!-- By the title while the aside is folded; first in the aside, which stays in view,
-					     when it is beside the guide. -->
-					<span class="pa-folded-only" data-edit>
-						<a class="tool edit" href={fullEditor} aria-busy={opening} onclick={editHere}>
-							<Icon name="edit" size={18} />{opening ? 'Opening' : 'Edit this guide'}
-						</a>
-					</span>
-				{/if}
-			</div>
+			{#snippet editByTitle()}
+				<!-- By the title while the aside is folded; first in the aside, which stays in view, when
+				     it is beside the guide. -->
+				<span class="pa-folded-only"><EditLink {edit} /></span>
+			{/snippet}
+			<GuideFacts
+				{jobs}
+				edited="{data.minutes} min read · {editedLine(p.updatedAt, p.updatedBy)}"
+				action={data.canEdit ? editByTitle : undefined}
+			/>
 		{/if}
 	</header>
 
-	{#if words && Editor}
-		<div bind:this={editorEl}>
-			{#key words}
-				<Editor id={p.id} {words} {place} ondone={doneEditing} />
-			{/key}
-		</div>
-	{:else}
-		<div class="words" bind:this={bodyEl}>
+	<EditArea {edit}>
+		<div class="words" bind:this={edit.body}>
 			{#if data.track}
 				<ReadingTrack
 					page={p.id}
@@ -361,32 +300,18 @@
 				{/if}
 			</nav>
 		{/if}
-	{/if}
+	</EditArea>
 
 	{#snippet aside()}
-		{#if words}
-			<Card class="pa-beside-only" title="Editing" pad="md">
-				<p class="help-p">
-					Change any words, then Publish. The team keeps the old version until you do. Who it is
-					for, symptoms and history are in the full editor.
-				</p>
-				<div class="pa-acts">
-					<Button variant="quiet" icon="edit" href={fullEditor}>Open the full editor</Button>
-				</div>
-			</Card>
+		{#if edit.words}
+			<EditingCard {edit}>Who it is for, symptoms and history are in the full editor.</EditingCard>
 		{:else}
 			<!-- With no trainer link the card holds only the beside-only tools, so it folds away with them. -->
 			<Card class={trainer ? '' : 'pa-beside-only'} title="This guide" pad="md">
 				<!-- Print, share, checklist and edit are in the header tools while folded; the trainer link stays. -->
 				<div class="pa-beside-only">
 					<div class="pa-acts">
-						{#if data.canEdit}
-							<span data-edit>
-								<Button variant="secondary" full icon="edit" href={fullEditor} onclick={editHere}>
-									{opening ? 'Opening' : 'Edit this guide'}
-								</Button>
-							</span>
-						{/if}
+						{#if data.canEdit}<EditLink {edit} full />{/if}
 						<Button variant="secondary" full icon="print" onclick={print}>Print</Button>
 						<Button variant="secondary" full icon="link" onclick={share}>Share</Button>
 						{#if checklist}
@@ -484,29 +409,6 @@
 			color: var(--acc);
 		}
 	}
-	.tool.edit {
-		color: var(--acc);
-		box-shadow: var(--ring-firm);
-		margin-left: var(--s-1);
-	}
-	/* Under the title: what it is for and when it was edited, and a leader's Edit at the far end
-	   (on its own on a phone, where the edited line waits at the end of the guide). */
-	.under {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-1) var(--s-3);
-		margin: var(--s-3) 0 0;
-		padding-bottom: var(--s-3);
-	}
-	.under.bare {
-		display: none;
-	}
-	.under .tool.edit {
-		margin-left: 0;
-		background: var(--sf);
-	}
 	.tool:focus-visible {
 		outline: 3px solid var(--sky);
 		outline-offset: 2px;
@@ -547,42 +449,13 @@
 		color: var(--ink2);
 		max-width: 62ch;
 	}
-	.meta {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-1) var(--s-3);
-		margin: 0;
-		font-size: var(--t-sm);
-		color: var(--ink2);
-	}
-	/* Phones: title, summary, body, with nothing between. Job badges only when there are any;
-	   the edited line waits at the end of the guide. */
-	.meta.bare,
-	.meta .edited {
-		display: none;
-	}
+	/* Phones: when it was edited waits at the end of the guide (wiki/GuideFacts). */
 	.edited-end {
 		margin: 0;
 		font-size: var(--t-sm);
 		color: var(--ink2);
 	}
 	@media (min-width: 1024px) {
-		.under,
-		.under.bare {
-			display: flex;
-			padding-bottom: var(--s-4);
-			border-bottom: 1px solid var(--ln);
-		}
-		.meta,
-		.meta.bare {
-			display: flex;
-		}
-		.meta .edited {
-			display: inline-flex;
-			align-items: center;
-			gap: var(--s-1h);
-		}
 		.edited-end {
 			display: none;
 		}

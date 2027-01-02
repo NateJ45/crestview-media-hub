@@ -16,11 +16,17 @@
 
 	let {
 		id,
+		what = 'guide',
+		note = 'The team sees this when you publish',
 		words,
 		place = null,
 		ondone
 	}: {
 		id: string;
+		/** What people call it: a lesson's words are a guide page underneath. */
+		what?: 'guide' | 'lesson';
+		/** One line beside Publish. */
+		note?: string;
 		words: OpenWords;
 		/** Where the reader was, so the same part stays in front of them. */
 		place?: Place | null;
@@ -105,14 +111,14 @@
 	};
 </script>
 
-<section class="gw" bind:this={root} tabindex="-1" aria-label="Editing this guide">
+<section class="gw" bind:this={root} tabindex="-1" aria-label="Editing this {what}">
 	<BlockEditor
 		bind:value={body}
 		bind:mode
 		links={words.links}
 		upload={uploadWikiPicture}
 		maxImageBytes={WIKI_LIMITS.assetBytes}
-		label="The guide's words"
+		label="The {what}'s words"
 	>
 		{#snippet lead()}
 			<div class="lead">
@@ -129,7 +135,7 @@
 					class="sum"
 					rows="1"
 					aria-label="Summary, one line under the title"
-					placeholder="One line on what this guide is for"
+					placeholder="One line on what this {what} is for"
 					maxlength={WIKI_LIMITS.summary}
 					value={summary}
 					oninput={(e) => (summary = e.currentTarget.value.replace(/\s*\n\s*/g, ' '))}
@@ -138,7 +144,7 @@
 		{/snippet}
 	</BlockEditor>
 	<ActionBar
-		label="Editing this guide"
+		label="Editing this {what}"
 		primary={{
 			label: 'Publish',
 			icon: 'check',
@@ -149,14 +155,14 @@
 			disabledReason: 'Tap any words to change them'
 		}}
 		secondary={{ label: 'Cancel', onclick: cancel }}
-		note="The team sees this when you publish"
+		{note}
 	/>
 </section>
 
 <ConfirmSheet
 	bind:open={asking}
 	title="Throw away your changes?"
-	body="The guide stays as the team sees it now."
+	body="The {what} stays as the team sees it now."
 	confirmLabel="Throw them away"
 	cancelLabel="Keep writing"
 	onconfirm={throwAway}

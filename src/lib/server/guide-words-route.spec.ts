@@ -56,6 +56,28 @@ const revisions = () =>
 		.prepare('SELECT note, edited_by FROM wiki_revisions WHERE page_id = ? ORDER BY id')
 		.all(id) as { note: string; edited_by: string }[];
 
+describe('a course lesson, for "Edit this lesson"', () => {
+	it('is a guide page underneath: a leader publishes it, it stays a lesson, and a worship leader may not', async () => {
+		const made = await createPage(
+			env.DB,
+			{ title: 'A tour of the booth', summary: 'Look round', body: BODY, area: 'course' },
+			'Sam'
+		);
+		if (!made.ok) throw new Error('no lesson');
+		const lesson = made.page.id;
+		const read = await ask('GET', lesson, ['coordinator']);
+		expect(read.status).toBe(200);
+		const { title, summary, body, base } = read.body;
+		const sent = { title, summary, body: `${body}\n\nMind the step.`, base };
+		expect((await ask('POST', lesson, ['worship:lead'], sent)).status).toBe(403);
+		expect((await ask('POST', lesson, ['volunteer'], sent)).status).toBe(403);
+		expect((await ask('POST', lesson, ['coordinator'], sent)).status).toBe(200);
+		const now = await getPageBySlug(env.DB, made.page.slug);
+		expect(now?.area).toBe('course');
+		expect(now?.body).toContain('Mind the step.');
+	});
+});
+
 beforeEach(async () => {
 	env.DB = memoryD1();
 	const made = await createPage(

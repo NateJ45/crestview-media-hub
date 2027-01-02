@@ -21,7 +21,7 @@ function scrollerOf(el: Element): Element | Window {
 /** A heading's own words: a guide's has a "copy link" button beside them (`.h-text` is the words). */
 const clean = (el: Element) =>
 	((el.querySelector('.h-text') ?? el).textContent ?? '').replace(/\s+/g, ' ').trim();
-const headings = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>('h2, h3')];
+const headings = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('h2, h3')];
 
 const scrolled = (by: Element | Window) => (by instanceof Window ? by.scrollY : by.scrollTop) > 0;
 
@@ -29,7 +29,7 @@ const scrolled = (by: Element | Window) => (by instanceof Window ? by.scrollY : 
  * The heading being read under `root`: the last one above the reading line, or the first one just
  * under it. Null at the very top of the page, where the title should stay in view.
  */
-export function placeIn(root: ParentNode | null | undefined, line = 0.4): Place | null {
+export function placeIn(root: HTMLElement | null | undefined, line = 0.4): Place | null {
 	if (!root) return null;
 	const all = headings(root);
 	if (!all.length || !scrolled(scrollerOf(all[0]))) return null;
@@ -47,7 +47,7 @@ export function placeIn(root: ParentNode | null | undefined, line = 0.4): Place 
  * Moves the page so `place` is where it was. The new words may still be loading, so it looks again
  * each frame for a moment; a touch, a wheel or a key by the person ends it. Returns the clean-up.
  */
-export function keepPlace(root: () => ParentNode | null | undefined, place: Place | null) {
+export function keepPlace(root: () => HTMLElement | null | undefined, place: Place | null) {
 	if (!place) return () => {};
 	// The writing area can be slow to arrive on a phone, so the time to settle starts once the
 	// heading is there; after twenty seconds without it, leave the page alone.

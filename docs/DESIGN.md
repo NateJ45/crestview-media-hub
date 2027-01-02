@@ -4426,12 +4426,17 @@ first in the aside where that stays in view, and in the phone's Contents sheet, 
 anywhere in a long guide), change the words, Publish. The title, summary and words become the writing area where
 they stand, in the guide's own type, with the same heading at the same height on the screen
 (`src/lib/wiki/place.ts`, both ways); the toolbar is one row there (only Picture, Boxes
-and More keep their words; the rest keep icon, tooltip and name, a container rule in `BlockEditor`); one docked `ActionBar` holds Cancel and Publish. Publish asks
+and More keep their words, the rest icon, tooltip and name, and Help moves into More: a container rule in `BlockEditor`); one docked `ActionBar` holds Cancel and Publish. Publish asks
 nothing: the history's note is worked out from what changed, and the toast has Undo. Leaving with
 changes asks first. While it is open the page shows nothing else to do: the help card, sources, and
 previous and next step aside. The editor is brought in by the press, never with the page (the first
 load of a guide must not grow). Anything else about a guide (jobs, area, symptoms, drafts, history)
-stays in the full editor, and a guide with changes waiting opens there by itself. References
+stays in the full editor, and a guide with changes waiting opens there by itself. **On a lesson**
+(`/my/learn/c/<course>/<lesson>`) it is the same: "Edit this lesson" in the header, "Edit the course" as
+the quiet link beside it, and the check, the links and the docked foot step aside, so there is never a
+second action bar. When a lesson reads straight from a library guide the bar says that both change. Both pages are
+built from `EditHere` (`src/lib/wiki/edit-here.svelte.ts`) with `wiki/EditLink`, `wiki/EditArea` and
+`wiki/EditingCard`; a third place uses the same four and never its own copy. References
 (patterns only): Plain's article page, edited in its own layout; Intercom's article panel; Planning
 Center Services, where a row is changed where it stands.
 
