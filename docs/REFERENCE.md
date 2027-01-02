@@ -29,6 +29,25 @@ npm run check:realtime   # type-check the sidecar
 npm run db:migrate       # apply D1 migrations (remote)
 ```
 
+### Cloudflare adapter 10
+
+Held at 9 (2027-01-01); Dependabot skips new majors. Version 10 drops `wrangler.jsonc` for `cloudflare.config.ts`
+and the `cf` command, which Cloudflare still calls beta. The adapter itself depends on release candidates of
+`@cloudflare/config` and `@cloudflare/vite-plugin`. Nothing in it is needed here yet.
+
+Look again when `cf` and those two packages have stable releases. Then, on a branch:
+
+1. `npx cf migrate --dry-run`, then `npx cf migrate`, and resolve each `TODO(@cloudflare)` in the new file.
+2. `vite.config.ts`: `platformProxy: { remoteBindings: false }` becomes `remoteBindings: false`. It also reads
+   `REALTIME_URL` out of `wrangler.jsonc` for the security policy.
+3. Move everything else that reads `wrangler.jsonc`: `deploy.yml` and `health.yml` (`PUBLIC_ORIGIN`),
+   `lighthouse-config.mjs`, `booth-import.mjs`, `restore-backup.mjs`, `cron-team-seats.spec.ts`, and the
+   `gen`, `types:check`, `preview` and `db:migrate` scripts. Find them with `git grep wrangler.jsonc`.
+4. `cf` does not read a migrations folder from the config. Pass `--dir migrations` to `cf d1 migrations apply`.
+5. Keep the database bookmark step in `deploy.yml` working before the first deploy, and not in the days before a Sunday.
+
+The realtime sidecar has its own config and can stay on wrangler.
+
 ## Browser checks (e2e)
 
 Five Playwright scripts drive a local build in fixture mode: `npm run ui:space` (public spacing, DESIGN.md "Spacing system and the spacing audit"), `npm run ui:align` (signed-in alignment at 1280, 375, 768 and 1440, DESIGN.md "Alignment and rhythm"), `npm run ui:walk` (the width walk, below), `npm run ui:a11y` (the WCAG 2.2 AA scan, below) `node scripts/pwa-check.mjs` (install and offline, "Install and push" below) and `node scripts/context-menu-check.mjs --url <local> --volunteer <cookie>` (the context menu, DESIGN.md "Context menus": right-click, the keys, Shift and selected text keeping the browser's menu, the long-press sheet at 390px; it needs `dev:seed`). `ui:align`, `ui:walk` and `ui:a11y` open the same signed-in pages, listed once in `scripts/ui-routes.mjs` (48 for the volunteer Sam, 69 for the leader Pat): a new main page goes there, with one record page the dev seed fills (a room, a gallery, a map), and never an address that only redirects or that the person may not open, because the walk fails on both. There is no `@playwright/test` suite and Playwright is not a dependency: the scripts take the project's copy, else the global install.
