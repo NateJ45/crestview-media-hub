@@ -358,6 +358,14 @@
 	// One team to add to: its form is one press away, and names who to ask about the others.
 	const addOne = $derived(addItems.length === 1 ? addItems[0] : null);
 	const addMenuItems = $derived([...addItems, ...(picked ? [] : askItems)]);
+	// Whoever keeps one team's jobs adds one from the list of everybody, one press from its box. On the
+	// team itself the card has the button already.
+	const jobTeams = $derived(teams.filter((t) => t.each !== null && data.manages?.includes(t.id)));
+	const newJob = $derived(
+		directory && view === 'team' && !picked && jobTeams.length === 1
+			? { label: 'Add a job', href: `/my/team/people?team=${jobTeams[0].id}&newjob=1` }
+			: null
+	);
 
 	const shown = $derived(
 		sortPeople(filterPeople(data.people, team?.id ?? null, query, job, status), team?.id)
@@ -398,7 +406,7 @@
 	// Keeps the team in the address while the profile opens and closes.
 	function withWho(name: string | null) {
 		const url = new URL(page.url.href);
-		for (const k of ['open', 'add', 'from']) url.searchParams.delete(k);
+		for (const k of ['open', 'add', 'from', 'newjob']) url.searchParams.delete(k);
 		if (name === null) url.searchParams.delete('who');
 		else url.searchParams.set('who', name);
 		return url.pathname + url.search;
@@ -420,7 +428,7 @@
 	});
 	function withJob(key: string | null) {
 		const url = new URL(page.url.href);
-		url.searchParams.delete('who');
+		for (const k of ['who', 'newjob']) url.searchParams.delete(k);
 		if (key === null) url.searchParams.delete('open');
 		else url.searchParams.set('open', key);
 		return url.pathname + url.search;
@@ -483,7 +491,7 @@
 			: ownList?.add
 				? { label: 'Add person', icon: 'plus', onclick: () => (deskAdd = true) }
 				: undefined}
-		actions={mayAdd && !addOne ? addMenu : avTable ? joinLink : undefined}
+		actions={mayAdd && !addOne ? addMenu : avTable ? joinLink : newJob ? jobLink : undefined}
 		phoneMenu={mayAdd && !addOne
 			? [
 					...addItems.map((i) => ({ ...i, label: `Add to: ${i.label}` })),
@@ -491,10 +499,15 @@
 				]
 			: avTable
 				? [{ label: 'Copy join link', onselect: copyJoinLink }]
-				: undefined}
+				: newJob
+					? [newJob]
+					: undefined}
 	/>
 	{#snippet addMenu()}
 		<Menu label="Add person" items={addMenuItems} />
+	{/snippet}
+	{#snippet jobLink()}
+		<Button variant="quiet" icon="plus" href={newJob?.href}>Add a job</Button>
 	{/snippet}
 	{#snippet joinLink()}
 		<Button type="button" variant="quiet" icon="link" onclick={copyJoinLink}>Copy join link</Button>
@@ -569,6 +582,8 @@
 						marks={data.manages?.includes(team.id)}
 						jobHref={withJob}
 						personHref={withWho}
+						naming={page.url.searchParams.get('newjob') === '1'}
+						onnamed={() => void goto(withWho(null), { ...stay, replaceState: true })}
 						onjob={(key) => void goto(withJob(key), stay)}
 					/>
 				{/key}

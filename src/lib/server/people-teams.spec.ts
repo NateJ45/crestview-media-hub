@@ -458,8 +458,12 @@ it('a job added in the hub shows on whoever can do it, in the list and in the ta
 });
 
 it('every team has the same card, and a volunteer’s has no controls', async () => {
-	const { people, teams, manages } = await load('admin');
-	const html = (t: (typeof teams)[number], marked: readonly string[] = []) =>
+	const { people: all, teams, manages } = await load('admin');
+	// Riley leads AV, which the card says to everybody, and the youth, which it says to nobody.
+	const people = all.map((p) =>
+		p.rota === 'Riley' ? { ...p, teams: ['av', 'youth'], leads: ['av', 'youth'] } : p
+	) as DirectoryPerson[];
+	const html = (t: (typeof teams)[number], marked: readonly string[] = [], naming = false) =>
 		render(TeamCard, {
 			props: {
 				team: t,
@@ -467,6 +471,7 @@ it('every team has the same card, and a volunteer’s has no controls', async ()
 				marks: marked.includes(t.id),
 				jobHref: (key: string) => `/my/team/people?open=${key}`,
 				personHref: (rota: string) => `/my/team/people?who=${rota}`,
+				naming,
 				onjob: () => {}
 			}
 		}).body;
@@ -481,6 +486,11 @@ it('every team has the same card, and a volunteer’s has no controls', async ()
 		// Welcome and Kitchen have no jobs yet.
 		expect(card.includes('/my/team/people?open=')).toBe(['av', 'creative'].includes(t.id));
 	}
+	// "Add a job" in the page's header leads here with the box already open.
+	const box = /<input[^>]*aria-label="the name of the new AV job"/;
+	const own = teams.find((t) => t.id === 'av')!;
+	expect(html(own, manages)).not.toMatch(box);
+	expect(html(own, manages, true)).toMatch(box);
 	const plain = (await load('volunteer')).teams;
 	expect(plain.map((t) => t.id)).toEqual(['av', 'creative', 'worship', 'youth']);
 	// Who leads a team is the one thing to press, for everybody: each name opens that person.

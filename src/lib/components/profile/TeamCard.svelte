@@ -22,6 +22,8 @@
 		marks = false,
 		jobHref,
 		personHref,
+		naming = false,
+		onnamed,
 		onjob
 	}: {
 		team: PeopleTeam;
@@ -31,6 +33,9 @@
 		jobHref: (key: string) => string;
 		/** This page with that person's panel open. */
 		personHref: (rota: string) => string;
+		/** The header's "Add a job" led here: its box is open. `onnamed`: shut again with nothing added. */
+		naming?: boolean;
+		onnamed?: () => void;
 		onjob: (key: string) => void;
 	} = $props();
 
@@ -72,78 +77,84 @@
 	let saving = $state(false);
 </script>
 
-<section class="card" aria-labelledby="team-card-h">
-	<div class="who">
-		<h2 id="team-card-h">{teamInWords(team.id)}</h2>
-		{#if leaders.length}
-			<!-- A name opens that person's panel over this page, so it stays where it is. -->
-			<p class="sub" data-sveltekit-reset="false">
-				Led by {#each leaders as p, i (p.rota)}{between(i)}<a href={personHref(p.rota)}>
-						{p.name}
-					</a>{/each}
-			</p>
-		{:else if team.id !== 'youth' && mayDo(page.data.myRoles, 'leads', team.id)}
-			<p class="sub">No leader yet. <a href="/admin/people/roles">Choose a leader</a></p>
-		{/if}
-	</div>
-	{#if marks && (own.length || mayAdd)}
-		<div class="jobs">
-			<h3>Jobs</h3>
-			{#if own.length}
-				<ChipRow label="{name} jobs" wrap>
-					{#each own as j (j.key)}
-						<Chip
-							label={j.name}
-							icon={j.icon}
-							tone={j.hue}
-							count={trained(j.key)}
-							href={jobHref(j.key)}
-						/>
-					{/each}
-				</ChipRow>
-				<p class="sub">Press a job to say who can do it. The number is who is trained.</p>
-			{:else}<p class="sub">None yet.</p>{/if}
-			<div class="more">
-				{#if mayAdd}
-					<QuickEdit
-						value=""
-						empty="Add a job"
-						label="the name of the new {name} job"
-						maxlength={24}
-						onsave={addJob}
-					/>
-				{/if}
-				{#if team.jobsHref}<a href={team.jobsHref}>Order and past jobs</a>{/if}
-			</div>
-		</div>
-	{:else if words.length || team.jobsHref}
-		<p>
-			<span class="sub">Jobs:</span>
-			{words.join(', ') || 'none yet'}
-			{#if team.jobsHref}<a href={team.jobsHref}>Change jobs</a>{/if}
-		</p>
-	{/if}
-	{#if team.each !== null}
-		<form
-			class="each"
-			method="POST"
-			action="?/eachService"
-			use:busyEnhance={{ busy: (b) => (saving = b), toast: true }}
-		>
-			<input type="hidden" name="team" value={team.id} />
-			<div>
-				<p class="q">Different people at each service</p>
-				<p class="sub">
-					{team.each
-						? 'Each service is filled by itself.'
-						: "Putting someone on offers them the day's other services too."}
+<!-- Youth has no jobs here and its leaders are not named, so for whoever may add people there is nothing to say. -->
+{#if team.id !== 'youth' || !mayDo(page.data.myRoles, 'people', team.id)}
+	<section class="card" aria-labelledby="team-card-h">
+		<div class="who">
+			<h2 id="team-card-h">{teamInWords(team.id)}</h2>
+			{#if leaders.length}
+				<!-- A name opens that person's panel over this page, so it stays where it is. -->
+				<p class="sub" data-sveltekit-reset="false">
+					Led by {#each leaders as p, i (p.rota)}{between(i)}<a href={personHref(p.rota)}>
+							{p.name}
+						</a>{/each}
 				</p>
+			{:else if team.id !== 'youth' && mayDo(page.data.myRoles, 'leads', team.id)}
+				<p class="sub">No leader yet. <a href="/admin/people/roles">Choose a leader</a></p>
+			{/if}
+		</div>
+		{#if marks && (own.length || mayAdd)}
+			<div class="jobs">
+				<h3>Jobs</h3>
+				{#if own.length}
+					<ChipRow label="{name} jobs" wrap>
+						{#each own as j (j.key)}
+							<Chip
+								label={j.name}
+								icon={j.icon}
+								tone={j.hue}
+								count={trained(j.key)}
+								href={jobHref(j.key)}
+							/>
+						{/each}
+					</ChipRow>
+					<p class="sub">Press a job to say who can do it. The number is who is trained.</p>
+				{:else}<p class="sub">None yet.</p>{/if}
+				<div class="more">
+					{#if mayAdd}
+						<QuickEdit
+							value=""
+							empty="Add a job"
+							heading="What is the new job called?"
+							label="the name of the new {name} job"
+							maxlength={24}
+							ready={naming}
+							oncancel={onnamed}
+							onsave={addJob}
+						/>
+					{/if}
+					{#if team.jobsHref}<a href={team.jobsHref}>Order and past jobs</a>{/if}
+				</div>
 			</div>
-			<Switch label="Different people at each service" checked={team.each} disabled={saving} />
-		</form>
-	{/if}
-	<WhoCan can="people" team={team.id} names={!leaders.length} />
-</section>
+		{:else if words.length || team.jobsHref}
+			<p>
+				<span class="sub">Jobs:</span>
+				{words.join(', ') || 'none yet'}
+				{#if team.jobsHref}<a href={team.jobsHref}>Change jobs</a>{/if}
+			</p>
+		{/if}
+		{#if team.each !== null}
+			<form
+				class="each"
+				method="POST"
+				action="?/eachService"
+				use:busyEnhance={{ busy: (b) => (saving = b), toast: true }}
+			>
+				<input type="hidden" name="team" value={team.id} />
+				<div>
+					<p class="q">Different people at each service</p>
+					<p class="sub">
+						{team.each
+							? 'Each service is filled by itself.'
+							: "Putting someone on offers them the day's other services too."}
+					</p>
+				</div>
+				<Switch label="Different people at each service" checked={team.each} disabled={saving} />
+			</form>
+		{/if}
+		<WhoCan can="people" team={team.id} names={!leaders.length} />
+	</section>
+{/if}
 
 <style>
 	.card {
