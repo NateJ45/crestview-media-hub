@@ -16,7 +16,7 @@ export function tryPage(): PageMeta {
 				type: 'tryForm',
 				variant: 'closing',
 				title: 'Try a Sunday',
-				lede: 'One service, beside someone who knows the job. No experience needed, nothing to sign, and no pressure to come back. A leader from your team will find a Sunday that suits you.',
+				lede: 'One service, beside someone who knows the job. No experience needed.',
 				items: [
 					{
 						title: 'It takes a minute',

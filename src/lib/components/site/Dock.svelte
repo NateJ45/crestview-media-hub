@@ -8,8 +8,11 @@
 	// belongs to a neighbour, `dockOwner`), and the lighter pill glides between items (a named
 	// view transition element, like the team tab bar). On a mouse, a link swipes: two panels
 	// rise behind it and the label rolls over. "Join" is the one filled item (white pill, navy
-	// text): once the visitor is past the hero and until the page's Join section is on screen; on
-	// pages with no Dock of their own always (never on /try, which is the form). On a touch screen the Dock steps aside while a field in the closing form has focus, so it never sits over what is being typed. See docs/DESIGN.md "Public shell".
+	// text): once the visitor is past the hero and until the page's Join section is on screen.
+	// The bar makes way for the sign-up form: it steps aside while the form is under it, and while
+	// anything in the form has focus. A page with no sections of its own (sign in, /try, privacy,
+	// errors) has no bar at all: its Menu is a button in the top corner (TopLine), and the panel
+	// drops from there. See docs/DESIGN.md "Public shell".
 	//
 	// The Menu (2026-11-30): the pill GROWS into a rounded panel instead of a full-screen takeover.
 	// The panel is a native modal <dialog> (Esc, focus trap, focus back to Menu) holding the other
@@ -26,7 +29,7 @@
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import { photos, photoSrc, photoSrcset } from '#lib/content/photos.js';
 	import { tryHref } from '#lib/content/involved.js';
-	import { currentSection, dockOwner, isCurrent } from './helpers.js';
+	import { currentSection, dockOwner, formUnderDock, isCurrent, pagePath } from './helpers.js';
 
 	let { menuOpen = $bindable(false), back = null }: { menuOpen?: boolean; back?: string | null } =
 		$props();
@@ -41,10 +44,19 @@
 	const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const MORPH = { duration: 320, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' };
 
-	/** The pill's rectangle as a clip-path inside the panel (both end at the same bottom edge). */
+	/**
+	 * The Menu control's rectangle as a clip-path inside the panel: the Dock's pill (both end at the
+	 * same bottom edge), or the corner button on a page with no Dock.
+	 */
 	function pillClip(): string {
 		const p = panel!.getBoundingClientRect();
-		const n = navEl!.getBoundingClientRect();
+		if (!navEl) {
+			const c = document.querySelector('[data-menu-button]')?.getBoundingClientRect();
+			if (!c) return 'inset(0px 0px 100% 0px round 28px)';
+			const gap = [c.top - p.top, p.right - c.right, p.bottom - c.bottom, c.left - p.left];
+			return `inset(${gap.map((v) => `${Math.max(0, v)}px`).join(' ')} round 28px)`;
+		}
+		const n = navEl.getBoundingClientRect();
 		const top = Math.max(0, p.height - n.height);
 		const left = Math.max(0, n.left - p.left);
 		const right = Math.max(0, p.right - n.right);
@@ -66,7 +78,7 @@
 	}
 	$effect(() => unlockScroll);
 	function openPanel() {
-		if (!dialog || !panel || !navEl) return;
+		if (!dialog || !panel) return;
 		shown = true;
 		lockScroll();
 		// The close animation holds its last frame (the pill's shape) so nothing flashes before the
@@ -155,9 +167,7 @@
 	}
 
 	// A preview wears the dock of the page it is drawing.
-	const path = $derived(
-		page.url.pathname.replace(/^\/preview\/(home$)?/, '/').replace(/\/+$/, '') || '/'
-	);
+	const path = $derived(pagePath(page.url.pathname));
 
 	// Each Menu page gets a small picture beside its name (Round 2, after the catalogue's
 	// kinfolk full-screen menu). Approved photos only, through resolvePhoto: the library copy when
@@ -178,33 +188,30 @@
 			: undefined;
 	// This page's Dock (hub.ts `pageDocks`): its items, and its block ids in page order to watch.
 	const dock = $derived(dockFor(path));
+	/** A page with no sections of its own (sign in, /try, privacy, errors): no bar, only the Menu. */
+	const bare = $derived(!dock.items.length);
 	let here = $state('');
 	// Scrolled past the hero (some section is in view), and the page's Join section not yet.
 	let pastHero = $state(false);
 	let joinInView = $state(false);
-	/**
-	 * Join is the filled call to action: on a page with sections between the hero and its own
-	 * Join section; on the others always (never on /try, which is the form).
-	 */
-	const joinFilled = $derived(
-		dock.sections.length ? pastHero && !joinInView : path !== '/try' && !path.startsWith('/try/')
-	);
+	/** Join is the filled call to action between the hero and the page's own Join section. */
+	const joinFilled = $derived(pastHero && !joinInView);
 	/** Menu: home first when away from home (the Dock no longer leads there), then the other pages. */
 	const menuPages = $derived(path === '/' ? morePages : [homePage, ...morePages]);
 
-	// Touch screens: out of the way while a closing-form field has focus (the on-screen keyboard
-	// and the Dock would otherwise cover the field). Back on blur.
-	let away = $state(false);
-	const inClosingField = (t: EventTarget | null) =>
-		t instanceof HTMLElement &&
-		!!t.closest('.pub-closing-band') &&
-		/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
-	const coarse = () => matchMedia('(pointer: coarse)').matches;
+	// Out of the way of the sign-up form (2027-01-01): while it is under the bar (at 1280 by 800 the
+	// bar lay over the name and email boxes), and while anything in it has focus (a phone's keyboard
+	// would push the bar up over the field). Back once the form is past, or on blur.
+	const FORM = '.pub-closing-band form';
+	let inForm = $state(false);
+	let overForm = $state(false);
+	const away = $derived(inForm || overForm);
+	const isInForm = (t: EventTarget | null) => t instanceof Element && !!t.closest(FORM);
 	function onfocusin(e: FocusEvent) {
-		if (coarse() && inClosingField(e.target)) away = true;
+		if (isInForm(e.target)) inForm = true;
 	}
 	function onfocusout(e: FocusEvent) {
-		if (!inClosingField(e.relatedTarget)) away = false;
+		if (!isInForm(e.relatedTarget)) inForm = false;
 	}
 
 	let frame = 0;
@@ -224,6 +231,9 @@
 		pastHero = section !== '';
 		const join = tops.find((t) => t.id === 'join');
 		joinInView = !!join && join.top < innerHeight * 0.75;
+		// The bar only fades, so its box is where it rests even while it is away.
+		const form = document.querySelector(FORM)?.getBoundingClientRect();
+		overForm = !!navEl && formUnderDock(form, navEl.getBoundingClientRect().top);
 	}
 	function onscroll() {
 		if (!frame) frame = requestAnimationFrame(measure);
@@ -246,6 +256,7 @@
 		here = '';
 		pastHero = false;
 		joinInView = false;
+		overForm = false;
 		const t = setTimeout(() => {
 			if (!frame) frame = requestAnimationFrame(measure);
 		}, 300);
@@ -312,16 +323,18 @@
 	</ul>
 {/snippet}
 
-<nav
-	class="dock"
-	class:away
-	class:under={shown}
-	aria-label="Hub"
-	inert={away || shown || undefined}
-	bind:this={navEl}
->
-	{@render row(false)}
-</nav>
+{#if !bare}
+	<nav
+		class="dock"
+		class:away
+		class:under={shown}
+		aria-label="Hub"
+		inert={away || shown || undefined}
+		bind:this={navEl}
+	>
+		{@render row(false)}
+	</nav>
+{/if}
 
 <dialog
 	bind:this={dialog}
@@ -334,7 +347,7 @@
 	onclose={() => (menuOpen = false)}
 	onclick={ondialogclick}
 >
-	<div class="panel" bind:this={panel}>
+	<div class="panel" class:drop={bare} bind:this={panel}>
 		<div class="scroll">
 			<nav aria-label="More pages">
 				<ul class="places">
@@ -370,22 +383,29 @@
 			</nav>
 			<div class="more rise" style:--i={menuPages.length}>
 				<div class="acts">
-					<a href={back ?? '/sign-in'} class="signin">
-						<Icon name={back ? 'arrow-left' : 'user'} size={20} />
-						{back ? 'Back to the hub' : 'Team sign in'}
-					</a>
-					<a href={tryHref} class="try pub-arrow-shift">
-						<span>Try a Sunday</span><span class="end">
-							<Icon name="arrow-right" size={18} stroke={2.2} />
-						</span>
-					</a>
+					<!-- Never a button to the page it is opened on. -->
+					{#if back || !isCurrent(path, '/sign-in')}
+						<a href={back ?? '/sign-in'} class="signin">
+							<Icon name={back ? 'arrow-left' : 'user'} size={20} />
+							{back ? 'Back to the hub' : 'Team sign in'}
+						</a>
+					{/if}
+					{#if path !== '/try'}
+						<a href={tryHref} class="try pub-arrow-shift">
+							<span>Try a Sunday</span><span class="end">
+								<Icon name="arrow-right" size={18} stroke={2.2} />
+							</span>
+						</a>
+					{/if}
 				</div>
-				<div class="choices"><ThemeChoice onDark /><TextSizeChoice onDark /></div>
+				<div class="choices"><ThemeChoice compact onDark /><TextSizeChoice compact onDark /></div>
 			</div>
 		</div>
-		<nav class="row" aria-label="Sections">
-			{@render row(true)}
-		</nav>
+		{#if bare}
+			<div class="row">{@render row(true)}</div>
+		{:else}
+			<nav class="row" aria-label="Sections">{@render row(true)}</nav>
+		{/if}
 	</div>
 </dialog>
 
@@ -648,6 +668,38 @@
 	.row ul {
 		justify-content: center;
 	}
+	/* No Dock on this page: the panel drops from the corner, so its row is on top and Close is
+	   where Menu was. */
+	.panel.drop {
+		flex-direction: column-reverse;
+		top: max(var(--s-3), env(safe-area-inset-top));
+		bottom: auto;
+		/* It covers the corners, so it may use the whole height. */
+		max-height: calc(100dvh - 24px);
+	}
+	.drop .row ul {
+		justify-content: flex-end;
+	}
+	.drop .row li {
+		flex: none;
+	}
+	.drop .closer {
+		flex-direction: row;
+		gap: var(--s-2);
+		min-width: var(--tap);
+		padding-inline: var(--s-4);
+		font-size: var(--t-sm);
+	}
+	.drop .scroll {
+		padding-top: 0;
+		padding-bottom: var(--s-5);
+	}
+	@media (min-width: 720px) {
+		.panel.drop {
+			left: auto;
+			right: var(--pub-gutter);
+		}
+	}
 	.scroll {
 		flex: 1 1 auto;
 		min-height: 0;
@@ -761,10 +813,15 @@
 		background: var(--white);
 		color: var(--chrome);
 	}
+	/* One under the other on a phone, side by side from 720px, so the panel fits a small laptop. */
 	.choices {
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
 		gap: var(--s-3) var(--s-6);
+	}
+	@media (min-width: 720px) {
+		.choices {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
 	}
 	/* Close is a plain item, never the call to action: a small x before the word, a quiet hover. */
 	@media (min-width: 720px) {

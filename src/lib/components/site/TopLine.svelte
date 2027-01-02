@@ -14,7 +14,18 @@
 	import Logo from './Logo.svelte';
 	import { editSlugFor, FILM_PAGES, nextCorners, type Corners } from './helpers.js';
 
-	let { onDark = false, back = null }: { onDark?: boolean; back?: string | null } = $props();
+	let {
+		onDark = false,
+		back = null,
+		menu = false,
+		menuOpen = $bindable(false)
+	}: {
+		onDark?: boolean;
+		back?: string | null;
+		/** A page with no Dock: the Menu is a button here instead (Dock.svelte draws its panel). */
+		menu?: boolean;
+		menuOpen?: boolean;
+	} = $props();
 
 	// On the film pages (home and the three team pages) the hero already carries "Try a Sunday"
 	// (and the corner's copy shows only at the top, beside it), so the corner leaves it out there.
@@ -80,15 +91,27 @@
 				</a>
 			{/if}
 		</div>
-		<div class="corner keep">
+		<div class="corner keep" class:two={menu}>
 			{#if back}
 				<a href={back} class="signin">
 					<Icon name="arrow-left" size={18} /><span class="w">Back to the hub</span>
 				</a>
-			{:else}
+			{:else if !(menu && onSignIn)}
 				<a href="/sign-in" class="signin" aria-current={onSignIn ? 'page' : undefined}>
 					<Icon name="user" size={18} /><span class="w">Team sign in</span>
 				</a>
+			{/if}
+			{#if menu}
+				<button
+					type="button"
+					class="signin"
+					data-menu-button
+					aria-haspopup="dialog"
+					aria-expanded={menuOpen}
+					onclick={() => (menuOpen = true)}
+				>
+					<Icon name="menu" size={18} /><span class="w">Menu</span>
+				</button>
 			{/if}
 		</div>
 	</div>
@@ -202,6 +225,16 @@
 		font-weight: var(--w-bold);
 		text-decoration: none;
 		white-space: nowrap;
+	}
+	/* Two outlined pills side by side need air between them, or they read as one. */
+	.two {
+		gap: var(--s-2);
+	}
+	button.signin {
+		border: 0;
+		background: none;
+		font-family: inherit;
+		cursor: pointer;
 	}
 	/* An outlined pill at the top of the page, so it reads as a control; inside its frosted
 	   pill once scrolled the outline is not needed. */
@@ -326,6 +359,17 @@
 		}
 		.extras.bare {
 			display: none;
+		}
+	}
+	/* The brand, the sign-in and the Menu on a narrow phone: the sign-in folds to its icon, as it
+	   does while reading down a page, and keeps its words for a screen reader. */
+	@media (max-width: 479.98px) {
+		.two a.signin {
+			gap: 0;
+		}
+		.two a.signin .w {
+			max-width: 0;
+			opacity: 0;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
