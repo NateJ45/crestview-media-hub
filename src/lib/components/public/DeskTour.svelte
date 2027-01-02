@@ -439,7 +439,7 @@
 		box-shadow: 0 0 0 var(--ring-w-2) var(--warn);
 	}
 	.txt {
-		max-width: var(--measure-read);
+		max-width: 34rem;
 		padding-left: calc(var(--s-8) + var(--s-3));
 		color: var(--ink2);
 	}
