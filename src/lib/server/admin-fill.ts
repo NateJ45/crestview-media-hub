@@ -138,8 +138,6 @@ export function fillCandidates(
 			if (isCreativeSlot(k) && !alsoOpen.has(`${s.id}:${k}`)) continue;
 			if (s.slots[k] !== '') continue;
 			const info = SLOT_INFO[k];
-			// Typed words may use the stored word or the job's name today.
-			const words = [info.word.toLowerCase(), jobName(info.word).toLowerCase()];
 			const creative = slotTeam(k) === 'creative';
 			const candidates: Candidate[] = [];
 			for (const p of creative ? pools.creative : pools.av) {
@@ -147,7 +145,7 @@ export function fillCandidates(
 				if (full(p, s.date)) continue;
 				const level = trainingFor(p)?.[SLOT_TRAINING[k]];
 				if (!mayCover(level)) continue;
-				if (words.some((w) => p.prefs.never.toLowerCase().includes(w))) continue;
+				if (askedNotTo(p.prefs.never, info.word)) continue;
 				const fit = serviceFit(p.services, info.service);
 				if (fit === 'no') continue;
 				candidates.push({
@@ -185,7 +183,7 @@ export function fillCandidates(
 									(p) =>
 										!isBusy(s, p.rota) &&
 										!isAway(s, p.rota) &&
-										!words.some((w) => p.prefs.never.toLowerCase().includes(w))
+										!askedNotTo(p.prefs.never, info.word)
 								)
 								.map((p) => p.rota)
 						}
