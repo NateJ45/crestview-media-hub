@@ -133,13 +133,16 @@ export const readyWords = (l: Pick<LearnerNow, 'since'>, today: string): string 
 	return t === 'today' ? 'Ready today' : t ? `Waiting ${t}` : '';
 };
 
-/** What the hub knows about their day on the job: "On Camera Sun, Dec 27", "No day on Camera yet". */
+/**
+ * What the hub knows about their day on the job: "On Camera Sun, Dec 27", "Next on Camera Sun, Jan
+ * 10", or "Needs a day on Camera first", which is the leader's to give.
+ */
 export const sundayWords = (l: Pick<LearnerNow, 'label' | 'been' | 'coming'>): string =>
 	l.been
 		? `On ${l.label} ${dayDate(l.been)}`
 		: l.coming
 			? `Next on ${l.label} ${dayDate(l.coming)}`
-			: `No day on ${l.label} yet`;
+			: `Needs a day on ${l.label} first`;
 
 /** How long they have been on a step of their own: "3 weeks on this step", "New on this step". */
 export const onStepWords = (l: Pick<LearnerNow, 'since'>, today: string): string => {
