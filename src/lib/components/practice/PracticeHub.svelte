@@ -44,15 +44,17 @@
 
 <div class="hub">
 	<div class="main">
-		{#each shelves as shelf, i (shelf.id)}
-			<PracticeShelf
-				{shelf}
-				{results}
-				screens={shelfScreens(shelf, panels)}
-				next={next && shelf.id === own ? nextWords(next) : null}
-				tour={i === 0}
-			/>
-		{/each}
+		<div class="shelves">
+			{#each shelves as shelf, i (shelf.id)}
+				<PracticeShelf
+					{shelf}
+					{results}
+					screens={shelfScreens(shelf, panels)}
+					next={next && shelf.id === own ? nextWords(next) : null}
+					tour={i === 0}
+				/>
+			{/each}
+		</div>
 	</div>
 
 	<aside class="rail" aria-label="Your practice">
@@ -98,7 +100,23 @@
 		min-width: 0;
 	}
 	.main {
+		container: shelves / inline-size;
+	}
+	.shelves {
+		display: grid;
 		gap: var(--s-6);
+		min-width: 0;
+	}
+	/* Room for two shelves side by side: read down the first column, then the second. */
+	@container shelves (min-width: 64rem) {
+		.shelves {
+			display: block;
+			columns: 2;
+			column-gap: var(--gutter);
+		}
+		.shelves > :global(*) {
+			padding-bottom: var(--s-6);
+		}
 	}
 	@media (min-width: 1024px) {
 		.hub {

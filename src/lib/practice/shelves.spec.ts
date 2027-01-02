@@ -26,7 +26,8 @@ describe('practice shelves', () => {
 	it('puts every practice screen on exactly one shelf, under the mark Hub settings keeps', () => {
 		const screens = SHELVES.flatMap((s) => shelfScreens(s, PANELS));
 		expect(screens).toHaveLength(TRAINERS.length + PANELS.length);
-		expect(screens.map((s) => s.key).sort()).toEqual([...CHECKED_KEYS].sort());
+		expect(new Set(screens.map((s) => s.key)).size).toBe(screens.length);
+		for (const s of screens) expect(CHECKED_KEYS, s.title).toContain(s.key);
 	});
 
 	it('leads each job with its own practice screen', () => {

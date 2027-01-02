@@ -1,7 +1,7 @@
 <script lang="ts">
 	// A shelf's quick rounds (DESIGN.md "Practice drills"): quiet rows, each a plain icon, the name,
-	// one line and, once you have played it, your own state. Two across where there is room, and
-	// the shelf draws the card round them. Only your own best; no daily goal, no streak, no word on
+	// one line and, once you have played it, your own state. Beside a picture the rows share its
+	// height; on their own they go two across where there is room. The shelf draws the card. Only your own best; no daily goal, no streak, no word on
 	// a round you have not tried, nothing that asks you to come back.
 	import Icon from '../Icon.svelte';
 	import { DRILLS, drillCard, passed, type Drill } from '#lib/practice/drills.js';
@@ -11,12 +11,15 @@
 		results,
 		drills = DRILLS,
 		named = false,
+		beside = false,
 		tour = true
 	}: {
 		results: { drill: string; best: number; last: number; plays: number }[];
 		drills?: readonly Drill[];
 		/** Say each round's job: for a shelf of more than one. */
 		named?: boolean;
+		/** The shelf has a practice screen's picture beside these rows. */
+		beside?: boolean;
 		/** Carry the tour anchors (the first shelf only, so a key is on the page once). */
 		tour?: boolean;
 	} = $props();
@@ -26,7 +29,7 @@
 </script>
 
 <div class="rounds">
-	<ul class="list" data-tour={tour ? 'drills' : undefined}>
+	<ul class="list" class:beside data-tour={tour ? 'drills' : undefined}>
 		{#each cards as d, i (d.id)}
 			{@const r = of(d.id)}
 			<li use:reveal={{ index: i }} data-tour={tour && i === 0 ? 'drill' : undefined}>
@@ -57,12 +60,9 @@
 		container: rounds / inline-size;
 		min-width: 0;
 	}
-	/* The rows share the height of the picture beside them. */
 	.list {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		grid-auto-rows: 1fr;
-		height: 100%;
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -73,17 +73,24 @@
 	li + li {
 		border-top: 1px solid var(--ln);
 	}
+	/* The shelf's own width: from here its picture stands beside the rows. */
+	@container shelf (min-width: 36rem) {
+		.beside {
+			grid-auto-rows: 1fr;
+			height: 100%;
+		}
+	}
 	@container rounds (min-width: 40rem) {
-		.list {
+		.list:not(.beside) {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
-		li:nth-child(2) {
+		.list:not(.beside) li:nth-child(2) {
 			border-top: 0;
 		}
-		li:nth-child(even) {
+		.list:not(.beside) li:nth-child(even) {
 			border-left: 1px solid var(--ln);
 		}
-		li:last-child:nth-child(odd) {
+		.list:not(.beside) li:last-child:nth-child(odd) {
 			grid-column: 1 / -1;
 		}
 	}

@@ -44,7 +44,7 @@
 		count="{n} quick {n === 1 ? 'round' : 'rounds'}"
 		lede={next ?? undefined}
 	/>
-	<div class="card" class:pictured={screens.length > 0} class:many={screens.length > 1}>
+	<div class="card" class:pictured={screens.length > 0}>
 		{#if screens.length}
 			<ul class="screens">
 				{#each screens as s, i (s.key)}
@@ -70,7 +70,13 @@
 				{/each}
 			</ul>
 		{/if}
-		<PracticeGrid {results} drills={shelf.drills} named={shelf.jobs.length > 1} {tour} />
+		<PracticeGrid
+			{results}
+			drills={shelf.drills}
+			named={shelf.jobs.length > 1}
+			beside={screens.length > 0}
+			{tour}
+		/>
 	</div>
 </section>
 
@@ -80,6 +86,7 @@
 		display: grid;
 		gap: var(--s-3);
 		min-width: 0;
+		break-inside: avoid;
 	}
 	.card {
 		display: grid;
@@ -151,19 +158,6 @@
 		}
 		.go {
 			padding: 0 var(--card-pad) var(--card-pad);
-		}
-	}
-	/* Room for two pictures side by side. */
-	@container shelf (min-width: 64rem) {
-		.many {
-			grid-template-columns: 36rem minmax(0, 1fr);
-		}
-		.many .screens {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-		.many li + li {
-			border-top: 0;
-			border-left: 1px solid var(--ln);
 		}
 	}
 	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
