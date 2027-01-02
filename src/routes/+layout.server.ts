@@ -62,7 +62,7 @@ export const load: LayoutServerLoad = async ({ depends, locals, url }) => {
 		/** Someone on the team is signed in. */
 		signedIn: Boolean(locals.user && locals.rota),
 		draftOwner,
-		/** May edit public pages: the public corner shows "Edit this page". */
+		/** May edit public pages: the public pages show the "Edit this section" pill. */
 		canEditPages: Boolean(locals.user) && can(locals.roles, 'pages.edit'),
 		/** Their workspace home (church staff included), for the public pages' "Back to the hub". */
 		hubHome: locals.user ? hubHome(locals.roles, '/') : null,

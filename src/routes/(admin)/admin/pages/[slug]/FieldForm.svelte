@@ -4,6 +4,8 @@
 	// straight into it. Lists (lines, links, items) can grow, shrink and move with buttons;
 	// nothing is drag-only. `problems` holds the server's plain-words messages by field path.
 	import FieldForm from './FieldForm.svelte';
+	import { page } from '$app/state';
+	import { withFrom } from '#lib/back-link.js';
 	import { rise } from '#lib/motion.js';
 	import PhotoPicker from './PhotoPicker.svelte';
 	import VideoPicker from './VideoPicker.svelte';
@@ -24,7 +26,8 @@
 		idBase,
 		problems,
 		photos,
-		videos
+		videos,
+		style
 	}: {
 		obj: Obj;
 		fields: Field[];
@@ -33,7 +36,22 @@
 		problems: Map<string, string>;
 		photos: PhotoChoice[];
 		videos: VideoChoice[];
+		/** The section's style, handed down to the list items (they have none of their own). */
+		style?: string;
 	} = $props();
+
+	const look = $derived(style ?? String(obj.variant ?? ''));
+	// Only what this style draws, under the name it has there.
+	const drawn = $derived(
+		fields
+			.filter((f) => !f.elsewhere && (!f.styles || f.styles.includes(look)))
+			.map((f) => (f.labels?.[look] ? { ...f, label: f.labels[look] } : f))
+	);
+	/** A list item by its own words, so the right one is found at a glance. */
+	const nameOf = (item: Obj) =>
+		[item.title, item.name, item.label, item.caption].find(
+			(v) => typeof v === 'string' && v.trim()
+		);
 
 	const idOf = (path: string) => `${idBase}-${path.replace(/[^a-z0-9]+/gi, '-')}`;
 	const err = (path: string) => problems.get(path) ?? null;
@@ -131,7 +149,7 @@
 {/snippet}
 
 <div class="fields">
-	{#each fields.filter((f) => !f.styles || f.styles.includes(String(obj.variant))) as f (f.name)}
+	{#each drawn as f (f.name)}
 		{@const path = `${prefix}${f.name}`}
 		{@const id = idOf(path)}
 		{@const e = err(path)}
@@ -355,7 +373,18 @@
 				<ol class="items">
 					{#each items as item, i (i)}
 						<li class="item card">
-							<p class="item-h">{f.label}: {i + 1}</p>
+							<p class="item-h">{i + 1}. {nameOf(item) ?? f.label}</p>
+							{#if f.home && item[f.home.by]}
+								<a
+									class="tool"
+									href={withFrom(
+										f.home.href + item[f.home.by],
+										page.url.pathname + page.url.search
+									)}
+								>
+									<Icon name="edit" size={18} /><span>Change what {item.name || 'it'} says</span>
+								</a>
+							{/if}
 							<FieldForm
 								obj={item}
 								fields={f.of ?? []}
@@ -364,6 +393,7 @@
 								{problems}
 								{photos}
 								{videos}
+								style={look}
 							/>
 							{@render rowTools(f.name, i, items.length, 'item')}
 						</li>

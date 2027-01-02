@@ -5,9 +5,11 @@
 // validatePageMeta first, and the problems come back next to their fields.
 // Archive, never delete: nothing here removes a page or a revision.
 import { env } from 'cloudflare:workers';
-import { error, fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
+import { withFrom } from '#lib/back-link.js';
 import { fieldProblems, mediaRefs, photoRefs, videoRefs } from '#lib/blocks/edit.js';
+import { wordsHome } from '#lib/blocks/find.js';
 import { knownPhotoIds, resolvePhoto } from '#lib/blocks/photos.js';
 import type { PageMeta } from '#lib/blocks/types.js';
 import { validatePageMeta } from '#lib/blocks/validate.js';
@@ -26,6 +28,7 @@ import {
 	type Doc
 } from '#lib/server/documents.js';
 import { requireCan } from '#lib/server/guards.js';
+import { withJobWording } from '#lib/server/job-wording.js';
 import { videoChoices, type VideoChoice } from '#lib/server/page-video-choices.js';
 import { isPublicReady, listMedia, mediaImage } from '#lib/server/media.js';
 import {
@@ -97,6 +100,16 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const checked = doc && worked ? validatePageMeta(doc.meta) : null;
 	// A working copy that no longer passes the checks opens as today's code page, with a note.
 	const meta = checked?.ok ? checked.meta : defaultPage(slug);
+	// "Edit these words" on the live page, and they are a job's: those are kept in Job wording.
+	const section = url.searchParams.get('section') ?? '';
+	const words = url.searchParams.get('words') ?? '';
+	const home =
+		section && words ? wordsHome(await withJobWording(env.DB, meta), section, words) : null;
+	if (home)
+		redirect(
+			303,
+			`${withFrom(home, `${info.path}#${section}`)}&words=${encodeURIComponent(words)}`
+		);
 	const [revisions, schedule, lastProblem, photos, videos, seed] = await Promise.all([
 		revisionsOf(env.DB, doc),
 		doc ? pendingSchedule(env.DB, doc.id) : null,
