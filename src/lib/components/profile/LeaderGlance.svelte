@@ -4,7 +4,7 @@
 	// /my/team/leader?who= when the person opens, so the directory's own data never carries it and a
 	// volunteer never sees it. First what this leader may change, where it is (PersonControls), then
 	// what is only read: Sundays ahead and the training note (`rota.read`). Calm words: "Not yet" is
-	// never red.
+	// never red. Their full profile draws the first part alone (`controls`): the rest has cards there.
 	import { Badge, LoadProblem, Skeleton } from '#lib/components/ui/index.js';
 	import { PART_LIMIT_MS, within } from '#lib/time-limit.js';
 	import { shortDate } from '#lib/team.js';
@@ -12,7 +12,18 @@
 	import type { Glance } from '#lib/people-glance.js';
 	import PersonControls from './PersonControls.svelte';
 
-	let { rota, name, fullProfile }: { rota: string; name: string; fullProfile: boolean } = $props();
+	let {
+		rota,
+		name,
+		fullProfile,
+		controls = false
+	}: {
+		rota: string;
+		name: string;
+		fullProfile: boolean;
+		/** On their full profile: only what may be changed, without the email, which has its own card. */
+		controls?: boolean;
+	} = $props();
 
 	type Answer = { glance: Glance | null; signOff: boolean; edit?: PersonEdit | null };
 	let got = $state.raw<Answer | null>(null);
@@ -61,9 +72,9 @@
 </script>
 
 <section class="lead" aria-label="For leaders" aria-busy={!got && !failed}>
-	{#if glance && (glance.under18 || (!edit?.roster && glance.status !== 'On rota'))}
+	{#if !controls && glance && (glance.under18 || (!edit?.roster && glance.status !== 'On rota'))}
 		<div class="top">
-			{#if !edit?.roster && glance.status !== 'On rota'}<Badge>{glance.status}</Badge>{/if}
+			{#if !edit?.roster && glance.status !== 'On rota'}<Badge>Not on the schedule</Badge>{/if}
 			{#if glance.under18}<Badge tone="info">Under 18</Badge>{/if}
 		</div>
 	{/if}
@@ -85,13 +96,14 @@
 				{edit}
 				{glance}
 				signOff={got.signOff}
+				email={!controls}
 				onchange={() => again++}
 			/>
 		{/if}
 
-		{#if jobs.length}
+		{#if jobs.length && !controls}
 			<div class="block">
-				<h3>Training</h3>
+				<h3>Jobs</h3>
 				<ul class="rows">
 					{#each jobs as j (j.job)}
 						<li>
@@ -109,7 +121,7 @@
 			</div>
 		{/if}
 
-		{#if glance}
+		{#if glance && !controls}
 			<div class="block">
 				<h3>Sundays ahead</h3>
 				{#if glance.sundays.length}
@@ -119,13 +131,13 @@
 						{/each}
 					</ul>
 				{:else}
-					<p class="sub">Nothing on the rota ahead.</p>
+					<p class="sub">Nothing on the schedule ahead.</p>
 				{/if}
 			</div>
 
 			{#if !edit?.roster && (glance.email || glance.emailHeld)}
 				<div class="block">
-					<h3>Roster email</h3>
+					<h3>Email</h3>
 					{#if glance.email}
 						<a class="mail" href="mailto:{glance.email}">{glance.email}</a>
 					{:else}
