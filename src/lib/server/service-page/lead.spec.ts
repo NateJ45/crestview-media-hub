@@ -83,10 +83,11 @@ async function run(name: string, roles: AnyRole[], fields: Record<string, string
 	}
 }
 
-async function ready() {
+async function ready(change?: (snap: Snapshot) => void) {
 	const db = memoryD1();
 	env.DB = db;
 	const snap = structuredClone(fixture) as Snapshot;
+	change?.(snap);
 	// Jamie is trained on ProPresenter, so the open Traditional place has someone to suggest.
 	snap.training.find((x) => x.name === 'Jamie Example')!.pro = 'Trained';
 	await seedRota(db, snap);
@@ -148,6 +149,46 @@ describe('who gets the leader part', () => {
 				.sort()
 		).toEqual(['photo', 'video']);
 	});
+
+	it('says why somebody already on is worth a second look, and nothing about the others', async () => {
+		const db = await ready((snap) => {
+			const day = snap.services.find((s) => s.date === SUNDAY)!;
+			day.slots.tradCamera = 'Morgan';
+			day.slots.tradSound = 'Jamie';
+			day.away = ['Morgan'];
+			snap.people.find((p) => p.rota === 'Morgan')!.prefs.never = 'Camera';
+		});
+		const { seats } = (await lead(db, viewer(avLead)))!;
+		const check = (slot: string) => seats[`${SUNDAY}|${slot}`].check;
+		expect(check('tradCamera')).toEqual([
+			'Away that day',
+			'Asked not to do this job',
+			'Not trained yet'
+		]);
+		// Still learning Sound is fine: somebody stands beside them.
+		expect(check('tradSound')).toBeUndefined();
+		const other = JSON.stringify(await lead(db, viewer(creativeLead, 'Robin')));
+		expect(other).not.toContain('Asked not to do this job');
+	});
+
+	it('offers nobody the rota would refuse, and names the ones it would', async () => {
+		const db = await ready();
+		const tries = async (roles: AnyRole[], who: string, slot: 'tradPro' | 'photo') => {
+			const open = (await lead(db, viewer(roles, who)))!.seats[`${SUNDAY}|${slot}`];
+			const put = async (value: string) => {
+				const expected = (await slots(db))[0].slots[slot]!;
+				const r = await run('slot', roles, { id: SUNDAY, slot, value, expected });
+				return `${value} ${r.status ?? 'on'}`;
+			};
+			for (const o of open.others) expect(await put(o.name)).toBe(`${o.name} on`);
+			for (const name of open.untrained ?? []) expect(await put(name)).toBe(`${name} 400`);
+			return open;
+		};
+		const pro = await tries(avLead, 'Morgan', 'tradPro');
+		expect(pro.untrained).toEqual(['Pat', 'Lee', 'Casey']);
+		const photo = await tries(creativeLead, 'Robin', 'photo');
+		expect([...photo.others, ...photo.candidates].length).toBeGreaterThan(0);
+	}, 30_000);
 
 	it('carries no email address and never leaves for the other team', async () => {
 		const db = await ready();

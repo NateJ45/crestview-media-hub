@@ -2,7 +2,6 @@
 // job, free that Sunday and happy with that service. A pure function over the mirror's
 // rows, so the overview stays a thin load and the rules are tested on their own.
 import { placeOn } from '#lib/service-words.js';
-import { jobName } from '#lib/catalog.js';
 import { allSlots } from '#lib/slots.js';
 import {
 	isCreativeSlot,
@@ -14,6 +13,7 @@ import {
 import { SLOT_INFO } from '#lib/admin-info.js';
 import {
 	SLOT_TRAINING,
+	askedNotTo,
 	isAway,
 	isBusy,
 	mayCover,
