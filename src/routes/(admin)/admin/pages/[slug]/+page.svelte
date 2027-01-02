@@ -8,7 +8,8 @@
 	// a note for the history); the preview shows that saved copy inside the public layout;
 	// Publish (now or at a planned time) makes it what visitors see. Home can only be published
 	// by an admin.
-	import { tick, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
+	import { backLink } from '#lib/back-link.js';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { reloadPage } from '#lib/reload.js';
 	import {
@@ -35,6 +36,7 @@
 	import SeedCopy from '#lib/components/content/words/SeedCopy.svelte';
 	import SaveSheet from '#lib/editor/SaveSheet.svelte';
 	import { barActions, docState } from '#lib/editor/doc-state.js';
+	import { focusWordsSoon } from '#lib/editor/find-words.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { shortDay } from '#lib/plan-words.js';
 	import { useUnsavedGuard } from '#lib/editor/unsaved.svelte.js';
@@ -43,6 +45,7 @@
 	import {
 		emptyBlock,
 		firstWords,
+		sectionName,
 		insertedAfter,
 		moved,
 		type FieldProblem
@@ -75,10 +78,13 @@
 	const dirty = $derived(json !== savedJson);
 	const guard = useUnsavedGuard(() => dirty);
 
-	let panel = $state<Panel>('list');
+	// "Edit this section" on the live page (site/EditHere) names one: its fields are open from the start.
+	const asked = untrack(() => route.url.searchParams);
+	const opened = untrack(() => meta.blocks.findIndex((b) => b.id === asked.get('section')));
+	let panel = $state<Panel>(opened < 0 ? 'list' : 'section');
 	let view = $state<'edit' | 'preview'>('edit');
 	let railEl = $state<HTMLElement>();
-	let selected = $state<number | null>(null);
+	let selected = $state<number | null>(opened < 0 ? null : opened);
 	let note = $state('');
 	let then = $state<Then>('save');
 	let saveOpen = $state(false);
@@ -99,7 +105,7 @@
 	let previewKey = $state(0);
 
 	const label = $derived(data.info.label);
-	// Opened from "Edit this page" on the live site: the back link returns there.
+	// Opened from the live page: the back link returns there, to the section being edited.
 	const fromSite = $derived(route.url.searchParams.get('from') === 'site');
 	const isHome = $derived(data.slug === 'home');
 	const live = $derived(data.doc?.status === 'published');
@@ -157,6 +163,9 @@
 		btn?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'nearest' });
 		(btn ?? railEl?.querySelector<HTMLElement>('h2'))?.focus({ preventScroll: true });
 	}
+
+	// Words highlighted on the live page: their field takes the focus with the words selected.
+	onMount(() => (opened < 0 ? undefined : focusWordsSoon(asked.get('words'))));
 
 	function moveBlock(i: number, by: -1 | 1) {
 		meta.blocks = moved(meta.blocks, i, by);
@@ -363,8 +372,12 @@
 	focus
 	title={label}
 	back={fromSite
-		? { href: data.info.path, label: 'Back to the page' }
-		: { href: '/admin/content?show=pages', label: 'All pages' }}
+		? { href: `${data.info.path}${current ? `#${current.id}` : ''}`, label: 'Back to the page' }
+		: backLink(
+				route.url,
+				{ href: '/admin/content?show=pages', label: 'All pages' },
+				'Back to your search'
+			)}
 	bar={{
 		state: dstate,
 		actions: acts,
@@ -398,8 +411,9 @@
 
 				{#if panel === 'section' && current && selected !== null}
 					<RailPanel
-						title="{selected + 1}. {BLOCKS[current.type].label}"
-						sub={BLOCKS[current.type].help}
+						title="{selected + 1}. {sectionName(current) || BLOCKS[current.type].label}"
+						sub={sectionName(current) ? BLOCKS[current.type].label : undefined}
+						about={BLOCKS[current.type].help}
 						back={backToList}
 					>
 						{#snippet action()}
