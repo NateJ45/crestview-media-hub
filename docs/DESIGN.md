@@ -857,9 +857,9 @@ at the far end search (a field, "Ctrl K") and the person.
   Roster address) and takes focus for a fine pointer only, never on a phone. Round 2 (2026-12-02,
   after Details Grail and Ando): `/sign-in`, `/sign-in/code` and `/sign-in/check-email` sit on one
   quiet navy stage (`components/signin/SignInStage.svelte`, the same inset panel as the /try closing
-  band): two step dots with words (Your email, The code; `aria-current="step"`), a `pub-display-2`
-  title and lede on the left, the form on the right from 1024px, quiet help lines under both.
-  `signin/EmailField` is the one large field (words on an underline, bound value, problem tied by
+  band): one column at every width ("Sign in is one column" below), with two step dots and their
+  words (Your email, The code; `aria-current="step"`), a `--t-display` title, the lede, the form and
+  the quiet help. `signin/EmailField` is the one large field (bound value, problem tied by
   `aria-describedby`), `signin/SharedTick` the shared-computer tick, and the buttons are the closing
   band's (white primary, outline secondary; `.si-actions`, problems in `.si-note`). Every rule in
   docs/FEATURE-RULES.md "Accounts" is unchanged: one email, the code screen for any address, the passkey button
@@ -929,31 +929,37 @@ none`) and come back on hover, on keyboard focus and, from 720px, with the other
   elsewhere. Scroll down past 80px and the wordmark and extras slide up and fade (scroll up and
   they return as frosted navy pills, solid navy under 720px so words scrolling beneath never show through, 2026-12-02); the sign-in stays and gains its own pill. Under 720px the wordmark does not come back mid-page (Round 2, 2026-12-02): on the way up it sat over the heading being read, so only the sign-in pill returns and the wordmark waits for the top 80px. "Try a Sunday" here and in the Menu is a `.pub-arrow-shift` pill (see "Public buttons and links"). Under 480px
   "Try a Sunday" is left out (the Dock's Join does it). The scroll logic is
-  `nextCorners` in `site/helpers.ts`.
+  `nextCorners` in `site/helpers.ts`. **On a page with no Dock** (2027-01-01) the corner also holds
+  "Menu" (`menu`, a button marked `data-menu-button`), which opens the same panel. `/sign-in` then
+  leaves out the link to itself, and under 480px "Team sign in" (or "Back to the hub") folds to its
+  icon, so the wordmark, the sign-in and the Menu share one row at 320px.
 - **`Dock`:** the public navigation at every width, one quiet frosted navy bar fixed bottom-centre
   (`bottom: max(12px, safe-area)`, a soft shadow, no ring). It holds **the sections of the page it is on**
   (2026-12-03, `pageDocks` in `hub.ts`, read through `dockFor(path)`: home has Jobs, Path, Sunday, Join;
   `/creative` Pictures, Jobs, How, Join; `/learn` Lessons, Desk, Photo, Join; `/watch` Live, Join;
   `/worship` Line-ups, Week, How, Join (2026-12-12); each entry also lists the block ids to watch and which item owns the sections with none of their own)
-  and "Menu". Pages with no entry (sign in, `/try`, privacy) get home's items, linking to home, with nothing
-  marked. A Dock item links to a block id, so every block renderer puts `id={block.id}` on its root
+  and "Menu". **A page with no entry has no bar at all** (2027-01-01: sign in and its steps, `/try` and
+  its thanks, `/go`, privacy, errors, a shared gallery link `/gs/<token>`): it is one task or one
+  read, and the bar lay over the form. `dockFor` returns no items, the Menu moves to the top corner,
+  and `.nodock` on the shell drops the room kept for the bar. A Dock item links to a block id, so every block renderer puts `id={block.id}` on its root
   (Gallery, Guides and the cta band gained it with this change); `hub.spec.ts` checks every item
   against its page's default blocks. Below 720px it has one steady width
   with five equal places, an icon over a short label (48px tall); from 720px every item is a text
   link. **At most one item is marked** (2026-11-29, redone 2026-11-30): the lighter pill follows the
   section in view (`currentSection`, then `dockOwner`: "why it matters" belongs to no item, so
   nothing is marked at the top or until Jobs; Path lights Path; the pictures and the voices belong
-  to Sunday; the questions and "Where we need people" to Join, so Sunday is never lit at the form) and glides between items: on a page change it is a view transition element (`dock-indicator`, springy); while scrolling home, `use:glide` slides the new pill from the old one's box (a FLIP, 240ms, `--ease-spring`; the old box is read in `measure` just before the section changes; nothing to slide from, it fades in; reduced motion, it just appears); the same on every page with its own Dock. Join is the one filled item (white pill, navy text, set a `--s-2` margin apart from 400px from the other items so it reads as a button rather than the item you are on, 2026-12-02) while the call to action is due: on a page with its own Dock from the moment the first section after the hero is in view until that page's Join section is 25% on screen; on the other pages always, except `/try`. See "Closing form, roles line and filled Join (2026-11-30)".
+  to Sunday; the questions and "Where we need people" to Join, so Sunday is never lit at the form) and glides between items: on a page change it is a view transition element (`dock-indicator`, springy); while scrolling home, `use:glide` slides the new pill from the old one's box (a FLIP, 240ms, `--ease-spring`; the old box is read in `measure` just before the section changes; nothing to slide from, it fades in; reduced motion, it just appears); the same on every page with its own Dock. Join is the one filled item (white pill, navy text, set a `--s-2` margin apart from 400px from the other items so it reads as a button rather than the item you are on, 2026-12-02) while the call to action is due: from the moment the first section after the hero is in view until that page's Join section is 25% on screen. See "Closing form, roles line and filled Join (2026-11-30)".
   On a mouse (`hover: hover` and `pointer: fine`, also on keyboard focus) a link swipes: a sky
   panel then a white one rise behind it and the label rolls to a navy copy, about 450ms. Reduced
   motion: a plain fill, no movement. `view-transition-name: dock` sits on the blurred element
   itself. It stays at the foot of the page (the footer repeats none of its links). The tick-mark
   ruler and its caption strip were dropped (2026-11-29): they covered the pictures and the form.
   `PublicShell` sets `scroll-padding-bottom: var(--dock-clear)` on the page, so an anchor or a
-  focused field scrolls to above the Dock, never under it. On a touch screen the Dock also steps
-  aside (opacity 0, `inert`) while a field in the closing form has focus and returns on blur.
-  A shared gallery link (`/gs/<token>`) has the Menu alone: its readers may not be from the church.
-- **Menu panel:** part of the Dock (it grows into it; see "The Dock grows into the menu" below), a native modal `<dialog>` (Esc closes, focus is trapped and returns to the Menu button, the page behind is held still). It holds the pages: Creative team, Watch live, Learn the jobs (`morePages`), with Home (`homePage`) first on every page but home, since there the Dock holds that page's sections, each a row with a small 4:3 picture beside its name and blurb (Round 2, after the UI catalogue's `kinfolk` full-screen menu: `MENU_PHOTO` in `Dock.svelte`, approved photos only through `resolvePhoto`, `alt=""` and never captioned, a tinted panel when the photo is not public-ready; 72px wide on a phone, 96px from 720px; it zooms 8% on hover or focus, not under reduced motion), then "Team sign in" (or "Back to the hub"), "Try a Sunday", Appearance and Text size. Any link closes it.
+  focused field scrolls to above the Dock, never under it. **The Dock makes way for the sign-up form**
+  (2027-01-01, `formUnderDock` in `site/helpers.ts`): it steps aside (opacity 0, `inert`) while the
+  closing form is under it, at every width, and while anything in that form has focus. It comes back
+  once the form is past. Before, at 1280 by 800, it lay over the name and email boxes.
+- **Menu panel:** part of the Dock (it grows into it; see "The Dock grows into the menu" below; on a page with no Dock it drops from the corner button instead, `.panel.drop`, its row on top so Close is where Menu was), a native modal `<dialog>` (Esc closes, focus is trapped and returns to the Menu button, the page behind is held still). It holds the pages: Creative team, Watch live, Learn the jobs (`morePages`), with Home (`homePage`) first on every page but home, since there the Dock holds that page's sections, each a row with a small 4:3 picture beside its name and blurb (Round 2, after the UI catalogue's `kinfolk` full-screen menu: `MENU_PHOTO` in `Dock.svelte`, approved photos only through `resolvePhoto`, `alt=""` and never captioned, a tinted panel when the photo is not public-ready; 72px wide on a phone, 96px from 720px; it zooms 8% on hover or focus, not under reduced motion), then "Team sign in" (or "Back to the hub") and "Try a Sunday", each left out on its own page, then Appearance and Text size (`compact`, side by side from 720px). Any link closes it.
 - **`Closing`** (the `<footer>`, rebuilt 2026-12-02 after the Details Vault "Footer 1", no smooth-scroll library; its giant drifting "Crestview Media" line came out the same day as too loud for the last thing on the page): on `--pub-tint` and quiet, so it repeats neither the Dock nor the Menu. Top band: a statement line (who the team is), then "Team sign in" (or "Back to the hub") and the church's own site, whose hover draws a line and nudges the link while the other dims. Bottom band: a `--pub-rule` hairline, the Media Team logo (`Logo`, not a link) on the left, Appearance and Text size on the right, then the maker's credit as a last full row ("Studio credit"); and, behind all of it (public lift step 2; first a solid row under the footer, changed on Nathan's word 2026-12-11), the church's name as a very large faint "Crestview" backdrop: real text in an `aria-hidden`, `pointer-events: none` layer (`.word`) spanning the gutters, at 5% of `--pub-ink` (`color-mix`, so it follows both themes; the footer's words and controls stay AA over it), set into the foot of the footer and clipped by it, so it adds no height. Sized in container units (`22.8cqi`) so it fits at every width and in Large text. On a phone it is lifted clear of the Dock; the Dock clearance (`--dock-clear`) is the base row's bottom padding. As the footer arrives the page above shrinks a little and rounds its bottom corners (`footPose` in `src/lib/blocks/footer.ts`: scale and radius on `main`, which is `overflow: clip`, `z-index: 1`, `--bg`) and the two bands rise at different speeds (`data-depth`). Reduced motion or Save-Data: nothing moves, nothing is hidden. No marquee and no drifting type in the footer; the backdrop wordmark is still. The last thing a visitor reads is still the sign-up panel.
 - **Back to the hub** (`site/hub-return.ts`): anyone signed in, church staff included, gets it in
   the corner, the Menu and the footer instead of "Team sign in". It returns to the hub page they
@@ -981,9 +987,10 @@ none`) and come back on hover, on keyboard focus and, from 720px, with the other
 - **Error pages** (`src/routes/+error.svelte` is the shell, `site/ErrorBody.svelte` the words, buttons and places; wave 2.7): every error keeps the public shell and
   the `--pub-*` scale (no `--gutter`, no `Card`). A `pub-display-2` heading that takes focus on
   arrival, one line, then the buttons (full width under 720px). A 404 signed out says "We cannot
-  find that page" and lists the places that exist as ruled 48px rows, built from `dockItems` and
-  `morePages` plus Try a Sunday and Team sign in (never typed twice); signed in it offers Search
-  and three hub places. From 1024px the words sit left and the list right. A 500 says it was our
+  find that page" and lists the public pages as ruled 48px rows with a few words each, built from
+  `morePages` (never typed twice), with "Back to home" and "Try a Sunday" as its buttons
+  (2027-01-01: it used to list nine places, four of them sections of home, and sign in twice);
+  signed in it offers Search and three hub places. From 1024px the words sit left and the list right. A 500 says it was our
   side and who to tell: the leaders' names from Setup (`coordinatorList`, "a leader" when there
   are none), never a name in the copy. The `/go` link pages are not restyled here.
 
@@ -995,16 +1002,18 @@ Stage 8 of `docs/PUBLIC-REDESIGN-PLAN.md` (sections 5.9, 5.10).
   Full bleed from inside the component (a `::before` at `inset: 0 calc(50% - 50vw)` in
   `--pub-stage`, clipped by the shell's `overflow-x: clip`; `PageBlocks` needs no `bleeds`
   entry), `min-height: 100svh` (90vh from 1024px), padding `--pub-section`, bottom padding
-  clear of the Dock. `block.title` is an `h2.pub-display-1` (rises by lines), `block.lede` at
+  clear of the Dock. As the whole page (`/try`, `.whole`, 2027-01-01) the padding is
+  `--pub-section-tight` and the panel starts right under the corners, as sign in does. `block.title` is an `h2.pub-display-1` (rises by lines), `block.lede` at
   `--pub-lede` in `--pub-quiet-on-stage`; `items` are not drawn. From 1024px words 5fr, form 7fr.
 - **Picture behind the panel** (public lift step 2, 2026-12-11; `src/lib/blocks/closing.ts`): the closing panel sits over a full-bleed approved library photo or muted clip of church life. The block's optional `backdrop` field (`media:<id>`, a photo or a clip, "Picture or clip behind the closing form" in the page editor) wins; with none, `CLOSING_BACKDROP` (a `life-*` picture) is used, fetched by the loader through `closingDefaults` (never through `mediaRefs`, which the editor checks on save, so a stored page needs no republish). It is drawn only when `resolvePhoto` / `pickVideo` say it is public ready; otherwise the plain navy panel. The picture is `aria-hidden` and covers the whole panel edge to edge as its background (the layout of 2026-12-11 step 2 follow-up; Nathan, 2026-12-12: "the picture being part of the entire section and the dark gradient on the left side", reversing the clear strip above the words that had replaced it). A `.scrim` of `--pub-stage` is strong only where words sit straight on the photo: from 1024px a left-to-right gradient, 86% at the left edge, 80% at 38% across, 12% by 56% and clear at the right edge, so the heading and facts sit on the navy and the photograph shows at full strength across the top and right edges and around the form card; on a phone 66% at the top, light in the middle where the form card covers it, 68% at the foot under the facts. Fixed three times after step 2 first shipped (94% to 86% over the whole panel hid the picture; a side-weighted scrim was covered by an over-wide form card; the strip replaced the full-section picture and was reverted): a cold viewer must say "a photo of church life" in a screenshot at 375 and 1440px. The form sits on its own solid card (`.pic .form`, `--pub-stage` 92% with `--pub-on-stage`, opaque), so its fields stay AA whatever is behind; over a picture the lede and facts use full `--pub-on-stage`. Contrast of the words is measured against the lightest pixel of the real picture behind each word (worst case about 4.8:1 on a phone, 7.4:1 and above from 1440px, measured at the 2026-12-11 step 2 follow-up). The picture is the panel's own width (the panel is inset from the screen by `--pub-panel-inset` by design; `sizes="100vw"` makes the browser take the 2400px file at 1440px). Parallax: the picture is 5% taller than the panel and drifts about 3% with a CSS `animation-timeline: view()` (only where supported and not under reduced motion; no script). A clip is muted, looped, `preload="none"`, held paused under reduced motion and Save-Data, with a 44px Pause. References: Build Australia, Casa Momo footer, Joinvoy (patterns only). Nothing about the form's behaviour changed.
+- **Jobs are rows in the closing layout** (2027-01-01): icon, the job's name over what it is, and a ring to tick, the same shape as a team button on a phone and the "Not sure yet" row. One column under 640px, two from 640px, and an odd last one takes the whole row. They replace tall tiles in two columns on a phone (where "ProPresenter" broke in half and what a job is was hidden) and three on a computer (where the AV Team's fourth job stood alone).
 - **Several jobs** (2026-12-04): the job tiles and chips are tick boxes ("Pick as many as you like." under the question); ticking "Not sure yet" clears the others and ticking a job clears it. The thanks receipt says "Jobs" and lists them ("Sound and Camera").
 - **The question box** (2026-12-04): both layouts end the details with an optional `Field` textarea, "Anything you'd like to ask?" (500, counted), so the FAQ notes' "ask in the form" has somewhere to go. It is the last field before Send, never required, and keeps its words on an error.
 - **`TryForm` `layout` prop** (`'card'` default, `'closing'`): `card` is the white form as
   before (home card, `/try`, `TryDialog`). `closing` is no card, two numbered steps: "1. Which
-  sounds like you?" (the same radios, "Not sure yet" chosen first; light tiles with the job icon
-  and colour, 2 columns on phones with "Not sure yet" full width, 4 + 3 from 1024px; a checked
-  tile gets a thick coloured border and a tick, focus is a white ring) then "2. How do we reach
+  sounds like you?" ("Not sure yet" chosen first; a team's jobs open under its button as rows, see
+  "Jobs are rows" above; a chosen one is white with a filled tick, focus is a white ring) then
+  "2. How do we reach
   you?" (name and email or phone, side by side from 1024px) and one white "Send it" (full width on
   phones). Field names, the trap field, validation, the `/try` action, `onresult` and the error
   and thanks states are shared with `card`. Since 2026-12-11 `card` asks in the same order: the
@@ -1016,7 +1025,7 @@ Stage 8 of `docs/PUBLIC-REDESIGN-PLAN.md` (sections 5.9, 5.10).
   or `card` is today's card.
 - **Dock Join:** `joinFilled` in `Dock.svelte`. On a page with its own Dock (`pageDocks`) it is true once some section is in
   view (the hero is behind, `currentSection` is not '') and until `#join` has risen above 75% of
-  the viewport height; on other pages always, except `/try`. No transition for reduced motion. The
+  the viewport height; the other pages have no Dock (2027-01-01). No transition for reduced motion. The
   one-marked-item rule is unchanged: the indicator keeps following the section in view.
 
 ## Motion
@@ -3950,7 +3959,12 @@ Cal.com and Luma on Mobbin (patterns only).
 
 - **Sign in is one column** (`SignInStage`): step dots, title, lede, the form, then the quiet
   help under a hairline, about 34rem wide and centred in the navy panel at every width. Nothing
-  sits beside the field. The two actions are the column's full width, the main one first.
+  sits beside the field. The two actions are the column's full width, the main one first. **It fits
+  the first screen** (2027-01-01): every way to sign in is on screen at 1280 by 720, and the field and
+  its button at 375 by 667. The gaps follow the screen's height (`svh` clamps), the title is
+  `--t-display`, and the help holds only what this step needs: where to go if you are not on a team,
+  and what the hub keeps. Who to ask when no email comes, and staying signed in, are on the code
+  step, where they matter.
 - **The email field is a real field** (`EmailField`): a filled, ringed box at `--t-lg`, so a long
   address is read whole (the old display-size underline clipped one after about fifteen letters).
   A saved address keeps the stage's colours. On the code screen the label is a label
@@ -4024,8 +4038,10 @@ Cal.com and Luma on Mobbin (patterns only).
   own group first, then "Not sure yet", then "Also interested in another team?" with the other two
   as buttons; home and `/try` ask "Which team?" first with three big buttons (`aria-pressed`) and
   each picked team's jobs unfold (`transition:expand`). Closing a team clears its ticks. Without
-  script every group shows, the page's own first. `?team=` (read in the block, never the load)
-  opens that team; `TryDialog` takes the team from the job, else the page.
+  script every group shows, the page's own first, and the team buttons do not. The first paint is
+  the finished one (2027-01-01): CSS asks the browser whether it runs scripts (`scripting`), so
+  `/try` no longer paints all 13 jobs and folds them away under the reader. `?team=` (read in the
+  block, never the load) opens that team; `TryDialog` takes the team from the job, else the page.
 
 ### Control room (the AV page, 2026-12-12, public lift step 9)
 
@@ -4104,7 +4120,7 @@ A focused screen (no app frame, like the guide editor: `(admin)/+layout.svelte` 
 
 A plain reading page on the paper colour: the heading at `--pub-display-2`, "Last changed <date>" in `--pub-quiet`, then the words (`PrivacyBody`: `h2`, paragraphs and lists) at a 40rem measure. Spacing is the `--pub-*` scale only: `--topline-h` plus `--pub-section-tight` above, `--pub-gutter` at the sides, `--pub-stack-2` between the header and the words and before each `h2`, `--pub-stack-1` between paragraphs, and at least `--dock-clear` below. Body text is `--t-base`, so Large text grows it. `/privacy` and the editor preview both draw `site/PrivacyArticle` (the preview `inset`: no page padding, no date). The editor writes the words formatted as you type (`BlockEditor` with `blocks` Heading, List, Undo, Redo, inside a `Field` that labels it and counts against the limit), never raw Markdown in a textarea. The footer adds a third link, "Privacy", and the sign-in page a line under its notes, both only while the page is published (`page.data.privacyLive`); until then nothing links to it and `/privacy` is a 404. docs/REFERENCE.md "Content" has the rules.
 
-Wave 2.7 (2026-12-03, `src/lib/privacy-outline.ts`): every `h2` gets a stable id from its words (`p-<slug>`, a repeat gets `-2`), with `scroll-margin-top: var(--pub-anchor)`. With three or more headings the page draws "On this page": under 1024px a closed native `details` (48px summary, a plus that turns) between the header and the words; from 1024px a sticky rail on the left (`--sticky-top`) while the words keep their 40rem. The editor preview (`inset`) draws no contents. **The gist is a slot**: an opening paragraph before the first heading is drawn one step larger (`--t-md`, medium) only when it is short: two sentences at most and 280 characters at most (`isGist`). The built-in opening is three sentences, so no gist shows until a person writes a short first paragraph in the editor; nobody but the page's author supplies those words.
+Wave 2.7 (2026-12-03, `src/lib/privacy-outline.ts`): every `h2` gets a stable id from its words (`p-<slug>`, a repeat gets `-2`), with `scroll-margin-top: var(--pub-anchor)`. With three or more headings the page draws "On this page": under 1024px a closed native `details` (48px summary, a plus that turns) between the header and the words; from 1024px a sticky rail on the left (`--sticky-top`) while the words keep their 40rem. The editor preview (`inset`) draws no contents. **The gist is a slot**: an opening paragraph before the first heading is drawn one step larger (`--t-md`, medium) only when it is short: two sentences at most and 280 characters at most (`isGist`). The built-in opening is two short sentences, so it is the gist (2027-01-01); a published page keeps the opening its author wrote.
 
 ## Consistency pass (2026-12-05)
 

@@ -115,7 +115,8 @@
 	const order = $derived(
 		team === 'all' ? PUBLIC_TEAMS : [team, ...PUBLIC_TEAMS.filter((t) => t !== team)]
 	);
-	const shown = $derived(!ready ? order : order.filter((t) => t === team || open.includes(t)));
+	const opened = (t: PublicTeam) => t === team || open.includes(t);
+	const shown = $derived(!ready ? order : order.filter(opened));
 	/** The team buttons: all three on home and /try, the other two on a team page. */
 	const toggles = $derived(PUBLIC_TEAMS.filter((t) => t !== team));
 	function toggleTeam(t: PublicTeam) {
@@ -211,6 +212,7 @@
 			{#each shown as t (t)}
 				<div
 					class="tgrp"
+					class:wait={!opened(t)}
 					role="group"
 					aria-labelledby="{idPrefix}-tg-{t}"
 					style:--tone="var(--{TEAM_INFO[t].tone})"
@@ -308,6 +310,7 @@
 			{#each shown as t (t)}
 				<div
 					class="grp"
+					class:wait={!opened(t)}
 					role="group"
 					aria-labelledby="{idPrefix}-grp-{t}"
 					style:--tone="var(--{TEAM_INFO[t].tone})"
@@ -387,31 +390,27 @@
 </form>
 
 {#snippet teamStep()}
-	{#if ready}
-		<div class="teams" class:own={team !== 'all'}>
-			<p class="tq" id="{idPrefix}-teams">
-				{team === 'all'
-					? 'Open a team to see its jobs. Open more than one if you like.'
-					: 'Also interested in another team?'}
-			</p>
-			<div class="tbtns" role="group" aria-labelledby="{idPrefix}-teams">
-				{#each toggles as t (t)}
-					{@const info = TEAM_INFO[t]}
-					<button
-						type="button"
-						class="tbtn"
-						style:--tone="var(--{info.tone})"
-						aria-pressed={open.includes(t)}
-						onclick={() => toggleTeam(t)}
-					>
-						<span class="tbi" aria-hidden="true"><Icon name={info.icon} size={20} /></span>
-						<span class="tbn">{info.name}</span>
-						<span class="tbl">{info.line}</span>
-					</button>
-				{/each}
-			</div>
+	<div class="teams" class:own={team !== 'all'}>
+		<p class="tq" id="{idPrefix}-teams">
+			{team === 'all' ? 'Open a team to see its jobs.' : 'Also interested in another team?'}
+		</p>
+		<div class="tbtns" role="group" aria-labelledby="{idPrefix}-teams">
+			{#each toggles as t (t)}
+				{@const info = TEAM_INFO[t]}
+				<button
+					type="button"
+					class="tbtn"
+					style:--tone="var(--{info.tone})"
+					aria-pressed={open.includes(t)}
+					onclick={() => toggleTeam(t)}
+				>
+					<span class="tbi" aria-hidden="true"><Icon name={info.icon} size={20} /></span>
+					<span class="tbn">{info.name}</span>
+					<span class="tbl">{layout === 'closing' ? info.short : info.line}</span>
+				</button>
+			{/each}
 		</div>
-	{/if}
+	</div>
 {/snippet}
 
 {#snippet tileChip(c: Opt)}
@@ -747,21 +746,31 @@
 		font-size: var(--t-base);
 		font-weight: var(--w-heavy);
 	}
+	/* A job is a row, as a team and "Not sure yet" are: its icon, its name over what it is, and the
+	   ring to tick. One column on a phone (in two, "ProPresenter" broke in half and what a job is
+	   had to be hidden); two from 640px, where an odd last one takes the whole row. */
 	.tiles {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--pub-grid-gap);
+	}
+	@media (min-width: 640px) {
+		.tiles {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.tile:last-child:nth-child(odd) {
+			grid-column: 1 / -1;
+		}
 	}
 	.tile {
 		position: relative;
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		justify-content: space-between;
-		gap: var(--s-2);
-		min-height: 5rem;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-content: center;
+		align-items: center;
+		column-gap: var(--s-3);
+		min-height: 4rem;
 		min-width: 0;
-		padding: var(--s-4);
+		padding: var(--s-3) var(--s-4);
 		border: 1px solid var(--side-line);
 		border-radius: var(--r-sm);
 		background: color-mix(in srgb, var(--pub-stage) 82%, var(--pub-on-stage));
@@ -771,14 +780,6 @@
 			border-color var(--dur-1) var(--press),
 			background-color var(--dur-1) var(--press),
 			transform var(--dur-1) var(--press);
-	}
-	.tile.any {
-		grid-column: 1 / -1;
-		flex-direction: row;
-		align-items: center;
-		justify-content: flex-start;
-		min-height: 4rem;
-		gap: var(--s-3);
 	}
 	@media (hover: hover) {
 		.tile:hover {
@@ -818,45 +819,35 @@
 		font-size: var(--t-base);
 		font-weight: var(--w-bold);
 		line-height: var(--lh-head);
-		/* A long name ("ProPresenter") wraps inside a narrow tile even with wider letter spacing
-		   (WCAG 1.4.12), rather than running past its edge. */
+		/* A long name wraps inside its row even with wider letter spacing (WCAG 1.4.12), rather than
+		   running past its edge. */
 		overflow-wrap: anywhere;
 		hyphens: auto;
 	}
-	/* Each tile says what the job is, from 640px (on a phone's two narrow columns it stays for
-	   screen readers only, as before). */
-	@media (min-width: 640px) {
-		.tile .hint {
-			position: static;
-			width: auto;
-			height: auto;
-			overflow: visible;
-			clip-path: none;
-			white-space: normal;
-			font-size: var(--t-sm);
-			line-height: var(--lh-body);
-			color: var(--pub-quiet-on-stage);
-		}
-		.tile:has(input:checked) .hint {
-			color: color-mix(in srgb, var(--pub-stage) 78%, var(--pub-on-stage));
-		}
-		/* Names share one line across a row: the words run from the top, so a hint that takes two
-		   lines never pushes its name out of step with its neighbours. */
-		.tile:not(.any) {
-			justify-content: flex-start;
-			min-height: 8rem;
-		}
-		.tile:not(.any) .tnm {
-			margin-top: var(--s-2);
-		}
+	.tile .hint {
+		position: static;
+		grid-column: 2;
+		width: auto;
+		height: auto;
+		overflow: visible;
+		clip-path: none;
+		white-space: normal;
+		font-size: var(--t-sm);
+		line-height: var(--lh-snug);
+		color: var(--pub-quiet-on-stage);
 	}
-	/* A tick box in the tile's corner, the way a list of things to tick looks: an empty ring that
+	.tile:has(input:checked) .hint {
+		color: color-mix(in srgb, var(--pub-stage) 78%, var(--pub-on-stage));
+	}
+	.tic,
+	.ttick {
+		grid-row: 1 / span 2;
+	}
+	/* A tick box at the row's end, the way a list of things to tick looks: an empty ring that
 	   says "you can pick this", filled with a tick once chosen (the white tile and the tick carry
 	   the state, never colour alone). */
 	.ttick {
-		position: absolute;
-		top: var(--s-3);
-		right: var(--s-3);
+		grid-column: 3;
 		display: grid;
 		place-items: center;
 		width: 22px;
@@ -873,13 +864,6 @@
 		box-shadow: none;
 		color: var(--pub-on-stage);
 		transform: scale(1.08);
-	}
-	/* The wide "Not sure yet" row keeps the badge in the row, after the words, so wider text
-	   spacing can never push the name under it (WCAG 1.4.12). Its place is held while hidden. */
-	.tile.any .ttick {
-		position: static;
-		flex: none;
-		margin-left: auto;
 	}
 	.pair {
 		display: grid;
@@ -958,10 +942,6 @@
 		}
 	}
 	@media (min-width: 1024px) {
-		/* "Not sure yet" keeps its full-width row; the six jobs are 3 by 2. */
-		.tiles {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
-		}
 		.pair {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			/* From the top: a problem under one field never moves the other. */
@@ -977,6 +957,19 @@
 	}
 	.teams.own {
 		margin: var(--s-4) 0 0;
+	}
+	/* The first paint is what the scripts will leave: the team buttons, and only the open teams'
+	   jobs (on /try the whole list used to show, then fold away under the reader). With no scripts
+	   it is every job, and no buttons that would do nothing. */
+	@media (scripting: enabled) {
+		.wait {
+			display: none;
+		}
+	}
+	@media (scripting: none) {
+		.teams {
+			display: none;
+		}
 	}
 	/* On home and /try the step's own question already asks: this is only a quiet hint. */
 	.teams:not(.own) .tq {
@@ -1059,6 +1052,24 @@
 		line-height: var(--lh-snug);
 		color: var(--ink2);
 	}
+	/* Side by side where there is room, as the same three are on the home page: one glance, three
+	   equal choices. */
+	@media (min-width: 640px) {
+		.closing .tbtns {
+			grid-template-columns: none;
+			grid-auto-flow: column;
+			grid-auto-columns: minmax(0, 1fr);
+		}
+		.closing .tbtn {
+			grid-template-columns: minmax(0, 1fr);
+			align-content: start;
+			row-gap: var(--s-2);
+			padding: var(--s-3);
+		}
+		.closing .tbi {
+			grid-row: auto;
+		}
+	}
 	.closing .tbtn {
 		box-shadow: inset 0 0 0 var(--ring-w-1) var(--side-line);
 		background: color-mix(in srgb, var(--pub-stage) 82%, var(--pub-on-stage));
@@ -1101,9 +1112,15 @@
 	.closing .dot {
 		background: var(--pub-on-stage);
 	}
+	/* Not after a group that is still waiting: its space would come and go as the page loads. */
 	.tgrp + .tgrp,
-	.tgrp + .anyrow {
+	.tgrp:not(.wait) ~ .anyrow {
 		margin-top: var(--s-3);
+	}
+	@media (scripting: none) {
+		.tgrp + .anyrow {
+			margin-top: var(--s-3);
+		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.tbtn {
