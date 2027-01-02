@@ -152,7 +152,7 @@ export function worshipPage(): PageMeta {
 						text: 'Beside someone who knows the set, so you see how a service runs.'
 					}),
 					step({
-						title: 'Get on the schedule',
+						title: 'Serve when you can',
 						text: 'You pick the Sundays you can do. You will not be asked for every one.'
 					})
 				],

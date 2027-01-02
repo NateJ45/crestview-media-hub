@@ -127,10 +127,13 @@
 						? 'Sending…'
 						: 'Email me a code'}
 			</Button>
-			{#if canPasskey && !viaGuardian}
-				<Button variant="secondary" size="lg" icon="lock" onclick={withPasskey}>
-					Use face or fingerprint
-				</Button>
+			{#if !viaGuardian}
+				<!-- Its room is kept from the first paint: whether this device can is known a moment later. -->
+				<div class="si-later" class:here={canPasskey}>
+					<Button variant="secondary" size="lg" icon="lock" full onclick={withPasskey}>
+						Use face or fingerprint
+					</Button>
+				</div>
 			{/if}
 		</div>
 		{#if passkeyProblem}
