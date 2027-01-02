@@ -452,7 +452,7 @@
 			{ label: `Message ${c.label}`, show: !!card.room, onselect: () => message(b, c) },
 			{
 				label: suggestWords(openCount(c)),
-				show: card.suggestions > 0,
+				show: card.suggestions > 0 && openCount(c) > 0,
 				onselect: () => suggest(b, c, card.team)
 			},
 			{ label: `Open the ${c.label} schedule`, show: true, href: SETUP[card.team] }
