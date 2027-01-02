@@ -41,6 +41,17 @@ const wrangler = (...a) =>
 		shell: process.platform === 'win32'
 	});
 
+// Now and then one put loses its connection to the local store ("Network connection lost") and the
+// whole check goes red with it. The same key with the same bytes can go in again, so it gets one more try.
+const putFile = (...a) => {
+	try {
+		wrangler('r2', 'object', 'put', ...a);
+	} catch {
+		console.warn(`${a[0]} did not go in. Trying once more.`);
+		wrangler('r2', 'object', 'put', ...a);
+	}
+};
+
 const dir = mkdtempSync(join(tmpdir(), 'cv-dev-seed-'));
 try {
 	wrangler('d1', 'migrations', 'apply', 'crestview-media-hub', '--local');
@@ -52,10 +63,7 @@ try {
 	seedFiles().forEach(({ key, type, body }, i) => {
 		const file = join(dir, `file-${i}`);
 		writeFileSync(file, body);
-		wrangler(
-			'r2',
-			'object',
-			'put',
+		putFile(
 			`crestview-media-hub-media/${key}`,
 			'--local',
 			`--file=${file}`,
