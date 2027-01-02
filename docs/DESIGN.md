@@ -4413,7 +4413,9 @@ board): one list of everybody who signed up for a team this leader answers for. 
 waiting, so "Waiting for an answer" comes first with the longest wait on top, and every row says how
 long in words ("Waiting since Sunday", `sinceWords`). Then "Answered"; whoever joined or is not going
 ahead is folded. A row is the name (it opens the panel), what they signed up for, what they asked, and
-at most two buttons: **Reply** and **Add to the team**. Only the first row's Reply is filled.
+at most two buttons: **Reply** and **Add to the team**. Only the first row's Reply is filled, and once
+it is pressed "I sent it" is the filled one. From 1024px the buttons of every row start in one line
+(the rows share the list's columns); on a phone the row's menu stands by the name.
 
 - **Reply** is a link that opens the leader's own email (messages, for a phone number) with a note
   started: a greeting, who is writing, what they signed up for and what they asked (`replyLink`).
@@ -4430,8 +4432,12 @@ at most two buttons: **Reply** and **Add to the team**. Only the first row's Rep
   old `?view=band` picks the band and the choir). A team nobody leads says "(no leader yet)".
 - Whoever waits on a team this leader does not read is a line with a number and a name, never who it
   is: "1 for Worship is with Jordan.", with "Write to Jordan" beside it.
-  **Training board** (`/my/learn/team`): one job at a time; cards move only up, after a
-  "writes to the rota Sheet" dialog, through the existing Sunday sign-off (`boardMove`).
+- A pastor reads along: no Reply, no Add and no moves are drawn (the hub refuses a pastor's writes),
+  and the panel says who answers.
+- After a move the keyboard goes on from the person's name in its new place.
+
+**Training board** (`/my/learn/team`): one job at a time; cards move only up, after a
+"writes to the rota Sheet" dialog, through the existing Sunday sign-off (`boardMove`).
 
 **Content lists and editors** (`src/lib/components/content/`): guides, checklists, team news,
 public pages, pictures and emails share two templates. `ContentList` is a page header (title,

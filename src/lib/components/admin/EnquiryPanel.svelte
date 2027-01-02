@@ -95,7 +95,7 @@
 		<dt>Signed up</dt>
 		<dd>{fmtStamp(s.when)}</dd>
 		<dt>Where they are</dt>
-		<dd>{stageWords(s.stage)}{s.movedAt ? `, ${fmtStamp(s.movedAt)}` : ''}</dd>
+		<dd>{stageWords(s.stage)}{s.movedAt && !waiting ? `, ${fmtStamp(s.movedAt)}` : ''}</dd>
 		{#if s.emailed === 'failed'}
 			<dt>Email to the leaders</dt>
 			<dd>Did not go, so nobody was told by email.</dd>
