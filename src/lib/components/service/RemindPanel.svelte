@@ -25,6 +25,7 @@
 	let problem = $state('');
 	const free = $derived(rows.filter((r) => !r.at));
 	const going = $derived(free.filter((r) => !out[r.name]));
+	const names = $derived(going.map((r) => r.label));
 
 	async function send() {
 		busy = true;
@@ -71,10 +72,10 @@
 {/if}
 {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 {#if free.length}
-	<PanelFoot note={hearWords(shortDay(at.rowId.slice(0, 10)))}>
+	<PanelFoot note={hearWords(shortDay(at.rowId.slice(0, 10)), names.length === 1 ? names[0] : '')}>
 		<Button variant="quiet" disabled={busy} onclick={ondone}>Cancel</Button>
 		<Button variant="primary" {busy} disabled={!going.length} onclick={send}>
-			{going.length ? remindWords(going.length) : 'Nobody is ticked'}
+			{names.length ? remindWords(names) : 'Nobody is ticked'}
 		</Button>
 	</PanelFoot>
 {/if}

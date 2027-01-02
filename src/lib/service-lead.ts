@@ -318,7 +318,8 @@ export interface RemindRow {
 const peopleWords = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
 
 /** The button under that list: "Remind 3 people". */
-export const remindWords = (n: number): string => `Remind ${peopleWords(n)}`;
+export const remindWords = (names: readonly string[]): string =>
+	`Remind ${names.length === 1 ? names[0] : peopleWords(names.length)}`;
 
 /** What they get and how it reaches them, read before the press. */
 export const hearWords = (day: string, name = ''): string =>

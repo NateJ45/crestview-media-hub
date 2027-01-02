@@ -6008,7 +6008,7 @@ Asking somebody a second time is a small thing to press and a big thing to get w
 - **One person** is reminded from their own name: their panel has "Remind Riley" under "Not answered yet", on the service page and in Many weeks. Afterwards that line reads "Reminded today at 9:40 am" and the button is gone until tomorrow.
 - **A team** is reminded from the tally on its card. "3 waiting" is a button for that team's leader: the same words in a quiet outlined pill (`--ln2`, never amber: waiting is not a gap). It opens "Not answered yet" with everybody of the team for the whole day, because one answer covers the day, each ticked and each free to leave out. The leader's own name is not in it.
 - **How they hear is on the panel, over the button**, in the words they will read: They get "Can you be there on Sun, Jan 10?" in For you, and a notice on their phone if they turned that on. No email. Keep it true: if the way people hear changes, `hearWords` changes with it.
-- **The button counts** ("Remind 3 people"), and says "Nobody is ticked" when nobody is.
+- **The button says who** ("Remind Sam", "Remind 3 people"), and "Nobody is ticked" when nobody is.
 - **Somebody reminded today** stays in the list with the time in place of the tick, so a second leader sees it was done.
 - **Undo takes it back before anybody's phone hears**, and for a whole press at once.
 - **The verb is "Remind"** for somebody who is already on a place. "Ask" is only for offering an open job.

@@ -94,7 +94,8 @@ describe('the fixed words', () => {
 		expect(putOnWords(2)).toBe('Put on 2 people');
 		expect(bannerWords(2, 'AV Team')).toBe('Put on 2 people, AV Team.');
 		expect(nudgeWords(3)).toBe('Remind people who have not answered (3)');
-		expect(remindWords(1)).toBe('Remind 1 person');
+		expect(remindWords(['Sam'])).toBe('Remind Sam');
+		expect(remindWords(['Sam', 'Pat', 'Lee'])).toBe('Remind 3 people');
 		expect(remindedWords(3)).toBe('Reminded 3 people.');
 		expect(remindedWords(1, 'Sam')).toBe('Reminded Sam.');
 		expect(remindedWords(0, 'Sam')).toBe('Sam has answered already.');
