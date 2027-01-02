@@ -12,7 +12,7 @@
 		id = 'email',
 		name = 'email',
 		label = 'Your email address',
-		hint = 'Use the email the rota emails go to.',
+		hint = 'Use the email your team has for you.',
 		type = 'email',
 		placeholder = 'you@example.com',
 		autocomplete = 'email'
