@@ -3,8 +3,9 @@
 // the Sheet afterwards, never written here. Phones, the Roster notes, the coordinators and the
 // extra recipients are never sent: the Sheet script refuses them too.
 import { setKindDefaults } from './band-rota.js';
-import type { ServiceKey } from '#lib/catalog.js';
-import type { Action, SetupKey } from '#lib/rota-types.js';
+import { catalog, type ServiceKey } from '#lib/catalog.js';
+import { LEVELS } from '#lib/person-edit.js';
+import type { Action, Person, SetupKey, SheetTrainingJobKey } from '#lib/rota-types.js';
 import {
 	CREATIVE_ROTA_YES,
 	ROSTER_FIELDS,
@@ -15,7 +16,8 @@ import {
 	type RosterField
 } from '#lib/roster-edit.js';
 import { hasJobList } from '#lib/team-reach.js';
-import { audit } from './db.js';
+import { emailsOf } from './av-rota.js';
+import { audit, listPeople } from './db.js';
 import { clearProblem } from './mail-events.js';
 import { callAction, type SheetEnv } from './sheet.js';
 
@@ -37,7 +39,10 @@ export type RosterOutcome =
 			field?: string;
 			/** What the Sheet holds now, when it refused because someone else changed it. */
 			current?: string;
+			/** Who already has that name or address, so the form can open them (an AV leader's form only). */
+			person?: { rota: string; name: string };
 	  };
+type Refused = Extract<RosterOutcome, { ok: false }>;
 
 const STATUS: Record<string, number> = {
 	moved: 409,
@@ -49,7 +54,7 @@ const STATUS: Record<string, number> = {
 };
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
-const bad = (message: string, field?: string): RosterOutcome => ({
+const bad = (message: string, field?: string): Refused => ({
 	ok: false,
 	status: 400,
 	message,
@@ -67,8 +72,11 @@ function refusal(
 	switch (reason) {
 		case 'stale':
 			return `Someone changed ${label} while you were editing. It now says "${current || 'blank'}". Your choice is still showing: save again to replace theirs.`;
-		case 'invalid':
-			return `${label}: ${message && !message.includes('"by"') ? message : 'that value is not allowed'}.`;
+		case 'invalid': {
+			// The hub's own answers are whole sentences; only a bare reason needs the field's name first.
+			const said = message && !message.includes('"by"') ? message : 'that value is not allowed';
+			return /[.?!]$/.test(said) ? said : `${label}: ${said}.`;
+		}
 		case 'full':
 			return `${message ?? 'There is no free row'}. Ask an admin.`;
 		case 'forbidden':
@@ -106,7 +114,7 @@ export async function send(
 	detail: Record<string, unknown>,
 	label: string,
 	field?: string
-): Promise<{ ok: true; rota?: string } | Extract<RosterOutcome, { ok: false }>> {
+): Promise<{ ok: true; rota?: string } | Refused> {
 	const res = await callAction(deps.env, action);
 	if (res.ok) {
 		await audit(deps.db, by, action.action, detail);
@@ -119,7 +127,7 @@ export async function send(
 		ok: false,
 		status: STATUS[res.reason] ?? 503,
 		message: refusal(res.reason, label, current, res.message),
-		field,
+		field: res.field ?? field,
 		current
 	};
 }
@@ -175,19 +183,40 @@ export async function runPersonEdit(
 	return { ok: true, message: `Saved for ${name}: ${sent.join(', ').toLowerCase()}.` };
 }
 
-/** "Add someone": a full name, an email, services; Not on rota unless `onRota` is ticked. */
+/** Somebody here already with this whole name or this address, by name. */
+async function alreadyHere(db: D1Database, name: string, email: string): Promise<Refused | null> {
+	const low = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
+	const people = await listPeople(db);
+	const who = (p: Person) => ({ rota: p.rota, name: p.full.trim() || p.rota });
+	const same = people.find((p) => low(p.full) === low(name));
+	if (same) return { ...bad(`${who(same).name} is already here.`, 'name'), person: who(same) };
+	const typed = emailsOf(email);
+	const has = people.find((p) => emailsOf(p.email).some((e) => typed.includes(e)));
+	return has
+		? { ...bad(`${who(has).name} already has that email address.`, 'email'), person: who(has) }
+		: null;
+}
+
+/**
+ * "Add someone": a full name, an email, services; Not on rota unless `onRota` is ticked. `av`: an AV
+ * leader's own form, which may also say what they can do (`level_<job>`: Training or Trained) and is
+ * told by name who already has that name or address. The band's form is neither.
+ */
 export async function runAddPerson(
 	form: FormData,
 	by: string,
-	deps: RosterDeps
+	deps: RosterDeps,
+	av = false
 ): Promise<RosterOutcome> {
-	const name = text(form, 'name');
+	const name = text(form, 'name').replace(/\s+/g, ' ');
 	const email = text(form, 'email');
 	const services = text(form, 'services');
 	if (name.length < 2) return bad('Add their full name.', 'name');
 	if (!email) return bad('Add their email address.', 'email');
 	if (name.length > 80 || email.length > 200) return bad('That is too long.', 'name');
 	const onRota = form.has('onRota');
+	const here = av ? await alreadyHere(deps.db, name, email) : null;
+	if (here) return here;
 	const r = await send(
 		deps,
 		by,
@@ -206,6 +235,29 @@ export async function runAddPerson(
 	);
 	if (!r.ok) return r;
 	const shown = r.rota ?? name;
+	// What they can do, in the same press: each is the write the training list makes.
+	const marks: string[] = [];
+	const missed: string[] = [];
+	for (const job of av ? catalog().jobs.filter((j) => j.team === 'av' && !j.retired) : []) {
+		const value = LEVELS.find((l) => l === text(form, `level_${job.key}`));
+		if (!value || value === 'Not trained') continue;
+		const m = await send(
+			deps,
+			by,
+			{
+				action: 'setTraining',
+				by,
+				name,
+				job: job.key as SheetTrainingJobKey,
+				value,
+				expected: ''
+			},
+			{ name: shown, job: job.key, value },
+			job.name
+		);
+		if (!m.ok) missed.push(job.name);
+		else marks.push(`${value === 'Trained' ? 'trained on' : 'learning'} ${job.name}`);
+	}
 	// "Put them on the Creative rota" (an enquiry that asked for Photo or Video): Roster S, the
 	// same write the Creative People page makes, with `expected` empty as a new row has it.
 	let creative = '';
@@ -226,17 +278,19 @@ export async function runAddPerson(
 			'creativeRota'
 		);
 		creative = c.ok
-			? ' They are on the Creative rota too.'
-			: ' The Creative rota did not take them: add them on the Creative People page.';
+			? ' They are on the Creative schedule too.'
+			: ' The Creative schedule did not take them: add them on the Creative team.';
 	}
 	await refreshQuietly(deps);
 	return {
 		ok: true,
 		rota: shown,
 		message:
-			(onRota
-				? `${shown} is on the Roster and on the rota. Their Training row is ready.`
-				: `${shown} is on the Roster, not on the rota yet. Open Edit to put them on it.`) + creative
+			[
+				`${shown} is added${marks.length ? `: ${marks.join(', ')}` : ''}.`,
+				...(onRota ? [] : ['They are not on the schedule yet.']),
+				...(missed.length ? [`${missed.join(', ')} did not save: mark it again.`] : [])
+			].join(' ') + creative
 	};
 }
 

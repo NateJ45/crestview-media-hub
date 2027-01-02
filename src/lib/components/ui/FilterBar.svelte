@@ -40,6 +40,7 @@
 	let {
 		label,
 		lead,
+		leadFold = false,
 		filters = [],
 		q = $bindable(''),
 		searchLabel,
@@ -63,6 +64,8 @@
 		/** Spoken name of the group of controls: "Search and filter the documents". */
 		label: string;
 		lead?: Snippet;
+		/** The lead is a group of the phone's Sheet too, so a phone's row never shows it. */
+		leadFold?: boolean;
 		filters?: Group[];
 		q?: string;
 		/** Accessible name of the search box. Leave out for a bar with no search. */
@@ -118,7 +121,13 @@
 </script>
 
 <div class="fbw" data-tour={tour}>
-	<div class="fb" class:haslead={!!lead} role="group" aria-label={label}>
+	<div
+		class="fb"
+		class:haslead={!!lead && !leadFold}
+		class:leadfold={leadFold}
+		role="group"
+		aria-label={label}
+	>
 		{#if lead}<div class="lead">{@render lead()}</div>{/if}
 		{#if filters.length}
 			<button
@@ -438,6 +447,13 @@
 		}
 		.q {
 			flex-basis: 8rem;
+		}
+	}
+	/* Before the script takes them out of the page: the Sheet holds them on a phone. */
+	@media (max-width: 639.98px) and (scripting: enabled) {
+		.flt,
+		.leadfold .lead {
+			display: none;
 		}
 	}
 	@container fb (min-width: 52rem) {

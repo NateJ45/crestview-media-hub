@@ -24,7 +24,6 @@ export const SEAT_WORDS: Record<string, number> = {
 	'src/lib/components/live/LiveTalk.svelte': 1,
 	'src/lib/components/panic/GuidedFix.svelte': 1,
 	'src/lib/components/panic/PanicCard.svelte': 1,
-	'src/lib/components/panic/PanicCards.svelte': 1,
 	'src/lib/components/panic/PanicList.svelte': 2,
 	'src/lib/components/recap/RecapOwn.svelte': 1,
 	'src/lib/components/recap/RecapView.svelte': 1,

@@ -5,7 +5,8 @@
 	// 2026-12-05): two step dots (Email, then Code, each with its word), the title and the line
 	// under it, the screen's form, then the quiet help. No glow, no picture, nothing beside the
 	// field: the one thing to do is the thing to look at. All of it fits the first screen of a small
-	// laptop (1280 by 720) and the field and its button that of a small phone (2027-01-01).
+	// laptop (1280 by 720) and the field and its button that of a small phone (2027-01-01). Signing
+	// out is the same stage without the steps (2027-01-02).
 	import type { Snippet } from 'svelte';
 	import { lineReveal } from '#lib/components/public/page-motion.js';
 
@@ -16,7 +17,8 @@
 		children,
 		after
 	}: {
-		step: 1 | 2;
+		/** Which of the two sign-in steps this is; signing out has none. */
+		step?: 1 | 2;
 		title: string;
 		lede: string;
 		children: Snippet;
@@ -30,13 +32,15 @@
 	<div class="panel">
 		<div class="in">
 			<div class="words">
-				<ol class="dots" aria-label="Signing in, step {step} of 2">
-					{#each STEPS as s, i (s)}
-						<li class:done={i + 1 < step} aria-current={i + 1 === step ? 'step' : undefined}>
-							<span class="dot" aria-hidden="true"></span>{s}
-						</li>
-					{/each}
-				</ol>
+				{#if step}
+					<ol class="dots" aria-label="Signing in, step {step} of 2">
+						{#each STEPS as s, i (s)}
+							<li class:done={i + 1 < step} aria-current={i + 1 === step ? 'step' : undefined}>
+								<span class="dot" aria-hidden="true"></span>{s}
+							</li>
+						{/each}
+					</ol>
+				{/if}
 				<h1 id="signin-h" class="pub-display-2" use:lineReveal>{title}</h1>
 				<p class="lede">{lede}</p>
 			</div>

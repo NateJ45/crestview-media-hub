@@ -19,8 +19,12 @@
 		active = 0,
 		sheetTitle = 'Filters',
 		label,
-		tour
+		tour,
+		fold = false
 	}: {
+		/** `end` holds the same controls as `start` and `trail` (PhoneToolbar): a phone has only the
+		 *  button, a wider page only the row. Decided by CSS, so the first paint is already right. */
+		fold?: boolean;
 		/** A `data-tour` key (#lib/tours). */
 		tour?: string;
 		start?: Snippet;
@@ -50,11 +54,11 @@
 	});
 </script>
 
-<div class="tb" role="group" aria-label={label} data-tour={tour}>
+<div class="tb" class:fold role="group" aria-label={label} data-tour={tour}>
 	{#if start}<div class="start" use:edgeFade>{@render start()}</div>{/if}
 	{#if search}<div class="mid">{@render search()}</div>{/if}
 	{#if end || trail}
-		<div class="right">
+		<div class="right" class:only={fold && !trail}>
 			{#if end}
 				<button
 					type="button"
@@ -66,7 +70,7 @@
 					<Icon name="list" size={18} stroke={2.2} />
 					<span>Filter{active ? ` (${active})` : ''}</span>
 				</button>
-				{#if !narrow}<div class="end">{@render end()}</div>{/if}
+				{#if !narrow && !fold}<div class="end">{@render end()}</div>{/if}
 			{/if}
 			{#if trail}<div class="trail">{@render trail()}</div>{/if}
 		</div>
@@ -126,6 +130,12 @@
 		font-weight: var(--w-bold);
 		cursor: pointer;
 	}
+	/* It holds the phone's button and nothing else. */
+	@media (min-width: 640px) {
+		.right.only {
+			display: none;
+		}
+	}
 	.sheetbody {
 		display: flex;
 		flex-direction: column;
@@ -175,6 +185,17 @@
 		}
 		.end {
 			display: none;
+		}
+	}
+	/* Before the script takes the row's own switches out of the page on a phone. Without script they
+	   stay: the button could not open the Sheet. */
+	@media (max-width: 639.98px) and (scripting: enabled) {
+		.fold .start,
+		.fold .trail {
+			display: none;
+		}
+		.fold .start + .right {
+			margin-left: 0;
 		}
 	}
 </style>

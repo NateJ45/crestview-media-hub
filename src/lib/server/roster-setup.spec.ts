@@ -201,7 +201,9 @@ describe('runAddPerson', () => {
 			status: 'Not on rota',
 			email: 'dana@example.org'
 		});
-		expect((out as { message: string }).message).toContain('not on the rota yet');
+		expect((out as { message: string }).message).toBe(
+			'Dana is added. They are not on the schedule yet.'
+		);
 	});
 
 	it('puts them on the rota when the box is ticked', async () => {
@@ -217,7 +219,53 @@ describe('runAddPerson', () => {
 		);
 		expect(person('Dana')).toMatchObject({ status: 'On rota', services: 'Traditional' });
 		expect(trainingRows('Dana Newcomer')).toBeGreaterThan(0);
-		expect((out as { message: string }).message).toContain('Training row');
+		expect((out as { message: string }).message).toBe('Dana is added.');
+	});
+
+	it('an AV leader says what they can do in the same press, on the schedule or not', async () => {
+		const marks = () =>
+			Object.fromEntries(
+				(
+					db.raw
+						.prepare(`SELECT job, value FROM av_training WHERE name = 'Dana Newcomer'`)
+						.all() as { job: string; value: string }[]
+				).map((r) => [r.job, r.value])
+			);
+		const out = await runAddPerson(
+			form({
+				name: 'Dana  Newcomer',
+				email: 'dana@example.org',
+				level_sound: 'Trained',
+				level_camera: 'Training',
+				level_stream: 'Not trained',
+				// Another team's job, and a level nobody has: neither is written.
+				level_photo: 'Trained',
+				level_pro: 'Expert'
+			}),
+			'Jess',
+			deps(),
+			true
+		);
+		expect(out).toMatchObject({ ok: true, rota: 'Dana' });
+		expect(marks()).toMatchObject({
+			sound: 'Trained',
+			camera: 'Training',
+			stream: 'Not trained',
+			pro: 'Not trained'
+		});
+		expect((out as { message: string }).message).toMatch(
+			/^Dana is added: (trained on Sound, learning Camera|learning Camera, trained on Sound)\. They are not/
+		);
+		expect(person('Dana')).toMatchObject({ full: 'Dana Newcomer', status: 'Not on rota' });
+	});
+
+	it('the band form gives nobody a level, whatever it posts', async () => {
+		await runAddPerson(
+			form({ name: 'Dana Newcomer', email: 'dana@example.org', level_sound: 'Trained' }),
+			'Jess',
+			deps()
+		);
+		expect(trainingRows('Dana Newcomer')).toBe(0);
 	});
 
 	it('asks for a name and an email before anything is written', async () => {
@@ -243,8 +291,38 @@ describe('runAddPerson', () => {
 			'Jess',
 			deps()
 		);
-		expect(b).toMatchObject({ ok: false, status: 400 });
+		expect(b).toMatchObject({
+			ok: false,
+			status: 400,
+			field: 'email',
+			message: 'Someone else already has that email.'
+		});
 		expect(person('Dana')).toBeUndefined();
+	});
+
+	it('tells an AV leader who it is, beside the box it is about', async () => {
+		const mail = await runAddPerson(
+			form({ name: 'Dana Newcomer', email: 'Sam@Example.com' }),
+			'Jess',
+			deps(),
+			true
+		);
+		expect(mail).toMatchObject({
+			ok: false,
+			field: 'email',
+			person: { rota: 'Sam' }
+		});
+		expect((mail as { message: string }).message).toMatch(
+			/^Sam \S+ already has that email address\.$/
+		);
+		const name = await runAddPerson(
+			form({ name: 'sam  example', email: 'new@example.org' }),
+			'Jess',
+			deps(),
+			true
+		);
+		expect(name).toMatchObject({ ok: false, field: 'name', person: { rota: 'Sam' } });
+		expect(audits()).toEqual([]);
 	});
 
 	it('keeps the full name and the email out of the audit log', async () => {

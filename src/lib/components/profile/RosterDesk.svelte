@@ -20,8 +20,6 @@
 	} from '#lib/components/ui/index.js';
 
 	import type { Column } from '#lib/components/ui/index.js';
-	import { onMount } from 'svelte';
-	import { page } from '$app/state';
 	import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
 	import LeftBehind from '#lib/components/admin/LeftBehind.svelte';
 	import { copyJoinLink } from '#lib/components/admin/JoinLink.svelte';
@@ -38,7 +36,14 @@
 	import { fmtDay } from '#lib/admin-format.js';
 	import type { RosterDesk } from '#lib/server/roster-route.js';
 
-	let { desk: data }: { desk: RosterDesk } = $props();
+	let {
+		desk: data,
+		onadd
+	}: {
+		desk: RosterDesk;
+		/** Opens the page's one "Add someone" sheet (`AddPerson`). */
+		onadd: () => void;
+	} = $props();
 	// What the last save said, shown until the next one (set from the form's own answer).
 	let flash = $state('');
 
@@ -286,57 +291,6 @@
 			: f === 'email' && emailTouched
 				? emailSlip(vals.email)
 				: null;
-
-	// ----- Add someone -----
-	let adding = $state(false);
-	let addBusy = $state(false);
-	let nName = $state('');
-	let nEmail = $state('');
-	let nServices = $state('Both');
-	let nOn = $state(false);
-	let nCreative = $state(false);
-	let addProblem = $state<{ field?: string; message: string } | null>(null);
-	let addTouched = $state(false);
-	const addErr = (f: string) =>
-		addProblem?.field === f
-			? addProblem.message
-			: f === 'email' && addTouched
-				? emailSlip(nEmail)
-				: null;
-	// What the schedule will call them: the first name, as the Sheet makes it.
-	const shortName = $derived(nName.trim().split(/\s+/)[0] ?? '');
-	const addDirty = $derived(!!(nName.trim() || nEmail.trim()));
-	function openAdd() {
-		addTouched = false;
-		nName = nEmail = '';
-		nServices = 'Both';
-		nOn = false;
-		nCreative = false;
-		addProblem = null;
-		adding = true;
-	}
-	// "Add someone" to AV on the People page (?add=1) opens the sheet, once.
-	onMount(() => {
-		if (data.canEdit && page.url.searchParams.get('add') === '1') openAdd();
-	});
-	// "Add <name> to the Roster" on an enquiry card (?from=<number>): the sheet opens once, filled
-	// with what the enquiry already holds, so nothing is retyped (package 6 of the flow audit).
-	const prefill = $derived(data.canEdit ? data.prefill : null);
-	let prefilled = $state('');
-	$effect(() => {
-		if (!prefill || prefilled === prefill.id) return;
-		prefilled = prefill.id;
-		openAdd();
-		nName = prefill.name;
-		nEmail = prefill.email;
-		nOn = prefill.ready && !!prefill.email;
-		nCreative = prefill.creative;
-	});
-	const fromNote = $derived(
-		prefill && prefilled === prefill.id
-			? `From their Try a Sunday form: ${prefill.jobs}.${prefill.email ? '' : ' They gave a phone number, so add their email to let them sign in.'}`
-			: undefined
-	);
 </script>
 
 <!-- One solid button; the join link sits beside it, quiet. -->
@@ -345,7 +299,7 @@
 	<div class="acts">
 		<Button type="button" variant="quiet" icon="link" onclick={copyJoinLink}>Copy join link</Button>
 		{#if data.canEdit}
-			<Button type="button" icon="plus" onclick={openAdd}>Add someone</Button>
+			<Button type="button" icon="plus" onclick={onadd}>Add someone</Button>
 		{/if}
 	</div>
 </div>
@@ -546,7 +500,7 @@
 				/>
 				{@render stale('email')}
 			</FieldGroup>
-			<FieldGroup label="What they serve on" hint={fromNote}>
+			<FieldGroup label="What they serve on">
 				<FieldRow>
 					<Field
 						label="Services"
@@ -607,110 +561,6 @@
 					: openThem && toOpen.length
 						? `Save and open ${toOpen.length} ${toOpen.length === 1 ? 'job' : 'jobs'}`
 						: 'Save changes'}
-			</Button>
-		{/snippet}
-	</Sheet>
-
-	<Sheet
-		bind:open={adding}
-		side="right"
-		size="tall"
-		title="Add someone"
-		subtitle="They are added to the Roster. Nobody is emailed."
-		dirty={addDirty}
-		note={addBusy
-			? 'Adding them. This can take a few seconds.'
-			: nName.trim()
-				? undefined
-				: 'Start with their name.'}
-	>
-		<form
-			id="roster-add"
-			method="POST"
-			action="?/rosterAdd"
-			class="rform"
-			use:enhance={() => {
-				addBusy = true;
-				addProblem = null;
-				return async ({ update, result }) => {
-					await update({ reset: false, invalidateAll: result.type === 'success' });
-					if (result.type === 'success') {
-						flash = (result.data as { message?: string } | undefined)?.message ?? '';
-						nName = nEmail = '';
-						adding = false;
-					}
-					if (result.type === 'failure') {
-						const d = result.data as { field?: string; message?: string };
-						addProblem = { field: d.field, message: d.message ?? 'Could not add them.' };
-					}
-					addBusy = false;
-				};
-			}}
-		>
-			{#if addProblem && !addProblem.field}<Notice bad>{addProblem.message}</Notice>{/if}
-			<FieldGroup label="Who they are">
-				<Field
-					label="Full name"
-					id="ra-name"
-					name="name"
-					autocomplete="off"
-					bind:value={nName}
-					error={addErr('name')}
-					hint={shortName
-						? `The schedule will call them ${shortName}.`
-						: 'First and last name. The schedule uses the first name.'}
-				/>
-				<Field
-					label="Email"
-					id="ra-email"
-					name="email"
-					type="email"
-					autocomplete="off"
-					bind:value={nEmail}
-					error={addErr('email')}
-					onblur={() => (addTouched = true)}
-					hint="For the weekly email, and how they sign in to the hub. The hub never keeps phone numbers."
-				/>
-			</FieldGroup>
-			<FieldGroup label="What they serve on" hint={fromNote}>
-				<Field
-					label="Services"
-					id="ra-services"
-					name="services"
-					type="select"
-					options={serviceOptions}
-					bind:value={nServices}
-				/>
-				<Field
-					label="Put them on the rota now"
-					id="ra-on"
-					name="onRota"
-					type="checkbox"
-					bind:checked={nOn}
-					hint="Leave this off and they are added as Not on rota: on the Roster, but not scheduled or emailed yet."
-				/>
-				{#if nCreative || prefill?.creative}
-					<Field
-						label="Put them on the Creative rota"
-						id="ra-creative"
-						name="creativeRota"
-						type="checkbox"
-						bind:checked={nCreative}
-						hint="For Photo and Video Sundays. They show on the Creative team list straight away."
-					/>
-				{/if}
-			</FieldGroup>
-		</form>
-		{#snippet footer()}
-			<Button type="button" variant="secondary" onclick={() => (adding = false)}>Cancel</Button>
-			<Button
-				type="submit"
-				form="roster-add"
-				busy={addBusy}
-				busyLabel="Adding"
-				disabled={!nName.trim() || !!emailSlip(nEmail)}
-			>
-				{shortName ? `Add ${shortName}` : 'Add to the Roster'}
 			</Button>
 		{/snippet}
 	</Sheet>

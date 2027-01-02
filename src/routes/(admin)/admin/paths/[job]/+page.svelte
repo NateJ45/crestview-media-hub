@@ -3,7 +3,7 @@
 	// Save keeps a draft (with "What did you change?"); Publish shows it to volunteers.
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { expand } from '#lib/motion.js';
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { Button, Card, Field } from '#lib/components/ui/index.js';
 	import HiddenFields from '#lib/components/admin/HiddenFields.svelte';
 	import PathStepsEditor from '#lib/components/admin/PathStepsEditor.svelte';
@@ -18,11 +18,13 @@
 
 	let { data, form }: PageProps = $props();
 
-	// The editor's own copy; reset whenever a save or restore brings new data.
-	let title = $state('');
-	let body = $state('');
-	let steps = $state<PathStep[]>([]);
-	let opened = $state('');
+	// The editor's own copy: filled from the first paint (an effect does not run on the server), and
+	// again whenever a save or restore brings new data.
+	const first = untrack(() => data.doc);
+	let title = $state(first.title);
+	let body = $state(first.body);
+	let steps = $state<PathStep[]>(first.steps.map((s) => ({ ...s })));
+	let opened = $state(first.updatedAt);
 	$effect.pre(() => {
 		if (opened === data.doc.updatedAt) return;
 		opened = data.doc.updatedAt;
