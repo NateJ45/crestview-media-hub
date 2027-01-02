@@ -145,7 +145,7 @@ export const previewFixture = {
 	},
 	sundays: {
 		title: 'Your Sundays',
-		sub: 'Next 4 on the rota',
+		sub: 'Next 4 on the schedule',
 		items: [
 			{ weeks: 0, service: '9:00', job: 'Sound', icon: 'mic' as PreviewIcon, yes: true },
 			{

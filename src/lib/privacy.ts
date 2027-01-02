@@ -23,7 +23,7 @@ export interface PrivacyWords {
 
 export const DEFAULT_PRIVACY: PrivacyWords = {
 	title: 'Privacy',
-	body: `This page says what the Crestview Media & Worship hub keeps about you, who can see it and how long it stays. The hub is the website our three volunteer teams use for the rota (who serves when), training and Sunday mornings.
+	body: `This page says what the Crestview Media & Worship hub keeps about you, who can see it and how long it stays. The hub is the website our three volunteer teams use for the schedule (who serves when), training and Sunday mornings.
 
 ## What we keep
 
@@ -44,7 +44,7 @@ Other volunteers are not told who is under 18. A young person's full name never 
 
 ## Who can see it
 
-- Other volunteers see your name and the rota, and your phone number and email only if you switch that on.
+- Other volunteers see your name and the schedule, and your phone number and email only if you switch that on.
 - Leaders also see your email, your training and the dates you are away. If you say why you are away, or why you can't play or sing, only leaders can read it.
 - Leaders and pastors can see a guardian's details and what people send on the Try a Sunday form.
 - Team chat is seen by the people in that room and by leaders, who can also read a message after it is taken down. Direct messages are private, unless someone in them reports one.
@@ -61,7 +61,7 @@ Other volunteers are not told who is under 18. A young person's full name never 
 
 - A sign-in ends 180 days after you last used it, or 12 hours on a shared computer.
 - Notices go after 90 days, and the record of phone notifications within six months.
-- Most of the rest has no timer. The rota and its history, team chat and the Try a Sunday form stay until someone asks us to take them out.
+- Most of the rest has no timer. The schedule and its history, team chat and the Try a Sunday form stay until someone asks us to take them out.
 - Backups last about six months, so something we take out can stay in one until then.
 
 ## What we never do
