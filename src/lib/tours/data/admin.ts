@@ -316,9 +316,18 @@ export const adminTours: Tour[] = [
 		'training.edit',
 		['/admin/paths/[job]'],
 		[
-			at('path-intro', 'The introduction', 'A few lines on what the job is.', 'right'),
-			at('path-edit-steps', 'The steps', 'Videos, guides, courses and Sundays, in order.', 'top'),
-			at(null, 'Sign-off steps', 'Mark a step for sign-off when a leader should see it happen.'),
+			at(
+				'path-edit-steps',
+				'The steps',
+				'"Add a step" picks a guide, a video, a course or a Sunday. Open a row to change its words.',
+				'top'
+			),
+			at('path-intro', 'Title and introduction', 'A few lines on what the job is.', 'left'),
+			at(
+				null,
+				'Sundays',
+				'A leader signs the Sunday steps off. Nobody ticks those for themselves.'
+			),
 			at(null, 'Ticks are kept', 'Changing words keeps what people have already ticked.'),
 			at(null, 'Publishing', 'Volunteers see nothing new until you publish.')
 		]
@@ -329,11 +338,10 @@ export const adminTours: Tour[] = [
 		'training.edit',
 		['/admin/courses/[slug]'],
 		[
-			at('course-basics', 'The basics', 'Name, team and a short description.', 'right'),
 			at(
 				'course-lessons',
 				'Lessons',
-				'Each lesson is a row. Open one to pick its guide, add links or a check; the arrows change the order.',
+				'"Add a lesson" names one and opens its page to write. Open a row for its links and its check.',
 				'top'
 			),
 			at(
@@ -342,6 +350,7 @@ export const adminTours: Tour[] = [
 				'Each question is a row that opens. A miss is never shown in red, and people can try again.',
 				'top'
 			),
+			at('course-basics', 'About this course', 'Its name, one line about it and its job.', 'left'),
 			at(null, 'Save as you go', 'Save keeps your draft. Nobody sees it yet.'),
 			at(null, 'Publish', 'Publishing puts your version in the Academy.')
 		]

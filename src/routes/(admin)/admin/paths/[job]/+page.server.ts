@@ -1,14 +1,16 @@
 // One job's learning path: the intro (shared editor) and its ordered steps, saved as a draft,
-// published for volunteers, with history and restore. Every load and action re-checks.
+// published for volunteers, with history and restore. Every load and action re-checks. A path that
+// opens a guide or a course nobody can read yet does not go live (#lib/path-edit.ts).
 import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
 import { TRAINING_INFO } from '#lib/admin-info.js';
 import { guidesFor } from '#lib/content/learn.js';
 import { getTrainingLinks } from '#lib/server/training-links.js';
-import { parseWiki } from '#lib/editor/index.js';
+import { pathBlocked, type PathCourse } from '#lib/path-edit.js';
+import { lessonGuides } from '#lib/server/course-editing.js';
 import { requireCan } from '#lib/server/guards.js';
-import { listPages } from '#lib/server/wiki.js';
 import { courseDocs } from '#lib/server/courses.js';
+import { canEditGuideIn } from '#lib/worship-access.js';
 import {
 	DOC_PROBLEM_WORDS,
 	listRevisions,
@@ -34,17 +36,25 @@ const LEARN_JOB = {
 	video: 'video'
 } as const;
 
+/** Every course, and whether anybody can take it yet. */
+const coursesFor = async (): Promise<PathCourse[]> =>
+	(await courseDocs(env.DB)).map((d) => ({
+		slug: d.slug,
+		title: d.published?.title ?? d.title,
+		live: !!d.published && d.status !== 'archived'
+	}));
+
 export const load: PageServerLoad = async ({ locals, url, params }) => {
 	const { rota } = requireCan(locals, 'training.edit', url);
 	if (!isTrainingJob(params.job)) error(404, 'There is no learning path for that job.');
 	const job = params.job;
 	const docP = pathDoc(env.DB, job, rota);
-	const [doc, pages, links, revisions, courses] = await Promise.all([
+	const [doc, guides, links, revisions, courses] = await Promise.all([
 		docP,
-		listPages(env.DB),
+		lessonGuides(env.DB),
 		getTrainingLinks(env.DB),
 		docP.then((d) => listRevisions(env.DB, d.id)),
-		courseDocs(env.DB)
+		coursesFor()
 	]);
 	const videoGuides = links.guides;
 	return {
@@ -63,9 +73,10 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 			publishedAt: doc.published?.at ?? null,
 			publishedBy: doc.published?.by ?? null
 		},
-		preview: parseWiki(doc.body),
-		guides: pages.map((p) => ({ slug: p.slug, title: p.title })),
-		courses: courses.map((d) => ({ slug: d.slug, title: d.title })),
+		guides,
+		/** The guides whose words this person may change, by their ids. */
+		mayEdit: guides.filter((g) => canEditGuideIn(locals.roles, g.area)).map((g) => g.id),
+		courses,
 		videos: [...guidesFor(LEARN_JOB[job], videoGuides), ...guidesFor('general', videoGuides)].map(
 			(g) => ({
 				href: g.href,
@@ -116,6 +127,9 @@ export const actions: Actions = {
 	},
 	publish: async ({ locals, url, params }) => {
 		const { who, doc } = await docFor(locals, url, params.job);
+		const [guides, courses] = await Promise.all([lessonGuides(env.DB), coursesFor()]);
+		const blocked = pathBlocked(docSteps(doc), guides, courses);
+		if (blocked) return fail(400, { message: blocked });
 		const r = await publish(env.DB, doc.id, who.rota);
 		if (!r.ok) return fail(400, { message: DOC_PROBLEM_WORDS[r.problem] });
 		return { ok: true, message: 'Published. Volunteers see this path now.' };

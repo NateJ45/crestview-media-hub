@@ -15,6 +15,7 @@
 	import LearnSunday from '#lib/components/learning/LearnSunday.svelte';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { can } from '#lib/capabilities.js';
+	import { inPlain } from '#lib/job-plain.js';
 	import { JOB_SKETCH } from '#lib/sketches.js';
 	import { dayDate } from '#lib/team.js';
 	import { mayOpenTrainers } from '#lib/trainers.js';
@@ -52,7 +53,8 @@
 			kicker: s.label,
 			art: JOB_SKETCH[s.tone],
 			title: s.title,
-			note: `You are on ${s.label} on ${dayDate(s.on)}. ${s.done ? 'These are the steps that get you ready.' : `These ${s.total} steps get you ready.`}`,
+			// Somebody who has not begun may not know the name yet: "ProPresenter" is the slides.
+			note: `You are on ${s.label}${s.done ? '' : inPlain(s.job)} on ${dayDate(s.on)}. ${s.done ? 'These are the steps that get you ready.' : `These ${s.total} steps get you ready.`}`,
 			facts: [`Step ${s.done + 1} of ${s.total}`],
 			outline: s.outline.map((o) => ({ ...o, minutes: 0 })),
 			outlineTitle: `Learning ${s.label}`,

@@ -1,6 +1,7 @@
 <script lang="ts">
-	// Which job's path to read: one cell per job with its icon, its colour edge, its name and
-	// how far along you are in words, with a small segmented meter once a step is done. One is picked at a time
+	// Which job's path to read: one cell per job with its icon, its colour edge, its name, what the
+	// job is in plain words (`plainJob`: "ProPresenter" means nothing to somebody new) and how far
+	// along you are in words, with a small segmented meter once a step is done. One is picked at a time
 	// (`value`, buttons with aria-pressed). Wide screens lay the cells out in a grid; a phone
 	// gets one row that scrolls sideways with a soft fade at the edge.
 	// `compact` (the page uses it under 720px): one 44px button, "Sound, 3 of 7 steps", that opens
@@ -8,6 +9,7 @@
 	import Icon from '../Icon.svelte';
 	import { JobCell, ListRow, Sheet, SegMeter } from '../ui/index.js';
 	import { plural } from '#lib/format.js';
+	import { plainJob } from '#lib/job-plain.js';
 
 	type Job = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	let {
@@ -57,7 +59,8 @@
 			{#each paths as p (p.job)}
 				<ListRow
 					title={p.label}
-					meta={steps(p)}
+					meta={[plainJob(p.job), steps(p)].filter(Boolean).join(' · ')}
+					metaLines="all"
 					sem="job-{p.tone}"
 					size="dense"
 					selected={value === p.job}
@@ -101,6 +104,7 @@
 				onclick={() => (value = p.job)}
 			>
 				<JobCell job={p.tone as Job} name={p.label} />
+				{#if plainJob(p.job)}<span class="what">{plainJob(p.job)}</span>{/if}
 				<span class="prog">
 					{#if !trained(p) && p.done}
 						<SegMeter
@@ -231,10 +235,17 @@
 	.cell:active {
 		transform: scale(0.98);
 	}
+	.what {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		line-height: var(--lh-snug);
+	}
+	/* At the foot, so six cells with one or two lines of words still line up. */
 	.prog {
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
+		margin-block-start: auto;
 	}
 	.prog :global(.sm) {
 		flex: 1;

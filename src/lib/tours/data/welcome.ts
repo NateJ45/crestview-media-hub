@@ -84,13 +84,13 @@ export const welcomeTours: Tour[] = [
 			{
 				target: 'needs-you',
 				title: 'Needs you',
-				body: 'Cover gaps, sign-offs, enquiries, swaps, faults and more. The first few are on My Schedule too.',
+				body: 'Open jobs, sign-offs, sign-ups, swaps, faults and more. The first few are on My Schedule too.',
 				place: 'bottom'
 			},
 			{
 				target: 'systems',
 				title: 'Is it all working?',
-				body: 'The rota, coverage, confirmations and backup, at a glance.',
+				body: 'The schedule, cover, answers and the backup, at a glance.',
 				place: 'bottom'
 			},
 			{
@@ -120,7 +120,7 @@ export const welcomeTours: Tour[] = [
 			{
 				target: 'nav-services',
 				title: 'Services',
-				body: "Each Sunday's order, the setlists and the rota, one page per date.",
+				body: "Each Sunday's order, the setlists and who is on, one page per date.",
 				place: 'bottom',
 				narrow: { place: 'top' }
 			},
