@@ -245,22 +245,24 @@ export function withoutRetiredJobs(meta: PageMeta, inUse: (key: string) => boole
 
 /**
  * The page with the published job words laid over every `jobCards` and `controlRoom` job: only the fields a
- * published document has a value for; name, key, picture and clip always stay the block's.
- * Returns the same object when nothing applies.
+ * published document has a value for; name, key, picture and clip always stay the block's. A job the
+ * page says nothing about (one just added in the page editor) gets the code's words. Returns the same object when nothing applies.
  */
 export function applyJobWording(
 	meta: PageMeta,
 	published: Partial<Record<JobKey, Partial<JobWording>>>
 ): PageMeta {
-	if (!Object.keys(published).length) return meta;
 	let changed = false;
 	const blocks = meta.blocks.map((b) => {
 		if (b.type !== 'jobCards' && b.type !== 'controlRoom') return b;
-		changed = true;
 		return {
 			...b,
-			jobs: b.jobs.map((j) => {
-				const w = published[j.key];
+			jobs: b.jobs.map((stored) => {
+				const w = published[stored.key];
+				if (!w && stored.text) return stored;
+				changed = true;
+				const { tips: _never, ...code } = defaultJobWording(stored.key);
+				const j = stored.text ? stored : { ...stored, ...code };
 				if (!w) return j;
 				// The tips are the hub's (This Sunday): they never ride on a public block.
 				const { tips: _hubOnly, ...pub } = w;
