@@ -68,6 +68,7 @@ import {
 	type Training
 } from '#lib/rota-types.js';
 import { isLeaderTeam } from '#lib/capabilities.js';
+import { scheduleName } from '#lib/roster-edit.js';
 import { slotTeam } from '#lib/rota-teams.js';
 import { pickList } from './creative-rota.js';
 import { listPeople, listTraining, todayIso } from './db.js';
@@ -688,7 +689,12 @@ const ok = (extra: { rota?: string; ids?: string[] } = {}): ActionResult => ({
 	...extra
 });
 const stale = (current: unknown): ActionResult => ({ ok: false, reason: 'stale', current });
-const invalid = (message: string): ActionResult => ({ ok: false, reason: 'invalid', message });
+const invalid = (message: string, field?: string): ActionResult => ({
+	ok: false,
+	reason: 'invalid',
+	message,
+	...(field ? { field } : {})
+});
 const notFound = (message: string): ActionResult => ({ ok: false, reason: 'not_found', message });
 const busy = (): ActionResult => ({
 	ok: false,
@@ -1149,14 +1155,18 @@ async function setTrainingHub(c: Ctx, a: Extract<Action, { action: 'setTraining'
 	if (!value) return invalid('a mark is Trained, Training or Not trained');
 	if (!isAvJob(a.job)) return setJobMark(c, a, value);
 	const job = a.job;
+	const marked = () =>
+		readOne(
+			c,
+			`SELECT * FROM av_training WHERE name = ? AND job = ? AND archived_at IS NULL`,
+			a.name,
+			job
+		);
+	// Somebody added without going on the schedule has no marks yet: their list starts with this one.
+	if (!(await marked()) && (await livePeople(c)).some((p) => p.full.trim() === a.name.trim()))
+		await addTrainingRow(c, a.name);
 	return retryRow(
-		() =>
-			readOne(
-				c,
-				`SELECT * FROM av_training WHERE name = ? AND job = ? AND archived_at IS NULL`,
-				a.name,
-				job
-			),
+		marked,
 		'That person has no training row.',
 		(row) => {
 			const current = row.value || NO_MARK;
@@ -1208,7 +1218,7 @@ async function addTrainingRow(c: Ctx, full: string) {
 }
 
 const EMAIL = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
-const emailsOf = (v: string) =>
+export const emailsOf = (v: string) =>
 	v
 		.split(/[,;\s]+/)
 		.map((e) => e.trim().toLowerCase())
@@ -1274,25 +1284,20 @@ async function addRosterPersonHub(c: Ctx, a: Extract<Action, { action: 'addRoste
 	const guardian = (a.guardian ?? '').trim();
 	if (!email && !guardian) return invalid('An email, or a guardian, is needed.');
 	if (email && !emailsOf(email).every((e) => EMAIL.test(e)))
-		return invalid('That is not an email address.');
+		return invalid('That is not an email address.', 'email');
 	const status = a.status ?? 'Not on rota';
 	const people = await livePeople(c);
 	const lower = (s: string) => s.trim().toLowerCase();
 	if (people.some((p) => lower(p.full) === lower(full)))
 		return invalid('That full name is already on the Roster.');
 	if (email && (await emailTaken(c, email, '')))
-		return invalid('Someone else already has that email.');
+		return invalid('Someone else already has that email.', 'email');
 	const taken = new Set(people.map((p) => lower(p.rota)));
-	const parts = full.split(' ');
 	const wanted = (a.rota ?? '').trim();
 	if (wanted && taken.has(lower(wanted)))
 		return invalid('That rota name is already on the Roster.');
-	const rota =
-		wanted ||
-		[parts[0], parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}` : ''].find(
-			(r) => r && !taken.has(lower(r))
-		);
-	if (!rota) return invalid('Give them a rota name nobody else has.');
+	const rota = wanted || scheduleName(full, taken);
+	if (!rota) return invalid('Somebody already has that name. Add a last name, or a middle one.');
 	const row: Row = {
 		rota,
 		full,

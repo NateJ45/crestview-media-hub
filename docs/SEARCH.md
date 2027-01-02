@@ -159,6 +159,8 @@ Documents with a file and no text are queued for reading when that AI switch is 
 optionally kept to a job or room. Typo correction only offers words the viewer could
 already read (`search_vocab` carries visibility), and only for a word that starts nothing.
 Symptom phrases (`SYMPTOMS` in `text.ts`) put help cards first under "Something's wrong?".
+Said on its own, "no sound" means the room: a card about the stream waits behind it
+(`streamUnsaid`) unless the words say the stream (`saysStream`) or the person is on it next.
 
 ## Ranking
 

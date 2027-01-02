@@ -106,7 +106,7 @@ function leavingAfter(form: FormData): string | null {
 
 export const rosterActions = (deps: (rota: string) => RosterDeps) => ({
 	person: avPerson(deps),
-	add: make('roster.edit', runAddPerson, deps)
+	add: make('roster.edit', (form, by, d) => runAddPerson(form, by, d, true), deps)
 });
 
 /** Rota setup > Jobs: the capability is the team's own, and the write checks the job is theirs. */

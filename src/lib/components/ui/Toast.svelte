@@ -68,37 +68,39 @@
 		onfocusout={(e) => leave(e, t.id)}
 	>
 		<span class="ic" aria-hidden="true"><Icon name={icons[t.tone]} size={18} stroke={2.4} /></span>
-		<p class="msg">
-			{t.message}{#if t.undo && !touchOnly}<span class="visually-hidden">
-					Press {keyWords} to {t.undoLabel.toLowerCase()}.
-				</span>{/if}
-		</p>
-		{#if t.undo}
-			<button
-				type="button"
-				class="act"
-				aria-busy={t.busy || undefined}
-				aria-keyshortcuts={mac ? 'Meta+Z' : 'Control+Z'}
-				disabled={t.busy}
-				onclick={() => toast.undo(t.id)}
-			>
-				{t.busy ? 'Undoing...' : t.undoLabel}
-				{#if t.keyboard && !t.busy}<kbd aria-hidden="true">{keyShort}</kbd>{/if}
-			</button>
-		{/if}
-		{#if t.link}
-			{@const go = t.link}
-			<button
-				type="button"
-				class="act"
-				onclick={() => {
-					go.onclick();
-					toast.dismiss(t.id);
-				}}
-			>
-				{go.label}
-			</button>
-		{/if}
+		<div class="said">
+			<p class="msg">
+				{t.message}{#if t.undo && !touchOnly}<span class="visually-hidden">
+						Press {keyWords} to {t.undoLabel.toLowerCase()}.
+					</span>{/if}
+			</p>
+			{#if t.undo}
+				<button
+					type="button"
+					class="act"
+					aria-busy={t.busy || undefined}
+					aria-keyshortcuts={mac ? 'Meta+Z' : 'Control+Z'}
+					disabled={t.busy}
+					onclick={() => toast.undo(t.id)}
+				>
+					{t.busy ? 'Undoing...' : t.undoLabel}
+					{#if t.keyboard && !t.busy}<kbd aria-hidden="true">{keyShort}</kbd>{/if}
+				</button>
+			{/if}
+			{#if t.link}
+				{@const go = t.link}
+				<button
+					type="button"
+					class="act"
+					onclick={() => {
+						go.onclick();
+						toast.dismiss(t.id);
+					}}
+				>
+					{go.label}
+				</button>
+			{/if}
+		</div>
 		<button type="button" class="x" aria-label="Close" onclick={() => toast.dismiss(t.id)}>
 			<Icon name="close" size={16} stroke={2.4} />
 		</button>
@@ -212,8 +214,18 @@
 	.error .ic {
 		color: var(--bad);
 	}
-	.msg {
+	/* A long button ("Put Robin T on the schedule") drops under the words, which keep their width. */
+	.said {
 		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		column-gap: var(--s-2);
+	}
+	.msg {
+		flex: 1 1 11rem;
 		min-width: 0;
 		margin: 0;
 		padding-block: var(--s-1h);

@@ -29,9 +29,6 @@
 			<p class="kick">Level {level.def.level} of {MAX_LEVEL}</p>
 			<h2>{level.def.title}</h2>
 			<p class="small">{level.def.blurb}</p>
-			<p class="small to">
-				{level.next ? `${level.toNext} XP to ${level.next.title}` : 'Top level'}
-			</p>
 		</div>
 	</div>
 	<XpGauge {level} {colour} />
@@ -73,10 +70,5 @@
 		margin: 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
-	}
-	.to {
-		color: var(--ink);
-		font-weight: var(--w-semi);
-		font-variant-numeric: tabular-nums;
 	}
 </style>

@@ -82,14 +82,16 @@
 			: ''
 	);
 
-	// One question at a time only on a phone, and only once the script runs.
+	// One question at a time only on a phone. Until the script runs, CSS does it (`early`).
 	let narrow = $state(false);
+	let woke = $state(false);
 	let onscreen = $state(false);
 	let el = $state<HTMLDivElement>();
 	onMount(() => {
 		const mq = window.matchMedia('(max-width: 1023.98px)');
 		const set = () => (narrow = mq.matches);
 		set();
+		woke = true;
 		mq.addEventListener('change', set);
 		return () => mq.removeEventListener('change', set);
 	});
@@ -183,6 +185,7 @@
 						bind:step
 						bind:bar={own}
 						{stepped}
+						early={woke ? undefined : 'phone'}
 						flat
 						note={missed ? soFar : note}
 						labelFor={(x) =>
@@ -203,7 +206,7 @@
 						{/snippet}
 					</QuestionStepper>
 					{#if !stepped}
-						<div class="row">
+						<div class="row" class:early={!woke}>
 							<Button type="submit" size="lg" {busy}>
 								{missed ? 'Check again' : 'Check my answers'}
 							</Button>
@@ -239,6 +242,12 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-3);
+	}
+	/* A phone's button is in the docked bar, from the first paint. */
+	@media (max-width: 1023.98px) and (scripting: enabled) {
+		.row.early {
+			display: none;
+		}
 	}
 	.small {
 		margin: 0;

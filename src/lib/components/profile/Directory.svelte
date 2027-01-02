@@ -10,6 +10,7 @@
 	// "Team | Roster" (?view=roster), the AV Roster and the Creative rota that were /admin/people and
 	// /admin/creative/people. Worship's "Team | Band | Choir" are the same shape (`bandPeople` and
 	// `choir`). A viewer without the directory sees only those views.
+	import { onMount, untrack } from 'svelte';
 	import { catalog } from '#lib/catalog.js';
 	import { usePageKeys } from '#lib/page-keys.svelte.js';
 	import { goto } from '$app/navigation';
@@ -23,7 +24,6 @@
 	import { latest } from './latest.svelte.js';
 	import ProfilePanel from './ProfilePanel.svelte';
 	import StaffList from './StaffList.svelte';
-	import AddToTeam from './AddToTeam.svelte';
 	import JobPanel from './JobPanel.svelte';
 	import TeamCard from './TeamCard.svelte';
 	import { filterStaff, type StaffMember } from '#lib/church-staff.js';
@@ -48,20 +48,18 @@
 	import BandPeopleDesk from '#lib/components/worship/BandPeopleDesk.svelte';
 	import ChoirDesk from '#lib/components/worship/ChoirDesk.svelte';
 	import { rise } from '#lib/motion.js';
+	import { filterPeople, sortPeople, PEOPLE_STATUS, type PeopleStatus } from '#lib/people-list.js';
 	import {
 		faceKey,
-		filterPeople,
-		sortPeople,
 		JOB_ICONS,
-		PEOPLE_STATUS,
 		telHref,
 		type DirectoryPerson,
-		type PeopleStatus,
 		type PeopleTeam
 	} from '#lib/profiles.js';
 	import { reloadPage } from '#lib/reload.js';
 	import { viewParam } from '#lib/view-param.js';
 	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { leadNames, mayDo, mayWrite, namesInWords, teamInWords } from '#lib/who-can.js';
 	import { writeToLeads } from '#lib/write-leads.svelte.js';
 
@@ -94,6 +92,10 @@
 	let query = $state('');
 
 	const directory = $derived(data.directory !== false);
+	// Who the plain list holds. A leader's data also has whoever is not on the schedule (`off`), found by
+	// name, by that status, or from the line under the list.
+	const listed = $derived(data.people.filter((p) => !p.off));
+	const offCount = $derived(data.people.length - listed.length);
 	// A team with nobody on it is offered only to whoever can add its first person.
 	const teams = $derived(
 		(data.teams ?? []).filter((t) => t.add || data.people.some((p) => p.teams.includes(t.id)))
@@ -115,7 +117,7 @@
 	const options = $derived(
 		directory
 			? [
-					{ value: '', label: 'Everyone', count: data.people.length },
+					{ value: '', label: 'Everyone', count: listed.length },
 					...teams.map((t) => ({
 						value: t.id,
 						label: `${TEAM_LABELS[t.id] ?? t.id} team`,
@@ -181,7 +183,9 @@
 	const statusOptions = $derived(
 		Object.entries(PEOPLE_STATUS)
 			.map(([value, label]) => ({ value, label: label as string }))
-			.filter((o) => !job || o.value !== 'none')
+			.filter(
+				(o) => (!job || o.value !== 'none') && (o.value !== 'off' || (offCount && !team && !job))
+			)
 	);
 	const status = $derived(
 		viewParam(
@@ -241,15 +245,56 @@
 	// team always had, with its own check. Only the choir's sends anything, and its line says so.
 	let addTeam = $state<PeopleTeam | null>(null);
 	let adding = $state(false);
+	// AV's is a whole new person with their jobs (AddPerson); a sign-up fills it in.
+	let addingAv = $state(false);
+	let signUp = $state.raw<RosterData['prefill']>(null);
+	// Both sheets' code comes after the page, and only to somebody who may use them.
+	let ForAv = $state.raw<typeof import('./AddPerson.svelte').default | null>(null);
+	let ForTeam = $state.raw<typeof import('./AddToTeam.svelte').default | null>(null);
+	async function addSheets() {
+		if (mayAddAv) ForAv ??= (await import('./AddPerson.svelte')).default;
+		if (teams.some((t) => t.add)) ForTeam ??= (await import('./AddToTeam.svelte')).default;
+	}
+	onMount(() => void addSheets().catch(() => {}));
+	// Pressed before it was here, it opens as it lands.
+	const opening = () =>
+		addSheets().catch(() => {
+			adding = addingAv = false;
+			toast.show({ message: 'This did not open. Check your connection.', tone: 'error' });
+		});
 	function openAdd(t: PeopleTeam) {
+		if (t.addPerson) return openAv(null);
 		addTeam = t;
 		adding = true;
+		void opening();
 	}
+	function openAv(from: RosterData['prefill']) {
+		signUp = from;
+		addingAv = true;
+		void opening();
+	}
+	// Shut without adding: the link that opened it goes from the address, so a reload does not ask again.
+	function shutAv(open: boolean) {
+		addingAv = open;
+		if (!open && asked) void goto(withWho(null), { ...stay, replaceState: true });
+	}
+	// An old link (?add=1) and "Add Robin to the team" on a sign-up (?from=<number>) open it, once.
+	const mayAddAv = $derived(teams.some((t) => t.addPerson));
+	const asked = $derived(
+		mayAddAv && picked === 'av'
+			? (rosterNow.value?.prefill?.id ?? (page.url.searchParams.get('add') === '1' ? 'new' : ''))
+			: ''
+	);
+	$effect(() => {
+		if (asked) untrack(() => openAv(rosterNow.value?.prefill ?? null));
+	});
+	const known = $derived(
+		data.people.filter((p) => !p.offRoster).map((p) => ({ rota: p.rota, name: p.name }))
+	);
 	const addItems = $derived<{ label: string; href?: string; onselect?: () => void }[]>([
 		...teams.flatMap((t): { label: string; href?: string; onselect?: () => void }[] => {
 			const label = `${TEAM_LABELS[t.id] ?? t.id} team`;
-			if (t.add) return [{ label, onselect: () => openAdd(t) }];
-			return t.addHref ? [{ label, href: t.addHref }] : [];
+			return t.add || t.addPerson ? [{ label, onselect: () => openAdd(t) }] : [];
 		}),
 		...(data.bandPeople
 			? [{ label: 'Band', href: '/my/team/people?team=worship&view=band&add=1' }]
@@ -282,6 +327,8 @@
 
 	// With a team picked its card has "Add someone", so the header does not say it again.
 	const mayAdd = $derived(directory && view === 'team' && !team && addItems.length > 0);
+	// One team to add to: its form is one press away, and names who to ask about the others.
+	const addOne = $derived(addItems.length === 1 ? addItems[0] : null);
 
 	const shown = $derived(
 		sortPeople(filterPeople(data.people, team?.id ?? null, query, job, status), team?.id)
@@ -315,7 +362,7 @@
 	// Keeps the team in the address while the profile opens and closes.
 	function withWho(name: string | null) {
 		const url = new URL(page.url.href);
-		url.searchParams.delete('open');
+		for (const k of ['open', 'add', 'from']) url.searchParams.delete(k);
 		if (name === null) url.searchParams.delete('who');
 		else url.searchParams.set('who', name);
 		return url.pathname + url.search;
@@ -389,10 +436,13 @@
 			? 'Contact details show only where someone chose to share them.'
 			: undefined}
 		status={view === 'team'
-			? `${data.people.length} ${data.people.length === 1 ? 'person' : 'people'}`
+			? `${listed.length} ${listed.length === 1 ? 'person' : 'people'}`
 			: undefined}
-		actions={mayAdd ? addMenu : undefined}
-		phoneMenu={mayAdd
+		primary={mayAdd && addOne
+			? { label: 'Add person', icon: 'plus', href: addOne.href, onclick: addOne.onselect }
+			: undefined}
+		actions={mayAdd && !addOne ? addMenu : undefined}
+		phoneMenu={mayAdd && !addOne
 			? [...addItems.map((i) => ({ ...i, label: `Add to: ${i.label}` })), ...askItems]
 			: undefined}
 	/>
@@ -440,7 +490,7 @@
 
 	{#if view === 'roster' && picked === 'av'}
 		{#if rosterNow.value}
-			<RosterDesk desk={rosterNow.value} />
+			<RosterDesk desk={rosterNow.value} onadd={() => openAv(null)} />
 		{:else if rosterNow.settled}
 			<LoadProblem words="The Roster could not load." {retry} busy={retrying} />
 		{:else}
@@ -526,8 +576,8 @@
 										{#if p.tags.length && p.does}<span aria-hidden="true"> · </span>{/if}
 										{p.does}
 									</span>
-								{:else if !p.jobs.length}
-									<span class="sub">No jobs yet</span>
+								{:else if p.off || !p.jobs.length}
+									<span class="sub">{p.off ? 'Not on the schedule' : 'No jobs yet'}</span>
 								{/if}
 							</span>
 							<span class="short"><JobChips jobs={p.jobs} compact /></span>
@@ -578,6 +628,15 @@
 			</EmptyState>
 		{/if}
 
+		{#if offCount && !team && !job && !status && !query.trim()}
+			<p class="off">
+				{offCount === 1 ? '1 person is' : `${offCount} people are`} on the list but not on the schedule.
+				<Button type="button" variant="quiet" size="sm" onclick={() => pick('status', 'off')}>
+					Show {offCount === 1 ? 'them' : 'them all'}
+				</Button>
+			</p>
+		{/if}
+
 		{#if staffShown.length}
 			<div transition:rise>
 				<StaffList staff={staffShown} />
@@ -586,7 +645,44 @@
 	{/if}
 </div>
 
-<AddToTeam team={addTeam} bind:open={adding} />
+{#snippet elsewhere()}
+	{#if addOne && askItems.length}
+		<div class="elsewhere">
+			<h3>Somebody for another team?</h3>
+			<ul>
+				{#each askItems as a (a.label)}
+					<li>
+						<Button type="button" variant="quiet" size="sm" icon="chat" onclick={a.onselect}>
+							{a.label}
+						</Button>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
+{/snippet}
+{#if ForTeam}
+	<ForTeam
+		{elsewhere}
+		team={addTeam}
+		bind:open={adding}
+		people={data.people}
+		onopen={(rota) => void goto(withWho(rota), stay)}
+	/>
+{/if}
+{#if ForAv && mayAddAv}
+	<ForAv
+		{elsewhere}
+		bind:open={() => addingAv, shutAv}
+		{known}
+		services={rosterNow.value?.choices.services}
+		from={signUp}
+		onopen={(rota) => {
+			addingAv = false;
+			void goto(withWho(rota), stay);
+		}}
+	/>
+{/if}
 
 <Sheet bind:open={() => !!selected, setOpen} title={panel?.name ?? 'Profile'} side="right">
 	{#if panel}
@@ -674,6 +770,30 @@
 	}
 	.people li + li {
 		border-top: 1px solid var(--ln);
+	}
+	/* Under the list: who is on it but not on the schedule, for a leader. */
+	.elsewhere h3 {
+		margin: 0 0 var(--s-1);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-bold);
+	}
+	/* The first letter lines up with the heading; the press area reaches past it. */
+	.elsewhere ul {
+		display: flex;
+		flex-wrap: wrap;
+		margin: 0 calc(var(--s-4) * -1);
+		padding: 0;
+		list-style: none;
+	}
+	.off {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	.row {
 		position: relative;

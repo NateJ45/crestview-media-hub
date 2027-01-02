@@ -2,8 +2,9 @@
 	// A guided fix (docs/DESIGN.md "Guided fixes"): one help card worked through a step at a
 	// time, for someone mid-service with a phone in one hand. One step in large type, then
 	// "Fixed it" and "Still broken, next step". "Fixed it" ends calmly; running out of steps
-	// ends at "Grab a coordinator" (the card's role, never a name) and the help door. Back is
-	// always there. The steps are the card's own, in order (src/lib/guided-fix.ts).
+	// ends at "Grab a leader": the card's own words, then the people that is today (WhoToday), each
+	// with a way to reach them. Back is always there. The steps are the card's own, in order
+	// (src/lib/guided-fix.ts).
 	import { tick } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { page } from '$app/state';
@@ -23,6 +24,7 @@
 	import { DUR, prefersReducedMotion, rise } from '#lib/motion.js';
 	import type { PanicCardView, PanicOutcome } from '#lib/panic.js';
 	import Icon from '../Icon.svelte';
+	import WhoToday from './WhoToday.svelte';
 
 	let {
 		card,
@@ -152,6 +154,7 @@
 					<span class="mark" aria-hidden="true"><Icon name="team" size={28} /></span>
 					<h2 class="end" tabindex="-1" bind:this={heading}>Grab a leader</h2>
 					<p class="line">You have tried every step on this card. Now grab {grabWho}.</p>
+					<WhoToday job={card.job} lead />
 					<div class="box">
 						<Icon name="alert" size={24} />
 						<p><strong>If all else fails</strong>{card.fallback}</p>
@@ -183,7 +186,9 @@
 				{#if walk.end === 'fixed'}
 					<Button href={doneHref} size="lg" full icon="check">Done</Button>
 				{:else}
-					<Button href="/my/help" size="lg" full icon="bulb">Something's wrong?</Button>
+					<Button href="/my/help" size="lg" full icon="bulb" variant="secondary">
+						Something's wrong?
+					</Button>
 				{/if}
 				{#if mayTell && !told?.ok}
 					<Button type="button" size="lg" full variant="secondary" {busy} onclick={tell}>

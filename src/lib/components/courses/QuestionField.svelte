@@ -2,7 +2,9 @@
 	// One question as a form field, shared by the final exam and the lesson checks.
 	// one: radios. many: checkboxes ("Choose all that apply"). order: the choices in a list with
 	// Move up and Move down buttons (no drag needed, WCAG 2.5.7); the current order always rides
-	// along as hidden inputs, so the form works without scripts too (the buttons need them).
+	// along as hidden inputs, so the form works without scripts too (the buttons need them, so they
+	// wait, in their place, until the page has woken). The choices are bound (`bind:group`), so an
+	// answer picked before that is kept.
 	// `answers` holds what the person has given, by question id: an index, a list of indexes, or
 	// the choice words in the current order. An order question always has an order to send; the
 	// stepper counts it once a row is moved or the person moves on. Under the prompt sits the rule for its kind, in words: nothing
@@ -31,8 +33,8 @@
 		slide?: boolean;
 		/** Inside a card already (a wide lesson check): no frame of its own, a hairline between. */
 		flat?: boolean;
-		/** The one question on screen (the exam): a larger prompt. */
-		big?: boolean;
+		/** The one question on screen (the exam): a larger prompt. 'phone': only there, by CSS. */
+		big?: boolean | 'phone';
 	} = $props();
 	/** The letter on a choice (A, B, C...): a key for the eye, never part of the answer. */
 	const key = (ci: number) => String.fromCharCode(65 + ci);
@@ -48,14 +50,6 @@
 	function putBack() {
 		answers[q.id] = [...q.choices];
 		note = 'Back in the order they were shown.';
-	}
-
-	function toggle(ci: number) {
-		const have = (Array.isArray(picked) ? (picked as number[]) : []).slice();
-		const at = have.indexOf(ci);
-		if (at >= 0) have.splice(at, 1);
-		else have.push(ci);
-		answers[q.id] = have.sort((a, b) => a - b);
 	}
 
 	function move(i: number, by: -1 | 1) {
@@ -76,7 +70,13 @@
 	}
 </script>
 
-<fieldset class="q" class:slide={slide && ready} class:flat class:big>
+<fieldset
+	class="q"
+	class:slide={slide && ready}
+	class:flat
+	class:big={big === true}
+	class:big-phone={big === 'phone'}
+>
 	<legend>
 		<span class="qn" id={focusId} tabindex="-1">{label}</span>
 		<span class="prompt">{q.prompt}</span>
@@ -92,8 +92,7 @@
 						type="checkbox"
 						name="q:{q.id}"
 						value={ci}
-						checked={on}
-						onchange={() => toggle(ci)}
+						bind:group={answers[q.id]}
 					/>
 					<span class="box" aria-hidden="true">
 						{#if on}<Icon name="check" size={16} stroke={3} />{/if}
@@ -104,9 +103,8 @@
 		</div>
 	{:else if q.type === 'order'}
 		<p class="hint">
-			{ready
-				? 'Use the arrows to move a row. The numbers show your order.'
-				: 'Put these in order, first to last.'}
+			<span class="script">Use the arrows to move a row. The numbers show your order.</span>
+			<span class="no-script">Put these in order, first to last.</span>
 		</p>
 		<ol class="order" role="list">
 			{#each order as w, i (w)}
@@ -114,40 +112,36 @@
 					<input type="hidden" name="q:{q.id}" value={w} />
 					<span class="pos" aria-hidden="true">{i + 1}</span>
 					<span class="w">{w}</span>
-					{#if ready}
-						<span class="mv">
-							<button
-								type="button"
-								class="mvb"
-								data-mv="{q.id}:up:{i}"
-								aria-label="Move {w} up"
-								disabled={i === 0}
-								onclick={() => move(i, -1)}
-							>
-								<Icon name="arrow-up" size={18} stroke={2.2} />
-							</button>
-							<button
-								type="button"
-								class="mvb"
-								data-mv="{q.id}:down:{i}"
-								aria-label="Move {w} down"
-								disabled={i === order.length - 1}
-								onclick={() => move(i, 1)}
-							>
-								<Icon name="arrow-down" size={18} stroke={2.2} />
-							</button>
-						</span>
-					{/if}
+					<span class="mv script">
+						<button
+							type="button"
+							class="mvb"
+							data-mv="{q.id}:up:{i}"
+							aria-label="Move {w} up"
+							disabled={!ready || i === 0}
+							onclick={() => move(i, -1)}
+						>
+							<Icon name="arrow-up" size={18} stroke={2.2} />
+						</button>
+						<button
+							type="button"
+							class="mvb"
+							data-mv="{q.id}:down:{i}"
+							aria-label="Move {w} down"
+							disabled={!ready || i === order.length - 1}
+							onclick={() => move(i, 1)}
+						>
+							<Icon name="arrow-down" size={18} stroke={2.2} />
+						</button>
+					</span>
 				</li>
 			{/each}
 		</ol>
-		{#if ready}
-			<p class="back">
-				<button type="button" class="putback" disabled={!moved} onclick={putBack}>
-					Put them back
-				</button>
-			</p>
-		{/if}
+		<p class="back script">
+			<button type="button" class="putback" disabled={!moved} onclick={putBack}>
+				Put them back
+			</button>
+		</p>
 		<p class="visually-hidden" role="status" aria-live="polite">{note}</p>
 	{:else}
 		<div class="choices">
@@ -158,8 +152,7 @@
 						type="radio"
 						name="q:{q.id}"
 						value={ci}
-						checked={picked === ci}
-						onchange={() => (answers[q.id] = ci)}
+						bind:group={answers[q.id]}
 					/>
 					<span class="key" aria-hidden="true">{key(ci)}</span>
 					<span class="cw">{c}</span>
@@ -215,10 +208,27 @@
 		margin-bottom: var(--s-5);
 		font-size: var(--t-xl);
 	}
+	@media (max-width: 1023.98px) and (scripting: enabled) {
+		.big-phone .prompt {
+			margin-bottom: var(--s-5);
+			font-size: var(--t-xl);
+		}
+	}
 	.hint {
 		margin: 0 0 var(--s-3);
 		color: var(--ink2);
 		font-size: var(--t-sm);
+	}
+	.no-script {
+		display: none;
+	}
+	@media (scripting: none) {
+		.script {
+			display: none !important;
+		}
+		.no-script {
+			display: inline;
+		}
 	}
 	.choices,
 	.order {

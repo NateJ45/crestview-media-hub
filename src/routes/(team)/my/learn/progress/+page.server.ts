@@ -59,7 +59,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		facts: {
 			sundays: p.badgeFacts.sundays,
 			lessons: p.badgeFacts.lessons,
-			courses: p.badgeFacts.coursesFinished,
+			// Passed, as the row under it counts them (a badge counts lessons ticked instead).
+			courses: done?.rows.find((r) => r.id === 'course')?.done ?? p.badgeFacts.coursesFinished,
 			trained: p.badgeFacts.trainedJobs.length
 		}
 	};

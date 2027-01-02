@@ -26,7 +26,7 @@
 		marks?: boolean;
 		jobHref: (key: string) => string;
 		onjob: (key: string) => void;
-		/** Opens the page's one "Add someone" sheet (`AddToTeam`) for this team. */
+		/** Opens the page's "Add someone" sheet for this team (`AddPerson` for AV, else `AddToTeam`). */
 		onadd: () => void;
 	} = $props();
 
@@ -70,12 +70,10 @@
 <section class="card" aria-labelledby="team-card-h">
 	<div class="top">
 		<h2 id="team-card-h">{name} team</h2>
-		{#if team.add}
+		{#if team.add || team.addPerson}
 			<Button type="button" variant="secondary" size="sm" icon="plus" onclick={onadd}>
 				Add someone
 			</Button>
-		{:else if team.addHref}
-			<Button href={team.addHref} variant="secondary" size="sm" icon="plus">Add someone</Button>
 		{/if}
 	</div>
 	<dl>
