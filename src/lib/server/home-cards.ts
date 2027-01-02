@@ -3,9 +3,9 @@
 // still draws. No write, no new capability: each read is the person's own or a list they could
 // already open (their next path step, learning given to them, their own to-dos).
 import { can, type AnyRole } from '#lib/capabilities.js';
-import { homeCards, type HomeCard } from '#lib/home/home-cards.js';
+import { homeCards, homeStart, type HomeCard, type HomeStart } from '#lib/home/home-cards.js';
 import { assignedFor } from '#lib/server/learning-assign.js';
-import { nextLearningStep } from '#lib/server/my-dashboard.js';
+import { learningPaths, nextStepFrom, type AheadJob } from '#lib/server/my-dashboard.js';
 import { listTodos } from '#lib/server/todos.js';
 import { todoViews } from '#lib/todos.js';
 
@@ -19,11 +19,20 @@ export interface HomeCardsCtx {
 	news: Promise<{
 		items: { slug: string; title: string; by: string; publishedAt: string; unread: boolean }[];
 	} | null>;
+	/** The jobs on their next dates, from the page's own read of them (`aheadFrom`). */
+	ahead: Promise<AheadJob[]>;
 }
 
-export async function loadHomeCards(db: D1Database, c: HomeCardsCtx): Promise<HomeCard[]> {
+/** The cards, and the one "Start here" line for the date of a job they are still learning. */
+export async function loadHomeCards(
+	db: D1Database,
+	c: HomeCardsCtx
+): Promise<{ cards: HomeCard[]; start: HomeStart | null }> {
+	const ahead = c.ahead.catch(() => []);
 	const [step, assigned, todos, news] = await Promise.all([
-		nextLearningStep(db, c.rota).catch(() => null),
+		learningPaths(db, c.rota)
+			.then(async (paths) => nextStepFrom(paths, undefined, await ahead))
+			.catch(() => null),
 		assignedFor(db, c.key, c.today).catch(() => []),
 		can(c.roles, 'todos.read') ? listTodos(db).catch(() => []) : Promise.resolve([]),
 		c.news
@@ -33,10 +42,8 @@ export async function loadHomeCards(db: D1Database, c: HomeCardsCtx): Promise<Ho
 	if (can(c.roles, 'gear.read')) links.push({ label: 'Gear and kit', href: '/my/gear' });
 	if (can(c.roles, 'gear.read') || can(c.roles, 'shoots.read'))
 		links.push({ label: "Something's wrong?", href: '/my/help' });
-	return homeCards({
-		step: step
-			? { title: step.title, label: step.label, job: step.job, done: step.done, total: step.total }
-			: null,
+	const cards = homeCards({
+		step,
 		assigned: assigned
 			.filter((a) => a.state !== 'done')
 			.map((a) => ({
@@ -52,4 +59,5 @@ export async function loadHomeCards(db: D1Database, c: HomeCardsCtx): Promise<Ho
 		links,
 		today: c.today
 	});
+	return { cards, start: homeStart(step) };
 }

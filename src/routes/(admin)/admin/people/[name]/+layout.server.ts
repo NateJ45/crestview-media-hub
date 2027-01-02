@@ -1,17 +1,20 @@
-// The list pane beside a person's page (ui/ListPane): everyone on the rota with their face, a
-// job strip (trained, learning, not yet) and the same in words, and one amber "needs you" chip
-// when something waits on a coordinator: a learning step to sign off, or never signed in.
+// The list pane beside a person's page (ui/ListPane): everyone on the schedule with their face, what
+// they can do in words (`jobLine`, a job added in the hub too), and one amber "needs you" chip when
+// something waits on a leader: a learning step to sign off, or never signed in.
 // Filter chips: Needs you, and who serves on the next Sunday. Nothing here is about under 18s
 // (that stays behind minors.read on the person's own page). It never reads params, so hopping
 // from one person to the next does not run it again. Layout guards do not cover loads: this
 // checks 'rota.read' itself.
 import { env } from 'cloudflare:workers';
-import { TRAINING_INFO } from '#lib/admin-info.js';
+import { catalog } from '#lib/catalog.js';
+import { jobLine } from '#lib/people-list.js';
 import { jobsOf } from '#lib/team.js';
 import { requireCan } from '#lib/server/guards.js';
 import { recentSignIns } from '#lib/server/admin-data.js';
-import { addDays, servicesInRange, todayIso } from '#lib/server/db.js';
+import { addDays, addedMarks, listTraining, servicesInRange, todayIso } from '#lib/server/db.js';
 import { peopleList } from '#lib/server/people-profile.js';
+import { jobsHeld } from '#lib/server/profiles.js';
+import { trainingRow } from '#lib/server/training-paths.js';
 import type { LayoutServerLoad } from './$types';
 
 const same = (a: string | undefined, b: string) =>
@@ -21,21 +24,21 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
 	const today = todayIso();
-	const [people, signIns, week] = await Promise.all([
+	const [people, training, marks, signIns, week] = await Promise.all([
 		peopleList(env.DB),
+		listTraining(env.DB),
+		addedMarks(env.DB),
 		recentSignIns(env.DB, 500),
 		servicesInRange(env.DB, today, addDays(today, 6))
 	]);
+	// The jobs people are scheduled for: AV's and Creative's, added ones too.
+	const jobs = catalog().jobs.filter((j) => !j.retired && ['av', 'creative'].includes(j.team));
 	// The next Sunday's services (both, when there are two).
 	const nextDate = week[0]?.date ?? null;
 	const nextServices = week.filter((s) => s.date === nextDate);
 
 	return {
 		pane: people.map((p) => {
-			const level = (l: string) =>
-				l === 'Trained' ? 'trained' : l === 'Training' ? 'learning' : 'none';
-			const trained = p.jobs.filter((j) => j.level === 'Trained').length;
-			const learning = p.jobs.filter((j) => j.level === 'Training').length;
 			const signOff = p.jobs.filter((j) => j.level === 'Training' && j.waiting);
 			const signedIn = signIns.some((s) => same(s.rota, p.rota));
 			const serving = nextServices.some((s) => jobsOf(s, p.rota).length > 0);
@@ -51,21 +54,7 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 				href: `/admin/people/${encodeURIComponent(p.rota)}`,
 				title: p.rota,
 				face: p.rota,
-				strip: p.jobs.map((j) => ({
-					tone: TRAINING_INFO[j.job].tone,
-					label: j.label,
-					level: level(j.level) as 'trained' | 'learning' | 'none'
-				})),
-				meta: [
-					trained + learning === 0
-						? 'Not trained yet'
-						: [trained && `Trained on ${trained}`, learning && `learning ${learning}`]
-								.filter(Boolean)
-								.join(', '),
-					serving && 'on Sunday'
-				]
-					.filter(Boolean)
-					.join(' · '),
+				meta: jobLine(jobsHeld(jobs, trainingRow(training, p), marks, p.full)) || 'No jobs yet',
 				badge: needs
 					? ({ label: needs, tone: signOff.length ? 'warn' : 'neutral' } as const)
 					: undefined,

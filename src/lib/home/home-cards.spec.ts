@@ -1,6 +1,14 @@
 // The quiet cards on home: at most four, each only with something real to say.
 import { describe, expect, it } from 'vitest';
-import { dueWords, homeCards, shortDay, type HomeCardsInput, worshipCards } from './home-cards';
+import {
+	dueWords,
+	homeCards,
+	homeStart,
+	shortDay,
+	type HomeCardsInput,
+	type HomeStep,
+	worshipCards
+} from './home-cards';
 
 const none: HomeCardsInput = {
 	step: null,
@@ -13,7 +21,7 @@ const none: HomeCardsInput = {
 	],
 	today: '2026-12-15'
 };
-const step = { title: 'Mic check', label: 'Sound', job: 'sound', done: 3, total: 5 };
+const step: HomeStep = { title: 'Mic check', label: 'Sound', job: 'sound', done: 3, total: 5 };
 const news = { slug: 'hello', title: 'Hello team', by: 'Pat', publishedAt: '2026-12-14T09:00:00Z' };
 const todos = [
 	{ id: 'a', title: 'Coil the cables', due: '2026-12-14' },
@@ -30,6 +38,24 @@ describe('homeCards', () => {
 		const [c] = homeCards({ ...none, step });
 		expect(c).toMatchObject({ id: 'learn', title: 'Mic check', href: '/my/learn/paths?job=sound' });
 		expect(c.meta).toBe('Next in your Sound path, 3 of 5');
+	});
+	it('says "Start here" for a job they are on before they are trained on it', () => {
+		const on = { ...step, job: 'pro' as const, label: 'ProPresenter', on: '2026-12-20', done: 1 };
+		expect(homeCards({ ...none, step: on })[0]).toMatchObject({
+			label: 'Start here',
+			action: 'Continue'
+		});
+		expect(homeCards({ ...none, step: { ...on, done: 0 } })[0].action).toBe('Start');
+		expect(homeStart(on)).toEqual({
+			date: '2026-12-20',
+			href: '/my/learn/paths?job=pro',
+			text: 'learn ProPresenter, 1 of 5 done'
+		});
+		expect(homeStart({ ...step, on: '2026-12-20', done: 0 })?.text).toBe(
+			'learn the sound desk in 5 steps'
+		);
+		expect(homeStart(step)).toBeNull();
+		expect(homeStart(null)).toBeNull();
 	});
 	it('lets learning given to them take the card, soonest due first', () => {
 		const [c] = homeCards({

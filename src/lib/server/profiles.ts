@@ -5,7 +5,6 @@
 // `person` is always the viewer's own key (personKey(locals)), never a form field, except in
 // `setHidden`, where a coordinator (profiles.moderate) names whose picture or words to hide.
 // Nothing here writes to the Sheet.
-import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
 import { imageSize } from '#lib/editor/image-size.js';
 import {
 	AVATAR_MIMES,
@@ -16,16 +15,26 @@ import {
 	PROFILE_LIMITS,
 	type AvatarMime,
 	type AvatarTone,
+	type DirectoryJob,
 	type DirectoryPerson,
 	type Face,
 	type Faces,
 	type ProfileText
 } from '#lib/profiles.js';
-import { byDirectoryOrder, withSurname } from '#lib/people-list.js';
+import { catalog, FIRST_JOB_STEM, type Job } from '#lib/catalog.js';
+import { byDirectoryOrder, leaderTags, withSurname } from '#lib/people-list.js';
 import { contactLocked, minorKey, teamPhotoAllowed } from '#lib/minors.js';
-import type { Person } from '#lib/rota-types.js';
+import type { Person, Training } from '#lib/rota-types.js';
 import { isEligible, parseCoordinators } from './access.js';
-import { audit, getMeta, listPeople, listTraining, servicesInRange, todayIso } from './db.js';
+import {
+	addedMarks,
+	audit,
+	getMeta,
+	listPeople,
+	listTraining,
+	servicesInRange,
+	todayIso
+} from './db.js';
 import {
 	resolveStaff,
 	STAFF_KIND,
@@ -479,6 +488,20 @@ const TEAM_ORDER: readonly TeamId[] = ['av', 'creative', 'worship', 'youth'];
 
 const onRota = (p: Person) => p.status.trim().toLowerCase() === 'on rota';
 
+/** What somebody can do and is learning, in the order of these jobs: one answer for the directory's
+ *  rows and the Scheduling table. `marks` is for a mark with no training row (`addedMarks`). */
+export const jobsHeld = (
+	jobs: readonly Job[],
+	row: Training | null | undefined,
+	marks: (job: string, full: string) => string,
+	full: string
+): DirectoryJob[] =>
+	jobs.flatMap(({ key: job, name: label, icon, hue }) => {
+		const level = (row?.[job] || marks(job, full)).trim().toLowerCase();
+		if (level !== 'trained' && level !== 'training') return [];
+		return [{ job, label, icon, tone: FIRST_JOB_STEM[job] ?? hue, level }];
+	});
+
 /**
  * The team directory: Roster people On rota, anyone Setup names as a coordinator (an AV
  * leader), and anyone on a team (a stored row, a team grant, the Roster's Creative or band
@@ -504,18 +527,22 @@ export async function loadDirectory(
 	},
 	today = todayIso()
 ): Promise<DirectoryPerson[]> {
-	const [people, training, meta, profiles, grants, minors, teamRows, services] = await Promise.all([
-		listPeople(db),
-		listTraining(db),
-		getMeta(db),
-		listProfiles(db),
-		listGrants(db),
-		minorsNow(db, today),
-		listTeamMembers(db),
-		// The schedule rows teamsFor derives from, so a Photo or Video slot holder is Creative.
-		servicesInRange(db, derivedSince(today), '9999-12-31')
-	]);
+	const [people, training, marks, meta, profiles, grants, minors, teamRows, services] =
+		await Promise.all([
+			listPeople(db),
+			listTraining(db),
+			// Somebody with a mark only on a job added in the hub may have no training row.
+			addedMarks(db),
+			getMeta(db),
+			listProfiles(db),
+			listGrants(db),
+			minorsNow(db, today),
+			listTeamMembers(db),
+			// The schedule rows teamsFor derives from, so a Photo or Video slot holder is Creative.
+			servicesInRange(db, derivedSince(today), '9999-12-31')
+		]);
 	const teamOrder = [...TEAM_ORDER, ...(viewer.added ?? [])];
+	const jobs = catalog().jobs.filter((j) => !j.retired && teamOrder.includes(j.team));
 	const coordinators = parseCoordinators(meta?.setup?.coordinators);
 	const byPerson = new Map(profiles.map((p) => [faceKey(p.person), p]));
 	const live = grants.filter((g) => !g.revokedAt);
@@ -567,10 +594,10 @@ export async function loadDirectory(
 		.filter(({ off }) => !off || viewer.all)
 		.map(({ p, row, coordinator, mine, teams, leads, rows, off }): DirectoryPerson => {
 			const prof = byPerson.get(faceKey(p.rota)) ?? blankProfile(p.rota);
+			const leading = teamOrder.filter((t) => leads.has(`${t}:lead`));
 			const tags = [
-				...(coordinator ? ['AV leader'] : []),
-				...(leads.has('worship:lead') ? ['Worship leader'] : []),
-				...(leads.has('creative:lead') ? ['Creative leader'] : []),
+				// An AV leader is whoever sign-in reads as one, so not from the team row alone.
+				...leaderTags(leading.filter((t) => t !== 'av' || coordinator)),
 				...(mine.some((g) => g.role === 'editor') ? ['Editor'] : [])
 			];
 			const words = prof.textHidden ? EMPTY_TEXT : prof;
@@ -584,14 +611,10 @@ export async function loadDirectory(
 				coordinator,
 				tags,
 				teams: teamOrder.filter((t) => teams.has(t)),
-				leads: teamOrder.filter((t) => leads.has(`${t}:lead`)),
+				leads: leading,
 				...(off ? { off } : {}),
 				...rows,
-				jobs: TRAINING_JOBS.flatMap((job) => {
-					const level = (row?.[job] ?? '').trim().toLowerCase();
-					if (level !== 'trained' && level !== 'training') return [];
-					return [{ job, label: TRAINING_INFO[job].job, tone: TRAINING_INFO[job].tone, level }];
-				}),
+				jobs: jobsHeld(jobs, row, marks, p.full),
 				bio: words.bio,
 				does: words.does,
 				fact: words.fact,
@@ -682,10 +705,8 @@ function offRosterTeam(
 				name: shown,
 				you: false,
 				coordinator: false,
-				tags: [
-					...(e.leads.has('worship') ? ['Worship leader'] : []),
-					...(e.leads.has('creative') ? ['Creative leader'] : [])
-				],
+				// Nobody off the Roster is an AV leader: that list is made of people on it.
+				tags: leaderTags(order.filter((t) => t !== 'av' && e.leads.has(t))),
 				teams: order.filter((t) => e.teams.has(t)),
 				leads: order.filter((t) => e.leads.has(t)),
 				...memberRows(

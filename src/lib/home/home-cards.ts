@@ -4,6 +4,9 @@
 // already exists (`server/home-cards.ts`) and this picks and words it (spec `home-cards.spec.ts`).
 // No badges, levels or moments (they stay on Learn), nothing about another person.
 
+import type { TrainingJob } from '#lib/admin-info.js';
+import { learnWords } from '#lib/training-paths.js';
+
 export interface HomeCard {
 	id: 'learn' | 'news' | 'week' | 'links';
 	/** The small grey caps label. */
@@ -21,9 +24,39 @@ export interface HomeCard {
 	links?: { label: string; href: string }[];
 }
 
+/** The next step of a job path, as `nextLearningStep` gives it. */
+export interface HomeStep {
+	title: string;
+	label: string;
+	job: TrainingJob;
+	done: number;
+	total: number;
+	/** The day they are on this job before they are trained on it ('' when that is not why). */
+	on?: string;
+}
+
+/** "Start here: learn ProPresenter, 1 of 5 done": one line on the card of the date it is for. */
+export interface HomeStart {
+	date: string;
+	href: string;
+	text: string;
+}
+
+const pathHref = (job: string) => `/my/learn/paths?job=${encodeURIComponent(job)}`;
+
+/** Where somebody down for a job they are still learning starts, or null. */
+export function homeStart(s: HomeStep | null): HomeStart | null {
+	if (!s?.on) return null;
+	return {
+		date: s.on,
+		href: pathHref(s.job),
+		text: `${learnWords(s.job)}${s.done ? `, ${s.done} of ${s.total} done` : ` in ${s.total} steps`}`
+	};
+}
+
 export interface HomeCardsInput {
 	/** The next step of a job path the person is on (`nextLearningStep`), or null. */
-	step: { title: string; label: string; job: string; done: number; total: number } | null;
+	step: HomeStep | null;
 	/** Learning a leader gave them, open ones only, in the order the loader read them. */
 	assigned: { title: string; detail: string; dueWords: string; href: string; due: string }[];
 	/** The newest unread team news (null when everything is read or there is none). */
@@ -73,11 +106,11 @@ export function homeCards(i: HomeCardsInput): HomeCard[] {
 	} else if (i.step) {
 		out.push({
 			id: 'learn',
-			label: 'Keep learning',
+			label: i.step.on ? 'Start here' : 'Keep learning',
 			title: i.step.title,
 			meta: `Next in your ${i.step.label} path${i.step.total ? `, ${i.step.done} of ${i.step.total}` : ''}`,
-			href: `/my/learn/paths?job=${encodeURIComponent(i.step.job)}`,
-			action: 'Continue'
+			href: pathHref(i.step.job),
+			action: i.step.on && !i.step.done ? 'Start' : 'Continue'
 		});
 	}
 

@@ -1,13 +1,14 @@
 <script lang="ts">
 	// Team directory (DESIGN.md "Team directory and profiles"): ONE list, a row a person (nobody
 	// twice), then Church staff. From 720px a row is a table line (person, teams, every job, and
-	// from 1024px email and call where they share them) under one quiet column header; below it
-	// the phone list. A name box with Team, Job and Status is the whole filter (a phone has them
+	// from 1024px email and call where they share them) under one quiet column header, which is also
+	// the key to the job labels (filled is trained, dashed is learning); below it the phone list, with
+	// the jobs in words. Whoever leads a team has it beside their name. A name box with Team, Job and Status is the whole filter (a phone has them
 	// behind one "Filter" button); a picked team shows its card (TeamCard) over its people. "Add
 	// person" lists the ways of adding this viewer already has. One person's profile opens in a sheet or side panel. The team
 	// (?team=) and the open person (?who=) are in the address, read here and never by the server.
 	// Leaders' views (step 11): a picked team the viewer leads (or, for the pastor, may read) has Tabs
-	// "Team | Roster" (?view=roster), the AV Roster and the Creative rota that were /admin/people and
+	// "Team | Scheduling" (?view=roster), the AV and Creative lists that were /admin/people and
 	// /admin/creative/people. Worship's "Team | Band | Choir" are the same shape (`bandPeople` and
 	// `choir`). A viewer without the directory sees only those views.
 	import { onMount, untrack } from 'svelte';
@@ -19,7 +20,6 @@
 	import { faceFor } from '#lib/components/ui/face-for.js';
 	import { contextMenu, copyText, linkMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import CreativeDesk from './CreativeDesk.svelte';
-	import JobChips from './JobChips.svelte';
 	import RosterDesk from './RosterDesk.svelte';
 	import { latest } from './latest.svelte.js';
 	import ProfilePanel from './ProfilePanel.svelte';
@@ -29,6 +29,7 @@
 	import { filterStaff, type StaffMember } from '#lib/church-staff.js';
 	import {
 		Avatar,
+		Badge,
 		Button,
 		EmptyState,
 		FilterBar,
@@ -47,15 +48,18 @@
 	import type { ChoirDesk as ChoirData } from '#lib/server/choir-route.js';
 	import BandPeopleDesk from '#lib/components/worship/BandPeopleDesk.svelte';
 	import ChoirDesk from '#lib/components/worship/ChoirDesk.svelte';
+	import { copyJoinLink } from '#lib/components/admin/JoinLink.svelte';
+	import { plural } from '#lib/format.js';
 	import { rise } from '#lib/motion.js';
-	import { filterPeople, sortPeople, PEOPLE_STATUS, type PeopleStatus } from '#lib/people-list.js';
 	import {
-		faceKey,
-		JOB_ICONS,
-		telHref,
-		type DirectoryPerson,
-		type PeopleTeam
-	} from '#lib/profiles.js';
+		filterPeople,
+		jobLine,
+		needsJobs,
+		sortPeople,
+		PEOPLE_STATUS,
+		type PeopleStatus
+	} from '#lib/people-list.js';
+	import { faceKey, telHref, type DirectoryPerson, type PeopleTeam } from '#lib/profiles.js';
 	import { reloadPage } from '#lib/reload.js';
 	import { viewParam } from '#lib/view-param.js';
 	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
@@ -79,9 +83,9 @@
 			manages?: string[];
 			/** False for a leader who may read the views below but not the directory (the pastor). */
 			directory?: boolean;
-			/** The AV Roster (rota.read), streamed; absent for anyone without it. */
+			/** AV's Scheduling view (rota.read), streamed; absent for anyone without it. */
 			roster?: Promise<RosterData | null>;
-			/** The Creative rota (a lead of Creative, an admin or the pastor), streamed; absent otherwise. */
+			/** Creative's (a lead of Creative, an admin or the pastor), streamed; absent otherwise. */
 			creative?: Promise<CreativeData | null>;
 			/** Worship's Band and Choir views (band.people, choir.manage): present only for those who may. */
 			bandPeople?: Promise<BandData | null>;
@@ -114,6 +118,8 @@
 		viewParam(page.url, 'team', teamIds, directory ? '' : (teamIds[0] ?? ''))
 	);
 	const team = $derived(directory ? (teams.find((t) => t.id === picked) ?? null) : null);
+	/** How many the header counts: everyone, or the picked team. */
+	const onTeam = $derived(picked ? filterPeople(data.people, picked, '').length : listed.length);
 	const options = $derived(
 		directory
 			? [
@@ -138,7 +144,7 @@
 	// ----- The leaders' views, as Tabs on a picked team -----
 	const VIEW_WORDS: Record<string, string> = {
 		team: 'Team',
-		roster: 'Roster',
+		roster: 'Scheduling',
 		band: 'Band',
 		choir: 'Choir'
 	};
@@ -147,6 +153,8 @@
 	const viewHref = (v: string) =>
 		`/my/team/people?team=${picked}${v === 'team' ? '' : `&view=${v}`}`;
 	const tabs = $derived(views.map((v) => ({ href: viewHref(v), label: VIEW_WORDS[v] ?? v })));
+	const tableWords = (all: RosterData['people']) =>
+		`${plural(all.length, 'person', 'people')}, ${all.filter((p) => p.status === 'On rota').length} on the schedule`;
 	// The last answer of each streamed read: a save reloads the page and the rows stay until the new ones arrive.
 	let retrying = $state(false);
 	async function retry() {
@@ -291,23 +299,27 @@
 	const known = $derived(
 		data.people.filter((p) => !p.offRoster).map((p) => ({ rota: p.rota, name: p.name }))
 	);
-	const addItems = $derived<{ label: string; href?: string; onselect?: () => void }[]>([
-		...teams.flatMap((t): { label: string; href?: string; onselect?: () => void }[] => {
+	type AddItem = { team: string; label: string; href?: string; onselect?: () => void };
+	const addAll = $derived<AddItem[]>([
+		...teams.flatMap((t): AddItem[] => {
 			const label = `${TEAM_LABELS[t.id] ?? t.id} team`;
-			return t.add || t.addPerson ? [{ label, onselect: () => openAdd(t) }] : [];
+			return t.add || t.addPerson ? [{ team: t.id, label, onselect: () => openAdd(t) }] : [];
 		}),
 		...(data.bandPeople
-			? [{ label: 'Band', href: '/my/team/people?team=worship&view=band&add=1' }]
+			? [{ team: 'worship', label: 'Band', href: '/my/team/people?team=worship&view=band&add=1' }]
 			: []),
 		...(data.choir
 			? [
 					{
+						team: 'worship',
 						label: 'Choir list (they get a welcome email)',
 						href: '/my/team/people?team=worship&view=choir&add=1'
 					}
 				]
 			: [])
 	]);
+	// With a team picked, "Add person" adds to that team.
+	const addItems = $derived(addAll.filter((i) => !picked || i.team === picked));
 	// The teams that are somebody else's to add to, each with its leaders' names and a note to them
 	// ("Who can"), so "Add person" never leaves a team out without a word. Three names or more would
 	// wrap the line, and the note itself says them all.
@@ -325,10 +337,35 @@
 			}))
 	);
 
-	// With a team picked its card has "Add someone", so the header does not say it again.
-	const mayAdd = $derived(directory && view === 'team' && !team && addItems.length > 0);
+	// One button, always in the header (by the thumb on a phone), on the list, on a team and on each
+	// of a team's own lists. The Creative schedule, the band and the choir each add with their own
+	// sheet, which this opens (`deskAdd`).
+	const avTable = $derived(view === 'roster' && picked === 'av');
+	let deskAdd = $state(false);
+	const ownList = $derived(
+		view === 'roster' && picked === 'creative'
+			? creativeNow.value && {
+					count: creativeNow.value.people.length,
+					add: creativeNow.value.canRoster
+				}
+			: view === 'band' && picked === 'worship'
+				? bandNow.value && { count: bandNow.value.members.length, add: true }
+				: view === 'choir' && picked === 'worship'
+					? choirNow.value && { count: choirNow.value.members.length, add: true }
+					: null
+	);
+	const mayAdd = $derived(addItems.length > 0 && (avTable || (directory && view === 'team')));
 	// One team to add to: its form is one press away, and names who to ask about the others.
 	const addOne = $derived(addItems.length === 1 ? addItems[0] : null);
+	const addMenuItems = $derived([...addItems, ...(picked ? [] : askItems)]);
+	// Whoever keeps one team's jobs adds one from the list of everybody, one press from its box. On the
+	// team itself the card has the button already.
+	const jobTeams = $derived(teams.filter((t) => t.each !== null && data.manages?.includes(t.id)));
+	const newJob = $derived(
+		directory && view === 'team' && !picked && jobTeams.length === 1
+			? { label: 'Add a job', href: `/my/team/people?team=${jobTeams[0].id}&newjob=1` }
+			: null
+	);
 
 	const shown = $derived(
 		sortPeople(filterPeople(data.people, team?.id ?? null, query, job, status), team?.id)
@@ -347,7 +384,14 @@
 	const panel = $derived(selected ?? last);
 
 	const levelWord = (j: DirectoryPerson['jobs'][number]) =>
-		j.level === 'trained' ? 'trained' : 'training';
+		j.level === 'trained' ? 'trained' : 'learning';
+	// Who leads stands beside the name; any other tag ("Editor") and their own words go under it.
+	const leadTag = (t: string) => t.endsWith(' leader');
+	const under = (p: DirectoryPerson) =>
+		[...p.tags.filter((t) => !leadTag(t)), p.does].filter(Boolean).join(' · ');
+	// A phone row has no columns: the jobs in words, else the team, and what is still missing.
+	const phoneLine = (p: DirectoryPerson) =>
+		jobLine(p.jobs) || [teamWords(p), needsJobs(p) && 'no jobs yet'].filter(Boolean).join(' · ');
 	// The Contact column is drawn only while someone shares an address or number: an empty column
 	// down every row says nothing.
 	const hasContact = $derived(shown.some((p) => p.email || p.phone));
@@ -362,7 +406,7 @@
 	// Keeps the team in the address while the profile opens and closes.
 	function withWho(name: string | null) {
 		const url = new URL(page.url.href);
-		for (const k of ['open', 'add', 'from']) url.searchParams.delete(k);
+		for (const k of ['open', 'add', 'from', 'newjob']) url.searchParams.delete(k);
 		if (name === null) url.searchParams.delete('who');
 		else url.searchParams.set('who', name);
 		return url.pathname + url.search;
@@ -384,7 +428,7 @@
 	});
 	function withJob(key: string | null) {
 		const url = new URL(page.url.href);
-		url.searchParams.delete('who');
+		for (const k of ['who', 'newjob']) url.searchParams.delete(k);
 		if (key === null) url.searchParams.delete('open');
 		else url.searchParams.set('open', key);
 		return url.pathname + url.search;
@@ -408,7 +452,7 @@
 				data.peopleLink &&
 					!p.you &&
 					!p.offRoster && {
-						label: 'Open in People',
+						label: 'Full profile',
 						icon: 'user' as const,
 						href: `/admin/people/${encodeURIComponent(p.rota)}`
 					}
@@ -436,30 +480,38 @@
 			? 'Contact details show only where someone chose to share them.'
 			: undefined}
 		status={view === 'team'
-			? `${listed.length} ${listed.length === 1 ? 'person' : 'people'}`
-			: undefined}
+			? plural(onTeam, 'person', 'people')
+			: avTable && rosterNow.value
+				? tableWords(rosterNow.value.people)
+				: ownList
+					? plural(ownList.count, 'person', 'people')
+					: undefined}
 		primary={mayAdd && addOne
 			? { label: 'Add person', icon: 'plus', href: addOne.href, onclick: addOne.onselect }
-			: undefined}
-		actions={mayAdd && !addOne ? addMenu : undefined}
+			: ownList?.add
+				? { label: 'Add person', icon: 'plus', onclick: () => (deskAdd = true) }
+				: undefined}
+		actions={mayAdd && !addOne ? addMenu : avTable ? joinLink : newJob ? jobLink : undefined}
 		phoneMenu={mayAdd && !addOne
-			? [...addItems.map((i) => ({ ...i, label: `Add to: ${i.label}` })), ...askItems]
-			: undefined}
+			? [
+					...addItems.map((i) => ({ ...i, label: `Add to: ${i.label}` })),
+					...(picked ? [] : askItems)
+				]
+			: avTable
+				? [{ label: 'Copy join link', onselect: copyJoinLink }]
+				: newJob
+					? [newJob]
+					: undefined}
 	/>
 	{#snippet addMenu()}
-		<Menu label="Add person" items={[...addItems, ...askItems]} />
+		<Menu label="Add person" items={addMenuItems} />
 	{/snippet}
-
-	{#if data.mineEmpty && view === 'team'}
-		<div class="prompt" data-tour="my-profile-prompt" transition:rise>
-			<span class="prompt-ic" aria-hidden="true"><Icon name="user" size={18} /></span>
-			<p>
-				<strong>Your card is only your initial so far.</strong>
-				<span class="extra">A picture or a line about you helps new people know who is who.</span>
-			</p>
-			<Button href="/my/details#profile" variant="secondary" size="sm">Set up my profile</Button>
-		</div>
-	{/if}
+	{#snippet jobLink()}
+		<Button variant="quiet" icon="plus" href={newJob?.href}>Add a job</Button>
+	{/snippet}
+	{#snippet joinLink()}
+		<Button type="button" variant="quiet" icon="link" onclick={copyJoinLink}>Copy join link</Button>
+	{/snippet}
 
 	<div class="tools" bind:this={tools} class:one={view !== 'team'}>
 		{#if view === 'team'}
@@ -490,15 +542,15 @@
 
 	{#if view === 'roster' && picked === 'av'}
 		{#if rosterNow.value}
-			<RosterDesk desk={rosterNow.value} onadd={() => openAv(null)} />
+			<RosterDesk desk={rosterNow.value} panelHref={directory ? withWho : undefined} />
 		{:else if rosterNow.settled}
-			<LoadProblem words="The Roster could not load." {retry} busy={retrying} />
+			<LoadProblem words="The list could not load." {retry} busy={retrying} />
 		{:else}
-			<Skeleton variant="rows" lines={6} delay={0} label="Loading the Roster" />
+			<Skeleton variant="rows" lines={6} delay={0} label="Loading the list" />
 		{/if}
 	{:else if view === 'roster' && picked === 'creative'}
 		{#if creativeNow.value}
-			<CreativeDesk desk={creativeNow.value} />
+			<CreativeDesk desk={creativeNow.value} bind:adding={deskAdd} />
 		{:else if creativeNow.settled}
 			<LoadProblem words="The Creative team could not load." {retry} busy={retrying} />
 		{:else}
@@ -506,7 +558,7 @@
 		{/if}
 	{:else if view === 'band' && picked === 'worship'}
 		{#if bandNow.value}
-			<BandPeopleDesk desk={bandNow.value} />
+			<BandPeopleDesk desk={bandNow.value} bind:adding={deskAdd} />
 		{:else if bandNow.settled}
 			<LoadProblem words="The band list could not load." {retry} busy={retrying} />
 		{:else}
@@ -514,7 +566,7 @@
 		{/if}
 	{:else if view === 'choir' && picked === 'worship'}
 		{#if choirNow.value}
-			<ChoirDesk desk={choirNow.value} form={page.form} />
+			<ChoirDesk desk={choirNow.value} form={page.form} bind:adding={deskAdd} />
 		{:else if choirNow.settled}
 			<LoadProblem words="The choir list could not load." {retry} busy={retrying} />
 		{:else}
@@ -529,8 +581,10 @@
 						people={data.people.filter((p) => p.teams.includes(team.id))}
 						marks={data.manages?.includes(team.id)}
 						jobHref={withJob}
+						personHref={withWho}
+						naming={page.url.searchParams.get('newjob') === '1'}
+						onnamed={() => void goto(withWho(null), { ...stay, replaceState: true })}
 						onjob={(key) => void goto(withJob(key), stay)}
-						onadd={() => openAdd(team)}
 					/>
 				{/key}
 			</div>
@@ -546,7 +600,11 @@
 				<div class="head" aria-hidden="true">
 					<span class="h-person">Name</span>
 					<span>Teams</span>
-					<span>Jobs</span>
+					<span class="h-jobs">
+						Jobs
+						<span class="jchip key">Trained</span>
+						<span class="jchip key learning">Learning</span>
+					</span>
 					<span class="h-contact">Contact</span>
 				</div>
 				<ul class="people" aria-label="Team members" data-tour="person-card">
@@ -569,18 +627,21 @@
 										{p.name}
 									</a>
 									{#if p.you}<span class="you">You</span>{/if}
+									{#each p.tags.filter(leadTag) as t (t)}<Badge tone="info">{t}</Badge>{/each}
 								</span>
-								{#if p.tags.length || p.does}
-									<span class="sub">
-										{#if p.tags.length}<span class="tag">{p.tags.join(', ')}</span>{/if}
-										{#if p.tags.length && p.does}<span aria-hidden="true"> · </span>{/if}
-										{p.does}
-									</span>
-								{:else if p.off || !p.jobs.length}
-									<span class="sub">{p.off ? 'Not on the schedule' : 'No jobs yet'}</span>
+								{#if under(p)}<span class="sub">{under(p)}</span>{/if}
+								{#if p.off}
+									<span class="sub">Not on the schedule</span>
+								{:else if needsJobs(p) && !under(p)}
+									<span class="sub wide">No jobs yet</span>
+								{/if}
+								{#if phoneLine(p)}<span class="sub short">{phoneLine(p)}</span>{/if}
+								{#if p.you && data.mineEmpty}
+									<a class="mine" href="/my/details#profile" data-tour="my-profile-prompt">
+										Add a picture and a line about you
+									</a>
 								{/if}
 							</span>
-							<span class="short"><JobChips jobs={p.jobs} compact /></span>
 							<span class="teams">
 								<span class="visually-hidden">Teams: </span>{teamWords(p)}
 							</span>
@@ -592,7 +653,7 @@
 										style:--c="var(--{j.tone})"
 										style:--bg="var(--{j.tone}bg)"
 									>
-										<Icon name={JOB_ICONS[j.job]} size={14} stroke={2.2} />
+										<Icon name={j.icon} size={14} stroke={2.2} />
 										{j.label}<span class="visually-hidden">, {levelWord(j)}</span>
 									</span>
 								{/each}
@@ -624,7 +685,7 @@
 			</EmptyState>
 		{:else}
 			<EmptyState title="Nobody is listed yet" icon="team">
-				People show here once they are on the Roster.
+				People show here once somebody adds them.
 			</EmptyState>
 		{/if}
 
@@ -717,42 +778,6 @@
 		display: grid;
 		gap: var(--s-3);
 	}
-	/* One quiet line: an icon, the sentence and the button, never a tinted block. */
-	.prompt {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-3);
-		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-lg);
-		background: var(--sf);
-		box-shadow: var(--ring);
-	}
-	.prompt-ic {
-		display: grid;
-		place-items: center;
-		flex: none;
-		width: var(--s-8);
-		height: var(--s-8);
-		border-radius: var(--r-pill);
-		background: var(--accbg);
-		color: var(--acc);
-	}
-	.prompt p {
-		flex: 1 1 10rem;
-		min-width: 0;
-		margin: 0;
-	}
-	.prompt .extra {
-		color: var(--ink2);
-	}
-	@media (max-width: 639.98px) {
-		.prompt .extra,
-		.prompt-ic {
-			display: none;
-		}
-	}
-
 	/* A phone: one list, a row a person. The name is the link and its ::after covers the row, so
 	   the whole row opens the profile while the contact buttons (from 1024px) stay their own. */
 	.team {
@@ -812,7 +837,6 @@
 		background: var(--accbg);
 	}
 	.row > :global(.av) {
-		grid-row: 1 / span 2;
 		align-self: start;
 	}
 	.names {
@@ -822,8 +846,9 @@
 	}
 	.name {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--s-2);
+		gap: 0 var(--s-2);
 		min-width: 0;
 	}
 	/* The link's own box is 24px tall (WCAG 2.5.8 target size, as axe measures it); the
@@ -856,32 +881,26 @@
 		border-radius: var(--r-pill);
 		background: var(--sf2);
 		color: var(--ink2);
-		font-size: var(--t-xs);
+		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
 		line-height: var(--lh-body);
 	}
 	.sub {
-		color: var(--ink3);
+		color: var(--ink2);
 		font-size: var(--t-sm);
 		line-height: var(--lh-snug);
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		overflow-wrap: anywhere;
 	}
-	.tag {
-		color: var(--ink2);
-		font-weight: var(--w-medium);
+	/* In your own row while it is only an initial: above the row's own press area. */
+	.mine {
+		position: relative;
+		z-index: 1;
+		justify-self: start;
+		min-height: var(--s-6);
+		font-size: var(--t-sm);
+		line-height: var(--s-6);
 	}
-	/* A phone: the short job pills sit under the name, so a long name is never cut for them. */
-	.short {
-		grid-column: 2;
-	}
-	.short :global(ul) {
-		justify-content: flex-start;
-	}
-	.short:empty {
-		display: none;
-	}
+	.wide,
 	.head,
 	.teams,
 	.jchips,
@@ -898,10 +917,15 @@
 		border-radius: var(--r-pill);
 		background: var(--bg);
 		color: var(--c);
-		font-size: var(--t-xs);
+		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
 		line-height: var(--lh-head);
 		white-space: nowrap;
+	}
+	/* The key, beside the word Jobs: the same two shapes with no job's colour. */
+	.key {
+		--c: var(--ink2);
+		--bg: var(--ln);
 	}
 	.jchip.learning {
 		background: transparent;
@@ -912,7 +936,7 @@
 	   row. Header and rows share one column template, so the columns line up. */
 	@media (min-width: 720px) {
 		.team {
-			--dir-cols: minmax(11rem, 1fr) minmax(7rem, 0.7fr) minmax(0, 2.4fr);
+			--dir-cols: minmax(13rem, 1.25fr) minmax(7rem, 0.7fr) minmax(0, 2.4fr);
 			border-radius: var(--r-lg);
 			background: var(--sf);
 			box-shadow: var(--ring);
@@ -941,6 +965,12 @@
 		.h-contact {
 			display: none;
 		}
+		.h-jobs {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--s-1h);
+		}
 		.row {
 			grid-template-columns: var(--s-10) var(--dir-cols);
 			gap: var(--s-4);
@@ -948,11 +978,13 @@
 			padding-block: var(--s-2);
 		}
 		.row > :global(.av) {
-			grid-row: auto;
 			align-self: center;
 		}
 		.short {
 			display: none;
+		}
+		.wide {
+			display: block;
 		}
 		.teams {
 			display: block;
@@ -974,7 +1006,7 @@
 			grid-template-columns: minmax(12rem, 16rem);
 		}
 		.team.with-contact {
-			--dir-cols: minmax(11rem, 1fr) minmax(7rem, 0.7fr) minmax(0, 2.4fr)
+			--dir-cols: minmax(13rem, 1.25fr) minmax(7rem, 0.7fr) minmax(0, 2.4fr)
 				calc(var(--icon-btn) * 2 + var(--s-1));
 		}
 		.with-contact .h-contact {

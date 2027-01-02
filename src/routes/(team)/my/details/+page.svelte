@@ -253,7 +253,7 @@
 
 									<div class="form-row">
 										<Field
-											label="Favourite job"
+											label="Favorite job"
 											id="fav"
 											name="fav"
 											type="select"

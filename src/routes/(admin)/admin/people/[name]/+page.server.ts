@@ -14,6 +14,7 @@ import { cancelPlan, planDays, planFor, setPlan } from '#lib/server/newcomer.js'
 import { callAction } from '#lib/server/sheet.js';
 import { requestPull } from '#lib/server/sync.js';
 import { findPerson, profileData } from '#lib/server/people-profile.js';
+import { marksTeams } from '#lib/server/person-edit.js';
 import { flagsFor } from '#lib/minors.js';
 import { getConsentSentences } from '#lib/server/minor-words.js';
 import {
@@ -43,7 +44,7 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		profileData(env.DB, params.name, todayIso()),
 		listPages(env.DB)
 	]);
-	if (!profile) error(404, 'Nobody on the Roster has that name.');
+	if (!profile) error(404, 'Nobody here has that name.');
 	const today = todayIso();
 	const rota = profile.person.rota;
 	// One side card streams (docs/PERFORMANCE.md "Streaming, 2026-12-04"): "What they see" with the
@@ -124,13 +125,15 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		})),
 		firstSunday,
 		thanks,
-		guides: pages.map((p) => ({ slug: p.slug, title: p.title }))
+		guides: pages.map((p) => ({ slug: p.slug, title: p.title })),
+		// The teams whose jobs this leader keeps: theirs are changed on the page (LeaderGlance).
+		manages: marksTeams(locals.roles)
 	};
 };
 
 async function who(db: D1Database, name: string) {
 	const person = findPerson(await listPeople(db), name);
-	if (!person) error(404, 'Nobody on the Roster has that name.');
+	if (!person) error(404, 'Nobody here has that name.');
 	return person;
 }
 

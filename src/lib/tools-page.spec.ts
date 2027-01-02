@@ -119,10 +119,10 @@ describe('Leading this team', () => {
 				(page(roles).views.find((v) => v.team === team)?.lead ?? []).map((r) => [r.label, r.href])
 			);
 		const av = rows(['volunteer', 'av:member', 'coordinator'], 'av');
-		expect(av['People and the roster']).toBe('/my/team/people?team=av&view=roster');
+		expect(av['People and scheduling']).toBe('/my/team/people?team=av&view=roster');
 		expect(av['Band people']).toBeUndefined();
 		const creative = rows(['volunteer', 'av:member', 'creative:lead'], 'creative');
-		expect(creative['People and the rota']).toBe('/my/team/people?team=creative&view=roster');
+		expect(creative['People and scheduling']).toBe('/my/team/people?team=creative&view=roster');
 		expect(creative['Your team']).toBe('/admin/people/roles?view=team');
 		for (const roles of [
 			['guest', 'worshipLead', 'worship:lead'],

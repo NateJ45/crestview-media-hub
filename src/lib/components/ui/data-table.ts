@@ -30,6 +30,8 @@ export type Column<T> = {
 	value?: (row: T) => CellValue;
 	/** A person's second line (their jobs, a role). */
 	sub?: (row: T) => string | null | undefined;
+	/** A person's name on the schedule, for their picture, where the cell shows their whole name. */
+	face?: (row: T) => string;
 	/** A chip's tone. A status tone (ok, warn, info, bad) draws a `StatusChip` with its glyph;
 	 *  a neutral or category tone (a job, a service, a kind) draws a plain `Badge`. */
 	tone?: (row: T) => ChipTone;
