@@ -4,26 +4,27 @@
 	// 65% of the screen height. With photos (block.photos has one that resolves) it becomes a dark,
 	// media-backed stage: a sticky full-screen stage in a tall track (CSS sticky, no pin, no snap),
 	// one sentence at a time over its dimmed photo, words lighting as the sentence is scrolled, the
-	// closing line last, then five columns (three on phones) of the next section's colour rise to
-	// cover the stage so the jobs section seems to grow up over the photo. One rAF-coalesced scroll
-	// handler, no GSAP (maths in src/lib/blocks/statement.ts). Without script or with reduced motion
-	// the staged block is a simple dark section: each sentence stacked on its dimmed photo, every
-	// word lit, no sticky, no columns. Screen readers get each sentence once (visually hidden text,
-	// the word spans are aria-hidden); a line holding a link is drawn whole so the link stays real.
-	// DESIGN.md "Statement over film with the column hand-off".
+	// closing line last. Then the next section's colour climbs the stage in five steps (three on
+	// phones) BEHIND the closing line, which stays where it is and turns to that colour's own ink as
+	// each step passes it, so the screen is never empty and the next heading arrives under the line.
+	// One rAF-coalesced scroll handler, no GSAP (maths in src/lib/blocks/statement.ts). Without
+	// script or with reduced motion the staged block is a simple dark section: each sentence stacked
+	// on its dimmed photo, every word lit, no sticky, no steps. Screen readers get each sentence once
+	// (visually hidden text, the word spans are aria-hidden); a line holding a link is drawn whole so
+	// the link stays real. DESIGN.md "Statement over film with the stepped hand-off".
 	import { onMount } from 'svelte';
 	import '../public/round-edge.css';
 	import { page } from '$app/state';
 	import { parseInline } from '#lib/blocks/inline.js';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import {
-		columnRise,
 		handoff,
 		inkPercent,
 		lineWords,
 		litLevel,
 		sentenceLevel,
 		stageBeat,
+		stairs,
 		trackProgress,
 		trackVh
 	} from '#lib/blocks/statement.js';
@@ -45,7 +46,6 @@
 	const staged = $derived(items.some((it) => !!it.photo));
 	const closingPhoto = $derived(items.findLast((it) => !!it.photo)?.photo);
 	const n = $derived(items.length);
-	const COLS = 5;
 
 	let root = $state<HTMLElement>();
 	let track = $state<HTMLElement>();
@@ -96,7 +96,7 @@
 		};
 	}
 
-	/** The staged layout: sticky stage, sentence by scroll, then the column hand-off. */
+	/** The staged layout: sticky stage, sentence by scroll, then the stepped hand-off. */
 	function enhanceStage(host: HTMLElement) {
 		const trackEl = track;
 		if (!trackEl) return;
@@ -105,19 +105,12 @@
 			const els = [...beat.querySelectorAll<HTMLElement>('[data-w]')];
 			return { els, seen: els.map(() => -1) };
 		});
-		const colEls = [...host.querySelectorAll<HTMLElement>('[data-col]')];
+		const next = host.querySelector<HTMLElement>('.next');
 		const phone = matchMedia('(max-width: 719.98px)');
-		let colCount = COLS;
 		let shown = -1;
-		const colSeen: number[] = colEls.map(() => -1);
+		let cut = '';
 		let frame = 0;
 
-		function setCols() {
-			colCount = phone.matches ? 3 : COLS;
-			host.style.setProperty('--cols', String(colCount));
-			colEls.forEach((el, c) => (el.hidden = c >= colCount));
-			colSeen.fill(-1);
-		}
 		function update() {
 			frame = 0;
 			const rect = trackEl!.getBoundingClientRect();
@@ -139,39 +132,27 @@
 					}
 				});
 			});
-			const t = handoff(p, n);
-			colEls.forEach((el, c) => {
-				if (c >= colCount) return;
-				const r = Math.round(columnRise(t, c, colCount) * 1000) / 1000;
-				if (colSeen[c] !== r) {
-					colSeen[c] = r;
-					el.style.transform = `translate3d(0, ${(1 - r) * 100}%, 0)`;
-				}
-			});
+			const shape = stairs(handoff(p, n), phone.matches ? 3 : 5);
+			if (next && shape !== cut) {
+				cut = shape;
+				next.style.clipPath = shape;
+			}
 		}
 		const schedule = () => {
 			if (!frame) frame = requestAnimationFrame(update);
 		};
-		const resize = () => {
-			setCols();
-			schedule();
-		};
-		setCols();
 		update();
 		addEventListener('scroll', schedule, { passive: true });
-		addEventListener('resize', resize);
+		addEventListener('resize', schedule);
 		return () => {
 			cancelAnimationFrame(frame);
 			removeEventListener('scroll', schedule);
-			removeEventListener('resize', resize);
+			removeEventListener('resize', schedule);
 			beats.forEach((el) => {
 				el.classList.remove('on');
 				el.removeAttribute('inert');
 			});
-			colEls.forEach((el) => {
-				el.hidden = false;
-				el.style.removeProperty('transform');
-			});
+			next?.style.removeProperty('clip-path');
 		};
 	}
 </script>
@@ -234,8 +215,9 @@
 					{#if closingPhoto}{@render backdrop(closingPhoto)}{/if}
 					<h2 id={headId} class="closing pub-display-2">{block.closing}</h2>
 				</div>
-				<div class="cols" aria-hidden="true">
-					{#each { length: COLS } as _, c (c)}<span class="rise" data-col={c}></span>{/each}
+				<!-- The next section's ground with the closing line in its own ink, cut to the steps. -->
+				<div class="next" aria-hidden="true">
+					<p class="closing pub-display-2">{block.closing}</p>
 				</div>
 			</div>
 		</div>
@@ -425,7 +407,7 @@
 		max-width: 14em;
 		text-align: left;
 	}
-	.cols {
+	.next {
 		display: none;
 	}
 
@@ -478,38 +460,54 @@
 			var(--pub-quiet-on-stage)
 		);
 	}
-	/* The hand-off: columns of the next section's colour rise from the bottom (set by script). */
-	:global(html.js:not(.calm)) .staged .cols {
+	/* The hand-off: the next section's ground over the whole stage, cut to rising steps by script
+	   (flat on the floor until then). It holds the closing line in exactly the same place, in that
+	   ground's own ink, so the words stand still while the colour changes behind them. */
+	:global(html.js:not(.calm)) .staged .next {
 		position: absolute;
 		inset: 0;
 		z-index: 4; /* raw-ok: stacking order against the next section or a sibling layer inside this component */
 		display: grid;
-		grid-template-columns: repeat(var(--cols, 5), 1fr);
+		align-items: center;
+		padding: var(--s-12) var(--pub-gutter);
+		background: var(--next);
+		color: var(--next-ink);
+		clip-path: inset(100% 0 0);
+		will-change: clip-path;
 		pointer-events: none;
 	}
-	/* The next section rides up over the stage's last half screen, so its heading arrives as the
-	   columns finish instead of after a screen of plain colour. It takes the columns' colour so
-	   the hand-off reads as one surface. */
+	.staged .next .closing {
+		color: inherit;
+	}
+	/* What comes next is light (--pub-tint) unless its section says it stands on the navy. */
+	.st.staged {
+		--next: var(--pub-tint);
+		--next-ink: var(--pub-ink);
+	}
+	.st.staged:has(+ :global([data-ground='stage'])) {
+		--next: var(--pub-stage);
+		--next-ink: var(--pub-on-stage);
+	}
+	/* The next section rides up over the foot of the stage, under the closing line, so its heading
+	   arrives as the steps finish. It takes the steps' colour so the hand-off reads as one surface. */
 	:global(html.js:not(.calm)) .st.staged {
-		margin-bottom: -50svh;
+		margin-bottom: -30svh;
 	}
 	:global(html.js:not(.calm)) .st.staged + :global(section) {
 		position: relative;
 		z-index: 5; /* raw-ok: stacking order against the next section or a sibling layer inside this component */
 		background: var(--pub-tint);
 	}
-	.rise {
-		background: var(--pub-tint);
-		box-shadow: 1px 0 0 var(--pub-tint); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
-		transform: translate3d(0, 100%, 0);
-		will-change: transform;
+	:global(html.js:not(.calm)) .st.staged + :global(section[data-ground='stage']) {
+		background: var(--pub-stage);
 	}
 
 	@media (min-width: 1024px) {
 		.staged .eyebrow {
 			text-align: center;
 		}
-		.staged .beat {
+		.staged .beat,
+		.staged .next {
 			justify-items: center;
 		}
 		.staged .sentence {

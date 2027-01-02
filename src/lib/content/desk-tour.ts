@@ -72,7 +72,7 @@ export const desks: Desk[] = [
 				x: 45,
 				y: 42,
 				title: 'The slides',
-				text: 'Click a slide to put it on the screens; the one showing now has an outline. The coloured bar under each is its group, like verse or chorus. The right arrow key moves on one slide.'
+				text: 'Click a slide to put it on the screens; the one showing now has an outline. The colored bar under each is its group, like verse or chorus. The right arrow key moves on one slide.'
 			},
 			{
 				n: 3,
@@ -80,7 +80,7 @@ export const desks: Desk[] = [
 				y: 62,
 				at: [79.6, 24],
 				title: 'What the room sees',
-				text: 'A live copy of the screens, top right, so you can check without turning round.'
+				text: 'A live copy of the screens, top right, so you can check without turning around.'
 			},
 			{
 				n: 4,
@@ -159,7 +159,7 @@ export const desks: Desk[] = [
 			name: 'x32',
 			width: 1600,
 			height: 830,
-			alt: 'A Behringer X32 sound board seen from above: rows of sliders along the bottom, coloured name screens and red mute buttons above them, and a colour screen at the top right.',
+			alt: 'A Behringer X32 sound board seen from above: rows of sliders along the bottom, colored name screens and red mute buttons above them, and a color screen at the top right.',
 			author: 'Cjp24',
 			licence: 'CC BY-SA 4.0',
 			licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',

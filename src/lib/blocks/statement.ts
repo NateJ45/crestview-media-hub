@@ -80,8 +80,8 @@ export function lineWords(nodes: InlineNode[]): LineWords {
 
 // ---- The staged version (photos present): a sticky stage inside a tall track ----
 // Progress runs 0 to 1 over the track's scroll (track height minus one viewport). One sentence is
-// shown at a time; the closing line follows; then columns of the next section's colour rise to
-// cover the stage. The beats are measured in "slots": one slot is the scroll one sentence gets.
+// shown at a time; the closing line follows; then the next section's colour climbs the stage in
+// steps, behind the closing line. Beats are measured in "slots": one slot is one sentence's scroll.
 
 /** Viewports of scroll one sentence gets. */
 export const SLOT_VH = 0.6;
@@ -147,4 +147,16 @@ export function columnRise(t: number, col: number, cols: number, spread = COLUMN
 	const start = cols > 1 ? (spread * col) / (cols - 1) : 0;
 	const local = clamp((t - start) / (1 - (cols > 1 ? spread : 0)));
 	return 1 - (1 - local) ** 3;
+}
+
+/**
+ * The hand-off as one shape: a CSS polygon of the columns' tops, left to right, closed along the
+ * foot. At 0 it is flat on the floor (nothing shows); at 1 it is the whole stage. One shape, so
+ * there is no seam between two columns and the words inside it are cut at the same edge.
+ */
+export function stairs(t: number, cols: number): string {
+	const pct = (n: number) => `${Math.round(n * 1e4) / 100}%`;
+	const tops = Array.from({ length: cols }, (_, c) => pct(1 - columnRise(t, c, cols)));
+	const steps = tops.flatMap((y, c) => [`${pct(c / cols)} ${y}`, `${pct((c + 1) / cols)} ${y}`]);
+	return `polygon(0% 100%, ${steps.join(', ')}, 100% 100%)`;
 }
