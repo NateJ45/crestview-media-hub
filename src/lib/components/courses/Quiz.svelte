@@ -175,7 +175,7 @@
 			primary={next
 				? { label: next.go, href: next.href }
 				: { label: 'Back to the Academy', href: '/my/learn' }}
-			secondary={{ label: 'Back to the course', href: base }}
+			secondary={next ? { label: 'Back to the course', href: base } : undefined}
 			note={next?.line}
 			label="After the exam"
 		/>
