@@ -29,6 +29,7 @@
 		opened = $bindable({}),
 		leaders,
 		told = false,
+		asks = false,
 		key = false,
 		door,
 		action
@@ -58,6 +59,8 @@
 		 * out with `waitingForSignOff`): only then may that step say they "have been told".
 		 */
 		told?: boolean;
+		/** The next step is a leader's and the page's `action` holds its "Who can" line (ui/WhoCan). */
+		asks?: boolean;
 		/** A one-line key under the track: which steps you tick and which a leader signs off. */
 		key?: boolean;
 		/** Where a step with nothing linked goes (a job's guides, the Sunday they are on it). */
@@ -73,10 +76,10 @@
 	// A Sunday step is "ready" when every step before it is done AND the leaders already see it
 	// waiting; otherwise it keeps the plain sentence, so the page never claims more than is true.
 	const ready = (i: number) => told && steps.slice(0, i).every((x) => !!x.mark);
-	const hintFor = (s: Step, i: number) =>
-		leaders && STEP_INFO[s.kind].who === 'coordinator'
-			? leaderStepHint(leaders, ready(i))
-			: STEP_INFO[s.kind].hint;
+	const hintFor = (s: Step, i: number) => {
+		if (!leaders || STEP_INFO[s.kind].who !== 'coordinator') return STEP_INFO[s.kind].hint;
+		return asks && s.id === nextId ? '' : leaderStepHint(leaders, ready(i));
+	};
 	// Every step opens the thing it names: what a leader linked, else what the page knows.
 	const doorOf = (s: Step) => stepDoor(s) ?? door?.(s) ?? null;
 	/** The linked thing's own name, when the step's title does not say it. */

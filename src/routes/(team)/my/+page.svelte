@@ -71,9 +71,12 @@
 	// only a date they are on (never a request or a handed-back job).
 	const leadRow = $derived(leadOf(coming));
 	const rest = $derived(leadRow ? coming.filter((r) => r !== leadRow) : coming);
-	// "Start here" sits on the card of the date it is for; the quiet card then does not say it twice.
+	// "Start here" sits on the card of the date it is for, answered or not; the quiet card then does
+	// not say it twice.
 	const start = $derived(
-		leadRow && data.start?.date === leadRow.date.slice(0, 10) ? data.start : null
+		[leadRow, ...cards].some((c) => c && data.start?.date === c.date.slice(0, 10))
+			? data.start
+			: null
 	);
 	const quiet = $derived(
 		data.more.filter((c) => !(start && c.id === 'learn' && c.href === start.href))
@@ -154,6 +157,7 @@
 			music={data.music}
 			wide={cards.length > 1 && !hasMid}
 			helpOn={can(page.data.myRoles, 'gear.read') ? data.today : ''}
+			{start}
 		/>
 	{/snippet}
 	{#snippet more()}
@@ -167,7 +171,7 @@
 				oncant={oncantLead}
 				{onemail}
 				help={leadRow.date.slice(0, 10) === data.today && can(page.data.myRoles, 'gear.read')}
-				{start}
+				start={start?.date === leadRow.date.slice(0, 10) ? start : null}
 			/>{/if}
 		{#if data.needs}<HomeNeeds needs={data.needs} />{/if}
 	{/snippet}

@@ -11,7 +11,7 @@
 	import PathSteps from '#lib/components/training/PathSteps.svelte';
 	import NextStepFab from '#lib/components/training/NextStepFab.svelte';
 	import { haptic, rise } from '#lib/motion.js';
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import {
 		ActionBar,
@@ -20,7 +20,8 @@
 		Card,
 		ListRow,
 		PageAside,
-		Tabs
+		Tabs,
+		WhoCan
 	} from '#lib/components/ui/index.js';
 	import type { Action } from '#lib/components/ui/action.js';
 	import { guideJobs } from '#lib/academy-library.js';
@@ -29,6 +30,8 @@
 	import { mayOpenTrainers, trainerForJob } from '#lib/trainers.js';
 	import { pathNeeds, stepsLeftWords } from '#lib/page-aside.js';
 	import { can } from '#lib/capabilities.js';
+	import { jobRecord } from '#lib/catalog.js';
+	import { leadNames, mayDo } from '#lib/who-can.js';
 	import { drillHref, drillsForPath } from '#lib/practice/drills.js';
 	import { page } from '$app/state';
 	import EditThis from '#lib/components/content/EditThis.svelte';
@@ -44,15 +47,23 @@
 		type StepDoor
 	} from '#lib/training-paths.js';
 	import { longDate } from '#lib/team.js';
+	import { plural } from '#lib/format.js';
 	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import PhoneToolbar from '#lib/components/ui/PhoneToolbar.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
-	let job = $state('');
+	// Right on the server too: filled in later, the page drew the first job's path and then swapped it.
+	let job = $state(untrack(() => data.job));
+	// A link to another job (Start here, a search) is followed while the page is open. Only the address
+	// moves it: a tick loads the page's data again and must leave the picked job alone.
+	const named = $derived(page.url.searchParams.get('job') ?? '');
+	let last = untrack(() => named);
 	$effect.pre(() => {
-		if (!job) job = data.job;
+		if (named === last) return;
+		last = named;
+		if (data.paths.some((p) => p.job === named)) job = named;
 	});
 	// A tick shows at once (DESIGN.md "Saves that show at once"): the step's mark, the count and
 	// the next step move before the hub answers, and go back with an error toast if it refuses.
@@ -89,8 +100,9 @@
 	const guideTitle = (slug: string) =>
 		data.guides.find((g) => g.slug === slug)?.title ?? 'the guide';
 	let ticking = false;
-	// Setup C10's first names, for every "a leader signs this off" sentence on the page.
-	const leaders = $derived(leaderWords(page.data.coordinators));
+	// The first names of the job's own team's leaders, for every "a leader signs this off" sentence.
+	const team = $derived(jobRecord(path.job)?.team ?? 'av');
+	const leaders = $derived(leaderWords(leadNames(team, 'signOff', page.data.whoLeads)));
 	const needs = $derived(pathNeeds(path.steps, leaders));
 	// The job's trainer, for the "start here" block (DESIGN.md "Trainers").
 	const trainer = $derived(mayOpenTrainers(page.data.myRoles) ? trainerForJob(path.job) : null);
@@ -168,6 +180,15 @@
 		data.guides.filter((g) => guideJobs(g).includes(path.job as never)).slice(0, 8)
 	);
 	const cards = $derived(data.panic.filter((c) => c.job === path.tone));
+	// Somebody else's job, and nobody has put them on it: who can, and a note that asks.
+	const notMine = $derived(
+		!path.done && !/^Train/.test(path.level) && !day && !mayDo(page.data.myRoles, 'tryJob', team)
+	);
+	// The step that is next is a leader's, and nobody has told them: who signs it, and a note that asks.
+	const told = $derived(data.told.includes(path.job));
+	const asksSignOff = $derived(
+		!notMine && !told && needs.next !== null && STEP_INFO[needs.next.kind].who === 'coordinator'
+	);
 	// "Already know this job? Tell us": opens straight away from an old /my/training link.
 	// svelte-ignore state_referenced_locally
 	let telling = $state(!!data.tell && page.url.searchParams.get('tell') === '1');
@@ -228,11 +249,25 @@
 				</Card>
 			{/if}
 
+			{#if notMine}
+				<Card label="Try {path.label}">
+					<div class="stack">
+						<p class="pa-text">
+							<strong>{path.label} is not one of your jobs yet.</strong> These steps are how people learn
+							it. Look through them, and ask when you would like to try.
+						</p>
+						<WhoCan can="tryJob" {team} about="Trying {path.label}" />
+					</div>
+				</Card>
+			{/if}
+
 			<p class="pa-text mastery">
 				{#if path.level === 'Trained'}
 					You're Trained on this job. The steps are here if you want a refresher.
-				{:else}
+				{:else if needs.done}
 					<strong>{needs.done} of {needs.total}</strong> steps done
+				{:else}
+					<strong>{plural(needs.total, 'step')}</strong> to learn this job
 				{/if}
 			</p>
 
@@ -241,7 +276,8 @@
 				interactive
 				key
 				{leaders}
-				told={data.told.includes(path.job)}
+				{told}
+				asks={asksSignOff}
 				bind:opened
 				steps={path.steps}
 				nextId={path.nextId}
@@ -276,6 +312,8 @@
 								<Button type="submit" variant="secondary" icon="check">I've done this</Button>
 							{/if}
 						</form>
+					{:else if asksSignOff && s.id === path.nextId}
+						<WhoCan can="signOff" {team} about="{s.title}, on my {path.label} path" />
 					{/if}
 				{/snippet}
 			</PathSteps>
