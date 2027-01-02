@@ -148,10 +148,12 @@
 						retry={() => (again = editor())}
 					>
 						{#snippet outline()}
-							<Skeleton variant="block" height={168} label="Opening the words" />
+							<Skeleton variant="block" height={175} label="Opening the words" />
 						{/snippet}
 						{#snippet children(m)}
 							<m.default
+								small
+								label={f.label}
 								bind:value={() => (obj[f.name] as string) ?? '', (v) => (obj[f.name] = v)}
 								blocks={INLINE_BLOCKS}
 								error={e}

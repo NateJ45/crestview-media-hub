@@ -947,7 +947,7 @@ const trainingAsked: ForYouSource = {
 				title: 'Tell us what you can do',
 				detail: 'You have not said which jobs you can do yet.',
 				href,
-				lines: ['It goes away once the Training tab shows your answers.']
+				lines: ['It goes away once your answers are saved.']
 			}
 		];
 	}

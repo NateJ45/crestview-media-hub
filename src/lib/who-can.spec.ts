@@ -56,6 +56,10 @@ describe('the sentence', () => {
 		expect(whoCanWords('creative', 'guide', w)).toBe(
 			'Only AV and Creative leaders and editors can change a guide. Casey and Jo lead the Creative team.'
 		);
+		// The worship team's own guides are its leader's to change too, so that is who is named.
+		expect(whoCanWords('worship', 'worshipGuide', who({ worship: ['Robin'] }))).toBe(
+			'Only AV and Worship leaders and editors can change a worship guide. Robin leads the Worship team.'
+		);
 		// Creative's leaders cannot change the order, so a team's that can are the ones to ask.
 		expect(whoCanWords('creative', 'order', w)).toBe(
 			'Only AV and Worship leaders and editors can change the order. Morgan leads the AV team.'
@@ -133,6 +137,10 @@ describe('who it is said to, and how they can write', () => {
 			'About Camera, Sunday, January 10:\nI can do this one.'
 		);
 		expect(noteBody('', 'Hello')).toBe('Hello');
+		// A guide, a lesson: whoever reads the note is one press from the page. Chat draws the link.
+		expect(noteBody('the guide "Mics [new]"', 'Step 2.', 'https://hub.example/wiki/mics')).toBe(
+			'About [the guide "Mics new"](https://hub.example/wiki/mics):\nStep 2.'
+		);
 		for (const t of Object.values(WHO_CAN))
 			for (const s of t.starts) expect(s.length).toBeLessThan(MAX_BODY / 10);
 	});

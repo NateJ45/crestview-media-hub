@@ -19,7 +19,12 @@ import { requireAnyCan, requireCan } from '#lib/server/guards.js';
 import { assignLearning, boardFor, catalogue, endAssignment } from '#lib/server/learning-assign.js';
 import { callAction } from '#lib/server/sheet.js';
 import { requestPull } from '#lib/server/sync.js';
-import { boardMove, trainingBoardData } from '#lib/server/training-board.js';
+import {
+	boardMove,
+	signOffRow,
+	takeBackRow,
+	trainingBoardData
+} from '#lib/server/training-board.js';
 import { jobTeam } from '#lib/rota-teams.js';
 
 /** The views of Team training, in the order they are offered. */
@@ -136,6 +141,37 @@ async function board({ request, locals, url }: RequestEvent) {
 	return r.ok ? { ok: true, message: r.message } : fail(r.status, { message: r.message });
 }
 
+/**
+ * "Sign off" on somebody who is ready (`?/signoff`): their next step, for the day they were on the
+ * job. With `undo` it is taken back, the training mark with it. `rota.edit`, asked again here.
+ */
+async function signoff({ request, locals, url }: RequestEvent) {
+	const { rota } = requireCan(locals, 'rota.edit', url);
+	const f = await request.formData();
+	const field = (k: string) => String(f.get(k) ?? '');
+	// Photo and Video are signed off on the Creative desk (/admin/creative/people).
+	if (jobTeam(field('job')) !== 'av') return fail(403, { message: OTHER_DESK });
+	const [training, people] = await Promise.all([listTraining(env.DB), listPeople(env.DB)]);
+	const r = await (field('undo') ? takeBackRow : signOffRow)(
+		{
+			db: env.DB,
+			callAction: (a) => callAction(env, a),
+			refresh: () => requestPull(env, true, rota)
+		},
+		{
+			by: rota,
+			person: field('person'),
+			job: field('job'),
+			step: field('step'),
+			sunday: field('sunday'),
+			was: field('was'),
+			training,
+			people
+		}
+	);
+	return r.ok ? { ok: true, message: r.message } : fail(r.status, { message: r.message });
+}
+
 /** Give learning (`?/give`): the giver is always `locals.rota`, the people are Roster names. */
 async function give({ locals, request, url }: RequestEvent) {
 	const { rota } = requireCan(locals, 'learning.assign', url);
@@ -164,4 +200,4 @@ export const trainingActions = { training: edits.training, board };
 /** What /admin/training/assigned answered: give and end. */
 export const assignedActions = { give, end };
 /** Team training answers all of them, each re-checking its own capability. */
-export const teamTrainingActions = { ...trainingActions, ...assignedActions };
+export const teamTrainingActions = { ...trainingActions, ...assignedActions, signoff };

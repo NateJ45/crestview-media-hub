@@ -98,6 +98,14 @@ describe('waitingForSignOff (the leaders queue and the "have been told" line)', 
 	});
 	it('is false before the path is started, once Trained, or when it is finished', () => {
 		expect(waitingForSignOff(steps, [], 'Training')).toBe(false);
+		// A passed course is its step done, as it is on the person's own path.
+		const photo = [
+			{ id: 'course', kind: 'course' as const, title: 'Pass the course', ref: 'photo-101' },
+			{ id: 'beside', kind: 'beside' as const, title: 'Shoot with a leader', ref: '' }
+		];
+		expect(waitingForSignOff(photo, [], '')).toBe(false);
+		expect(waitingForSignOff(photo, [], '', new Set(['photo-101']))).toBe(true);
+		expect(waitingForSignOff(photo, [], 'Trained', new Set(['photo-101']))).toBe(false);
 		expect(waitingForSignOff(steps, [{ stepId: 'read' }], ' Trained ')).toBe(false);
 		expect(waitingForSignOff(steps, [{ stepId: 'shadow' }], '')).toBe(false);
 		expect(

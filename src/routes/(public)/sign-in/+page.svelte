@@ -99,7 +99,7 @@
 				bind:value={email}
 				problem={form?.problem ?? null}
 				label="Your guardian's email address"
-				hint="The address your guardian uses for your rota emails. The sign-in email goes to them."
+				hint="The address your team has for your guardian. The sign-in email goes to them."
 			/>
 			<EmailField
 				bind:value={childName}
@@ -108,7 +108,7 @@
 				type="text"
 				autocomplete="given-name"
 				label="Your first name"
-				hint="The way it is on the rota."
+				hint="The way it is on the schedule."
 				placeholder="Sam"
 			/>
 		{:else}
