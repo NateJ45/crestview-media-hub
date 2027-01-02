@@ -9,7 +9,8 @@
 	// window opens in the page's one panel (`service-panel.svelte.ts`), never another page. Colour
 	// is always beside a word. "1 needed" always answers a press: a leader picks somebody, whoever may
 	// take it themselves is offered it (`TakePlace`), and anybody else reads who can change it and may
-	// write to them (`writeToLeads`), which a name answers too.
+	// write to them (`writeToLeads`), which a name answers too. "3 waiting" answers its leader the same
+	// way: who has not answered, to be reminded (`RemindPanel`).
 	import { onDestroy, tick } from 'svelte';
 	import { page } from '$app/state';
 	import {
@@ -52,7 +53,8 @@
 		type AddJob as AddJobOption,
 		type LeadPart,
 		type LeadSeat,
-		type PutOn
+		type PutOn,
+		type RemindRow
 	} from '#lib/service-lead.js';
 	import type { OpenJob } from '#lib/server/slot-offers.js';
 	import { takeJob } from '#lib/take-job.js';
@@ -400,9 +402,31 @@
 		if (await need(f, 0, 1)) done();
 	}
 
-	async function nudge(b: ServiceBlock, c: TeamCard) {
-		const r = await postLead('nudge', { id: b.rowId, team: c.team });
-		toast.show({ message: r.message, tone: r.ok ? 'ok' : 'error' });
+	let reminding = $state.raw<{ rowId: string; team: string } | null>(null);
+	/** Who else of a team has not answered, for the whole day: one answer covers it, so the list is the
+	 *  same whichever of the day's services it was opened from. */
+	function waitingOn(rowId: string, team: string): RemindRow[] {
+		const card = past ? null : leadData?.cards[`${rowId}|${team}`];
+		if (!card) return [];
+		const blocks = people.services.filter((b) => b.rowId === rowId);
+		const by: Record<string, RemindRow> = {};
+		for (const b of blocks)
+			for (const s of b.cards.find((c) => c.team === team)?.seats ?? []) {
+				const name = s.mark === 'wait' && !s.you ? seatOf(b, s)?.person : '';
+				if (!name) continue;
+				by[name] ??= { name, label: s.name, jobs: [], at: card.reminded[name] ?? '' };
+				by[name].jobs.push(blocks.length > 1 ? `${s.job}, ${b.title}` : s.job);
+			}
+		return Object.values(by);
+	}
+	const waiting = $derived(reminding ? waitingOn(reminding.rowId, reminding.team) : []);
+	function openWaiting(b: ServiceBlock, c: TeamCard) {
+		reminding = { rowId: b.rowId, team: c.team };
+		show({
+			title: 'Not answered yet',
+			subtitle: `${c.label}, ${dayTitle(date)}`,
+			body: waitingBody
+		});
 	}
 	async function message(b: ServiceBlock, c: TeamCard) {
 		const names = cardOf(b, c)?.names ?? [];
@@ -417,17 +441,18 @@
 	function teamItems(b: ServiceBlock, c: TeamCard) {
 		const card = cardOf(b, c);
 		if (!card) return [];
+		const left = waitingOn(b.rowId, c.team).length;
 		return [
 			{
-				label: nudgeWords(card.unanswered),
-				meta: card.nudgedAt ? `Asked ${card.nudgedAt}` : undefined,
-				show: card.unanswered > 0,
-				onselect: () => nudge(b, c)
+				label: nudgeWords(left),
+				meta: card.nudgedAt ? `Reminded ${card.nudgedAt}` : undefined,
+				show: left > 0,
+				onselect: () => openWaiting(b, c)
 			},
 			{ label: `Message ${c.label}`, show: !!card.room, onselect: () => message(b, c) },
 			{
 				label: suggestWords(openCount(c)),
-				show: card.suggestions > 0,
+				show: card.suggestions > 0 && openCount(c) > 0,
 				onselect: () => suggest(b, c, card.team)
 			},
 			{ label: `Open the ${c.label} schedule`, show: true, href: SETUP[card.team] }
@@ -500,7 +525,7 @@
 					name={first(personSeat.saidNo) || p.s.name}
 					mark={p.s.mark}
 					cant={!!personSeat.saidNo}
-					askedAt={cardOf(p.b, p.c)?.nudgedAt}
+					reminded={past ? null : (cardOf(p.b, p.c)?.reminded[personSeat.person] ?? '')}
 					{also}
 					profile={profiles && !personSeat.band && personSeat.person
 						? `/my/team/people?who=${encodeURIComponent(personSeat.person)}`
@@ -508,6 +533,15 @@
 					onchange={() => personSeat && swap(p.b, p.s.job, personSeat, p.s.name)}
 					ondone={done}
 				/>
+			{/if}
+		{/snippet}
+	</LatePart>
+{/snippet}
+{#snippet waitingBody()}
+	<LatePart late={panels}>
+		{#snippet children(m)}
+			{#if reminding}
+				<m.RemindPanel rows={waiting} at={reminding} ondone={done} />
 			{/if}
 		{/snippet}
 	</LatePart>
@@ -530,6 +564,9 @@
 {/snippet}
 {#snippet takeBody()}
 	{#if offered}<TakePlace {...offered} ondone={done} />{/if}
+{/snippet}
+{#snippet waitingChip(c: TeamCard)}
+	<StatusChip state="state-not-yet" label="{c.filled - c.yes} waiting" variant="text" />
 {/snippet}
 {#snippet words(s: PersonSeat)}
 	<span class="who">
@@ -616,11 +653,20 @@
 								<p class="tally">
 									<StatusChip state="state-confirmed" label="{c.yes} yes" variant="text" />
 									{#if c.filled > c.yes}
-										<StatusChip
-											state="state-not-yet"
-											label="{c.filled - c.yes} waiting"
-											variant="text"
-										/>
+										{#if waitingOn(b.rowId, c.team).length}
+											<button
+												type="button"
+												class="pill wait tap-hit"
+												aria-haspopup="dialog"
+												onclick={() => openWaiting(b, c)}
+											>
+												{@render waitingChip(c)}<span class="visually-hidden">
+													: {c.label}, {where(b)}
+												</span>
+											</button>
+										{:else}
+											{@render waitingChip(c)}
+										{/if}
 									{/if}
 									{#if cant}
 										<StatusChip state="state-cant" label="{cant} can't" variant="text" />
@@ -927,6 +973,14 @@
 	a.pill:focus-visible {
 		outline: var(--ring-w-2) solid var(--acc);
 		outline-offset: var(--ring-w-1);
+	}
+	/* Somebody is there: a whole line round it, where a gap has a dashed one. */
+	button.wait {
+		border: 1px solid var(--ln2);
+		color: var(--ink2);
+	}
+	button.wait:hover {
+		background: var(--sf2);
 	}
 	.job {
 		padding: var(--s-1) var(--s-3);

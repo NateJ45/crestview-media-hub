@@ -76,7 +76,13 @@ import { getHubSettings } from '../hub-settings.js';
 import { draftInput } from '../rota-draft.js';
 import { declinesFor, requestsFor, sundayStepCounts } from '../requests.js';
 import { progressFor } from '../training-paths.js';
-import { clockWords, nudgedToday, unansweredFor, type Unanswered } from '../service-nudges.js';
+import {
+	clockWords,
+	nudgedToday,
+	remindedAt,
+	unansweredFor,
+	type Unanswered
+} from '../service-nudges.js';
 import { teamLeadSeats } from '../team-seats.js';
 import { seatTeams } from '../team-part.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
@@ -566,13 +572,21 @@ async function deskPart(
 			const mine = Object.values(seats).filter((s) => s.rowId === r.id && s.team === team);
 			if (!mine.length) continue;
 			const key = `${r.id}|${team}`;
-			const at = nudged.get(key);
+			const waiting = unansweredOf.get(r.id)?.[team] ?? [];
+			const reminded = waiting
+				.map((p) => [p, remindedAt(nudged.get(key), p)])
+				.filter(([, at]) => at);
+			const last = reminded
+				.map(([, at]) => at)
+				.sort()
+				.at(-1);
 			cards[key] = {
 				key,
 				team,
 				rowId: r.id,
-				unanswered: unansweredOf.get(r.id)?.[team].length ?? 0,
-				nudgedAt: at ? clockWords(at) : null,
+				unanswered: waiting.length,
+				nudgedAt: last ? clockWords(last) : null,
+				reminded: Object.fromEntries(reminded.map(([p, at]) => [p, clockWords(at)])),
 				names: [...new Set(mine.map((s) => s.person).filter(Boolean))],
 				room: can(viewer.roles, 'chat.post') ? ROOM_OF[team] : '',
 				suggestions: mine.filter((s) => s.pick).length
