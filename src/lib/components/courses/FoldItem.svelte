@@ -1,8 +1,9 @@
 <script lang="ts">
 	// One numbered item in the course editor's lists (a lesson, a check question, an exam
 	// question): a row that says what it is at a glance and folds its form away. The row is a
-	// button (the number, the words, one quiet line of facts, any marks); beside it sit the
-	// order buttons and Remove as icon buttons, so the order never needs a drag (WCAG 2.5.7).
+	// button (the number, the words, one quiet line of facts and any marks); beside it sit its one
+	// action (a lesson's "Edit the words"), then the order buttons and Remove as icon buttons, so
+	// the order never needs a drag (WCAG 2.5.7).
 	// The form opens under the row with `transition:expand`; nothing in it is lost while it is
 	// shut, because the editor keeps the values in state, not in the fields.
 	import type { Snippet } from 'svelte';
@@ -23,6 +24,7 @@
 		ondown,
 		onremove,
 		marks,
+		action,
 		children
 	}: {
 		/** Its place in the list, from 1. */
@@ -41,8 +43,10 @@
 		onup: () => void;
 		ondown: () => void;
 		onremove: () => void;
-		/** Status marks at the end of the row ("Being checked"). */
+		/** Status marks after the facts ("Being checked"). */
 		marks?: Snippet;
+		/** The one thing people come to this item for, when it is not in its form ("Edit the words"). */
+		action?: Snippet;
 		children: Snippet;
 	} = $props();
 
@@ -63,11 +67,16 @@
 			<span class="words">
 				<span class="visually-hidden">{noun} {n}: </span>
 				<span class="t" class:none={!words}>{words || empty}</span>
-				{#if meta}<span class="m">{meta}</span>{/if}
+				{#if meta || marks}
+					<span class="m">
+						{#if meta}<span>{meta}</span>{/if}
+						{@render marks?.()}
+					</span>
+				{/if}
 			</span>
-			{#if marks}<span class="marks">{@render marks()}</span>{/if}
 			<span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span>
 		</button>
+		{#if action}<div class="action">{@render action()}</div>{/if}
 		<div class="tools">
 			<IconButton icon="arrow-up" label="Move {noun} {n} up" disabled={first} onclick={onup} />
 			<IconButton icon="arrow-down" label="Move {noun} {n} down" disabled={last} onclick={ondown} />
@@ -135,29 +144,32 @@
 		min-width: 0;
 		display: grid;
 	}
+	/* A question is a sentence: two lines of it, never half of one. */
 	.t {
 		font-weight: var(--w-semi);
 		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
 	}
 	.fold.open > .head .t {
-		white-space: normal;
+		display: block;
 	}
 	.t.none {
 		color: var(--ink3);
 		font-weight: var(--w-reg);
 	}
 	.m {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 var(--s-3);
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
-	.marks {
+	.action {
 		flex: none;
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: flex-end;
-		gap: var(--s-2);
 	}
 	.chev {
 		flex: none;
@@ -179,7 +191,7 @@
 		border-top: var(--ring-w-1) solid var(--ln);
 	}
 	@media (max-width: 639.98px) {
-		/* The order buttons drop under the words, so the question keeps the row's width. */
+		/* The buttons drop under the words, so the question keeps the row's width. */
 		.head {
 			flex-wrap: wrap;
 			padding-inline-end: 0;
@@ -194,25 +206,12 @@
 		.words {
 			flex-basis: 0;
 		}
-		/* A question is a sentence: two lines of it, not half of one. */
-		.t {
-			white-space: normal;
-			display: -webkit-box;
-			-webkit-box-orient: vertical;
-			-webkit-line-clamp: 2;
-			line-clamp: 2;
-		}
-		.fold.open > .head .t {
-			display: block;
-		}
 		.chev {
 			padding-top: var(--s-1);
 		}
-		.marks {
-			order: 3;
-			flex-basis: 100%;
-			justify-content: flex-start;
-			padding-inline-start: calc(var(--s-8) + var(--s-3));
+		/* Under the words, in line with them. */
+		.action {
+			padding-inline-start: calc(var(--s-3) + var(--s-8));
 		}
 		.tools {
 			margin-inline-start: auto;

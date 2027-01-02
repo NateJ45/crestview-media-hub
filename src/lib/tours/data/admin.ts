@@ -335,11 +335,10 @@ export const adminTours: Tour[] = [
 		'training.edit',
 		['/admin/courses/[slug]'],
 		[
-			at('course-basics', 'The basics', 'Name, team and a short description.', 'right'),
 			at(
 				'course-lessons',
 				'Lessons',
-				'Each lesson is a row. Open one to pick its guide, add links or a check; the arrows change the order.',
+				'"Add a lesson" names one and opens its page to write. Open a row for its links and its check.',
 				'top'
 			),
 			at(
@@ -348,6 +347,7 @@ export const adminTours: Tour[] = [
 				'Each question is a row that opens. A miss is never shown in red, and people can try again.',
 				'top'
 			),
+			at('course-basics', 'About this course', 'Its name, one line about it and its job.', 'left'),
 			at(null, 'Save as you go', 'Save keeps your draft. Nobody sees it yet.'),
 			at(null, 'Publish', 'Publishing puts your version in the Academy.')
 		]

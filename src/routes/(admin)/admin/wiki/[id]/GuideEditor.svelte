@@ -39,6 +39,7 @@
 	import EditorFrame from '#lib/components/content/EditorFrame.svelte';
 	import SharePanel from '#lib/components/SharePanel.svelte';
 	import { page } from '$app/state';
+	import { safeFrom } from '#lib/back-link.js';
 	import { fmtStamp, lastSaved } from '../../format.js';
 	import type { PageProps } from './$types';
 
@@ -370,13 +371,16 @@
 		fn();
 	}
 
-	// Opened from the guide itself ("Edit" on /wiki/..., `?from=guide`): back to it. From
-	// anywhere else (the guide list, the report, a course): All guides.
-	const back = $derived(
-		!isNew && page.url.searchParams.get('from') === 'guide'
-			? { href: `/wiki/${data.page!.slug}`, words: 'Back to the guide' }
-			: { href: '/admin/wiki?kind=guides', words: 'All guides' }
-	);
+	// Opened from the guide itself ("Edit" on /wiki/..., `?from=guide`): back to it. From a course's
+	// editor or a lesson (`?from=<its address>`): back to that. From anywhere else: All guides.
+	const back = $derived.by(() => {
+		const from = safeFrom(page.url);
+		if (!isNew && page.url.searchParams.get('from') === 'guide')
+			return { href: `/wiki/${data.page!.slug}`, words: 'Back to the guide' };
+		if (from?.startsWith('/admin/courses/')) return { href: from, words: 'Back to the course' };
+		if (from?.startsWith('/my/learn/c/')) return { href: from, words: 'Back to the lesson' };
+		return { href: '/admin/wiki?kind=guides', words: 'All guides' };
+	});
 	const pageTitle = $derived(title.trim() || (isNew ? 'New guide' : data.page!.title));
 	// Typing again clears the "Published" line.
 	$effect(() => {
