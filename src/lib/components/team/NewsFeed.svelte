@@ -61,8 +61,13 @@
 	const view = $derived(viewParam(page.url, 'view', [...NEWS_VIEWS, ...teams], 'all') as NewsView);
 
 	// The search box: typed words go to the address (replace, no history entry, no request), and a
-	// real move (a pill, Clear, Back) brings them back from it.
-	let q = $state(page.url.searchParams.get('q') ?? '');
+	// real move (a pill, Clear, Back) brings them back from it. Read from the real address: after Back,
+	// page.url is the list as it was opened, without the words typed since.
+	const wordsInAddress = () =>
+		new URLSearchParams(typeof location === 'undefined' ? page.url.search : location.search).get(
+			'q'
+		) ?? '';
+	let q = $state(wordsInAddress());
 	let ready = $state(false);
 	const queryFor = (next: { view?: NewsView; sort?: NewsSort }) => {
 		const p = new URLSearchParams();
@@ -87,7 +92,7 @@
 		});
 	});
 	afterNavigate(() => {
-		q = new URLSearchParams(location.search).get('q') ?? '';
+		q = wordsInAddress();
 	});
 	onMount(() => {
 		ready = true;
