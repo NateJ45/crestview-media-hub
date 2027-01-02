@@ -31,6 +31,11 @@ export const WHO_CAN = {
 		does: 'change your jobs',
 		starts: ['I would like to learn another job:', 'My jobs are not right:']
 	},
+	tryJob: {
+		by: 'lead',
+		does: 'put you on a new job',
+		starts: ['I would like to try this.', 'Could I stand beside somebody first?']
+	},
 	jobs: {
 		by: 'lead',
 		does: "change the team's jobs",
