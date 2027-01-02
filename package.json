@@ -39,7 +39,7 @@
 		"ui:walk": "node scripts/ui-walk.mjs"
 	},
 	"devDependencies": {
-		"@sveltejs/adapter-cloudflare": "^9.0.1",
+		"@sveltejs/adapter-cloudflare": "^10.1.0",
 		"@sveltejs/kit": "^3.7.0",
 		"@sveltejs/vite-plugin-svelte": "^7.4.0",
 		"@types/three": "0.188.0",
