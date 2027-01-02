@@ -1,15 +1,16 @@
 <script lang="ts">
 	// One person on the Training board: avatar and name (a link to their page when the Roster
-	// has them), and how far along the job's learning path they are.
-	import { Avatar, ProgressBar } from '../ui/index.js';
+	// has them), a mark when they are waiting for a leader, and how far along the job's path they are.
+	// Nothing is said about steps nobody has started: the column's own name says it once.
+	import { Avatar, Badge, SegMeter } from '../ui/index.js';
+	import type { LearnerNow } from '#lib/training-now.js';
 
 	let {
 		name,
 		rota,
 		job,
 		tone,
-		done,
-		total
+		on
 	}: {
 		name: string;
 		/** The rota name, or undefined when the Roster has no match (they cannot be moved). */
@@ -17,8 +18,8 @@
 		/** The job in words ("Sound"). */
 		job: string;
 		tone: 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
-		done: number;
-		total: number;
+		/** Where they are on the path; undefined when they have not started or are trained. */
+		on: LearnerNow | undefined;
 	} = $props();
 </script>
 
@@ -29,11 +30,21 @@
 				{name}
 			</a>{:else}<span class="adm-rowname">{name}</span>{/if}
 	</div>
-	{#if total > 0}
-		<ProgressBar value={done} max={total} label="{job} learning path" unit="steps" {tone} />
+	{#if on?.ready}<div><Badge tone="warn" dot>Waiting for you</Badge></div>{/if}
+	{#if on?.done}
+		<SegMeter
+			value={on.done}
+			max={on.total}
+			label="{job} learning path"
+			unit="steps"
+			{tone}
+			hideLabel
+			thin
+		/>
+		<p class="next">Step {on.at} of {on.total}: {on.title}</p>
 	{/if}
 	{#if !rota}
-		<p class="adm-meta">Not on the Roster, so change this one on the table.</p>
+		<p class="adm-meta">Not on the list of people, so change this one under Levels.</p>
 	{/if}
 </div>
 
@@ -48,6 +59,12 @@
 		align-items: center;
 		gap: var(--s-2);
 		min-width: 0;
+	}
+	.next {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		line-height: var(--lh-snug);
 	}
 	.who :global(.adm-rowname) {
 		display: inline-flex;

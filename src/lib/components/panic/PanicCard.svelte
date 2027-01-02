@@ -6,8 +6,9 @@
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { can, type AnyRole } from '#lib/capabilities.js';
-	import EditThis from '#lib/components/content/EditThis.svelte';
+	import { withFrom } from '#lib/back-link.js';
 	import Badge from '#lib/components/ui/Badge.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
 	import StatusChip from '#lib/components/ui/StatusChip.svelte';
 	import TermText from '#lib/components/ui/TermText.svelte';
 	import { termMatcher, type GlossaryTerm } from '#lib/glossary.js';
@@ -64,9 +65,19 @@
 			{#if card.draft && (!ontry || can(page.data.myRoles, 'panic.edit'))}
 				<StatusChip state="state-draft-to-check" />
 			{/if}
-			<!-- Only on the card people read (not the editor's live preview, which has no ontry). -->
-			{#if ontry && can(page.data.myRoles, 'panic.edit')}
-				<EditThis href="/admin/panic/{card.slug}" />
+			<!-- Only on the card people read: not the editor's own preview (no ontry), and not the live
+			     sheet, where a leader mid-service must never be a tap away from leaving the run. -->
+			{#if ontry && !mapInNewTab && can(page.data.myRoles, 'panic.edit')}
+				<span class="edit">
+					<Button
+						variant="secondary"
+						size="sm"
+						icon="edit"
+						href={withFrom(`/admin/panic/${card.slug}`, page.url.pathname + page.url.search)}
+					>
+						Edit this card
+					</Button>
+				</span>
 			{/if}
 		</span>
 		<svelte:element this={`h${level}`} class="symptom" id={headingId} tabindex="-1">
@@ -167,7 +178,11 @@
 	.tags {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		gap: var(--s-2);
+	}
+	.edit {
+		margin-inline-start: auto;
 	}
 	.symptom {
 		margin: 0;

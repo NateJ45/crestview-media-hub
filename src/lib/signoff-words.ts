@@ -19,7 +19,7 @@ function becomes(person: string, job: string, to: 'Trained' | 'Training'): strin
 	const who = firstName(person);
 	return to === 'Trained'
 		? `${who} becomes Trained on ${job} ${TRAINED_EFFECT}.`
-		: `${who} becomes Learning on ${job} on the Training tab.`;
+		: `${who} becomes Learning on ${job}.`;
 }
 
 /**
@@ -40,7 +40,7 @@ export function signOffEffect(input: {
 	const now =
 		level.trim() === 'Trained' ? 'Trained' : level.trim() === 'Training' ? 'Learning' : '';
 	return now
-		? `${firstName(person)} is already ${now} on ${job}, so the Training tab stays as it is. ${SAW}`
+		? `${firstName(person)} is already ${now} on ${job}, so that stays as it is. ${SAW}`
 		: SAW;
 }
 

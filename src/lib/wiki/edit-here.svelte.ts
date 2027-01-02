@@ -3,7 +3,8 @@
 // and hides whatever would compete with it. The Edit link still goes to the full editor: with no
 // script, in a new tab, and for a page whose changes are not published yet.
 import { tick, type Component, type ComponentProps } from 'svelte';
-import { goto, invalidate } from '$app/navigation';
+import { goto, invalidate, replaceState } from '$app/navigation';
+import { page } from '$app/state';
 import type GuideWords from '#lib/components/wiki/GuideWords.svelte';
 import { toast } from '#lib/toast.svelte.js';
 import { keepPlace, placeIn, type Place } from './place.js';
@@ -45,6 +46,19 @@ export class EditHere {
 		e.preventDefault();
 		void this.start();
 	};
+
+	/**
+	 * Arrived by a link that means "put this right" (`?edit=1`, from the leaders' feedback list):
+	 * the words open at once, and the address forgets it so a reload only reads.
+	 */
+	async arrive(may: boolean) {
+		if (page.url.searchParams.get('edit') !== '1') return;
+		if (may) await this.start();
+		const clean = new URL(page.url.href);
+		clean.searchParams.delete('edit');
+		await tick();
+		if (page.url.searchParams.has('edit')) replaceState(clean, page.state);
+	}
 
 	async start() {
 		if (this.opening || this.words) return;

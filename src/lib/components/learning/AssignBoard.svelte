@@ -186,7 +186,7 @@
 				<EmptyState kind="filtered" onclear={() => ((filter = 'all'), (kind = ''), (q = ''))} />
 			{:else}
 				<EmptyState icon="book" title="Nothing given yet">
-					Give a course, guide, path or link to people. Nothing on the Training tab changes.
+					Give a course, guide, path or link to people. Nobody's level changes.
 					{#snippet action()}
 						<Button type="button" icon="plus" onclick={ongive}>Give learning</Button>
 					{/snippet}

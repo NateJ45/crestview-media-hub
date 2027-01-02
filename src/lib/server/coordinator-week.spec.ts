@@ -1,6 +1,6 @@
 // The coordinator's first week over the real migrations: what ticks, when the card goes.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { WEEK_ITEMS } from '#lib/coordinator-week.js';
+import { WEEK_ITEMS, weekItems } from '#lib/coordinator-week.js';
 import { coordinatorWeek } from './coordinator-week';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { markTour, setToursOff, tourCounts } from './tours';
@@ -10,7 +10,7 @@ beforeEach(() => {
 	db = memoryD1();
 });
 
-const week = () => coordinatorWeek(db, 'Sam', 'Sam');
+const week = () => coordinatorWeek(db, 'Sam', 'Sam', ['coordinator']);
 
 describe("leader's first week", () => {
 	it('starts with nothing done', async () => {
@@ -37,9 +37,19 @@ describe("leader's first week", () => {
 		await markTour(db, 'Sam', 'week:card', 1, 'dismissed');
 		expect(await week()).toBeNull();
 		for (const i of WEEK_ITEMS) await markTour(db, 'Pat', `week:${i.id}`, 1, 'finished');
-		expect(await coordinatorWeek(db, 'Pat', 'Pat')).toBeNull();
+		expect(await coordinatorWeek(db, 'Pat', 'Pat', ['coordinator'])).toBeNull();
 		await setToursOff(db, 'Jordan', true);
-		expect(await coordinatorWeek(db, 'Jordan', 'Jordan')).toBeNull();
+		expect(await coordinatorWeek(db, 'Jordan', 'Jordan', ['coordinator'])).toBeNull();
+	});
+
+	// A first-time tester led one small team: "Fix a help card" opened a page with no fixing.
+	it('asks a team lead only for what that lead may do', async () => {
+		const mine = weekItems(['creative:lead']).map((i) => i.id);
+		expect(mine).toEqual(['tour', 'profile', 'needs', 'post']);
+		expect(weekItems(['coordinator'])).toHaveLength(WEEK_ITEMS.length);
+		for (const id of mine) await markTour(db, 'Alex', `week:${id}`, 1, 'finished');
+		expect(await coordinatorWeek(db, 'Alex', 'Alex', ['creative:lead'])).toBeNull();
+		expect(await coordinatorWeek(db, 'Alex', 'Alex', ['coordinator'])).not.toBeNull();
 	});
 
 	it('counts in Insights as numbers only', async () => {
