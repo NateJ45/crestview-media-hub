@@ -26,6 +26,7 @@ import {
 	snippet,
 	splitWords,
 	stem,
+	saysStream,
 	symptomIn,
 	type Slot,
 	type SynonymGroup
@@ -429,7 +430,7 @@ export async function searchUnits(
 				pinned: pins.has(row.uid),
 				meaning: sim
 			},
-			{ ...scope, symptom: !!symptom, named }
+			{ ...scope, symptom: !!symptom, stream: saysStream(q), named }
 		);
 		const hit = toHit(row, terms, s.score);
 		if (opts.explain) hit.why = s.why;
