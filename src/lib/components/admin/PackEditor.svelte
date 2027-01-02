@@ -10,7 +10,7 @@
 	import { PACK_PARTS, PART_MAX, type PackPart, type PackTeam } from '#lib/first-sunday.js';
 	import { rise } from '#lib/motion.js';
 	import EditorBar from '../content/EditorBar.svelte';
-	import { barActions, docState } from '#lib/editor/doc-state.js';
+	import { barActions, docState, revisionWords } from '#lib/editor/doc-state.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { fmtAgo } from '../../../routes/(admin)/admin/format.js';
 
@@ -186,7 +186,7 @@
 				<ol class="hist">
 					{#each revisions as r (r.id)}
 						<li>
-							<span><strong>{r.by}</strong>, {when(r.at)}: {r.note || r.action}</span>
+							<span><strong>{r.by}</strong>, {when(r.at)}: {revisionWords(r)}</span>
 							{#if r.action !== 'publish'}
 								<form method="POST" action="?/restore&team={team}" use:enhance={submit}>
 									<input type="hidden" name="team" value={team} />

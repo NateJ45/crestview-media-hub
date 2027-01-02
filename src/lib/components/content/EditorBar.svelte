@@ -84,7 +84,7 @@
 			? []
 			: [
 					{ id: 'save', act: actions.saveDraft },
-					{ id: 'preview', act: actions.preview }
+					...(actions.preview ? [{ id: 'preview', act: actions.preview }] : [])
 				])
 	]);
 	const first = $derived(slots.find((s) => !s.act.enabled));
@@ -133,6 +133,7 @@
 	class="bar"
 	class:floating
 	class:switched={preview?.switched}
+	class:few={preview?.switched || !actions.preview}
 	data-tour="editor-bar"
 	data-state={state.key}
 >
@@ -145,20 +146,22 @@
 		{#if items.length}<div class="more"><Menu {items} label="More" /></div>{/if}
 		<div class="acts">
 			{#if !single}
-				<span class="slot look" data-off={!actions.preview.enabled || undefined}>
-					{#if preview?.href && actions.preview.enabled}
-						<Button variant="quiet" href={preview.href}>Preview</Button>
-					{:else}
-						<Button
-							variant="quiet"
-							aria-disabled={actions.preview.enabled ? undefined : 'true'}
-							aria-describedby={describe('preview', actions.preview.enabled)}
-							onclick={guard(actions.preview.enabled, preview?.onclick)}
-						>
-							Preview
-						</Button>
-					{/if}
-				</span>
+				{#if actions.preview}
+					<span class="slot look" data-off={!actions.preview.enabled || undefined}>
+						{#if preview?.href && actions.preview.enabled}
+							<Button variant="quiet" href={preview.href}>Preview</Button>
+						{:else}
+							<Button
+								variant="quiet"
+								aria-disabled={actions.preview.enabled ? undefined : 'true'}
+								aria-describedby={describe('preview', actions.preview.enabled)}
+								onclick={guard(actions.preview.enabled, preview?.onclick)}
+							>
+								Preview
+							</Button>
+						{/if}
+					</span>
+				{/if}
 				<span class="slot" data-off={!actions.saveDraft.enabled || undefined}>
 					<Button
 						variant="secondary"
@@ -331,10 +334,10 @@
 			padding-inline: var(--s-2);
 		}
 		/* One button fewer: More joins Save and Publish, and the words have a line of their own. */
-		.switched .left {
+		.few .left {
 			flex: 1 1 100%;
 		}
-		.switched .acts {
+		.few .acts {
 			flex: 1 1 0;
 		}
 	}

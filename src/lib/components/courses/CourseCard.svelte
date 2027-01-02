@@ -36,41 +36,48 @@
 	const stateTone = $derived(progress.state === 'passed' ? 'ok' : 'info');
 </script>
 
-<Card as="li" {href} job={tone ?? undefined} level={3}>
-	<div class="row">
-		<IconTile sem={tone ? `job-${tone}` : 'courses'} />
-		<div class="text">
-			<h3 class="rtitle">{title}</h3>
-			<p class="rmeta">{meta}</p>
+<li>
+	<Card {href} job={tone ?? undefined} level={3}>
+		<div class="row">
+			<IconTile sem={tone ? `job-${tone}` : 'courses'} />
+			<div class="text">
+				<h3 class="rtitle">{title}</h3>
+				<p class="rmeta">{meta}</p>
+			</div>
+			{#if stateWord}<span class="rstate">{stateWord}</span>{/if}
 		</div>
-		{#if stateWord}<span class="rstate">{stateWord}</span>{/if}
-	</div>
-	<div class="course">
-		<p class="tags">
-			{#if stateWord}
-				<Badge tone={stateTone} dot={progress.state === 'passed'}>{stateWord}</Badge>
+		<div class="course">
+			<p class="tags">
+				{#if stateWord}
+					<Badge tone={stateTone} dot={progress.state === 'passed'}>{stateWord}</Badge>
+				{/if}
+				{#if jobLabel && tone}<Badge {tone}>{jobLabel}</Badge>{/if}
+				<span class="meta">
+					{level} · {lessons}
+					{lessons === 1 ? 'lesson' : 'lessons'} · about {minutes} min
+				</span>
+			</p>
+			<h3 class="title">{title}</h3>
+			<p class="summary">{summary}</p>
+			{#if stateWord && !progress.passed}
+				<ProgressBar
+					value={progress.done}
+					max={progress.total}
+					label="Lessons done"
+					tone={tone ?? undefined}
+					status={progress.best !== null ? `Best exam score ${progress.best}%` : undefined}
+				/>
 			{/if}
-			{#if jobLabel && tone}<Badge {tone}>{jobLabel}</Badge>{/if}
-			<span class="meta">
-				{level} · {lessons}
-				{lessons === 1 ? 'lesson' : 'lessons'} · about {minutes} min
-			</span>
-		</p>
-		<h3 class="title">{title}</h3>
-		<p class="summary">{summary}</p>
-		{#if stateWord && !progress.passed}
-			<ProgressBar
-				value={progress.done}
-				max={progress.total}
-				label="Lessons done"
-				tone={tone ?? undefined}
-				status={progress.best !== null ? `Best exam score ${progress.best}%` : undefined}
-			/>
-		{/if}
-	</div>
-</Card>
+		</div>
+	</Card>
+</li>
 
 <style>
+	/* The item is as tall as its row, and the card fills it. */
+	li {
+		display: grid;
+		min-width: 0;
+	}
 	/* Phone: one compact row (job icon, title, meta, state word); the full card from 640px. */
 	.row {
 		display: flex;

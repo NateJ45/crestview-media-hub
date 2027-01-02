@@ -1,10 +1,19 @@
 // The editor bar's state model: one word per state, and what each button can do.
 import { describe, expect, it } from 'vitest';
-import { barActions, docState } from './doc-state';
+import { barActions, docState, revisionWords } from './doc-state';
 import type { DocStateKey } from './doc-state';
 
 const published = { status: 'published' as const, hasChanges: false };
 const ALL: DocStateKey[] = ['builtin', 'draft', 'unsaved', 'live', 'live-changes', 'archived'];
+
+describe('revisionWords', () => {
+	it('is the note somebody left, else the step in words, never its key', () => {
+		expect(revisionWords({ action: 'save', note: 'Shorter steps' })).toBe('Shorter steps');
+		expect(revisionWords({ action: 'create', note: '' })).toBe('Started it');
+		expect(revisionWords({ action: 'publish', note: null })).toBe('Published it');
+		expect(revisionWords({ action: 'moved' })).toBe('Changed it');
+	});
+});
 
 describe('docState', () => {
 	it('says Built-in when only the code default exists', () => {
@@ -72,7 +81,7 @@ describe('barActions', () => {
 		const a = barActions('unsaved');
 		expect(a.saveDraft.enabled).toBe(true);
 		expect(a.publish.enabled).toBe(true);
-		expect(a.preview.enabled).toBe(true);
+		expect(a.preview?.enabled).toBe(true);
 	});
 
 	it('builtin: nothing to save or publish, with a reason', () => {
@@ -104,7 +113,7 @@ describe('barActions', () => {
 		expect(a.saveDraft.enabled).toBe(false);
 		expect(a.publish.enabled).toBe(false);
 		expect(a.publish.reason).toContain('Archived');
-		expect(a.preview.enabled).toBe(true);
+		expect(a.preview?.enabled).toBe(true);
 	});
 
 	it('someone who cannot publish never gets Publish, but can still save', () => {
@@ -127,18 +136,14 @@ describe('barActions', () => {
 		expect(barActions('draft', {}).publish.enabled).toBe(true);
 	});
 
-	it('a screen with no preview gets a disabled Preview with a reason, in every state', () => {
-		for (const k of ALL) {
-			const a = barActions(k, { hasPreview: false });
-			expect(a.preview.enabled).toBe(false);
-			expect(a.preview.reason).not.toBe('');
-		}
+	it('a screen with no preview gets no Preview button, in every state', () => {
+		for (const k of ALL) expect(barActions(k, { hasPreview: false }).preview).toBeNull();
 	});
 
 	it('every disabled action carries a reason and every enabled one none', () => {
 		for (const k of ALL) {
 			for (const act of Object.values(barActions(k))) {
-				expect(act.enabled ? act.reason === '' : act.reason !== '').toBe(true);
+				expect(act?.enabled ? act.reason === '' : !!act?.reason).toBe(true);
 			}
 		}
 	});

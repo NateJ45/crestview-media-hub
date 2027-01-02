@@ -18,6 +18,7 @@
 		type Shelf
 	} from '#lib/academy-library.js';
 	import type { CourseProgress } from '#lib/courses.js';
+	import { plainJob } from '#lib/job-plain.js';
 
 	type Tone = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	let {
@@ -77,6 +78,7 @@
 		<h2 id="shelf-{shelf.id}">{shelf.label}</h2>
 		<span class="count">{shelf.count}</span>
 		{#if shelf.mine}<Badge tone="info">Your job</Badge>{/if}
+		{#if job}<span class="what">{plainJob(job)}</span>{/if}
 		{#if cap && job}
 			<a class="all tap-hit" href={libraryHref({ job })}>
 				Open <span class="visually-hidden">the {shelf.label}</span> shelf
@@ -171,6 +173,19 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 		font-variant-numeric: tabular-nums;
+	}
+	/* What the job is, for somebody who does not know its name yet. */
+	.what {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	@media (max-width: 639.98px) {
+		/* On a line of its own under the name. */
+		.what {
+			order: 1;
+			flex: 1 1 100%;
+			margin-block-start: calc(var(--s-1) * -1);
+		}
 	}
 	.all {
 		position: relative;

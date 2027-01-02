@@ -1,16 +1,26 @@
 <script lang="ts">
-	// Edit one job's learning path: a short intro in the shared editor, then the steps in order.
-	// Save keeps a draft (with "What did you change?"); Publish shows it to volunteers.
+	// Edit one job's learning path: the steps in order, with its title and a short introduction beside
+	// them. Save keeps a draft (with "What did you change?"); Publish shows it to volunteers. The
+	// preview under them is the path as it stands on screen, saved or not.
 	import { enhance, type SubmitFunction } from '$app/forms';
+	import { goto } from '$app/navigation';
 	import { expand } from '#lib/motion.js';
 	import { tick, untrack } from 'svelte';
 	import { Button, Card, Field } from '#lib/components/ui/index.js';
 	import HiddenFields from '#lib/components/admin/HiddenFields.svelte';
 	import PathStepsEditor from '#lib/components/admin/PathStepsEditor.svelte';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
-	import { barActions, docState } from '#lib/editor/doc-state.js';
+	import { withFrom } from '#lib/back-link.js';
+	import type { LessonGuide } from '#lib/course-lessons.js';
+	import { barActions, docState, revisionWords } from '#lib/editor/doc-state.js';
 	import { toast } from '#lib/toast.svelte.js';
-	import { BlockBody, BlockEditor, SaveSheet, useUnsavedGuard } from '#lib/editor/index.js';
+	import {
+		BlockBody,
+		BlockEditor,
+		SaveSheet,
+		parseWiki,
+		useUnsavedGuard
+	} from '#lib/editor/index.js';
 	import PathSteps from '#lib/components/training/PathSteps.svelte';
 	import type { PathStep } from '#lib/training-paths.js';
 	import { fmtAgo } from '../../format.js';
@@ -77,6 +87,20 @@
 	let publishAfter = $state(false);
 	const submitById = (id: string) =>
 		(document.getElementById(id) as HTMLFormElement).requestSubmit();
+
+	// Opening a guide's words keeps what is not saved yet first, so nothing is lost on the way.
+	const may = $derived(new Set(data.mayEdit));
+	const wordsAt = (g: LessonGuide) =>
+		may.has(g.id) ? withFrom(`/admin/wiki/${g.id}`, `/admin/paths/${data.job}`) : null;
+	let goNext = '';
+	function openWords(e: MouseEvent, href: string) {
+		if (!dirty || e.ctrlKey || e.metaKey || e.shiftKey) return;
+		e.preventDefault();
+		goNext = href;
+		publishAfter = false;
+		submitById('save-form');
+	}
+	let problemEl = $state<HTMLElement>();
 	const openSave = (live: boolean) => {
 		publishAfter = live;
 		saveOpen = true;
@@ -92,22 +116,26 @@
 		busy = true;
 		const chain = publishAfter && action.search.startsWith('?/save');
 		return async ({ result, update }) => {
-			let ok = false;
-			if (result.type === 'success') {
-				ok = true;
-				saveOpen = false;
-				note = '';
+			const ok = result.type === 'success';
+			const next = goNext;
+			goNext = '';
+			if (ok) note = '';
+			if (ok && !chain && !next) {
 				toast.show({
 					message: (result.data as { message?: string } | undefined)?.message ?? 'Done.',
 					tone: 'ok'
 				});
 			}
-			await update();
+			saveOpen = false;
+			await update({ reset: false });
 			busy = false;
-			if (chain) {
-				publishAfter = false;
-				if (ok) submitById('pub-form');
-			}
+			publishAfter = false;
+			if (!ok) {
+				// The bar stays in view while the page is scrolled: bring why it did not work there too.
+				await tick();
+				problemEl?.focus();
+			} else if (next) await goto(next);
+			else if (chain) submitById('pub-form');
 		};
 	};
 </script>
@@ -129,12 +157,10 @@
 	}}
 >
 	{#if form?.message && !form.ok}
-		<p class="adm-problem" role="alert">
-			{form.message}
-		</p>
+		<p class="adm-problem" role="alert" tabindex="-1" bind:this={problemEl}>{form.message}</p>
 	{/if}
 
-	<form method="POST" action="?/save" use:enhance={submit}>
+	<form id="save-form" method="POST" action="?/save" use:enhance={submit}>
 		<HiddenFields
 			values={{
 				title,
@@ -156,9 +182,12 @@
 		<div class="s-8 m-12 stack">
 			<PathStepsEditor
 				bind:steps
+				job={data.job}
 				guides={data.guides}
 				courses={data.courses}
 				videos={data.videos}
+				{wordsAt}
+				onwords={openWords}
 			/>
 		</div>
 
@@ -178,43 +207,36 @@
 				{/if}
 			</Card>
 
-			<div class="s-4 m-12 stack">
-				<form id="pub-form" method="POST" action="?/publish" use:enhance={submit} hidden></form>
+			<form id="pub-form" method="POST" action="?/publish" use:enhance={submit} hidden></form>
 
-				<div id="history">
-					<Card title="History">
-						<ol class="hist">
-							{#each data.revisions as r (r.id)}
-								<li>
-									<span><strong>{r.by}</strong>, {fmtAgo(r.at)}: {r.note || r.action}</span>
-									{#if r.action !== 'publish'}
-										<form method="POST" action="?/restore" use:enhance={submit}>
-											<input type="hidden" name="revision" value={r.id} />
-											<Button type="submit" variant="quiet" disabled={busy}>Bring back</Button>
-										</form>
-									{/if}
-								</li>
-							{/each}
-						</ol>
-					</Card>
-				</div>
+			<div id="history">
+				<Card title="History">
+					<ol class="hist">
+						{#each data.revisions as r (r.id)}
+							<li>
+								<span><strong>{r.by}</strong>, {fmtAgo(r.at)}: {revisionWords(r)}</span>
+								{#if r.action !== 'publish'}
+									<form method="POST" action="?/restore" use:enhance={submit}>
+										<input type="hidden" name="revision" value={r.id} />
+										<Button type="submit" variant="quiet" disabled={busy}>Bring back</Button>
+									</form>
+								{/if}
+							</li>
+						{/each}
+					</ol>
+				</Card>
 			</div>
-
-			{#if showPreview}
-				<div class="s-12" bind:this={previewEl} transition:expand>
-					<Card title="Preview: what volunteers will see once published">
-						<h2 class="pv-title">{data.doc.title}</h2>
-						<BlockBody doc={data.preview} pageKey={`path-${data.job}`} />
-						<PathSteps
-							steps={data.doc.steps}
-							nextId={data.doc.steps[0]?.id ?? null}
-							tone={data.tone}
-							{guideTitle}
-						/>
-					</Card>
-				</div>
-			{/if}
 		</div>
+
+		{#if showPreview}
+			<div class="s-12" bind:this={previewEl} transition:expand>
+				<Card title="What volunteers will see">
+					<h2 class="pv-title">{title}</h2>
+					<BlockBody doc={parseWiki(body)} pageKey={`path-${data.job}`} />
+					<PathSteps {steps} nextId={steps[0]?.id ?? null} tone={data.tone} {guideTitle} />
+				</Card>
+			</div>
+		{/if}
 	</div>
 </ContentEditor>
 

@@ -269,10 +269,14 @@ describe('the page actions', () => {
 			await status(() =>
 				call(wikiPage.actions.startCourse, {
 					locals: people.coordinator,
-					request: post({ title: 'Running the stream' })
+					request: post({ title: 'Running the stream', summary: ' Start it, watch it, end it. ' })
 				})
 			)
 		).toBe(303);
+		const made = await env.DB.prepare(
+			`SELECT meta FROM documents WHERE kind = 'course' AND slug = 'running-the-stream'`
+		).first<{ meta: string }>();
+		expect(JSON.parse(made?.meta ?? '{}').summary).toBe('Start it, watch it, end it.');
 		const checked = await call(wikiPage.actions.checkQuestions, {
 			locals: people.worshipLead,
 			request: post({ slug: 'band', all: '1' })
