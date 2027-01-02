@@ -22,6 +22,7 @@
 		publicVt
 	} from '#lib/motion.js';
 	import { startImageFade } from '#lib/image-fade.js';
+	import { startPressThrough, watchChange } from '#lib/press-through.js';
 	import { syncTextSizeFromCookie } from '#lib/text-size.js';
 	import { syncThemeFromCookie } from '#lib/theme.js';
 	import { startVitals } from '#lib/vitals.js';
@@ -89,6 +90,9 @@
 
 	// Pictures fade in as they finish loading (#lib/image-fade.ts, app.css).
 	$effect(() => startImageFade());
+
+	// A press while a page is changing ends the change and counts (#lib/press-through.ts).
+	$effect(() => startPressThrough());
 
 	// Page changes: a View Transition (DESIGN.md "Motion"). The sidebar, phone header and tab
 	// bar are named in their components so they hold still while the page slides and fades.
@@ -283,6 +287,7 @@
 					if (wantPhoto) nameIt(arrivingHero(), PHOTO);
 				}
 			});
+			watchChange(vt);
 			void vt.finished.finally(() => {
 				clear();
 				for (const p of panels) p.style.viewTransitionName = '';

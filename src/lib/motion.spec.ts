@@ -13,6 +13,7 @@ import {
 	EASE_OUT,
 	expand,
 	glideFrom,
+	isPublicPath,
 	morphsTo,
 	navDirection,
 	navKind,
@@ -155,6 +156,17 @@ describe('publicVt', () => {
 	it('frames a change between two public pages', () => {
 		expect(publicVt('/', '/creative')).toBe('frame');
 		expect(publicVt('/learn', '/')).toBe('frame');
+		expect(publicVt('/', '/av')).toBe('frame');
+		expect(publicVt('/av', '/worship')).toBe('frame');
+	});
+	it('knows every public page, so the three teams move alike', () => {
+		// Answers to an email's button and signing out are not places anybody walks between.
+		const apart = /^\/(go|gs|sign-out|preview)(\/|$)/;
+		const pages = Object.keys(import.meta.glob('/src/routes/\\(public\\)/**/+page.svelte')).map(
+			(f) => f.replace('/src/routes/(public)', '').replace('/+page.svelte', '') || '/'
+		);
+		expect(pages).toContain('/worship');
+		expect(pages.filter((p) => !isPublicPath(p) && !apart.test(p))).toEqual([]);
 	});
 	it('gives sign in its own sheet, in and out', () => {
 		expect(publicVt('/', '/sign-in')).toBe('sheet-in');
