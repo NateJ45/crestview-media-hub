@@ -23,8 +23,10 @@
 	} from '#lib/components/ui/index.js';
 	import { contextMenu, type CtxSpec } from '#lib/components/ui/context-menu.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import { can } from '#lib/capabilities.js';
 	import { Late } from '#lib/late.svelte.js';
 	import { expand } from '#lib/motion.js';
+	import { reloadPage } from '#lib/reload.js';
 	import {
 		dayTitle,
 		foldedWords,
@@ -41,10 +43,11 @@
 		NEED_MAX,
 		bannerWords,
 		canStep,
-		canStepDown,
+		fewestOf,
 		messageWords,
 		nudgeWords,
 		placeOf,
+		stepWords,
 		suggestWords,
 		type AddJob as AddJobOption,
 		type LeadPart,
@@ -59,7 +62,7 @@
 	import { withReasons } from '#lib/whos-away.js';
 	import { writeToLeads } from '#lib/write-leads.svelte.js';
 	import LatePart from './LatePart.svelte';
-	import { postLead } from './lead-post.js';
+	import { postLead, type LeadResult } from './lead-post.js';
 	import { servicePanel } from './service-panel.svelte.js';
 	import TakePlace from './TakePlace.svelte';
 
@@ -176,8 +179,13 @@
 		// The leader's part may still be on its way: the press waits for it, it is never lost.
 		await Promise.resolve(lead).catch(() => null);
 		await tick();
-		const at = g ?? groupsOf(c).find((x) => seatsOf(b, x.open).length);
-		if (at) fill(b, at);
+		const at = [...(g ? [g] : []), ...groupsOf(c)].find((x) => seatsOf(b, x.open).length);
+		if (at) return fill(b, c, at);
+		toast.show({
+			message: "The list of people didn't load.",
+			tone: 'error',
+			link: { label: 'Try again', onclick: () => void reloadPage() }
+		});
 	}
 	let offered = $state.raw<{ job: OpenJob; team: string; about: string } | null>(null);
 	let taking = $state('');
@@ -200,23 +208,38 @@
 	onDestroy(() => drew && servicePanel.close());
 	const done = () => servicePanel.close();
 
-	let picking = $state<string[]>([]);
-	// Looked up again as the page refreshes, so the list is always what the hub holds now.
-	const pickSeats = $derived(picking.flatMap((k) => leadData?.seats[k] ?? []));
-	function pick(b: ServiceBlock, job: string, seats: LeadSeat[], who = '') {
-		if (!seats.length) return;
-		picking = seats.map((s) => s.key);
-		show({
-			title: job,
-			subtitle: [where(b), who ? `now ${who}` : neededWords(seats.length)].join(', '),
-			body: pickBody
-		});
+	// What the panel picks for, looked up again as the page refreshes so it is what the hub holds
+	// now: one held place ("Change"), or the open places of a job.
+	let change = $state('');
+	let filling = $state.raw<{ block: string; team: string; job: string } | null>(null);
+	const fillJob = $derived.by(() => {
+		const b = people.services.find((x) => x.id === filling?.block);
+		const c = b?.cards.find((x) => x.team === filling?.team);
+		const g = c && groupsOf(c).find((x) => x.job === filling?.job);
+		return b && c && g ? { b, c, g } : null;
+	});
+	const pickSeats = $derived.by(() => {
+		if (!fillJob) return leadData?.seats[change] ? [leadData.seats[change]] : [];
+		const open = seatsOf(fillJob.b, fillJob.g.open);
+		const free = open.filter((s) => !s.person);
+		return free.length ? free : open.slice(0, 1);
+	});
+	function swap(b: ServiceBlock, job: string, seat: LeadSeat, who: string) {
+		change = seat.key;
+		filling = null;
+		show({ title: job, subtitle: `${where(b)}, now ${who}`, body: pickBody });
 	}
 	/** Fill: every open place of the job at once; a place someone said no to is handled by itself. */
-	function fill(b: ServiceBlock, g: JobGroup) {
-		const open = seatsOf(b, g.open);
-		const free = open.filter((s) => !s.person);
-		pick(b, g.job, free.length ? free : open.slice(0, 1));
+	function fill(b: ServiceBlock, c: TeamCard, g: JobGroup) {
+		if (!seatsOf(b, g.open).length) return;
+		change = '';
+		filling = { block: b.id, team: c.team, job: g.job };
+		const line = () => {
+			const step = fillJob && stepOf(fillJob.b, fillJob.c, fillJob.g);
+			const n = pickSeats.length + (step ? step.n - step.held : 0);
+			return [where(b), n > 0 ? neededWords(n) : 'all filled'].join(', ');
+		};
+		show({ title: g.job, subtitle: line, body: pickBody });
 	}
 
 	const first = (n: string) => n.trim().split(/\s+/)[0] ?? '';
@@ -274,27 +297,42 @@
 		banner = null;
 	}
 
-	// How many of a job are needed on this date, one at a time, with Undo.
-	let stepping = $state(false);
+	// How many of a job are needed on this date. The number moves with the press and is saved behind
+	// it, one step at a time (the hub's own rule); pressing on while it saves only moves the goal.
+	let goal = $state<Record<string, number>>({});
+	const goalKey = (f: Record<string, string>) => [f.id, f.team, f.part, f.job].join('|');
 	async function need(f: Record<string, string>, seen: number, to: number) {
-		if (stepping) return false;
-		stepping = true;
+		const key = goalKey(f);
+		const going = key in goal;
+		goal[key] = to;
+		if (going) return false;
 		// Undo goes to the date it was done on, wherever the leader is by then.
 		const at = location.pathname;
-		const send = (a: number, z: number) =>
-			postLead('needed', { ...f, seen: String(a), to: String(z) }, at);
-		const r = await send(seen, to);
-		stepping = false;
-		toast.show({
-			message: r.message,
-			tone: r.ok ? 'ok' : 'error',
-			undo: r.ok
-				? async () => {
-						const u = await send(to, seen);
-						if (!u.ok) throw new Error(u.message);
-					}
-				: undefined
-		});
+		const walk = async (from: number, end: () => number) => {
+			let n = from;
+			let r: LeadResult = { ok: true, message: '', data: {} };
+			while (r.ok && n !== end()) {
+				const next = n + Math.sign(end() - n);
+				r = await postLead('needed', { ...f, seen: String(n), to: String(next) }, at, false);
+				if (r.ok) n = next;
+			}
+			await reloadPage();
+			return { n, r };
+		};
+		const { n, r } = await walk(seen, () => goal[key]);
+		delete goal[key];
+		if (n !== seen || !r.ok)
+			toast.show({
+				message: r.ok ? stepWords(n - seen) : r.message,
+				tone: r.ok ? 'ok' : 'error',
+				undo:
+					n === seen
+						? undefined
+						: async () => {
+								const u = await walk(n, () => seen);
+								if (!u.r.ok) throw new Error(u.r.message);
+							}
+			});
 		return r.ok;
 	}
 	/** The stepper of one job, when the viewer leads it and the date has a number of its own. */
@@ -302,12 +340,22 @@
 		const seats = seatsOf(b, g.all);
 		const place = seats.length === g.all.length && seats[0] ? placeOf(seats[0]) : null;
 		if (!place || !canStep(seats[0], date)) return null;
-		const n = seats.length;
+		const f = { team: c.team, id: b.rowId, ...place };
+		const n = goal[goalKey(f)] ?? seats.length;
 		return {
 			n,
-			min: canStepDown(seats) ? n - 1 : n,
-			to: (v: number) => v !== n && need({ team: c.team, id: b.rowId, ...place }, n, v)
+			/** What the hub holds, while a press is on its way there. */
+			held: seats.length,
+			min: Math.min(n, fewestOf(seats)),
+			to: async (v: number) => v !== n && need(f, seats.length, v)
 		};
+	}
+
+	/** The same number, in the panel that fills the job: with none left to fill there, it shuts. */
+	async function places(step: NonNullable<ReturnType<typeof stepOf>>, v: number) {
+		if (!(await step.to(v))) return;
+		await tick();
+		if (!fillJob?.g.open.length) done();
 	}
 
 	const TEAM_WORDS: Record<string, string> = { av: 'AV Team', band: 'Band', creative: 'Creative' };
@@ -334,14 +382,14 @@
 	const nextOpen = $derived.by(() => {
 		for (const b of leadData ? people.services : [])
 			for (const c of b.cards)
-				for (const g of groupsOf(c)) if (seatsOf(b, g.open).some((s) => s.pick)) return { b, g };
+				for (const g of groupsOf(c)) if (seatsOf(b, g.open).some((s) => s.pick)) return { b, c, g };
 		return null;
 	});
 	$effect(() => {
 		canFill = !!nextOpen;
 	});
 	export function fillNext() {
-		if (nextOpen) fill(nextOpen.b, nextOpen.g);
+		if (nextOpen) fill(nextOpen.b, nextOpen.c, nextOpen.g);
 	}
 	export function addJob() {
 		show({ title: 'Add a job', subtitle: dayTitle(date), body: addBody });
@@ -422,8 +470,22 @@
 {#snippet pickBody()}
 	<LatePart late={panels}>
 		{#snippet children(m)}
+			{@const step = fillJob && stepOf(fillJob.b, fillJob.c, fillJob.g)}
+			{#if fillJob && step}
+				<div class="places">
+					<span>Places on this day</span>
+					<CountStepper
+						label="{fillJob.g.job} places, {where(fillJob.b)}"
+						bind:value={() => step.n, (v) => places(step, v)}
+						min={step.min}
+						max={NEED_MAX}
+					/>
+				</div>
+			{/if}
 			{#if pickSeats.length}
 				<m.PickPeople seats={pickSeats} all={leadData?.seats} ondone={done} />
+			{:else if step}
+				<p class="none">Every place is filled.</p>
 			{/if}
 		{/snippet}
 	</LatePart>
@@ -443,7 +505,7 @@
 					profile={profiles && !personSeat.band && personSeat.person
 						? `/my/team/people?who=${encodeURIComponent(personSeat.person)}`
 						: ''}
-					onchange={() => personSeat && pick(p.b, p.s.job, [personSeat], p.s.name)}
+					onchange={() => personSeat && swap(p.b, p.s.job, personSeat, p.s.name)}
 					ondone={done}
 				/>
 			{/if}
@@ -459,7 +521,11 @@
 {/snippet}
 {#snippet addBody()}
 	<LatePart late={panels}>
-		{#snippet children(m)}<m.AddJob groups={addGroups} busy={stepping} onadd={add} />{/snippet}
+		{#snippet children(m)}<m.AddJob
+				groups={addGroups}
+				busy={Object.keys(goal).length > 0}
+				onadd={add}
+			/>{/snippet}
 	</LatePart>
 {/snippet}
 {#snippet takeBody()}
@@ -614,7 +680,7 @@
 											</span>
 											{#if openLead.length}
 												<span class="fill">
-													<Button variant="secondary" size="sm" onclick={() => fill(b, g)}>
+													<Button variant="secondary" size="sm" onclick={() => fill(b, c, g)}>
 														Fill<span class="visually-hidden">{` ${g.job}, ${where(b)}`}</span>
 													</Button>
 												</span>
@@ -697,7 +763,16 @@
 					<li>
 						<span class="crew-job">{r.job}</span>
 						<span class="who">{r.names.join(', ')}</span>
-						{#if r.open}<span class="pill">{neededWords(r.open)}</span>{/if}
+						{#if r.open && !past}
+							{#if can(page.data.myRoles ?? [], 'events.read')}
+								<!-- The event's own sheet has "I'll do it", and its leader's tools. -->
+								<a class="pill tap-hit" href="/my/events?open={encodeURIComponent(e.id)}">
+									{neededWords(r.open)}<span class="visually-hidden">: {r.job}, {e.title}</span>
+								</a>
+							{:else}
+								<span class="pill">{neededWords(r.open)}</span>
+							{/if}
+						{/if}
 					</li>
 				{/each}
 			</ul>
@@ -832,20 +907,24 @@
 		color: var(--ink2);
 	}
 	/* The same dashed gap as in Many weeks: it is there to be pressed. */
-	button.pill {
+	button.pill,
+	a.pill {
 		border: 1px dashed currentColor;
 		background: none;
 		font-family: inherit;
 		line-height: inherit;
+		text-decoration: none;
 		cursor: pointer;
 		transition:
 			background-color var(--dur-1) var(--press),
 			opacity var(--dur-1);
 	}
-	button.pill:hover {
+	button.pill:hover,
+	a.pill:hover {
 		background: var(--warnbg);
 	}
-	button.pill:focus-visible {
+	button.pill:focus-visible,
+	a.pill:focus-visible {
 		outline: var(--ring-w-2) solid var(--acc);
 		outline-offset: var(--ring-w-1);
 	}
@@ -877,12 +956,27 @@
 		grid-area: 1 / 1;
 		transition: opacity var(--dur-1);
 	}
-	/* With a mouse the minus and plus take the pill's place when the job is pointed at or focused. */
+	/* With a mouse the minus and plus show when a full job is pointed at or focused. A job with a place
+	   to fill has them in the panel its "1 needed" opens: nothing may change under the pointer. */
 	@media (hover: hover) and (pointer: fine) {
-		.job:not(:hover, :focus-within) .tools,
-		.tooled .pill:has(+ .tools):is(.job:hover *, .job:focus-within *) {
+		.job:not(:hover, :focus-within) .tools {
 			opacity: 0;
 		}
+		.pill + .tools {
+			display: none;
+		}
+	}
+	.places {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		min-height: var(--btn-h);
+		margin-bottom: var(--s-3);
+		padding-bottom: var(--s-2);
+		border-bottom: 1px solid var(--ln);
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	/* By touch both are always there: the minus and plus by the job, what is missing under it. */
 	@media not ((hover: hover) and (pointer: fine)) {

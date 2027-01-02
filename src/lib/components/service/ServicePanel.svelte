@@ -58,6 +58,11 @@
 		was = now;
 	});
 
+	const subtitle = $derived.by(() => {
+		const s = panel.content?.subtitle;
+		return typeof s === 'function' ? s() : s;
+	});
+
 	/** In a short window a tall page heading leaves the panel a few lines: the page glides up under it. */
 	function makeRoom() {
 		if (!aside) return;
@@ -107,7 +112,7 @@
 			<header>
 				<div class="titles">
 					<h2 id="sp-h">{c.title}</h2>
-					{#if c.subtitle}<p>{c.subtitle}</p>{/if}
+					{#if subtitle}<p>{subtitle}</p>{/if}
 				</div>
 				<IconButton icon="close" label="Close" onclick={() => panel.close()} />
 			</header>
@@ -126,7 +131,7 @@
 	<Sheet
 		bind:open={() => panel.open, (v) => (v ? null : panel.close())}
 		title={panel.content?.title ?? ''}
-		subtitle={panel.content?.subtitle}
+		{subtitle}
 		side="right"
 		veil="light"
 		footer={panel.foot?.row}
