@@ -11,6 +11,8 @@ import {
 	messageWords,
 	nudgeWords,
 	nudgedWords,
+	remindWords,
+	remindedWords,
 	placeOf,
 	putOnWords,
 	rankCandidates,
@@ -91,7 +93,11 @@ describe('the fixed words', () => {
 		expect(putOnWords(1)).toBe('Put on 1 person');
 		expect(putOnWords(2)).toBe('Put on 2 people');
 		expect(bannerWords(2, 'AV Team')).toBe('Put on 2 people, AV Team.');
-		expect(nudgeWords(3)).toBe('Ask everyone who has not answered (3)');
+		expect(nudgeWords(3)).toBe('Remind people who have not answered (3)');
+		expect(remindWords(1)).toBe('Remind 1 person');
+		expect(remindedWords(3)).toBe('Reminded 3 people.');
+		expect(remindedWords(1, 'Sam')).toBe('Reminded Sam.');
+		expect(remindedWords(0, 'Sam')).toBe('Sam has answered already.');
 		expect(nudgedWords(0)).toContain('answered already');
 		expect(askedTodayWords('9:40 am')).toContain('9:40 am');
 		expect(undoStopWords('Pat')).toContain('Pat is on it now');

@@ -219,26 +219,28 @@ const confirmNext: ForYouSource = {
 };
 
 /**
- * "Can you be there?": a leader pressed "Ask everyone who has not answered" on the service page
- * (service-nudges.ts). Each person still holding an unanswered place on that service gets one
- * note (and a phone notice, through the push kinds that exist): the AV and Creative words are the
- * "Will you be there?" note with its answer button, the band's the band seat note. Derived from
- * the stored press, so answering takes it away; fixed words, never who asked or who else was asked.
+ * "Can you be there?": a leader pressed "Remind" on the service page or in Many weeks
+ * (service-nudges.ts). Each person reminded who still holds an unanswered place on that service gets
+ * one note (and a phone notice, through the push kinds that exist): the AV and Creative words are the
+ * "Will you be there?" note with its answer button, the band's the band seat note. Derived from the
+ * stored press, so answering takes it away, and so does the leader's Undo; a reminder on another day
+ * is a new note. Fixed words, never who asked or who else was asked.
  */
 const nudged: ForYouSource = {
 	kind: 'confirm',
 	cap: 'service.read',
 	async load(db, v) {
-		const rows = await recentNudges(db, v.today, daysAgo(v.now, NUDGE_DAYS));
-		if (!rows.length) return [];
 		const key = v.key ?? v.rota;
+		const names = [key, v.rota].filter((n): n is string => !!n);
+		const rows = await recentNudges(db, v.today, daysAgo(v.now, NUDGE_DAYS), names);
+		if (!rows.length) return [];
 		const band = bandOn(await getHubSettings(db));
 		const out: Draft[] = [];
 		// Each reminder's date and who has not answered it, all asked at once; null is nothing to say.
 		const open = await Promise.all(
 			rows.map(async (n) => {
 				const me = n.team === 'band' ? key : v.rota;
-				if (!me || (n.team === 'band' && !band)) return null;
+				if (!me || (n.person && n.person !== me) || (n.team === 'band' && !band)) return null;
 				const row = await getService(db, n.rowId);
 				if (!row || !(await unansweredFor(db, row, { band }))[n.team].includes(me)) return null;
 				return { n, me, row };
@@ -247,10 +249,11 @@ const nudged: ForYouSource = {
 		for (const o of open) {
 			if (!o) continue;
 			const { n, me, row } = o;
+			const id = `nudge:${n.rowId}:${n.team}${n.person ? `:${n.day}` : ''}`;
 			if (n.team === 'band')
 				out.push({
 					kind: 'band-seat',
-					key: `nudge:${n.rowId}:band`,
+					key: id,
 					at: n.at,
 					when: day(n.rowId),
 					title: `Can you be there on ${day(n.rowId)}?`,
@@ -264,7 +267,7 @@ const nudged: ForYouSource = {
 					.join(' and ');
 				out.push({
 					kind: 'confirm',
-					key: `nudge:${n.rowId}:${n.team}`,
+					key: id,
 					at: n.at,
 					title: `Can you be there on ${day(n.rowId)}?`,
 					detail: jobs ? `${jobs}.` : '',

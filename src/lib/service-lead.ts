@@ -75,10 +75,12 @@ export interface LeadCard {
 	key: string;
 	team: PageTeam;
 	rowId: string;
-	/** People with a place who have not said yes or no (counted, never named in the menu). */
+	/** People with a place who have not said yes or no. */
 	unanswered: number;
-	/** When it was last asked today ("9:40 am"), or null. */
+	/** When somebody of it was last reminded today ("9:40 am"), or null. */
 	nudgedAt: string | null;
+	/** Who of them was reminded today, and when, by the name their place holds. */
+	reminded: Record<string, string>;
 	/** Rota names of the people on (for the message box), in seat order. */
 	names: string[];
 	/** The team's own chat room ('' when the viewer may not post). */
@@ -298,21 +300,45 @@ export function sharePicks(
 /** "Put on 2 people". */
 export const putOnWords = (n: number): string => `Put on ${n} ${n === 1 ? 'person' : 'people'}`;
 
-/** "Ask everyone who has not answered (3)". */
-export const nudgeWords = (n: number): string => `Ask everyone who has not answered (${n})`;
+/** In the team's menu: "Remind people who have not answered (3)". */
+export const nudgeWords = (n: number): string => `Remind people who have not answered (${n})`;
+
+/** Somebody who has not answered, as the list a leader reminds from shows them. */
+export interface RemindRow {
+	/** The name their place holds (a band key for the band): what `?/nudge` takes. */
+	name: string;
+	label: string;
+	/** What they are down for that day: "Camera, Contemporary". */
+	jobs: string[];
+	/** When they were reminded today ('' not yet). */
+	at: string;
+}
+
+const peopleWords = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
+
+/** The button under that list: "Remind 3 people". */
+export const remindWords = (n: number): string => `Remind ${peopleWords(n)}`;
+
+/** What they get and how it reaches them, read before the press. */
+export const hearWords = (day: string, name = ''): string =>
+	`${name ? `${name} gets` : 'They get'} "Can you be there on ${day}?" in For you, and a notice on their phone if they turned that on. No email.`;
+
+/** What the message says after it: one person by name, several by number. */
+export const remindedWords = (n: number, name = ''): string =>
+	n === 0 ? `${name || 'Everyone'} has answered already.` : `Reminded ${name || peopleWords(n)}.`;
 
 /** "Suggest people (2 open)". */
 export const suggestWords = (n: number): string => `Suggest people (${n} open)`;
 
-/** The words after a nudge: "Asked 3 people. Each has a Can you be there? note in For you." */
+/** What the hub answers: "Reminded 3 people. Each has a Can you be there? note in For you." */
 export const nudgedWords = (n: number): string =>
 	n === 0
-		? 'Everyone has answered already.'
-		: `Asked ${n} ${n === 1 ? 'person' : 'people'}. Each has a "Can you be there?" note in For you.`;
+		? remindedWords(0)
+		: `${remindedWords(n)} Each has a "Can you be there?" note in For you.`;
 
-/** The refusal when it was asked already today. */
+/** The refusal when they were reminded already today. */
 export const askedTodayWords = (at: string): string =>
-	`Already asked today${at ? `, at ${at}` : ''}. People can be asked once a day.`;
+	`Already reminded today${at ? `, at ${at}` : ''}. People can be reminded once a day.`;
 
 /** The banner after a suggestion is put on: it stays until the leader leaves the page. */
 export const bannerWords = (n: number, team: string): string => `${putOnWords(n)}, ${team}.`;
