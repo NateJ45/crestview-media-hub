@@ -1,7 +1,7 @@
 // The guide "Read our ProPresenter guide" means while no leader has picked one.
 import { describe, expect, it } from 'vitest';
 import type { WikiPageSummary } from '#lib/wiki/types.js';
-import { jobGuide } from './academy';
+import { jobGuide, jobsFrom } from './academy';
 
 const page = (slug: string, more: Partial<WikiPageSummary> = {}) =>
 	({ slug, title: slug, area: '', jobs: [], archivedAt: null, ...more }) as WikiPageSummary;
@@ -23,5 +23,31 @@ describe('jobGuide', () => {
 	it('is empty when there is no one answer, so the page offers the list instead', () => {
 		expect(jobGuide('pro', [page('a', { jobs: ['pp'] }), page('b', { jobs: ['pp'] })])).toBe('');
 		expect(jobGuide('pro', [])).toBe('');
+	});
+});
+
+describe('jobsFrom', () => {
+	const steps = ['video', 'guide', 'shadow'].map((id) => ({ id, title: `The ${id} step` }));
+	const path = (job: string, more: object) =>
+		({
+			job,
+			label: job,
+			tone: job,
+			level: '',
+			done: 0,
+			total: 3,
+			nextId: 'video',
+			steps,
+			...more
+		}) as never;
+	const rows = (...paths: never[]) => jobsFrom(paths as never, [], []);
+
+	it('names the next step and says which one it is, yours first', () => {
+		const [pro, sound] = rows(path('sound', {}), path('pro', { done: 1, nextId: 'guide' }));
+		expect(pro).toMatchObject({ job: 'pro', mine: true, next: 'The guide step', at: 2 });
+		expect(sound).toMatchObject({ job: 'sound', mine: false, next: 'The video step', at: 1 });
+	});
+	it('has no next step once every one is ticked', () => {
+		expect(rows(path('pro', { done: 3, nextId: null }))[0]).toMatchObject({ next: '', at: 0 });
 	});
 });

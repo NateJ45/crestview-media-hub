@@ -135,6 +135,9 @@ export interface AcademyJob {
 	level: string;
 	done: number;
 	total: number;
+	/** The next step's title and its place in the path; '' and 0 when every step is ticked. */
+	next: string;
+	at: number;
 	/** On the Training tab as learning or trained, or a step already ticked. */
 	mine: boolean;
 	guideHref: string | null;
@@ -180,6 +183,8 @@ export function jobsFrom(
 			level: p.level,
 			done: p.done,
 			total: p.total,
+			next: p.steps.find((s) => s.id === p.nextId)?.title ?? '',
+			at: p.steps.findIndex((s) => s.id === p.nextId) + 1,
 			mine: p.level === 'Training' || p.level === 'Trained' || p.done > 0,
 			guideHref: slugs.has(GUIDE_SECTION[p.job]) ? `/wiki/${GUIDE_SECTION[p.job]}` : null,
 			courses: coursesForJob(courses, p.job).map((c) => ({
