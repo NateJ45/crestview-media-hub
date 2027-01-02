@@ -18,6 +18,7 @@
 		ViewMenu
 	} from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import PanelFoot from '#lib/components/service/PanelFoot.svelte';
 	import {
 		MOST_PICKS,
 		acceptSuggestions,
@@ -187,7 +188,11 @@
 		{/each}
 		{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 		{#if can}
-			<div class="foot">
+			<PanelFoot
+				note={chosen.length > MOST_PICKS
+					? `The hub takes ${MOST_PICKS} at a time, so this goes in more than one post.`
+					: ''}
+			>
 				<Button
 					variant="primary"
 					full
@@ -197,12 +202,7 @@
 				>
 					{chosen.length ? `Accept ${chosen.length} ticked` : 'Tick names to accept them together'}
 				</Button>
-				{#if chosen.length > MOST_PICKS}
-					<p class="fine">
-						The hub takes {MOST_PICKS} at a time, so this goes in more than one post.
-					</p>
-				{/if}
-			</div>
+			</PanelFoot>
 		{/if}
 	{/if}
 {/if}
@@ -299,12 +299,5 @@
 		margin: var(--s-2) 0 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
-	}
-	.foot {
-		position: sticky;
-		/* Down over the panel's own padding, or the list shows under the button. */
-		bottom: calc(-1 * var(--s-5));
-		padding-block: var(--s-3) var(--s-5);
-		background: var(--sf);
 	}
 </style>

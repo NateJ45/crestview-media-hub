@@ -4,14 +4,15 @@
 	// Sheet, as tall as it needs to be on a phone. Escape or Close shuts it and focus
 	// goes back to what opened it. One at a time, shared with the frame (`service-panel.svelte.ts`).
 	// `over`: a page with no room beside it (My Schedule) has the Sheet at every width.
-	import { onMount, tick } from 'svelte';
+	import { onMount, setContext, tick } from 'svelte';
 	import { onNavigate } from '$app/navigation';
 	import { IconButton, Sheet } from '#lib/components/ui/index.js';
 	import { framePanels } from '#lib/frame-panels.svelte.js';
 	import { tourStore } from '#lib/tours/store.svelte.js';
-	import { servicePanel as panel } from './service-panel.svelte.js';
+	import { IN_PANEL, servicePanel as panel } from './service-panel.svelte.js';
 
 	let { over = false }: { over?: boolean } = $props();
+	setContext(IN_PANEL, true);
 	let wide = $state(false);
 	onMount(() => {
 		const mq = matchMedia('(min-width: 1280px)');
@@ -78,8 +79,13 @@
 			</header>
 			{#key panel.turn}
 				<div class="body">{@render c.body()}</div>
-				{#if c.footer}<footer>{@render c.footer()}</footer>{/if}
 			{/key}
+			{#if panel.foot}
+				<footer>
+					{#if panel.foot.note}<p>{panel.foot.note}</p>{/if}
+					{@render panel.foot.row()}
+				</footer>
+			{/if}
 		</aside>
 	{/if}
 {:else}
@@ -89,7 +95,8 @@
 		subtitle={panel.content?.subtitle}
 		side="right"
 		veil="light"
-		footer={panel.content?.footer}
+		footer={panel.foot?.row}
+		note={panel.foot?.note}
 	>
 		{#key panel.turn}{@render panel.content?.body()}{/key}
 	</Sheet>
@@ -146,12 +153,18 @@
 		overflow-y: auto;
 		padding: var(--s-3) var(--s-4) var(--s-4);
 	}
+	/* Pinned under the part that scrolls: the save is in sight however long the form is. */
 	footer {
+		flex: none;
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-2);
 		padding: var(--s-3) var(--s-4);
 		border-top: 1px solid var(--ln);
+	}
+	footer p {
+		flex: 1 0 100%;
+		line-height: var(--lh-snug);
 	}
 	@keyframes side-in {
 		from {
