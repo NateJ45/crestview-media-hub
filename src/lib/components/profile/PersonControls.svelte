@@ -23,6 +23,8 @@
 		LEVELS,
 		LEVEL_WORDS,
 		levelOf,
+		levelPost,
+		levelSaid,
 		type EditJob,
 		type Level,
 		type PersonEdit
@@ -100,28 +102,15 @@
 			label: LEVEL_WORDS[l],
 			off: j.upOnly && LEVELS.indexOf(l) < LEVELS.indexOf(level(j))
 		}));
-	const said = (j: EditJob, v: Level) =>
-		v === 'Trained'
-			? `${first} is trained on ${j.label}.`
-			: v === 'Training'
-				? `${first} is learning ${j.label}.`
-				: `${first} is not on ${j.label} now.`;
-
 	function setLevel(team: TeamId, j: EditJob, v: string) {
 		const was = level(j);
-		const post = (value: string, expected: string): Record<string, string> =>
-			j.via === 'team'
-				? { team, job: j.job, mark: JSON.stringify([edit.full, expected, value]) }
-				: { name: j.via === 'av' ? edit.full : rota, job: j.job, value, expected };
+		const who = { rota, full: j.under };
+		const { action, fields } = levelPost(team, j, who, v, picked[jobKey(j)] ?? j.mark);
 		void save(jobKey(j), v, was, {
-			action: {
-				av: '/my/learn/team?/training',
-				creative: '/my/team/people?/creativeMark',
-				team: '/admin/setup?/marks'
-			}[j.via],
-			fields: post(v, picked[jobKey(j)] ?? j.mark),
-			said: said(j, v as Level),
-			undo: j.upOnly ? undefined : post(was, v)
+			action,
+			fields,
+			said: levelSaid(first, j.label, v as Level),
+			undo: j.upOnly ? undefined : levelPost(team, j, who, was, v).fields
 		});
 	}
 	const progress = (j: EditJob) => glance?.jobs.find((g) => g.job === j.job);
@@ -239,7 +228,7 @@
 {#if edit.roster || edit.creative !== null}
 	<section aria-labelledby="{uid}-rota">
 		<h3 id="{uid}-rota">Rota</h3>
-		{#if edit.roster && !edit.full}
+		{#if edit.roster && !edit.onList}
 			<p class="sub">Put {first} on the rota to mark which jobs they can do.</p>
 		{/if}
 		<ul class="rows">

@@ -25,6 +25,8 @@ export interface EditJob {
 	hue: JobHue;
 	/** The stored mark as it is, which the write checks nobody has changed meanwhile. */
 	mark: string;
+	/** The name that mark is kept under. */
+	under: string;
 	/** Which existing action saves it: the AV board, the Creative list, or a hub-added team's marks. */
 	via: 'av' | 'creative' | 'team';
 	/** Creative marks only go up here (an admin lowers one on the training board). */
@@ -38,8 +40,8 @@ export interface EditTeam {
 }
 
 export interface PersonEdit {
-	/** The name marks are kept under; '' when they have no training row yet. */
-	full: string;
+	/** On the training list, where AV and Creative marks are kept (made when they first go on a rota). */
+	onList: boolean;
 	teams: EditTeam[];
 	/** On the Creative rota (Photo and Video), for a Creative leader; null for anyone else. */
 	creative: boolean | null;
@@ -57,3 +59,30 @@ export interface PersonEdit {
 /** Nothing here for this viewer to change. */
 export const nothingToEdit = (e: PersonEdit | null): boolean =>
 	!e || (!e.teams.length && e.creative === null && !e.roster && !e.access);
+
+/** The post that sets one person's level on one job, to the action that has always done it. */
+export function levelPost(
+	team: TeamId,
+	j: Pick<EditJob, 'job' | 'via'>,
+	who: { rota: string; full: string },
+	value: string,
+	expected: string
+): { action: string; fields: Record<string, string> } {
+	if (j.via === 'team')
+		return {
+			action: '/admin/setup?/marks',
+			fields: { team, job: j.job, mark: JSON.stringify([who.full, expected, value]) }
+		};
+	return {
+		action: j.via === 'av' ? '/my/learn/team?/training' : '/my/team/people?/creativeMark',
+		fields: { name: j.via === 'av' ? who.full : who.rota, job: j.job, value, expected }
+	};
+}
+
+/** What the note says once a level is saved. */
+export const levelSaid = (who: string, job: string, level: Level): string =>
+	level === 'Trained'
+		? `${who} is trained on ${job}.`
+		: level === 'Training'
+			? `${who} is learning ${job}.`
+			: `${who} is not on ${job} now.`;

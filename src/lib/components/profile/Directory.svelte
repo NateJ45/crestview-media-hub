@@ -74,6 +74,8 @@
 			mineEmpty: boolean;
 			moderate: boolean;
 			peopleLink: boolean;
+			/** The teams whose jobs this viewer may mark someone for (person-edit.ts). */
+			manages?: string[];
 			/** False for a leader who may read the views below but not the directory (the pastor). */
 			directory?: boolean;
 			/** The AV Roster (rota.read), streamed; absent for anyone without it. */
