@@ -106,12 +106,21 @@
 			<aside class="split-sticky" aria-label="Good to know">
 				<Card title="Good to know" pad="flush">
 					<ul class="ui-list">
-						<ListRow title="You can skip this" meta="The email link always works." />
+						<ListRow
+							title="You can skip this"
+							meta="The email link always works."
+							metaLines="all"
+						/>
 						<ListRow
 							title="Shared or church computer?"
 							meta={'Choose "Not now", and sign out when you\'re done.'}
+							metaLines="all"
 						/>
-						<ListRow title="What's inside" meta="Your Sundays, your checklist, and swaps." />
+						<ListRow
+							title="What's inside"
+							meta="Your Sundays, your checklist, and swaps."
+							metaLines="all"
+						/>
 					</ul>
 				</Card>
 			</aside>

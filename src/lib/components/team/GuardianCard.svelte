@@ -28,7 +28,7 @@
 	let adding = $state(false);
 </script>
 
-<Card sem="people" title="Your children on the rota" pad="flush">
+<Card sem="people" title="Your children on a team" pad="flush">
 	{#if children.length}
 		<ul class="list">
 			{#each children as c (c.id)}
@@ -62,6 +62,7 @@
 		<ListRow
 			title="Add my child"
 			meta="For a child with no email of their own"
+			metaLines="all"
 			onclick={() => (adding = true)}
 		/>
 	</ul>

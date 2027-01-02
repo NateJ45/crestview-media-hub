@@ -239,7 +239,7 @@
 				</ul>
 			{:else}
 				<p class="note">
-					No favourites yet. Press the star on any GIF to keep it here.
+					No favorites yet. Press the star on any GIF to keep it here.
 					{#if !canSearch}The Shelf tab has the team’s GIFs.{/if}
 				</p>
 			{/if}
