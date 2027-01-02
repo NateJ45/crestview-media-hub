@@ -1658,7 +1658,9 @@ any add or edit of one record from a table.
    took them for three places. How far along somebody is on a job is always **Not yet**,
    **Learning** or **Trained** (`LEVEL_WORDS`). Only words people read: columns, stored values
    ("On rota"), keys, addresses and code names stay. A screen that still says the old words is
-   changed when it is next worked on.
+   changed when it is next worked on. The public pages, sign-in, the email answer pages and the
+   page editor's help are done, and `public-words.spec.ts` keeps them that way. On sign-in it is
+   "the email your team has for you", never "the rota email".
 2. A label is a noun ("Service time"), a button is the verb and the thing ("Publish this page",
    not "Submit"), a hint is one short sentence about what to type or what happens.
 3. Say what a change does to other people before it happens ("Everyone on the team gets a

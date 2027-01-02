@@ -10,7 +10,7 @@
 			title: 'This link has run out',
 			body: "Email links only work for a few days, and for one thing each. Sign in and it's all there."
 		},
-		gone: { title: 'That Sunday has changed', body: 'Here is what the rota says now.' }
+		gone: { title: 'That Sunday has changed', body: 'Here is what the schedule says now.' }
 	} as const;
 
 	let {

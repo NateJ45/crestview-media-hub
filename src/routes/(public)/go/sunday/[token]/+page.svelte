@@ -56,8 +56,8 @@
 				</Card>
 			{/if}
 		{:else}
-			<Card pad="lg" label="Nothing on the rota">
-				<p class="meta">That Sunday is not on the rota any more.</p>
+			<Card pad="lg" label="Nothing on the schedule">
+				<p class="meta">That Sunday is not on the schedule any more.</p>
 			</Card>
 		{/each}
 	</GoPage>
