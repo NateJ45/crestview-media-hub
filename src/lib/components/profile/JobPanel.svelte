@@ -226,7 +226,7 @@
 						<p>
 							{find.trim()
 								? 'Nobody by that name.'
-								: 'Nobody is on this team yet. Add someone first.'}
+								: 'Nobody is on this team yet. Add a person first.'}
 						</p>
 					{/if}
 				{/snippet}

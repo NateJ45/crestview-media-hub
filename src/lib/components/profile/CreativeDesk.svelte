@@ -27,9 +27,17 @@
 	import { bandPost, say, ok } from '#lib/band-client.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { fmtDay } from '#lib/admin-format.js';
+	import { plural } from '#lib/format.js';
 	import type { CreativeDesk } from '#lib/server/creative-people-route.js';
 
-	let { desk: data }: { desk: CreativeDesk } = $props();
+	let {
+		desk: data,
+		adding = $bindable(false)
+	}: {
+		desk: CreativeDesk;
+		/** The page's "Add person" (in its header) opens this list's own sheet. */
+		adding?: boolean;
+	} = $props();
 	type Person = (typeof data.people)[number];
 	// The actions are this page's own, under names that cannot meet the directory's or the Roster's.
 	const BASE = '/my/team/people';
@@ -95,7 +103,7 @@
 			);
 		});
 
-	// On the team through Roles or a mark but not on Roster S: the same write "Add someone" makes.
+	// On the team through Roles or a mark but not on Roster S: the same write "Add person" makes.
 	const putOn = (p: Person) =>
 		say(async () => {
 			await bandPost(BASE, 'creativeRota', { name: p.rota, on: 'yes' });
@@ -133,14 +141,15 @@
 
 	const sundays = (p: Person) =>
 		[
-			`${p.served} Sundays in the last year, ${p.ahead} ahead`,
-			p.lastServed ? `last ${fmtDay(p.lastServed)}` : '',
-			p.onAv ? 'also on the AV schedule' : '',
-			// On the team through Roles or a Photo or Video mark, not the Creative rota itself.
-			p.onRota ? '' : `on the team by ${p.why.map((w) => w.toLowerCase()).join(' and ')}`
+			// On the team through Roles or a Photo or Video mark, not the Creative schedule itself.
+			p.onRota ? '' : 'Not on the Creative schedule.',
+			`${plural(p.served, 'Sunday')} in the last year, ${p.ahead || 'none'} ahead${
+				p.lastServed ? `, last ${fmtDay(p.lastServed)}` : ''
+			}.`,
+			p.onAv ? 'Also on AV.' : ''
 		]
 			.filter(Boolean)
-			.join(', ');
+			.join(' ');
 
 	const columns: Column<Person>[] = [
 		{
@@ -161,7 +170,7 @@
 		},
 		{ key: 'services', label: 'Services', type: 'custom', role: 'hide', minWidth: '9rem' },
 		{ key: 'max', label: 'Most a month', type: 'custom', role: 'hide', minWidth: '9rem' },
-		{ key: 'marks', label: 'Marks', type: 'custom', role: 'detail', minWidth: '18rem' },
+		{ key: 'marks', label: 'Jobs', type: 'custom', role: 'detail', minWidth: '18rem' },
 		{ key: 'act', label: 'Actions', type: 'actions' }
 	];
 
@@ -187,8 +196,7 @@
 			toast.show({ message: `${p.rota}: ${m.signOff?.title ?? 'step'} signed off.`, tone: 'ok' });
 		});
 
-	// Add someone: one pick from the AV Roster, or someone new for Creative only.
-	let adding = $state(page.url.searchParams.get('add') === '1');
+	// Add person: one pick from the list, or somebody new for Creative only.
 	let addName = $state('');
 	const addPicked = async () => {
 		if (!addName) return;
@@ -224,17 +232,11 @@
 	// The desk arrives after the page (streamed), so the browser could not go to a link's own place
 	// (`#answers`, from the email about a form) by itself.
 	onMount(() => {
+		if (page.url.searchParams.get('add') === '1') adding = true;
 		const at = page.url.hash.slice(1);
 		if (at) document.getElementById(at)?.scrollIntoView({ block: 'start' });
 	});
 </script>
-
-<div class="bar">
-	<span class="meta">{data.people.length} on the Creative team</span>
-	{#if data.canRoster}
-		<Button type="button" icon="plus" onclick={() => (adding = true)}>Add someone</Button>
-	{/if}
-</div>
 
 {#if data.answers.length}
 	<!-- Check-in and training answers from Creative-only people, kept in the hub while it keeps
@@ -358,14 +360,9 @@
 {:else}
 	<Card title="The Creative team">
 		<EmptyState title="Nobody is on the Creative team yet" icon="team" kind="first">
-			Add someone who is here already, or someone new for Creative only.
-			{#snippet action()}
-				{#if data.canRoster}
-					<Button variant="secondary" icon="plus" onclick={() => (adding = true)}>
-						Add someone
-					</Button>
-				{/if}
-			{/snippet}
+			{data.canRoster
+				? 'Press Add person: somebody who is here already, or somebody new for Creative only.'
+				: 'A Creative leader adds the first person.'}
 		</EmptyState>
 	</Card>
 {/if}
@@ -373,8 +370,8 @@
 {#if data.offRoster.length}
 	<Card title="On the team, not on the list yet">
 		<p class="meta">
-			Added to Creative by email address only, so they cannot be put on a Sunday yet. Add them with
-			"Add someone" (someone new for Creative only).
+			Added to Creative by email address only, so they cannot be put on a Sunday yet. Press Add
+			person, then fill in "Somebody new, Creative only".
 		</p>
 		<ul class="ui-list">
 			{#each data.offRoster as o, i (o.name + i)}
@@ -442,12 +439,12 @@
 </Sheet>
 
 {#if data.canRoster}
-	<Sheet bind:open={adding} title="Add someone to the Creative schedule" width="narrow">
+	<Sheet bind:open={adding} title="Add a person to the Creative schedule" width="narrow">
 		<div class="stack">
 			<Field
 				type="select"
 				id="add-name"
-				label="Someone who is here already"
+				label="Somebody who is here already"
 				bind:value={addName}
 				options={[{ value: '', label: 'Choose a name' }, ...opts(data.others)]}
 			/>
@@ -455,7 +452,7 @@
 				Add to the Creative schedule
 			</Button>
 			<form method="POST" action="?/creativeContact" use:enhance={afterContact} class="stack">
-				<h3 class="day">Someone new, Creative only</h3>
+				<h3 class="day">Somebody new, Creative only</h3>
 				<Field id="new-full" label="Full name" name="full" autocomplete="off" required />
 				<Field id="new-email" label="Email" name="email" type="email" autocomplete="off" required />
 				<Field
@@ -473,13 +470,6 @@
 {/if}
 
 <style>
-	.bar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-2) var(--s-4);
-	}
 	.meta,
 	.muted {
 		color: var(--ink3);

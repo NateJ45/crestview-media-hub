@@ -48,6 +48,8 @@
 	import type { ChoirDesk as ChoirData } from '#lib/server/choir-route.js';
 	import BandPeopleDesk from '#lib/components/worship/BandPeopleDesk.svelte';
 	import ChoirDesk from '#lib/components/worship/ChoirDesk.svelte';
+	import { copyJoinLink } from '#lib/components/admin/JoinLink.svelte';
+	import { plural } from '#lib/format.js';
 	import { rise } from '#lib/motion.js';
 	import {
 		filterPeople,
@@ -116,6 +118,8 @@
 		viewParam(page.url, 'team', teamIds, directory ? '' : (teamIds[0] ?? ''))
 	);
 	const team = $derived(directory ? (teams.find((t) => t.id === picked) ?? null) : null);
+	/** How many the header counts: everyone, or the picked team. */
+	const onTeam = $derived(picked ? filterPeople(data.people, picked, '').length : listed.length);
 	const options = $derived(
 		directory
 			? [
@@ -149,6 +153,8 @@
 	const viewHref = (v: string) =>
 		`/my/team/people?team=${picked}${v === 'team' ? '' : `&view=${v}`}`;
 	const tabs = $derived(views.map((v) => ({ href: viewHref(v), label: VIEW_WORDS[v] ?? v })));
+	const tableWords = (all: RosterData['people']) =>
+		`${plural(all.length, 'person', 'people')}, ${all.filter((p) => p.status === 'On rota').length} on the schedule`;
 	// The last answer of each streamed read: a save reloads the page and the rows stay until the new ones arrive.
 	let retrying = $state(false);
 	async function retry() {
@@ -293,23 +299,27 @@
 	const known = $derived(
 		data.people.filter((p) => !p.offRoster).map((p) => ({ rota: p.rota, name: p.name }))
 	);
-	const addItems = $derived<{ label: string; href?: string; onselect?: () => void }[]>([
-		...teams.flatMap((t): { label: string; href?: string; onselect?: () => void }[] => {
+	type AddItem = { team: string; label: string; href?: string; onselect?: () => void };
+	const addAll = $derived<AddItem[]>([
+		...teams.flatMap((t): AddItem[] => {
 			const label = `${TEAM_LABELS[t.id] ?? t.id} team`;
-			return t.add || t.addPerson ? [{ label, onselect: () => openAdd(t) }] : [];
+			return t.add || t.addPerson ? [{ team: t.id, label, onselect: () => openAdd(t) }] : [];
 		}),
 		...(data.bandPeople
-			? [{ label: 'Band', href: '/my/team/people?team=worship&view=band&add=1' }]
+			? [{ team: 'worship', label: 'Band', href: '/my/team/people?team=worship&view=band&add=1' }]
 			: []),
 		...(data.choir
 			? [
 					{
+						team: 'worship',
 						label: 'Choir list (they get a welcome email)',
 						href: '/my/team/people?team=worship&view=choir&add=1'
 					}
 				]
 			: [])
 	]);
+	// With a team picked, "Add person" adds to that team.
+	const addItems = $derived(addAll.filter((i) => !picked || i.team === picked));
 	// The teams that are somebody else's to add to, each with its leaders' names and a note to them
 	// ("Who can"), so "Add person" never leaves a team out without a word. Three names or more would
 	// wrap the line, and the note itself says them all.
@@ -327,10 +337,27 @@
 			}))
 	);
 
-	// With a team picked its card has "Add someone", so the header does not say it again.
-	const mayAdd = $derived(directory && view === 'team' && !team && addItems.length > 0);
+	// One button, always in the header (by the thumb on a phone), on the list, on a team and on each
+	// of a team's own lists. The Creative schedule, the band and the choir each add with their own
+	// sheet, which this opens (`deskAdd`).
+	const avTable = $derived(view === 'roster' && picked === 'av');
+	let deskAdd = $state(false);
+	const ownList = $derived(
+		view === 'roster' && picked === 'creative'
+			? creativeNow.value && {
+					count: creativeNow.value.people.length,
+					add: creativeNow.value.canRoster
+				}
+			: view === 'band' && picked === 'worship'
+				? bandNow.value && { count: bandNow.value.members.length, add: true }
+				: view === 'choir' && picked === 'worship'
+					? choirNow.value && { count: choirNow.value.members.length, add: true }
+					: null
+	);
+	const mayAdd = $derived(addItems.length > 0 && (avTable || (directory && view === 'team')));
 	// One team to add to: its form is one press away, and names who to ask about the others.
 	const addOne = $derived(addItems.length === 1 ? addItems[0] : null);
+	const addMenuItems = $derived([...addItems, ...(picked ? [] : askItems)]);
 
 	const shown = $derived(
 		sortPeople(filterPeople(data.people, team?.id ?? null, query, job, status), team?.id)
@@ -445,18 +472,32 @@
 			? 'Contact details show only where someone chose to share them.'
 			: undefined}
 		status={view === 'team'
-			? `${listed.length} ${listed.length === 1 ? 'person' : 'people'}`
-			: undefined}
+			? plural(onTeam, 'person', 'people')
+			: avTable && rosterNow.value
+				? tableWords(rosterNow.value.people)
+				: ownList
+					? plural(ownList.count, 'person', 'people')
+					: undefined}
 		primary={mayAdd && addOne
 			? { label: 'Add person', icon: 'plus', href: addOne.href, onclick: addOne.onselect }
-			: undefined}
-		actions={mayAdd && !addOne ? addMenu : undefined}
+			: ownList?.add
+				? { label: 'Add person', icon: 'plus', onclick: () => (deskAdd = true) }
+				: undefined}
+		actions={mayAdd && !addOne ? addMenu : avTable ? joinLink : undefined}
 		phoneMenu={mayAdd && !addOne
-			? [...addItems.map((i) => ({ ...i, label: `Add to: ${i.label}` })), ...askItems]
-			: undefined}
+			? [
+					...addItems.map((i) => ({ ...i, label: `Add to: ${i.label}` })),
+					...(picked ? [] : askItems)
+				]
+			: avTable
+				? [{ label: 'Copy join link', onselect: copyJoinLink }]
+				: undefined}
 	/>
 	{#snippet addMenu()}
-		<Menu label="Add person" items={[...addItems, ...askItems]} />
+		<Menu label="Add person" items={addMenuItems} />
+	{/snippet}
+	{#snippet joinLink()}
+		<Button type="button" variant="quiet" icon="link" onclick={copyJoinLink}>Copy join link</Button>
 	{/snippet}
 
 	<div class="tools" bind:this={tools} class:one={view !== 'team'}>
@@ -488,11 +529,7 @@
 
 	{#if view === 'roster' && picked === 'av'}
 		{#if rosterNow.value}
-			<RosterDesk
-				desk={rosterNow.value}
-				onadd={() => openAv(null)}
-				panelHref={directory ? withWho : undefined}
-			/>
+			<RosterDesk desk={rosterNow.value} panelHref={directory ? withWho : undefined} />
 		{:else if rosterNow.settled}
 			<LoadProblem words="The list could not load." {retry} busy={retrying} />
 		{:else}
@@ -500,7 +537,7 @@
 		{/if}
 	{:else if view === 'roster' && picked === 'creative'}
 		{#if creativeNow.value}
-			<CreativeDesk desk={creativeNow.value} />
+			<CreativeDesk desk={creativeNow.value} bind:adding={deskAdd} />
 		{:else if creativeNow.settled}
 			<LoadProblem words="The Creative team could not load." {retry} busy={retrying} />
 		{:else}
@@ -508,7 +545,7 @@
 		{/if}
 	{:else if view === 'band' && picked === 'worship'}
 		{#if bandNow.value}
-			<BandPeopleDesk desk={bandNow.value} />
+			<BandPeopleDesk desk={bandNow.value} bind:adding={deskAdd} />
 		{:else if bandNow.settled}
 			<LoadProblem words="The band list could not load." {retry} busy={retrying} />
 		{:else}
@@ -516,7 +553,7 @@
 		{/if}
 	{:else if view === 'choir' && picked === 'worship'}
 		{#if choirNow.value}
-			<ChoirDesk desk={choirNow.value} form={page.form} />
+			<ChoirDesk desk={choirNow.value} form={page.form} bind:adding={deskAdd} />
 		{:else if choirNow.settled}
 			<LoadProblem words="The choir list could not load." {retry} busy={retrying} />
 		{:else}
@@ -533,7 +570,6 @@
 						jobHref={withJob}
 						personHref={withWho}
 						onjob={(key) => void goto(withJob(key), stay)}
-						onadd={() => openAdd(team)}
 					/>
 				{/key}
 			</div>
@@ -579,17 +615,17 @@
 									{#each p.tags.filter(leadTag) as t (t)}<Badge tone="info">{t}</Badge>{/each}
 								</span>
 								{#if under(p)}<span class="sub">{under(p)}</span>{/if}
-								{#if p.you && data.mineEmpty}
-									<a class="mine" href="/my/details#profile" data-tour="my-profile-prompt">
-										Add a picture and a line about you
-									</a>
-								{/if}
 								{#if p.off}
 									<span class="sub">Not on the schedule</span>
 								{:else if needsJobs(p) && !under(p)}
 									<span class="sub wide">No jobs yet</span>
 								{/if}
 								{#if phoneLine(p)}<span class="sub short">{phoneLine(p)}</span>{/if}
+								{#if p.you && data.mineEmpty}
+									<a class="mine" href="/my/details#profile" data-tour="my-profile-prompt">
+										Add a picture and a line about you
+									</a>
+								{/if}
 							</span>
 							<span class="teams">
 								<span class="visually-hidden">Teams: </span>{teamWords(p)}

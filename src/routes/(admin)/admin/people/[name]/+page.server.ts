@@ -14,6 +14,7 @@ import { cancelPlan, planDays, planFor, setPlan } from '#lib/server/newcomer.js'
 import { callAction } from '#lib/server/sheet.js';
 import { requestPull } from '#lib/server/sync.js';
 import { findPerson, profileData } from '#lib/server/people-profile.js';
+import { marksTeams } from '#lib/server/person-edit.js';
 import { flagsFor } from '#lib/minors.js';
 import { getConsentSentences } from '#lib/server/minor-words.js';
 import {
@@ -124,7 +125,9 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		})),
 		firstSunday,
 		thanks,
-		guides: pages.map((p) => ({ slug: p.slug, title: p.title }))
+		guides: pages.map((p) => ({ slug: p.slug, title: p.title })),
+		// The teams whose jobs this leader keeps: theirs are changed on the page (LeaderGlance).
+		manages: marksTeams(locals.roles)
 	};
 };
 

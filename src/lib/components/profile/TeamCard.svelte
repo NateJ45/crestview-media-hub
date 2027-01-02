@@ -3,11 +3,12 @@
 	// Creative, Worship, Youth and any team added in the hub. Who leads it is its heading's second
 	// line, each name opening that person's panel; then its jobs, and for whoever may change them:
 	// each job opens its own panel (JobPanel), "Add a job" takes a name and opens the new one, and
-	// "Different people at each service", "Add someone" and the way to the rest.
+	// "Different people at each service" and the way to the rest. Adding a person is the page's own
+	// button, in the header, on this view as on every other.
 	// What a person may not do is not drawn: one line at the foot says who can, with a way to write to
 	// them (`WhoCan`). Every press is checked again on the server.
 	import { page } from '$app/state';
-	import { Button, Chip, ChipRow, QuickEdit, Switch, WhoCan } from '#lib/components/ui/index.js';
+	import { Chip, ChipRow, QuickEdit, Switch, WhoCan } from '#lib/components/ui/index.js';
 	import { catalog } from '#lib/catalog.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { quickSave } from '#lib/forms/quick-save.js';
@@ -21,8 +22,7 @@
 		marks = false,
 		jobHref,
 		personHref,
-		onjob,
-		onadd
+		onjob
 	}: {
 		team: PeopleTeam;
 		people: DirectoryPerson[];
@@ -32,8 +32,6 @@
 		/** This page with that person's panel open. */
 		personHref: (rota: string) => string;
 		onjob: (key: string) => void;
-		/** Opens the page's "Add someone" sheet for this team (`AddPerson` for AV, else `AddToTeam`). */
-		onadd: () => void;
 	} = $props();
 
 	const name = $derived(TEAM_LABELS[team.id] ?? team.id);
@@ -75,24 +73,17 @@
 </script>
 
 <section class="card" aria-labelledby="team-card-h">
-	<div class="top">
-		<div class="who">
-			<h2 id="team-card-h">{teamInWords(team.id)}</h2>
-			{#if leaders.length}
-				<!-- A name opens that person's panel over this page, so it stays where it is. -->
-				<p class="sub" data-sveltekit-reset="false">
-					Led by {#each leaders as p, i (p.rota)}{between(i)}<a href={personHref(p.rota)}>
-							{p.name}
-						</a>{/each}
-				</p>
-			{:else if team.id !== 'youth' && mayDo(page.data.myRoles, 'leads', team.id)}
-				<p class="sub">No leader yet. <a href="/admin/people/roles">Choose a leader</a></p>
-			{/if}
-		</div>
-		{#if team.add || team.addPerson}
-			<Button type="button" variant="secondary" size="sm" icon="plus" onclick={onadd}>
-				Add someone
-			</Button>
+	<div class="who">
+		<h2 id="team-card-h">{teamInWords(team.id)}</h2>
+		{#if leaders.length}
+			<!-- A name opens that person's panel over this page, so it stays where it is. -->
+			<p class="sub" data-sveltekit-reset="false">
+				Led by {#each leaders as p, i (p.rota)}{between(i)}<a href={personHref(p.rota)}>
+						{p.name}
+					</a>{/each}
+			</p>
+		{:else if team.id !== 'youth' && mayDo(page.data.myRoles, 'leads', team.id)}
+			<p class="sub">No leader yet. <a href="/admin/people/roles">Choose a leader</a></p>
 		{/if}
 	</div>
 	{#if marks && (own.length || mayAdd)}
@@ -162,12 +153,6 @@
 		border-radius: var(--r-lg);
 		background: var(--sf);
 		box-shadow: var(--ring);
-	}
-	.top {
-		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
-		gap: var(--s-3);
 	}
 	.who {
 		display: grid;

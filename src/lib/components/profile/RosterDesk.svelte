@@ -2,13 +2,13 @@
 	// The AV team's "Scheduling" view, for leaders (/my/team/people?team=av&view=roster; it was
 	// /admin/people): everybody on the hub's list in one table, what they can do, which services, how
 	// often at most, and where the email goes. It only shows. A name opens the same panel as the list
-	// beside it (ProfilePanel), where each of these is one press. Contact details of everybody are
-	// here only (`rota.read`); the hub keeps no phone numbers.
+	// beside it (ProfilePanel), where each of these is one press. "Add person" and the join link are
+	// in the page's header. Contact details of everybody are here only (`rota.read`); the hub keeps
+	// no phone numbers.
 	import { goto } from '$app/navigation';
-	import { Button, DataTable, EmptyState, FilterBar } from '#lib/components/ui/index.js';
+	import { DataTable, EmptyState, FilterBar } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import { copyText } from '#lib/components/ui/context-menu.svelte.js';
-	import { copyJoinLink } from '#lib/components/admin/JoinLink.svelte';
 	import { fmtDay } from '#lib/admin-format.js';
 	import { plural } from '#lib/format.js';
 	import { jobLine } from '#lib/people-list.js';
@@ -17,12 +17,9 @@
 
 	let {
 		desk,
-		onadd,
 		panelHref
 	}: {
 		desk: RosterDesk;
-		/** Opens the page's one "Add person" sheet (`AddPerson`). */
-		onadd: () => void;
 		/** This page with that person's panel open; left out where there is no panel (the pastor reads). */
 		panelHref?: (rota: string) => string;
 	} = $props();
@@ -30,6 +27,11 @@
 	type Person = (typeof desk.people)[number];
 	const onIt = (p: Person) => p.status === 'On rota';
 	const jobsOf = (p: Person) => desk.jobs[p.rota] ?? [];
+	// Their whole name, as the list beside this one has it; the schedule's own name only where it is
+	// not simply their first.
+	const nameOf = (p: Person) => p.full.trim() || p.rota;
+	const other = (p: Person) =>
+		[nameOf(p), nameOf(p).split(/\s+/)[0]].includes(p.rota) ? '' : `${p.rota} on the schedule`;
 
 	// What they like, as the volunteer or an old list said it: a second, quiet line under their jobs.
 	const LIKES: [keyof Person['prefs'], string][] = [
@@ -75,12 +77,14 @@
 		q = '';
 	};
 	const list = $derived(
-		desk.people.filter((p) => {
-			if (show !== 'all' && onIt(p) !== (show === 'on')) return false;
-			if (job && !jobsOf(p).some((h) => h.job === job)) return false;
-			const needle = q.trim().toLowerCase();
-			return !needle || `${p.rota} ${p.full}`.toLowerCase().includes(needle);
-		})
+		desk.people
+			.filter((p) => {
+				if (show !== 'all' && onIt(p) !== (show === 'on')) return false;
+				if (job && !jobsOf(p).some((h) => h.job === job)) return false;
+				const needle = q.trim().toLowerCase();
+				return !needle || `${p.rota} ${p.full}`.toLowerCase().includes(needle);
+			})
+			.sort((a, b) => nameOf(a).localeCompare(nameOf(b)))
 	);
 	const onCount = $derived(desk.people.filter(onIt).length);
 
@@ -106,11 +110,12 @@
 			key: 'rota',
 			label: 'Name',
 			type: 'person',
+			value: nameOf,
+			face: (p) => p.rota,
 			sub: (p) =>
 				[
-					p.full !== p.rota && p.full,
-					!onIt(p) && 'not on the schedule',
-					p.until && `until ${fmtDay(p.until)}`
+					onIt(p) ? other(p) : 'Not on the schedule',
+					onIt(p) && p.until && `Last Sunday ${fmtDay(p.until)}`
 				]
 					.filter(Boolean)
 					.join(' · '),
@@ -146,19 +151,6 @@
 		}
 	];
 </script>
-
-<!-- One solid button; the join link sits beside it, quiet. -->
-<div class="bar">
-	<span class="count">
-		{plural(desk.people.length, 'person', 'people')}, {onCount} on the schedule
-	</span>
-	<div class="acts">
-		<Button type="button" variant="quiet" icon="link" onclick={copyJoinLink}>Copy join link</Button>
-		{#if desk.canEdit}
-			<Button type="button" icon="plus" onclick={onadd}>Add person</Button>
-		{/if}
-	</div>
-</div>
 
 {#if desk.people.length === 0}
 	<EmptyState title="Nobody is on the list yet" icon="team">Add the first person above.</EmptyState>
@@ -245,23 +237,5 @@
 	.quiet {
 		color: var(--ink2);
 		font-size: var(--t-sm);
-	}
-	.bar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-2) var(--s-4);
-	}
-	.count {
-		color: var(--ink2);
-		font-size: var(--t-sm);
-		font-variant-numeric: tabular-nums;
-	}
-	.acts {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-2);
 	}
 </style>

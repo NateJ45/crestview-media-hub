@@ -28,9 +28,11 @@
 		Field,
 		JobCell,
 		ListRow,
+		LoadProblem,
 		QuickEdit,
 		Segmented,
 		Sheet,
+		Skeleton,
 		Streamed,
 		Tabs,
 		TrainingChip
@@ -40,6 +42,7 @@
 	import InterestList from '#lib/components/admin/InterestList.svelte';
 	import PersonCourses from '#lib/components/courses/PersonCourses.svelte';
 	import { STEP_INFO } from '#lib/training-paths.js';
+	import { jobTeam } from '#lib/rota-teams.js';
 	import { emailSlip } from '#lib/roster-edit.js';
 	import { quickSave } from '#lib/forms/quick-save.js';
 	import { longDate } from '#lib/team.js';
@@ -195,8 +198,18 @@
 			['Never on', data.person.prefs.never],
 			['Likes to serve with', data.person.prefs.with],
 			['Rather not with', data.person.prefs.notWith],
-			['Favourite job', jobName(data.person.prefs.fav)]
+			['Favorite job', jobName(data.person.prefs.fav)]
 		].filter(([, v]) => v)
+	);
+	// What this leader may change stands in the first card, with the same controls as the panel on
+	// People; a job of a team they do not keep is only read.
+	const changes = $derived(canEdit || data.manages.length > 0);
+	const otherJobs = $derived(
+		data.paths.filter(
+			(p) =>
+				!(data.manages as readonly string[]).includes(jobTeam(p.job)) &&
+				(!data.manages.length || p.level === 'Trained' || p.level === 'Training')
+		)
 	);
 	// The list holds away days too: "Next on" is the next day they are actually down for.
 	const nextOn = $derived(data.upcoming.find((u) => u.jobs.length || u.standby || u.learning));
@@ -286,6 +299,22 @@
 	     packed down them so a short card leaves no hole beside a tall one. -->
 	<div style:margin-top="var(--gutter)">
 		<AutoGrid min="20rem" gap="var(--gutter)" pack>
+			{#if changes}
+				<Card sem="learning" title="Jobs and schedule">
+					{#await import('#lib/components/profile/LeaderGlance.svelte')}
+						<Skeleton variant="rows" lines={6} delay={0} label="Getting their jobs" />
+					{:then { default: LeaderGlance }}
+						<LeaderGlance
+							rota={data.person.rota}
+							name={data.person.full || data.person.rota}
+							fullProfile={false}
+							controls
+						/>
+					{:catch}
+						<LoadProblem words="Their jobs did not load." retry={() => location.reload()} />
+					{/await}
+				</Card>
+			{/if}
 			<Card tour="person-contact" sem="contact" title="How to reach them">
 				<dl class="facts">
 					<dt>Email</dt>
@@ -315,18 +344,22 @@
 						<dd>{data.person.best}</dd>{/if}
 				</dl>
 			</Card>
-			<Card tour="person-wishes" sem="wishes" title="What they would like">
-				<dl class="facts">
-					<dt>Services</dt>
-					<dd>{data.person.services || 'Either'}</dd>
-					<dt>How often</dt>
-					<dd>{data.person.maxPerMonth || 'Not said'}</dd>
-					{#each prefs as [k, v] (k)}<dt>{k}</dt>
-						<dd>{v}</dd>{/each}
-					{#if data.person.until}<dt>Last Sunday</dt>
-						<dd>{longDate(data.person.until)}</dd>{/if}
-				</dl>
-			</Card>
+			{#if !canEdit || prefs.length}
+				<Card tour="person-wishes" sem="wishes" title="What they would like">
+					<dl class="facts">
+						{#if !canEdit}
+							<dt>Services</dt>
+							<dd>{data.person.services || 'Either'}</dd>
+							<dt>Most a month</dt>
+							<dd>{data.person.maxPerMonth || 'No limit'}</dd>
+							{#if data.person.until}<dt>Last Sunday</dt>
+								<dd>{longDate(data.person.until)}</dd>{/if}
+						{/if}
+						{#each prefs as [k, v] (k)}<dt>{k}</dt>
+							<dd>{v}</dd>{/each}
+					</dl>
+				</Card>
+			{/if}
 			{#if data.mailProblem}
 				<div id="email">
 					<Card sem="emails" title="Email address">
@@ -386,19 +419,21 @@
 					<ThanksList thanks={data.thanks} canArchive />
 				</Card>
 			{/if}
-			<Card sem="learning" title="Jobs">
-				<ul class="ui-list">
-					{#each data.paths as p (p.job)}
-						{@const lv =
-							p.level === 'Trained' ? 'trained' : p.level === 'Training' ? 'learning' : 'none'}
-						<ListRow title={p.label} meta={p.total ? `${p.done} of ${p.total} steps` : ''}>
-							{#snippet trailing()}
-								<TrainingChip level={lv} />
-							{/snippet}
-						</ListRow>
-					{/each}
-				</ul>
-			</Card>
+			{#if otherJobs.length}
+				<Card sem="learning" title={data.manages.length ? 'Other jobs' : 'Jobs'}>
+					<ul class="ui-list">
+						{#each otherJobs as p (p.job)}
+							{@const lv =
+								p.level === 'Trained' ? 'trained' : p.level === 'Training' ? 'learning' : 'none'}
+							<ListRow title={p.label} meta={p.total ? `${p.done} of ${p.total} steps` : ''}>
+								{#snippet trailing()}
+									<TrainingChip level={lv} />
+								{/snippet}
+							</ListRow>
+						{/each}
+					</ul>
+				</Card>
+			{/if}
 			<Card sem="next-sundays" title="Next Sundays">
 				{#if data.upcoming.length === 0}
 					<EmptyState compact title="Nothing on the schedule yet" icon="calendar" />

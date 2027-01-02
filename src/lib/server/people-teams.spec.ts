@@ -467,14 +467,14 @@ it('every team has the same card, and a volunteer’s has no controls', async ()
 				marks: marked.includes(t.id),
 				jobHref: (key: string) => `/my/team/people?open=${key}`,
 				personHref: (rota: string) => `/my/team/people?who=${rota}`,
-				onjob: () => {},
-				onadd: () => {}
+				onjob: () => {}
 			}
 		}).body;
 	for (const t of teams.filter((x) => x.id !== 'youth')) {
 		const card = html(t, manages);
 		expect(card).toContain('Different people at each service');
-		expect(card).toContain('Add someone');
+		// Adding a person is the page's own button, in its header, never a second one here.
+		expect(card).not.toMatch(/Add (someone|person)/);
 		// The band's jobs are changed on its own page; every other job opens its own panel here.
 		if (t.id === 'worship') expect(card).toContain('Change jobs');
 		else expect(card).toContain('Add a job');

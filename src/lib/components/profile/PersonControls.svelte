@@ -48,6 +48,7 @@
 		edit,
 		glance,
 		signOff,
+		email = true,
 		onchange
 	}: {
 		rota: string;
@@ -55,6 +56,8 @@
 		edit: PersonEdit;
 		glance: Glance | null;
 		signOff: boolean;
+		/** false: their address is changed beside this, not in it (their full profile). */
+		email?: boolean;
 		/** Something was saved, refused or put back: read the panel again. */
 		onchange: () => void;
 	} = $props();
@@ -222,7 +225,13 @@
 			transition:expand
 			onintroend={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
 		>
-			<LeftBehind who={first} jobs={left} off={now} bind:open={openThem} />
+			<LeftBehind
+				who={first}
+				jobs={left}
+				off={now}
+				after={now ? '' : leaving.value}
+				bind:open={openThem}
+			/>
 			<div class="acts">
 				<Button type="button" busy={busy[leaving.field]} busyLabel="Saving" onclick={leave}>
 					{now ? 'Take off' : 'Save'}
@@ -287,22 +296,26 @@
 					{#if leaving?.field === 'status'}{@render goes()}{/if}
 				{/snippet}
 			</QuickRow>
-			<QuickRow label="Email">
-				{#if edit.roster.email === null}
-					<a class="kept" href="/admin/people/{encodeURIComponent(rota)}">On their full profile</a>
-				{:else}
-					<QuickEdit
-						type="email"
-						value={now('email')}
-						label="{first}'s email"
-						empty="Add an email"
-						clearable
-						check={emailSlip}
-						onsave={(v) =>
-							setField('email', v, v ? `${first}'s email is saved.` : 'Email removed.')}
-					/>
-				{/if}
-			</QuickRow>
+			{#if email}
+				<QuickRow label="Email">
+					{#if edit.roster.email === null}
+						<a class="kept" href="/admin/people/{encodeURIComponent(rota)}">
+							On their full profile
+						</a>
+					{:else}
+						<QuickEdit
+							type="email"
+							value={now('email')}
+							label="{first}'s email"
+							empty="Add an email"
+							clearable
+							check={emailSlip}
+							onsave={(v) =>
+								setField('email', v, v ? `${first}'s email is saved.` : 'Email removed.')}
+						/>
+					{/if}
+				</QuickRow>
+			{/if}
 			<QuickRow label="Services" id="{uid}-sv">
 				<QuickSelect
 					id="{uid}-sv"

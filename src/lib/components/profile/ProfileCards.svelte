@@ -258,7 +258,7 @@
 							bind:value={bio}
 						/>
 						<Field
-							label="Fun fact or favourite piece of gear"
+							label="Fun fact or favorite piece of gear"
 							id="p-fact"
 							name="fact"
 							maxlength={PROFILE_LIMITS.fact}
