@@ -19,6 +19,7 @@
 	import { dayDate } from '#lib/team.js';
 	import CountRows from './CountRows.svelte';
 	import { countFields, placeOptions, postMake, readMake, saidWithUndo } from './make-post.js';
+	import PanelFoot from './PanelFoot.svelte';
 
 	let { date, ondone }: { date: string; ondone: () => void } = $props();
 
@@ -173,26 +174,26 @@
 				</ul>
 			</section>
 		{/if}
-		<p class="quiet">Nobody is told by this. Earlier dates stay as they were.</p>
-		{#if error}<p class="err" role="alert">{error}</p>{/if}
-		<div class="buttons">
-			<Button busy={busy === 'save'} busyLabel="Saving" disabled={busy !== ''} onclick={save}>
-				Save {plural(changing.length, 'date')}
-			</Button>
-			<Button
-				variant="quiet"
-				onclick={() => {
-					preview = null;
-					includeChanged = false;
-					error = '';
-				}}
-			>
-				Back
-			</Button>
-		</div>
 	</div>
+	<PanelFoot note="Nobody is told by this. Earlier dates stay as they were.">
+		{#if error}<p class="err line" role="alert">{error}</p>{/if}
+		<Button
+			variant="quiet"
+			onclick={() => {
+				preview = null;
+				includeChanged = false;
+				error = '';
+			}}
+		>
+			Back
+		</Button>
+		<Button busy={busy === 'save'} busyLabel="Saving" disabled={busy !== ''} onclick={save}>
+			Save {plural(changing.length, 'date')}
+		</Button>
+	</PanelFoot>
 {:else}
 	<form
+		id="ch-form"
 		onsubmit={(e) => {
 			e.preventDefault();
 			look();
@@ -241,11 +242,13 @@
 				/>
 			</FieldGroup>
 		{/if}
-		{#if error}<p class="err" role="alert">{error}</p>{/if}
-		<div class="buttons">
-			<Button type="submit" busy={busy === 'look'} busyLabel="Looking">See what changes</Button>
-		</div>
 	</form>
+	<PanelFoot note="You see what changes before anything is saved.">
+		{#if error}<p class="err line" role="alert">{error}</p>{/if}
+		<Button type="submit" form="ch-form" full busy={busy === 'look'} busyLabel="Looking">
+			See what changes
+		</Button>
+	</PanelFoot>
 {/if}
 
 <style>
@@ -309,9 +312,8 @@
 		font-size: var(--t-sm);
 		font-weight: var(--w-medium);
 	}
-	.buttons {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
+	/* In the panel's foot: over the buttons, the whole width. */
+	.line {
+		flex: 1 0 100%;
 	}
 </style>

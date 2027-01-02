@@ -8,6 +8,7 @@
 	import { defaultDue, PREP_PROBLEM_WORDS } from '#lib/prep.js';
 	import type { FilesNeed } from '#lib/service-files.js';
 	import { toast } from '#lib/toast.svelte.js';
+	import PanelFoot from './PanelFoot.svelte';
 
 	let {
 		date,
@@ -49,6 +50,7 @@
 </script>
 
 <form
+	id="need-form"
 	class="need"
 	method="post"
 	action={need ? `?/prepSave&id=${need.id}` : '?/prepSave'}
@@ -96,14 +98,18 @@
 		<Field label="Due day" id="need-due-date" type="date" bind:value={dueDate} />
 		<Field label="Due time" id="need-due-time" type="time" bind:value={dueTime} />
 	</div>
-	<div class="buttons">
-		<Button type="submit" size="sm" {busy}>Save</Button>
-		<Button variant="quiet" size="sm" onclick={() => ondone()}>Cancel</Button>
-		{#if need}
-			<Button variant="quiet" size="sm" onclick={remove}>Remove this from the list</Button>
-		{/if}
-	</div>
+	{#if need}
+		<div>
+			<Button variant="quiet" size="sm" disabled={busy} onclick={remove}>
+				Remove this from the list
+			</Button>
+		</div>
+	{/if}
 </form>
+<PanelFoot>
+	<Button variant="quiet" onclick={() => ondone()}>Cancel</Button>
+	<Button type="submit" form="need-form" {busy}>Save</Button>
+</PanelFoot>
 
 <style>
 	.need {
@@ -115,10 +121,5 @@
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		gap: var(--s-3);
 		align-items: start;
-	}
-	.buttons {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
 	}
 </style>
