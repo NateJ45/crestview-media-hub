@@ -1,15 +1,17 @@
 <script lang="ts">
 	// The earned moment (docs/DESIGN.md "Game layer"): a level reached or a badge earned, shown
-	// once. NON-BLOCKING: a compact card in the moment dock (MomentDock: one overlay at a time,
-	// never over a primary action, a countdown line) that never takes focus and puts itself away
-	// after a few seconds, on any navigation, or on the close button. A day-one catch-up is ONE
-	// summary card (the level, or the first badge, and a line counting the rest), all marked
-	// seen together. "Seen" is stored per person in D1 (the server derives the level and badges
+	// once, on an Academy page that has no place of its own for it (the home draws it as `Earned`
+	// and Progress marks what is new: `momentPlace`, moment-spot.ts). NON-BLOCKING: a compact card in
+	// the moment dock (MomentDock: one overlay at a time, only after a quiet moment, never over
+	// anything that can be pressed) that never takes focus and puts itself away after a few seconds,
+	// on any navigation, scroll or press elsewhere, or on the close button. One that went before it
+	// could be read is not marked seen: the home shows it. Several at once are ONE summary card (the
+	// level, or the first badge, and a line counting the rest), all marked seen together. "Seen" is stored per person in D1 (the server derives the level and badges
 	// itself; this only says "I have seen them"). It waits while a question form is open
 	// (`[data-hold-moments]`, set by an exam or lesson check until it is marked) and carries a
 	// small "Turn them off" link (the Celebrations switch on Progress). Under reduced motion it fades.
 	import { afterNavigate } from '$app/navigation';
-	import { setCelebrations, xpRailStore } from '#lib/xp-rail.svelte.js';
+	import { momentSeen, setCelebrations } from '#lib/xp-rail.svelte.js';
 	import Icon from '../Icon.svelte';
 	import BadgeEmblem from './BadgeEmblem.svelte';
 	import LevelMark from './LevelMark.svelte';
@@ -81,19 +83,10 @@
 		requestAnimationFrame(step);
 	}
 
-	async function finish() {
+	async function finish(seen = true) {
 		if (gone) return;
 		gone = true;
-		try {
-			await fetch('/my/learn/xp', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ seen: true })
-			});
-			xpRailStore.seen();
-		} catch {
-			// Not saved: it will show again next time, which is harmless.
-		}
+		if (seen) await momentSeen();
 	}
 
 	// The sound and the count-up belong to the moment it is actually on screen.
@@ -117,7 +110,7 @@
 	});
 </script>
 
-<MomentDock wanted={open && !held} ms={SHOW_MS} ondone={() => void finish()}>
+<MomentDock wanted={open && !held} ms={SHOW_MS} ondone={(seen) => void finish(seen)}>
 	{#snippet mark()}
 		{#if hasLevel && level}
 			<span style:--g="var(--game-{levelDef(level).hue})">

@@ -234,7 +234,7 @@ export const BAND_WORDS: Record<Band, string> = {
 export function bandLine(band: Band, pace: 'sung' | 'read', missed = false): string {
 	const done = pace === 'sung' ? 'sung' : 'said';
 	if (missed)
-		return `The leader moved on before the screen changed. Next time, change on the last word.`;
+		return `The leader moved on, so the right words are up for you now. Be ready for the last word of this slide.`;
 	if (band === 'early') return `The words left the screen before they were ${done}.`;
 	if (band === 'late') return `The room reached the new words before they were up.`;
 	return `The next words were up just before they were ${done}.`;
@@ -306,6 +306,47 @@ export function onReach(f: Follow, steps: readonly ScriptStep[], live: Live, ste
 	}
 	if (early && early.step <= step) early = null;
 	return { results, early };
+}
+
+/**
+ * Everything up to and including step `step` is settled: a change still waiting is missed. The
+ * practice calls it just before it shows the moment, so the press it waits for is the next one.
+ */
+export function settle(f: Follow, steps: readonly ScriptStep[], step: number): Follow {
+	const starts = stepStarts(steps);
+	const results = { ...f.results };
+	for (const c of changeSteps(steps))
+		if (c <= step && !(c in results))
+			results[c] = { band: 'late', offset: starts[c + 1] - starts[c], missed: true };
+	return { results, early: null };
+}
+
+/** The screen put right for a step, as somebody beside you would: Next then leads to the next words. */
+export function catchUp(s: Screen, want: Expect): Screen {
+	if (matches(liveOf(s), want)) return s;
+	if (want.kind === 'rest') return act(s, { type: 'clear' });
+	const item = itemIndex(want.item);
+	return send({ item, slide: SERVICE[item].slides.findIndex((x) => x.id === want.slide) });
+}
+
+/** The one press that puts the screen right from here: Next when Next gets there. */
+export function pressFor(s: Screen, want: Expect): ScreenAction {
+	if (want.kind === 'rest') return { type: 'clear' };
+	if (matches(liveOf(act(s, { type: 'next' })), want)) return { type: 'next' };
+	const { cursor } = catchUp(s, want);
+	return { type: 'pick', item: cursor!.item, slide: cursor!.slide };
+}
+
+/** Misses in a row before the practice stops and shows when to press, once a round. */
+export const SHOW_AFTER = 2;
+
+/** How many of the latest judged changes were missed, one after another. */
+export function missedRunning(f: Follow): number {
+	const done = Object.keys(f.results)
+		.map(Number)
+		.sort((a, b) => b - a);
+	const hit = done.findIndex((k) => !f.results[k].missed);
+	return hit < 0 ? done.length : hit;
 }
 
 /** The whole round as counts, with no score: Try it saves nothing. */

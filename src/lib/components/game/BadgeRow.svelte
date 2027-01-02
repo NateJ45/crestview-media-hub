@@ -1,12 +1,21 @@
 <script lang="ts">
 	// The badges you have earned, newest first, as one row of emblems with their names. Only earned
 	// ones: nothing grey, no locks. Wraps onto rows (3 across under 640px, never a sideways scroll); each
-	// emblem is a button that opens the full set on that badge. Your own badges only.
+	// emblem is a button that opens the full set on that badge. Ones not seen before lead, marked
+	// "New" for this visit. Your own badges only.
 	import BadgeEmblem from './BadgeEmblem.svelte';
 	import { BADGES, TIERS } from '#lib/badges.js';
 
-	let { earned, onpick }: { earned: string[]; onpick: (id: string) => void } = $props();
-	const items = $derived(BADGES.filter((b) => earned.includes(b.id)).reverse());
+	let {
+		earned,
+		fresh = [],
+		onpick
+	}: { earned: string[]; fresh?: string[]; onpick: (id: string) => void } = $props();
+	const items = $derived(
+		BADGES.filter((b) => earned.includes(b.id))
+			.reverse()
+			.sort((a, b) => Number(fresh.includes(b.id)) - Number(fresh.includes(a.id)))
+	);
 </script>
 
 {#if items.length}
@@ -15,10 +24,13 @@
 			<li>
 				<button
 					type="button"
-					aria-label="{b.name}, {TIERS[b.tier].label}, earned. Open the badge list"
+					aria-label="{b.name}, {TIERS[b.tier].label}, {fresh.includes(b.id)
+						? 'new'
+						: 'earned'}. Open the badge list"
 					onclick={() => onpick(b.id)}
 				>
 					<BadgeEmblem badge={b} state="earned" size={48} />
+					{#if fresh.includes(b.id)}<span class="new">New</span>{/if}
 					<span class="nm">{b.name}</span>
 				</button>
 			</li>
@@ -69,6 +81,14 @@
 	button:focus-visible {
 		outline: 3px solid var(--sky);
 		outline-offset: 1px;
+	}
+	.new {
+		padding: 0 var(--s-2);
+		border-radius: var(--r-pill);
+		background: var(--skybg);
+		color: var(--acc);
+		font-size: var(--t-xs);
+		font-weight: var(--w-bold);
 	}
 	.nm {
 		font-size: var(--t-xs);

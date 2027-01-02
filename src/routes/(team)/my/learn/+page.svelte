@@ -4,6 +4,7 @@
 	// course), then quiet links into the library. No numbers beyond the step's own bar: level,
 	// badges, rhythm and milestones live on Progress.
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
+	import Earned from '#lib/components/game/Earned.svelte';
 	import AcademyBento from '#lib/components/academy/AcademyBento.svelte';
 	import JobProgress from '#lib/components/academy/JobProgress.svelte';
 	import ChurchfrontCard from '#lib/components/team/ChurchfrontCard.svelte';
@@ -170,8 +171,9 @@
 	</AcademyHeader>
 
 	<div class="dash">
-		<div class="s-8 m-12">
+		<div class="s-8 m-12 dash-col">
 			<AcademyBento {lead} wash={data.resume || data.guide ? undefined : data.step?.tone} />
+			<Earned earned={data.earned} />
 		</div>
 
 		{#if data.assigned.length}
