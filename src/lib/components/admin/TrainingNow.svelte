@@ -35,7 +35,7 @@
 	const ready = $derived(learners.filter((l) => l.ready && !signed.includes(learnerKey(l))));
 	const going = $derived(learners.filter((l) => !l.ready));
 	// Rows before "Show all": enough to see who is stuck, never a wall of names, and fewer beside
-	// "Ready for you", so the two cards end near each other and the board is soon in view.
+	// "Waiting for you", so the two cards end near each other and the board is soon in view.
 	const first = $derived(ready.length ? 3 : 5);
 	let all = $state(false);
 	const shown = $derived(all ? going : going.slice(0, first));
@@ -74,7 +74,11 @@
 
 <!-- Side by side only when both have names in them: one line of words needs no half page. -->
 <div class="now" class:pair={ready.length > 0 && going.length > 0} data-tour="training-now">
-	<Card pad="flush" title="Ready for you" figure={ready.length ? String(ready.length) : undefined}>
+	<Card
+		pad="flush"
+		title="Waiting for you"
+		figure={ready.length ? String(ready.length) : undefined}
+	>
 		<div class="list" tabindex="-1" bind:this={list}>
 			{#if ready.length}
 				<ul class="ui-list ready">

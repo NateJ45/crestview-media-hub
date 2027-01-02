@@ -27,6 +27,7 @@ import { passedByPerson } from './courses.js';
 import { audit, getMeta, listPeople, listTraining } from './db.js';
 import { jobTeam, onAnyRota, onTeamRota } from '#lib/rota-teams.js';
 import { getTrainingLinks } from './training-links.js';
+import { LEVEL_WORDS, levelOf } from '#lib/person-edit.js';
 import { trainingRow } from '#lib/training-row.js';
 
 export const PATH_KIND = 'path';
@@ -346,13 +347,13 @@ export async function signOff(
 		});
 		if (res.ok) {
 			sheet = target;
-			words = ` The Training tab now says ${target} for ${TRAINING_INFO[input.job].job}.`;
+			words = ` Their level on ${TRAINING_INFO[input.job].job} is now ${LEVEL_WORDS[levelOf(target)]}.`;
 		} else {
 			sheet = 'failed';
 			words =
 				res.reason === 'stale'
-					? ' Someone changed their mark a moment ago, so it was left as it is. Check it on the Training page.'
-					: ' The Training tab could not be updated just now. Change it on the Training page.';
+					? ' Someone changed their mark a moment ago, so it was left as it is. Check it under Levels on Team training.'
+					: ' Their level could not be changed just now. Change it under Levels on Team training.';
 		}
 	}
 
@@ -414,7 +415,7 @@ export async function undoSignOff(
 	return {
 		ok: true,
 		message:
-			'Sign-off taken back. The Training tab is unchanged: change it on the Training page if it needs it.'
+			'Sign-off taken back. Their level stays as it is: change it under Levels on Team training if it needs it.'
 	};
 }
 
