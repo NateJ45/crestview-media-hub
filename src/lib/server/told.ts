@@ -1,6 +1,7 @@
-// "They are told in the hub now, and an email follows in about 15 minutes.": what a leader reads
-// right after they put somebody on a job or take them off one, so nobody texts people the hub has
-// told already, or waits on a message that never went. It only reads, and says what really happens:
+// "They are told in the hub now, and by email in about 15 minutes.": what a leader reads right after
+// they put somebody on a job or take them off one, so nobody texts people the hub has told already,
+// or waits on a message that never went. One short sentence: it stands in a message that is gone in
+// 8 seconds, on a phone too. It only reads, and says what really happens:
 //   AV and Creative   on or off: the note in For you (schedule-notices.ts), which a phone with
 //                     notices on shows, and "Your Sunday changed" (sunday-mail.ts)
 //   an added team     put on: "You are on ..." (team-place-mail.ts). Taken off: nothing
@@ -8,7 +9,9 @@
 // It never says why an email does not go out: that choice is the person's own (`canEmail`).
 import { churchTime, isQuiet } from '#lib/push-rules.js';
 import { listWords } from '#lib/pco-extras.js';
-import { addDays, listPeople } from './db.js';
+import { NOT_NEEDED } from '#lib/rota-types.js';
+import { isSlotKey, slotTeam } from '#lib/slots.js';
+import { addDays, getService, listPeople } from './db.js';
 import { stopKey } from './mail-optout.js';
 import { emailSpeed, kindOn, startRun, type MemberMailEnv, type Run } from './member-mail.js';
 import { signInTimes } from './roles-screen.js';
@@ -28,6 +31,12 @@ export interface Heard {
 	mail: boolean;
 }
 
+/** One place changing hands: who was on it, and who is now ('' nobody, "Not needed" neither). */
+export const swapped = (was: string, now: string): SeatChange[] => [
+	...(now && now !== NOT_NEEDED ? [{ person: now, on: true }] : []),
+	...(was && was !== NOT_NEEDED ? [{ person: was, on: false }] : [])
+];
+
 const TELL = 'so tell them yourself';
 export const NOT_TOLD = `The hub does not tell them, ${TELL}.`;
 const count = (n: number) => (n === 2 ? 'Both' : `All ${n}`);
@@ -41,21 +50,18 @@ export function toldWords(list: readonly Heard[], wait: string): string {
 	const are = (of: readonly Heard[]) => `${names(of)} ${of.length === 1 ? 'is' : 'are'}`;
 	if (not.length)
 		return `${are(told)} told. ${are(not)} not, so tell ${not.length === 1 ? names(not) : 'them'} yourself.`;
-	const one = list.length === 1;
-	const who = one ? 'They are' : `${count(list.length)} are`;
+	const who = list.length === 1 ? 'They are' : `${count(list.length)} are`;
 	if (told.every((p) => p.hub && p.mail))
-		return `${who} told in the hub now, and ${one ? 'an email follows' : 'emails follow'} ${wait}.`;
-	if (told.every((p) => p.hub && !p.mail))
-		return `${who} told in the hub, and on their ${one ? 'phone' : 'phones'} if they turned that on. No email goes out now.`;
-	if (told.every((p) => !p.hub))
-		return one ? `An email to them goes out ${wait}.` : `Emails to them go out ${wait}.`;
+		return `${who} told in the hub now, and by email ${wait}.`;
+	if (told.every((p) => p.hub && !p.mail)) return `${who} told in the hub, but not by email.`;
+	if (told.every((p) => !p.hub)) return `${who} told by email ${wait}.`;
 	return `${who} told, in the hub or by email.`;
 }
 
 /** The band: a new seat waits on their schedule until the week's own email asks. */
 export const bandWords = (changes: readonly SeatChange[]): string =>
 	changes.every((c) => c.on)
-		? `It is on their ${changes.length === 1 ? 'schedule' : 'schedules'} now. No note goes out, ${TELL} if it is soon.`
+		? 'The hub sends them no note now, so tell them if it is soon.'
 		: NOT_TOLD;
 
 export type ToldEnv = MemberMailEnv & { MAIL_ROTA?: string };
@@ -126,4 +132,23 @@ export async function toldAfter(
 		console.error('[told] could not work out who hears', (e as Error).name);
 		return '';
 	}
+}
+
+/**
+ * The same for one place of a row that `by` has just filled, changed or emptied, with the day read
+ * from the row: what every page's own write of a place answers beside "saved" (`told`).
+ */
+export async function seatTold(
+	d: { db: D1Database; env: unknown },
+	by: string,
+	i: { id: string; slot: string; was: string; now: string }
+): Promise<string> {
+	const row = isSlotKey(i.slot) ? await getService(d.db, i.id).catch(() => null) : null;
+	if (!row) return '';
+	return toldAfter(d.db, d.env as ToldEnv, {
+		team: slotTeam(i.slot),
+		date: row.date,
+		changes: swapped(i.was.trim(), i.now.trim()),
+		me: [by]
+	});
 }

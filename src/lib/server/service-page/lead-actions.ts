@@ -9,7 +9,7 @@
 // Nothing here emails anyone but a recorded "can't", which tells the leaders as the person's own
 // press does; a nudge is a row and a phone notice.
 import { env } from 'cloudflare:workers';
-import { fail, isActionFailure, redirect, type Actions } from '@sveltejs/kit';
+import { fail, redirect, type Actions } from '@sveltejs/kit';
 import { bandNumbersOf, bandTypeOf, parseServiceKey, usualBandNeed } from '#lib/band.js';
 import { catalog } from '#lib/catalog.js';
 import { jobTeam as slotTeamOfJob } from '#lib/rota-teams.js';
@@ -47,7 +47,7 @@ import { recordBand, recordRota, type RecordOutcome } from '../recorded-answers.
 import { bothDesksActions, deskDeps } from '../schedule-desk.js';
 import { clockWords, recordNudge, takeBackNudge } from '../service-nudges.js';
 import { teamSeatActions } from '../team-seats.js';
-import { toldAfter, type SeatChange } from '../told.js';
+import { swapped, toldAfter, type SeatChange } from '../told.js';
 
 interface Event {
 	request: Request;
@@ -75,18 +75,6 @@ const heard = (
 		changes,
 		me: [locals.rota ?? '', personKey(locals)]
 	});
-
-/** One place changing hands: who was on it, and who is now. */
-const swapped = (was: string, now: string): SeatChange[] => [
-	...(now && now !== NOT_NEEDED ? [{ person: now, on: true }] : []),
-	...(was && was !== NOT_NEEDED ? [{ person: was, on: false }] : [])
-];
-
-/** A write's own answer, with who hears of it beside it. A refusal is passed on as it is. */
-async function withTold(write: Promise<unknown>, told: Promise<string>): Promise<unknown> {
-	const [r, words] = await Promise.all([write, told]);
-	return isActionFailure(r) ? r : { ...(r as object), told: words };
-}
 
 /** The page's team words ('av', 'creative', 'band') or null. */
 const teamOf = (v: string): PageTeam | null =>
@@ -302,28 +290,14 @@ export function leadActionsWith(
 	return {
 		// Fill, Change, Clear, Ask and the in-turn asks: the Schedule desk's own writes, routed by
 		// the cell's team (`bothDesksActions`), each with `expected`. Nothing new writes the rota.
-		...pick('ask', 'askInTurn', 'stopInTurn', 'withdraw'),
+		...pick('slot', 'ask', 'askInTurn', 'stopInTurn', 'withdraw', 'fillNow'),
 
 		// A place of a team added in the hub goes to the action its "Who's on" page posts, which asks
 		// that team's own door. The place decides whose it is, never a field that names a team.
 		slot: async (event: Event) => {
-			const f = await event.request.clone().formData();
-			const slot = text(f, 'slot');
-			if (!isSlotKey(slot)) return desks.slot(event as never);
-			const team = seatTeamOf(slot);
-			return withTold(
-				isDesk(team)
-					? desks.slot(event as never)
-					: teamSeatActions(() => deps(event.locals.rota ?? '')).slot(event),
-				heard(event, team, swapped(text(f, 'expected'), text(f, 'value')))
-			);
-		},
-		fillNow: async (event: Event) => {
-			const f = await event.request.clone().formData();
-			const slot = text(f, 'slot');
-			const write = desks.fillNow(event as never);
-			if (!isSlotKey(slot)) return write;
-			return withTold(write, heard(event, seatTeamOf(slot), swapped('', text(f, 'person'))));
+			const slot = text(await event.request.clone().formData(), 'slot');
+			if (!isSlotKey(slot) || isDesk(seatTeamOf(slot))) return desks.slot(event as never);
+			return teamSeatActions(() => deps(event.locals.rota ?? '')).slot(event);
 		},
 
 		// How many of a job this date needs, one at a time. `seen` is the number the page showed, so a

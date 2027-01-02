@@ -25,9 +25,8 @@ const ENV = {
 	PUBLIC_ORIGIN: 'https://hub.example.org'
 } as SundayMailEnv;
 const SOON = 'in about 15 minutes';
-const BOTH_WAYS = `They are told in the hub now, and an email follows ${SOON}.`;
-const HUB_ONLY =
-	'They are told in the hub, and on their phone if they turned that on. No email goes out now.';
+const BOTH_WAYS = `They are told in the hub now, and by email ${SOON}.`;
+const HUB_ONLY = 'They are told in the hub, but not by email.';
 
 let db: ReturnType<typeof memoryD1>;
 let fetcher: ReturnType<typeof vi.fn>;
@@ -154,7 +153,7 @@ describe('what it says is what happens', () => {
 	it('held overnight, it goes in the morning', async () => {
 		const late = new Date('2026-11-25T01:50:00Z'); // 8:50 pm: a quarter of an hour on is quiet
 		expect(await said('av', [{ person: 'Jamie', on: true }], { now: late })).toBe(
-			'They are told in the hub now, and an email follows in the morning.'
+			'They are told in the hub now, and by email in the morning.'
 		);
 		await put('tradCamera', 'Jamie', late);
 		expect(await reached('Jamie', after(20, late))).toMatchObject({ mails: 0 });
@@ -162,9 +161,7 @@ describe('what it says is what happens', () => {
 	});
 
 	it('a note nobody can open is no message: only an email counts for somebody never signed in', async () => {
-		expect(await said('av', [{ person: 'Sam', on: true }])).toBe(
-			`An email to them goes out ${SOON}.`
-		);
+		expect(await said('av', [{ person: 'Sam', on: true }])).toBe(`They are told by email ${SOON}.`);
 		await setChoice(db, 'Sam', 'rota', 'off');
 		expect(await said('av', [{ person: 'Sam', on: true }])).toBe(NOT_TOLD);
 	});
@@ -188,7 +185,7 @@ describe('who it is about', () => {
 			{ person: 'Jamie', on: true },
 			{ person: 'Jordan', on: false }
 		];
-		expect(await said('av', both)).toBe(`Both are told in the hub now, and emails follow ${SOON}.`);
+		expect(await said('av', both)).toBe(`Both are told in the hub now, and by email ${SOON}.`);
 		expect(await said('av', [both[0], { person: 'Sam', on: false }])).toBe(
 			'Both are told, in the hub or by email.'
 		);
@@ -216,9 +213,8 @@ describe('who it is about', () => {
 	it('the band hears nothing until the week of the service', async () => {
 		const on = (person: string) => ({ person, on: true });
 		expect(await said('band', [on('Jamie')])).toBe(
-			'It is on their schedule now. No note goes out, so tell them yourself if it is soon.'
+			'The hub sends them no note now, so tell them if it is soon.'
 		);
-		expect(bandWords([on('Jamie'), on('Jordan')])).toMatch(/^It is on their schedules now\./);
 		expect(bandWords([on('Jamie'), { person: 'Jordan', on: false }])).toBe(NOT_TOLD);
 	});
 });
@@ -231,21 +227,19 @@ it('several people: who is told, and who the leader has to tell', () => {
 			all.map((p) => who(p, true, true)),
 			SOON
 		)
-	).toBe(`All 3 are told in the hub now, and emails follow ${SOON}.`);
+	).toBe(`All 3 are told in the hub now, and by email ${SOON}.`);
 	expect(
 		toldWords(
 			all.map((p) => who(p, true, false)),
 			SOON
 		)
-	).toBe(
-		'All 3 are told in the hub, and on their phones if they turned that on. No email goes out now.'
-	);
+	).toBe('All 3 are told in the hub, but not by email.');
 	expect(
 		toldWords(
 			all.map((p) => who(p, false, true)),
 			SOON
 		)
-	).toBe(`Emails to them go out ${SOON}.`);
+	).toBe(`All 3 are told by email ${SOON}.`);
 	expect(
 		toldWords(
 			all.map((p) => who(p, false, false)),
