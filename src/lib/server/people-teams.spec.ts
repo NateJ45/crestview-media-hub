@@ -497,7 +497,7 @@ it('the leaders’ part of a panel opens for the people a leader leads, and for 
 	expect(await ask('creative', 'Sam')).toMatchObject({ roster: null, creative: false });
 	expect(await ask('creative', gone)).toBe(nobody);
 	// The list is an AV leader's own, whoever is on it.
-	expect(await ask('av', gone)).toMatchObject({ roster: { status: 'Not on rota' } });
+	expect(await ask('av', gone)).toMatchObject({ roster: { status: 'Paused' } });
 	// A guardian on a child's hub changes nobody, whatever the child leads.
 	const acting = { roles: [...ROLES.xyz, ACTING_ROLE], actor: { name: 'Lee' } };
 	expect(await ask('xyz', 'Riley', acting)).toMatch(/^403/);

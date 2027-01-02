@@ -29,7 +29,7 @@ async function ask(roles: AnyRole[] | null): Promise<Response | number | string>
 it('sends somebody signed out to sign in, and answers the AV team and no other', async () => {
 	await seedRota(env.DB);
 	expect(await ask(null)).toMatch(/^\/sign-in/);
-	for (const team of ['creative:member', 'worship:lead'] as AnyRole[])
+	for (const team of ['creative:member', 'worship:lead'] as const)
 		expect(await ask(rolesOf('volunteer', [], [team])), team).toBe(403);
 	const answer = (await ask(rolesOf('volunteer', [], ['av:member']))) as Response;
 	expect(answer.status).toBe(200);
