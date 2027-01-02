@@ -2,6 +2,9 @@
 	// One editable cell: a dropdown (or a text box), saved with a button so moving through
 	// the list with the keyboard never writes to the Sheet by accident. Enter saves a
 	// changed cell, Esc puts it back. States: needed, changed, saving, saved, refused.
+	// Its look is in the leaders' stylesheet, which loads by itself only under /admin. The cell is
+	// drawn on the team's pages too ("Edit the schedule"), so it brings the sheet with it.
+	import '../../../routes/(admin)/admin/admin.css';
 	import { enhance } from '$app/forms';
 	import type { SubmitFunction } from '$app/forms';
 	import { rise } from '#lib/motion.js';

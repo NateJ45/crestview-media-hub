@@ -16,7 +16,7 @@
 <Card title="Choir" figure={choir.people.length}>
 	<p>Can sing: {choir.yes.length ? choir.yes.join(', ') : 'no one yet'}</p>
 	<p>Can't: {choir.no.length ? choir.no.join(', ') : 'no one'}</p>
-	<p class="adm-meta">{choir.waiting} not answered</p>
+	<p class="meta">{choir.waiting} not answered</p>
 	<Button
 		variant="quiet"
 		size="sm"
@@ -47,3 +47,10 @@
 		</ul>
 	{/if}
 </Card>
+
+<style>
+	.meta {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+</style>
