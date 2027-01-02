@@ -26,7 +26,7 @@
 	const headId = $derived(`${block.id}-form-h`);
 </script>
 
-<div class="try">
+<div class="try" id={block.id}>
 	<div class="intro">
 		<h1 use:lineReveal>{block.title}</h1>
 		<p class="lede">{block.lede}</p>

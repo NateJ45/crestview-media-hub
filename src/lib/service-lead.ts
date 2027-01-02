@@ -55,7 +55,12 @@ export interface LeadSeat {
 	/** Who holds it now ('' open): the full rota name, for this leader only. */
 	person: string;
 	candidates: LeadCandidate[];
+	/** The rest of the team a leader may still choose, each with why they are not suggested. */
 	others: LeadOther[];
+	/** Who can't go on this place at all: nobody has started training them for its job. */
+	untrained?: string[];
+	/** Why whoever is on it is worth a second look ("Not trained yet"). This team's leader only. */
+	check?: string[];
 	ask: LeadAsk | null;
 	/** The name the suggestion sheet starts with ('' when nobody fits). */
 	pick: string;

@@ -1,11 +1,13 @@
-// The four things worth a second look when a leader puts a name on a job: away that day,
-// already on that Sunday, over their monthly limit, not trained yet. One set of predicates:
-// "Who could fill it" (`server/admin-fill.ts`) leaves a person out on exactly these, and the
-// Schedule says the same thing in words beside a pick. A warning never blocks a save: the
-// Sheet decides what is allowed. (The cover list also respects "never" jobs and the services
-// a person offers; those are wishes, not warnings, so they have no word here.)
+// The five things worth a second look when a leader puts a name on a job: away that day,
+// already on that Sunday, over their monthly limit, asked not to do this job, not trained yet.
+// One set of predicates: "Who could fill it" (`server/admin-fill.ts`) leaves a person out on
+// exactly these, "Edit the schedule" says the same thing in words beside a pick, and a service
+// page says it under the name (`lead.ts`). A warning never blocks a save: the list of who may hold
+// a job does that. (The cover list also respects the services a person offers; that is a wish and
+// has no word here.)
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
 import { SLOT_INFO, type TrainingJob } from '#lib/admin-info.js';
+import { jobName } from '#lib/catalog.js';
 import { allSlots, parseSlot, trainingJobOf } from '#lib/slots.js';
 
 /**
@@ -16,7 +18,7 @@ export const SLOT_TRAINING: Record<SlotKey, TrainingJob> = new Proxy({} as Recor
 	get: (_, k) => (typeof k === 'string' && parseSlot(k) ? trainingJobOf(k) : undefined)
 }) as Record<SlotKey, TrainingJob>;
 
-export type SlotWarning = 'away' | 'busy' | 'monthly' | 'untrained';
+export type SlotWarning = 'away' | 'busy' | 'monthly' | 'never' | 'untrained';
 
 /** What the check needs to know about one person: their Roster maximum and Training levels. */
 export interface FillFacts {
@@ -24,6 +26,8 @@ export interface FillFacts {
 	max: number;
 	/** Training level per job, as the Sheet has it. A job the Sheet has no column for is absent. */
 	levels: Partial<Record<TrainingJob, string>>;
+	/** The jobs they asked never to do, by job key. Absent when there are none. */
+	never?: readonly string[];
 }
 
 /** The row shape the predicates read: a Schedule row or anything like it. */
@@ -51,6 +55,12 @@ export function monthDaysOf(services: readonly WarnRow[]): Map<string, Set<strin
 			out.get(key)!.add(s.date);
 		}
 	return out;
+}
+
+/** Their "never" names this job, by its stored word or by its name today. */
+export function askedNotTo(never: string, word: string): boolean {
+	const said = never.toLowerCase();
+	return [word, jobName(word)].some((w) => said.includes(w.toLowerCase()));
 }
 
 export const monthKey = (rota: string, date: string) => `${rota}:${date.slice(0, 7)}`;
@@ -94,6 +104,7 @@ export function slotWarnings(input: {
 	if (!facts) return out;
 	if (overMonthly(facts.max, days, row.date)) out.push('monthly');
 	const job = SLOT_TRAINING[slot];
+	if (facts.never?.includes(job)) out.push('never');
 	// A job the Sheet keeps no Training column for (older Photo and Video) cannot be judged.
 	if (job in facts.levels && !mayCover(facts.levels[job])) out.push('untrained');
 	return out;
@@ -113,6 +124,8 @@ export function warningWord(w: SlotWarning, row: WarnRow, person: string, slot: 
 		}
 		case 'monthly':
 			return 'Over their monthly limit';
+		case 'never':
+			return 'Asked not to do this job';
 		case 'untrained':
 			return 'Not trained yet';
 	}
@@ -123,5 +136,6 @@ export const WARNING_SHORT: Record<SlotWarning, string> = {
 	away: 'away',
 	busy: 'already on',
 	monthly: 'over their limit',
+	never: 'asked not to',
 	untrained: 'not trained yet'
 };

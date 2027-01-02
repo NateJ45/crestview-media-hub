@@ -10,7 +10,7 @@
 	const icons = ['calendar', 'list', 'user'] as const;
 </script>
 
-<div class="grid-main layout">
+<div class="grid-main layout" id={block.id}>
 	<Card pad="lg" label={block.title}>
 		<h2 class="card-h">{block.title}</h2>
 		<p class="help">{block.text}</p>
