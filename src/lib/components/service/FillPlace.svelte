@@ -17,10 +17,10 @@
 </script>
 
 <script lang="ts">
-	// Fills a place from a page that is not the date's own: the Services list (DESIGN.md "Open places
-	// you can press"). `open()` shows the shared side panel at once with the job and the date, reads
-	// who could take it, and draws the one list, `PickPeople`, whose writes go to that date's page.
-	// The page draws `ServicePanel` itself.
+	// Fills a place from a page that is not the date's own: the Services list, and "Needs you" on My
+	// Schedule (DESIGN.md "Open places you can press"). `open()` shows the shared side panel at once
+	// with the job and the date, reads who could take it, and draws the one list, `PickPeople`, whose
+	// writes go to that date's page. The page draws `ServicePanel` itself.
 	import { onDestroy, untrack } from 'svelte';
 	import { firstNames, seatsNamed } from '#lib/open-jobs.js';
 	import { reloadPage } from '#lib/reload.js';

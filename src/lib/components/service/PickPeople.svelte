@@ -8,8 +8,8 @@
 	// a long one folds the last part and gets a field to find a name.
 	// Every button posts a write that already exists (`fillNow`, `slot`, `bandSlot`, `ask`,
 	// `withdraw`, `putOn`) with the person the page saw as `expected`, and every change has an Undo
-	// that is the same write back. Used by the service page's panel, Many weeks' and the Services
-	// list's (`FillPlace`).
+	// that is the same write back. Used by the service page's panel, Many weeks', the Services list's
+	// and My Schedule's "Needs you" (`FillPlace`).
 	// A team that keeps the same people all day ("Different people at each service" off) also offers
 	// the same job at the day's other services, ticked to start with, in the one write and one Undo.
 	import Icon from '#lib/components/Icon.svelte';
