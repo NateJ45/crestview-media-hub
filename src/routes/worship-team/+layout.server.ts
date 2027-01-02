@@ -12,6 +12,7 @@ import { getHubSettings } from '#lib/server/hub-settings.js';
 import { bandOn } from '#lib/server/band-rota.js';
 import { can } from '#lib/capabilities.js';
 import { chatUnreadTotal, viewerOf } from '#lib/server/chat.js';
+import { whoLeads } from '#lib/server/who-leads.js';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = false;
@@ -23,7 +24,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	depends('hub:notices');
 	depends('live:data'); // the rail's clock follows a live run
 	// Independent reads, read together (docs/PERFORMANCE.md).
-	const [meta, rail, tours, chatUnread, settings] = await Promise.all([
+	const [meta, rail, tours, chatUnread, settings, leaders] = await Promise.all([
 		getMeta(env.DB),
 		loadRail(
 			locals,
@@ -34,10 +35,13 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		loadTourState(env.DB, personKey(locals), locals.user?.id),
 		// Team chat: null while the switch is off or chat is not open to them (no Chat item then).
 		can(locals.roles, 'chat.read') ? chatUnreadTotal(env.DB, viewerOf(locals)) : null,
-		getHubSettings(env.DB)
+		getHubSettings(env.DB),
+		whoLeads(env.DB, viewerOf(locals), env.ADMIN_EMAILS)
 	]);
 	return {
 		...who,
+		/** Who leads each team, for the "Who can" line (frame-nav.ts has it for the other areas). */
+		whoLeads: leaders,
 		version: meta?.version ?? null,
 		rail,
 		tours,

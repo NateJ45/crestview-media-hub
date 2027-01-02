@@ -279,6 +279,18 @@ export async function chatOpenFor(db: D1Database, v: ChatViewer): Promise<boolea
 	return typeof (await entry(db, v)) !== 'string';
 }
 
+/**
+ * How this person writes to the leaders from a "Who can" line (docs/DESIGN.md "Who can"): their own
+ * "Ask the leaders" conversation, a direct message for somebody who leads a team (they have no such
+ * conversation: they read everybody else's), or not at all.
+ */
+export async function leaderDoor(db: D1Database, v: ChatViewer): Promise<'ask' | 'direct' | null> {
+	const gate = await entry(db, v);
+	if (typeof gate === 'string' || !can(v.roles, 'chat.post')) return null;
+	if (!isAskLeader(v.roles)) return 'ask';
+	return dmViewer(v, gate) ? 'direct' : null;
+}
+
 /** The thing a thread is about: does it exist, may this viewer read it, is it still open? */
 async function threadAccess(
 	db: D1Database,
@@ -2325,7 +2337,9 @@ export async function openDm(
 	v: ChatViewer,
 	targets: readonly string[],
 	adminEmails: string | undefined,
-	now = new Date()
+	now = new Date(),
+	/** `reuse`: a group of exactly these people is opened again, never a second one started. */
+	opts: { reuse?: boolean } = {}
 ): Promise<DmOutcome> {
 	const gate = await entry(db, v);
 	if (typeof gate === 'string' || !dmViewer(v, gate) || !can(v.roles, 'chat.post'))
@@ -2377,6 +2391,8 @@ export async function openDm(
 		await audit(db, v.key, 'chat.dm.open', { room: r.id, people: 2 });
 		return { ok: true, id: r.id };
 	}
+	const same = opts.reuse ? await groupOf(db, all) : null;
+	if (same) return { ok: true, id: same };
 	const id = `dm:${hex(6)}`;
 	await db.batch([
 		db
@@ -2392,6 +2408,23 @@ export async function openDm(
 	]);
 	await audit(db, v.key, 'chat.dm.open', { room: id, people: all.length });
 	return { ok: true, id };
+}
+
+/** The newest group conversation of exactly these people, all still in it, or null. */
+async function groupOf(db: D1Database, people: readonly string[]): Promise<string | null> {
+	const them = people.map((_, i) => `?${i + 2}`).join(', ');
+	const r = await db
+		.prepare(
+			`SELECT m.room_id AS id FROM chat_dm_members m
+			 JOIN chat_rooms r ON r.id = m.room_id AND r.kind = 'dm' AND r.dm_key IS NULL
+			   AND r.archived_at IS NULL
+			 GROUP BY m.room_id
+			 HAVING COUNT(*) = ?1 AND SUM(m.left_at IS NULL AND m.person IN (${them})) = ?1
+			 ORDER BY MAX(r.created_at) DESC LIMIT 1`
+		)
+		.bind(people.length, ...people)
+		.first<{ id: string }>();
+	return r?.id ?? null;
 }
 
 /** Leave a direct message: it leaves the person's list; the words stay for the others. */

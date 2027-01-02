@@ -1,5 +1,6 @@
 <script lang="ts">
 	// The print version of a sent order of service: one sheet of paper, no links into the hub.
+	import PaperPage from '#lib/components/go/PaperPage.svelte';
 	import OrderPrint from '#lib/components/service/order/OrderPrint.svelte';
 	import OrderPrintGone from '#lib/components/service/order/OrderPrintGone.svelte';
 	import type { PageProps } from './$types';
@@ -12,10 +13,10 @@
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-{#if data.state === 'ok'}
-	<main>
+<PaperPage>
+	{#if data.state === 'ok'}
 		<OrderPrint about={data.about} rows={data.rows} total={data.total} note={data.note} />
-	</main>
-{:else}
-	<OrderPrintGone />
-{/if}
+	{:else}
+		<OrderPrintGone />
+	{/if}
+</PaperPage>
