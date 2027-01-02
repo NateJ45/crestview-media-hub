@@ -215,6 +215,7 @@
 					>
 						{#snippet children()}
 							<BlockEditor
+								small
 								bind:value={words}
 								name="words"
 								blocks={['bold', 'italic', 'bullets', 'undo', 'redo']}

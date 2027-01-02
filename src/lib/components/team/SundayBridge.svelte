@@ -771,7 +771,7 @@
 		min-width: 0;
 		padding: var(--s-3) var(--s-4) var(--s-4);
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-lg);
 		background: var(--sf);
 	}
 	.order-under header {

@@ -211,7 +211,7 @@
 	}
 	.setup {
 		padding: var(--s-3) var(--card-pad) var(--s-4);
-		border-top: 1px solid var(--line);
+		border-top: 1px solid var(--ln);
 		font-size: var(--t-sm);
 		color: var(--ink2);
 	}
@@ -261,6 +261,6 @@
 		gap: var(--s-2);
 		margin-top: var(--s-4);
 		padding-top: var(--s-3);
-		border-top: 1px solid var(--line);
+		border-top: 1px solid var(--ln);
 	}
 </style>

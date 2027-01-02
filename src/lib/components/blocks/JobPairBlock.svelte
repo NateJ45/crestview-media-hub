@@ -96,7 +96,7 @@
 		gap: var(--s-3);
 		padding: var(--pub-card-pad);
 		border-top: var(--s-1) solid var(--c);
-		border-radius: var(--r-md);
+		border-radius: var(--r-lg);
 		background: var(--t);
 		min-width: 0;
 		scroll-margin-top: var(--pub-anchor);

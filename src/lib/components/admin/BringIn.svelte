@@ -84,7 +84,7 @@
 		gap: var(--s-2);
 		margin-top: var(--s-4);
 		padding-top: var(--s-4);
-		border-top: 1px solid var(--line);
+		border-top: 1px solid var(--ln);
 	}
 	h3 {
 		margin: 0;
