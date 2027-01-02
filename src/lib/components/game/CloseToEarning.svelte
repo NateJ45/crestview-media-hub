@@ -23,10 +23,8 @@
 				<li>
 					<BadgeEmblem badge={r.badge} state="locked" size={40} />
 					<div class="t">
-						<p class="name">
-							<strong>{r.badge.name}</strong>
-							<span class="n">{r.have} of {r.need} {r.unit}</span>
-						</p>
+						<strong>{r.badge.name}</strong>
+						<p class="n">{r.have} of {r.need} {r.unit}</p>
 						<div
 							class="bar"
 							role="progressbar"
@@ -47,6 +45,7 @@
 
 <style>
 	.close {
+		container: close / inline-size;
 		display: grid;
 		gap: var(--s-3);
 		padding-bottom: var(--s-4);
@@ -68,8 +67,7 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-		gap: var(--s-3) var(--s-5);
+		gap: var(--s-4);
 	}
 	li {
 		display: flex;
@@ -86,11 +84,19 @@
 	.t p {
 		margin: 0;
 	}
-	.name {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
-		gap: 0 var(--s-3);
+	/* Room for two and two: the badge and how to get it, then how far you are and its bar. */
+	@container close (min-width: 32rem) {
+		.t {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			column-gap: var(--s-5);
+			align-items: center;
+		}
+		.how {
+			grid-area: 2 / 1;
+		}
+		.bar {
+			grid-area: 2 / 2;
+		}
 	}
 	.n {
 		color: var(--ink2);

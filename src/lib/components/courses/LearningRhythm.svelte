@@ -65,6 +65,10 @@
 		justify-items: center;
 		gap: var(--s-1);
 	}
+	/* The last mark carries the one label: both end at the card's own edge, never past it. */
+	.weeks li:last-child {
+		justify-items: end;
+	}
 	.dot {
 		display: grid;
 		place-items: center;

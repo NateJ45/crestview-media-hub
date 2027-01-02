@@ -1,8 +1,8 @@
 <script lang="ts">
-	// The badges you have earned, newest first, as one row of emblems with their names. Only earned
-	// ones: nothing grey, no locks. Wraps onto rows (under 640px three across and the newest six; the
-	// card's "See all" has the rest); each emblem is a button that opens the full set on that badge.
-	// Ones not seen before lead, marked "New" for this visit. Your own badges only.
+	// The badges you have earned, newest first, as emblems with their names. Only earned ones: nothing
+	// grey, no locks. Whole rows by the room there is (two of three on a phone, two of six, one of
+	// twelve); the card's "See all" has the rest. Each emblem is a button that opens the full set on
+	// that badge. Ones not seen before lead, marked "New" for this visit. Your own badges only.
 	import BadgeEmblem from './BadgeEmblem.svelte';
 	import { BADGES, TIERS } from '#lib/badges.js';
 
@@ -19,55 +19,61 @@
 </script>
 
 {#if items.length}
-	<ul class="row" aria-label="Badges you have earned">
-		{#each items as b (b.id)}
-			<li>
-				<!-- The words in the order they are drawn: "New", then the name (WCAG 2.5.3). -->
-				<button
-					type="button"
-					aria-label="{fresh.includes(b.id) ? 'New: ' : ''}{b.name}, {TIERS[b.tier]
-						.label}, earned. Open the badge list"
-					onclick={() => onpick(b.id)}
-				>
-					<BadgeEmblem badge={b} state="earned" size={48} />
-					{#if fresh.includes(b.id)}<span class="new">New</span>{/if}
-					<span class="nm">{b.name}</span>
-				</button>
-			</li>
-		{/each}
-	</ul>
+	<div class="shelf">
+		<ul class="row" aria-label="Badges you have earned">
+			{#each items as b (b.id)}
+				<li>
+					<!-- The words in the order they are drawn: "New", then the name (WCAG 2.5.3). -->
+					<button
+						type="button"
+						aria-label="{fresh.includes(b.id) ? 'New: ' : ''}{b.name}, {TIERS[b.tier]
+							.label}, earned. Open the badge list"
+						onclick={() => onpick(b.id)}
+					>
+						<BadgeEmblem badge={b} state="earned" size={48} />
+						{#if fresh.includes(b.id)}<span class="new">New</span>{/if}
+						<span class="nm">{b.name}</span>
+					</button>
+				</li>
+			{/each}
+		</ul>
+	</div>
 {/if}
 
 <style>
+	.shelf {
+		container: badges / inline-size;
+	}
 	.row {
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: var(--s-1) var(--s-2);
 	}
-	@media (max-width: 639.98px) {
+	li:nth-child(n + 7) {
+		display: none;
+	}
+	@container badges (min-width: 32rem) {
 		.row {
-			display: grid;
-			grid-template-columns: repeat(3, minmax(0, 1fr));
+			grid-template-columns: repeat(6, minmax(0, 1fr));
 		}
-		li:nth-child(n + 7) {
-			display: none;
-		}
-		.row button {
-			width: 100%;
+		li:nth-child(-n + 12) {
+			display: block;
 		}
 	}
-	li {
-		flex: 0 0 auto;
+	@container badges (min-width: 62rem) {
+		.row {
+			grid-template-columns: repeat(12, minmax(0, 1fr));
+		}
 	}
 	button {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		gap: var(--s-h);
-		width: 5.4rem;
+		width: 100%;
 		min-height: 44px;
 		padding: var(--s-1);
 		border: 0;

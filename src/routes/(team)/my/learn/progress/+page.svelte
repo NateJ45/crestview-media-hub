@@ -176,7 +176,7 @@
 			</div>
 		{/if}
 
-		<div class="{data.learning?.hasCourses ? 's-5' : 's-12'} m-12 dash-col">
+		<div class="s-12">
 			<Card tour="badges" title="Badges" pad="md" figure="{earnedCount} of {BADGES.length}">
 				{#snippet action()}
 					<Button
@@ -195,11 +195,6 @@
 				{/if}
 			</Card>
 		</div>
-		{#if data.learning?.hasCourses}
-			<div class="s-7 m-12 dash-col">
-				<Milestones items={data.learning.milestones} show={2} />
-			</div>
-		{/if}
 
 		{#if data.learning?.hasCourses}
 			<div class="s-5 m-12 dash-col" id="learning">
@@ -209,19 +204,17 @@
 					teamMonth={data.learning.teamMonth}
 				/>
 			</div>
+			<div class="s-7 m-12 dash-col">
+				<Milestones items={data.learning.milestones} show={2} />
+			</div>
 		{/if}
 
 		{#if data.year}
-			<div
-				class="{data.learning?.hasCourses && servedMonths < 3 ? 's-7' : 's-12'} m-12 dash-col"
-				id="year"
-			>
+			<div class="s-12" id="year">
 				{#if servedMonths >= 3}
 					<YourYear year={data.year} today={data.today} open />
 				{:else}
-					<Card title="Your year" pad="md" figure={data.year.year}>
-						<QuietText>{yearLine}</QuietText>
-					</Card>
+					<Card title="Your year" pad="line" figure={data.year.year}>{yearLine}</Card>
 				{/if}
 			</div>
 		{/if}

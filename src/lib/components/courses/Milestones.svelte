@@ -90,6 +90,7 @@
 		color: var(--ink2);
 	}
 	.won .medal {
+		border-color: var(--ok);
 		background: var(--ok);
 		color: var(--sf);
 	}

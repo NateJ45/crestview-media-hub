@@ -80,7 +80,7 @@
 	}
 	.figures {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-columns: repeat(var(--n), minmax(0, 1fr));
 		gap: var(--s-3);
 		margin: 0;
 		padding: 0;
@@ -94,11 +94,6 @@
 	strong {
 		font-size: var(--t-xl);
 		font-variant-numeric: tabular-nums;
-	}
-	@container level (min-width: 17rem) {
-		.figures {
-			grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-		}
 	}
 	/* Room for the figures beside the level, a hairline between each. */
 	@container level (min-width: 44rem) {
