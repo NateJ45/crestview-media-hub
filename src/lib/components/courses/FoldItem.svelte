@@ -209,14 +209,13 @@
 		.chev {
 			padding-top: var(--s-1);
 		}
-		/* One row under the words: the action's own words in line with them, its icon under the
-		   number, and the three buttons at the far side (from 375px; narrower, they take a second). */
+		/* One row under the words: the action with its icon under the number, and the three buttons at
+		   the far side (from 360px; narrower, they take a second). */
 		.action {
-			padding-inline-start: var(--s-6);
+			padding-inline-start: var(--s-1);
 		}
 		.tools {
 			margin-inline-start: auto;
-			padding-inline-end: var(--s-1);
 		}
 		.row + .tools {
 			margin-top: calc(var(--s-1) * -1);
