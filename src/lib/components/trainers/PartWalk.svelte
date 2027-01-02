@@ -381,9 +381,8 @@
 			padding: var(--s-3) var(--s-3) 0;
 			overflow-y: auto;
 			/* The second one fills the strip down to the tab bar, where cut rows showed through. */
-			box-shadow:
-				var(--e-2),
-				0 var(--s-2) 0 var(--bg);
+			--own-shadow: var(--e-2), 0 var(--s-2) 0 var(--bg);
+			box-shadow: var(--own-shadow);
 		}
 		.step,
 		.intro {
