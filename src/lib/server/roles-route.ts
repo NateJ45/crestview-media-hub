@@ -104,6 +104,17 @@ export async function rolesDesk(locals: App.Locals) {
 	};
 }
 
+/**
+ * One Roster person's row on the same list, for the teams part of their panel on People
+ * (person-edit.ts). `roles.manage` only: null for anyone else, and for someone not on the list.
+ */
+export async function accessRowOf(locals: App.Locals, rotaName: string) {
+	if (!can(locals.roles, 'roles.manage')) return null;
+	const { rows, youthOn } = await readAll();
+	const row = rows.find((r) => r.key === `rota:${norm(rotaName)}`);
+	return row ? { row, youthOn } : null;
+}
+
 /** The Roles part's actions, under the names the page has always had. Each checks `roles.manage` itself. */
 export const rolesActions = {
 	set: async ({ request, locals, url }: RequestEvent) => {

@@ -550,7 +550,12 @@
 <Sheet bind:open={() => !!selected, setOpen} title={panel?.name ?? 'Profile'} side="right">
 	{#if panel}
 		{#key panel.rota}
-			<ProfilePanel person={panel} moderate={data.moderate} peopleLink={data.peopleLink} />
+			<ProfilePanel
+				person={panel}
+				moderate={data.moderate}
+				peopleLink={data.peopleLink}
+				manages={data.manages}
+			/>
 		{/key}
 	{/if}
 	{#snippet footer()}
