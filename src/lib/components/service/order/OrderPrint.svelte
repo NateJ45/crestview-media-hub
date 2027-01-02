@@ -56,7 +56,7 @@
 				<tr>
 					<td class="start">{r.start}</td>
 					<td class="title">
-						{r.title}{#if r.key}<span class="key"> ({r.key})</span>{/if}
+						{r.title}{#if r.key}{' '}<span class="key">({r.key})</span>{/if}
 						{#each r.notes as n (n.team)}
 							<span class="tnote"><b>{n.team}:</b> {n.text}</span>
 						{/each}
