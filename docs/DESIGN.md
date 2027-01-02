@@ -6036,6 +6036,19 @@ The calmer pass (`docs/CALMER-HUB-TAKE.md`) on the page for one service date. It
 - **Teams** (`PeopleTab`): one section per service under an `h2` with the room and "10 of 12 places filled", then a bordered card per team: its name and "your team", its menu, and a tally in words ("2 yes", "1 waiting", "1 can't" for that team's leader, an amber "2 needed"). Inside, one block per job with the job's colour as a 3px stripe: a job nobody is on yet is a single line of name, amber pill and Fill. "1 needed", on a job and on the card's own line, is a button with a dashed amber outline (`--warn` ink, never a fill, `--warnbg` under the pointer), and it stays where it is when the job is pointed at: nothing takes its place under a pointer. How many places the job has is then a row at the top of the panel it opens ("Places on this day", minus, number, plus). A full job shows its minus and plus beside the name when it is pointed at or focused; by touch a job's minus and plus are always there. A leader's person rows open that person's panel (answer, what else they are on that day, Change, Take off). A full service where everyone said yes is one line with "Everyone said yes". References: the local UI library's team schedule boards, calendar month pickers and side drawers (patterns only).
 - **Answers** are `StatusChip` text variants with their word; under 480px the word hides behind its glyph and a `StatusKey` sits over the list. "Not answered yet" is never red.
 
+### Reminding people (`RemindPanel`, 2027-01-02)
+
+Asking somebody a second time is a small thing to press and a big thing to get wrong, so nobody is reminded before the leader has seen who, and what they will get.
+
+- **One person** is reminded from their own name: their panel has "Remind Riley" under "Not answered yet", on the service page and in Many weeks. Afterwards that line reads "Reminded today at 9:40 am" and the button is gone until tomorrow.
+- **A team** is reminded from the tally on its card. "3 waiting" is a button for that team's leader: the same words in a quiet outlined pill (`--ln2`, never amber: waiting is not a gap). It opens "Not answered yet" with everybody of the team for the whole day, because one answer covers the day, each ticked and each free to leave out. The leader's own name is not in it.
+- **How they hear is on the panel, over the button**, in the words they will read: They get "Can you be there on Sun, Jan 10?" in For you, and a notice on their phone if they turned that on. No email. Keep it true: if the way people hear changes, `hearWords` changes with it.
+- **The button says who** ("Remind Sam", "Remind 3 people"), and "Nobody is ticked" when nobody is.
+- **Somebody reminded today** stays in the list with the time in place of the tick, so a second leader sees it was done.
+- **Undo takes it back before anybody's phone hears**, and for a whole press at once.
+- **The verb is "Remind"** for somebody who is already on a place. "Ask" is only for offering an open job.
+- References (patterns only, Mobbin): Partiful's "Auto reminders" says what guests get and who it goes to before it is switched on; Givingli's "Adding an announcement" shows who it goes to first, each of whom can be taken out, and the button last.
+
 ## Final pass, the My area (calmer hub step 9, 2026-12-15)
 
 - **Lists keep one bold.** A notice row's title is regular; only a row that needs an answer is semi-bold (`NoticeRow`), the unread word "New" says the rest. On the Swap page the Sunday cards are regular with the picked one semi-bold, "You take one of X's" is a plain grey label, the person's name is the row's one bold. The "Something's wrong?" problem cards are regular, the open one semi-bold. The lit sidebar row keeps its weight (colour and the mark say where you are), so a long label never grows and wraps.

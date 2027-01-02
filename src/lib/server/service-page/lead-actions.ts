@@ -39,13 +39,13 @@ import { getService, todayIso, withTeamSeats } from '../db.js';
 import { send } from '../roster-setup.js';
 import { seatTeams } from '../team-part.js';
 import { personKey } from '../person-key.js';
-import { queuePush } from '../push-run.js';
+import { queuePush, queuePushAfterUndo } from '../push-run.js';
 import { acceptPicks } from '../rota-draft.js';
 import { jobsToAdd } from './lead.js';
 import { can } from '#lib/capabilities.js';
 import { recordBand, recordRota, type RecordOutcome } from '../recorded-answers.js';
 import { bothDesksActions, deskDeps } from '../schedule-desk.js';
-import { clockWords, recordNudge } from '../service-nudges.js';
+import { clockWords, recordNudge, takeBackNudge } from '../service-nudges.js';
 import { teamSeatActions } from '../team-seats.js';
 
 interface Event {
@@ -471,8 +471,9 @@ export function leadActionsWith(
 			return { message: 'Put back as it was.', undone };
 		},
 
-		// "Ask everyone who has not answered": one row, once a day per team and service. Each
-		// person still unanswered gets the note in For you and a phone notice; no email.
+		// "Remind": the people of a team who have not answered, once a day each. `people` names some
+		// of them (none sent: all of them). Each gets the note in For you and a phone notice, sent once
+		// the Undo is over; no email. `undo` is the time of a press, and takes that press back.
 		nudge: async ({ request, locals, url }: Event) => {
 			const f = await request.formData();
 			const team = teamOf(text(f, 'team'));
@@ -483,12 +484,20 @@ export function leadActionsWith(
 			const row = await getService(env.DB, rowId);
 			if (!row || row.date.slice(0, 10) < day)
 				return fail(404, { message: 'That service is not there any more.' });
+			const who = rota || by || personKey(locals);
+			const undo = text(f, 'undo');
+			if (undo) {
+				const back = await takeBackNudge(env.DB, { rowId, team, by: who, at: undo });
+				return { message: back ? 'Taken back.' : 'There was nothing to take back.' };
+			}
+			const people = text(f, 'people');
 			const r = await recordNudge(env.DB, {
 				rowId,
 				team,
-				by: rota || by || personKey(locals),
+				by: who,
 				today: day,
-				band: team === 'band'
+				band: team === 'band',
+				...(people ? { people: parseJson(people).map(String) } : {})
 			});
 			if (!r.ok)
 				return fail(r.reason === 'today' ? 409 : 404, {
@@ -497,8 +506,8 @@ export function leadActionsWith(
 							? askedTodayWords(clockWords(r.at))
 							: 'That service is not there any more.'
 				});
-			if (r.people.length) queuePush(r.people);
-			return { message: nudgedWords(r.people.length), asked: r.people.length };
+			if (r.people.length) queuePushAfterUndo(r.people);
+			return { message: nudgedWords(r.people.length), asked: r.people.length, at: r.at };
 		},
 
 		// "Message AV Team": the team's own room with the date and names in the box, not sent. The

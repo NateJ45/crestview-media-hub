@@ -59,7 +59,7 @@ const COVERED: Record<string, string> = {
 		app_installs band_mail creative_mail email_controls email_holds email_prefs email_send_now
 		email_sends for_you_seen mail_extra mail_optouts mail_problems mail_sends member_mail
 		music_sends news_email_now news_seen news_sends notification_reads notifications push_items
-		push_sends push_settings push_subscriptions service_order_sends`,
+		push_sends push_settings push_subscriptions service_nudge_people service_order_sends`,
 	'Pictures and clips of Sundays and events': `
 		galleries gallery_items gallery_links media media_people media_request_files media_requests
 		media_revisions video_comments video_reviews video_versions`,

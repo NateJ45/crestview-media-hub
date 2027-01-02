@@ -1,10 +1,11 @@
-// "Ask everyone who has not answered" on the service page's team menu (docs/SERVICE-PAGE-PLAN.md
-// section 5, docs/FEATURE-RULES.md "Service page"). The press stores one row in `service_nudges`
-// (one a day per team and service row, enforced by the key, so two presses at once make one) and
-// nothing else: who still has not answered is worked out on read, so a person who answers stops
-// showing as asked, and nothing is emailed. Each of those people gets a "Can you be there?" note in
-// For you (the `nudged` source in for-you.ts) and, through the push kinds that already exist, a
-// phone notice with fixed words. Friday's reminder stays the one email.
+// "Remind" on the service page and in Many weeks: a leader asks the people who have not answered to
+// do it, one of them or several (docs/FEATURE-RULES.md "Service page"). The press stores one row a
+// person in `service_nudge_people` (one a day each, enforced by the key, so two presses at once make
+// one) and nothing else: who still has not answered is worked out on read, so a person who answers
+// stops showing as reminded, and nothing is emailed. Each of them gets a "Can you be there?" note in
+// For you (the `nudged` source in for-you.ts) and, through the push kinds that already exist, a phone
+// notice with fixed words. Friday's reminder stays the one email. Taking it back deletes the rows.
+// `service_nudges` (one row for a whole team) is no longer written; its last rows are read for a week.
 import { isDesk } from '#lib/team-pick.js';
 import { NOT_NEEDED, type Service } from '#lib/rota-types.js';
 import { allSlots, slotTeam } from '#lib/slots.js';
@@ -76,86 +77,138 @@ export function clockWords(iso: string): string {
 		.replace(' PM', ' pm');
 }
 
-/** When each `<row id>|<team>` was last asked today, for the menu's "Asked at 9:40 am". */
+/** A row that was for the whole team (before migration 0254) stands under this name. */
+const WHOLE_TEAM = '';
+
+/** When each person was reminded today: `<row id>|<team>` to person to the time. */
 export async function nudgedToday(
 	db: D1Database,
 	rowIds: readonly string[],
 	today: string
-): Promise<Map<string, string>> {
-	if (!rowIds.length) return new Map();
+): Promise<Map<string, Map<string, string>>> {
+	const out = new Map<string, Map<string, string>>();
+	if (!rowIds.length) return out;
 	const { results } = await db
 		.prepare(
-			`SELECT service_id, team, at FROM service_nudges
-			 WHERE day = ? AND service_id IN (SELECT value FROM json_each(?))`
+			`SELECT service_id, team, person, at FROM service_nudge_people
+			 WHERE day = ?1 AND service_id IN (SELECT value FROM json_each(?2))
+			 UNION ALL
+			 SELECT service_id, team, '${WHOLE_TEAM}', at FROM service_nudges
+			 WHERE day = ?1 AND service_id IN (SELECT value FROM json_each(?2))`
 		)
 		.bind(today, JSON.stringify(rowIds))
-		.all<{ service_id: string; team: string; at: string }>();
-	return new Map(results.map((r) => [`${r.service_id}|${r.team}`, r.at]));
+		.all<{ service_id: string; team: string; person: string; at: string }>();
+	for (const r of results) {
+		const key = `${r.service_id}|${r.team}`;
+		if (!out.has(key)) out.set(key, new Map());
+		out.get(key)!.set(r.person, r.at);
+	}
+	return out;
 }
+
+/** When one person was reminded today, by name or with their whole team. */
+export const remindedAt = (
+	today: ReadonlyMap<string, string> | undefined,
+	person: string
+): string => today?.get(person) ?? today?.get(WHOLE_TEAM) ?? '';
 
 export type NudgeOutcome =
 	{ ok: true; people: string[]; at: string } | { ok: false; reason: 'today' | 'gone'; at: string };
 
 /**
- * Press the button: one row a day per team and service row. Refused (with the time of the first
- * press) when the team was asked already today; the unique key settles two presses at once. Returns
- * the people who have not answered, so the caller can send each one their phone notice. A press
- * when nobody is left to ask stores nothing and asks nobody.
+ * Remind some of a team's people (`people`), or all who have not answered: one row a day each.
+ * Somebody who has answered, or has no place, is left out; somebody reminded already today is too,
+ * and when that is everybody it is refused with the time of it. The unique key settles two presses
+ * at once. Returns who was reminded, so the caller can send each one their phone notice, and the
+ * time, which is what takes the same press back. With nobody left to remind it stores nothing.
  */
 export async function recordNudge(
 	db: D1Database,
-	i: { rowId: string; team: NudgeTeam; by: string; today: string; now?: Date; band: boolean }
+	i: {
+		rowId: string;
+		team: NudgeTeam;
+		by: string;
+		today: string;
+		now?: Date;
+		band: boolean;
+		people?: readonly string[];
+	}
 ): Promise<NudgeOutcome> {
 	const now = (i.now ?? new Date()).toISOString();
 	const row = await getService(db, i.rowId);
 	if (!row) return { ok: false, reason: 'gone', at: '' };
-	const left = (await unansweredFor(db, row, { band: i.band }))[i.team];
+	const [waiting, already] = await Promise.all([
+		unansweredFor(db, row, { band: i.band }),
+		nudgedToday(db, [i.rowId], i.today)
+	]);
+	const left = waiting[i.team].filter((p) => !i.people || i.people.includes(p));
 	if (!left.length) return { ok: true, people: [], at: now };
-	const res = await db
-		.prepare(
-			`INSERT OR IGNORE INTO service_nudges (service_id, team, day, by_person, at)
-			 VALUES (?1, ?2, ?3, ?4, ?5)`
-		)
-		.bind(i.rowId, i.team, i.today, i.by, now)
-		.run();
-	if (!(res.meta?.changes ?? 0)) {
-		const was = await db
-			.prepare(`SELECT at FROM service_nudges WHERE service_id = ? AND team = ? AND day = ?`)
-			.bind(i.rowId, i.team, i.today)
-			.first<{ at: string }>();
-		return { ok: false, reason: 'today', at: was?.at ?? '' };
-	}
-	return { ok: true, people: left, at: now };
+	const before = already.get(`${i.rowId}|${i.team}`);
+	const fresh = left.filter((p) => !remindedAt(before, p));
+	const { results } = fresh.length
+		? await db
+				.prepare(
+					`INSERT OR IGNORE INTO service_nudge_people (service_id, team, person, day, by_person, at)
+					 SELECT ?1, ?2, value, ?3, ?4, ?5 FROM json_each(?6) RETURNING person`
+				)
+				.bind(i.rowId, i.team, i.today, i.by, now, JSON.stringify(fresh))
+				.all<{ person: string }>()
+		: { results: [] };
+	if (!results.length)
+		return { ok: false, reason: 'today', at: remindedAt(before, left[0]) || now };
+	return { ok: true, people: results.map((r) => r.person), at: now };
 }
 
-/** A recent ask: the notes in For you last this many days, and never past the service's own date. */
+/** Undo of one press: that leader's own rows from that moment, and how many there were. */
+export async function takeBackNudge(
+	db: D1Database,
+	i: { rowId: string; team: NudgeTeam; by: string; at: string }
+): Promise<number> {
+	const { results } = await db
+		.prepare(
+			`DELETE FROM service_nudge_people
+			 WHERE service_id = ?1 AND team = ?2 AND by_person = ?3 AND at = ?4 RETURNING person`
+		)
+		.bind(i.rowId, i.team, i.by, i.at)
+		.all();
+	return results.length;
+}
+
+/** A recent reminder: the notes in For you last this many days, and never past the service's own date. */
 export const NUDGE_DAYS = 7;
 
 export interface MyNudge {
 	rowId: string;
 	team: NudgeTeam;
+	/** Who it was for; '' is the whole team (a row from before migration 0254). */
+	person: string;
 	at: string;
-	date: string;
+	/** The church day it was pressed: a reminder on a later day is a new note, not a read one. */
+	day: string;
 }
 
 /**
- * The asks that may concern one person: service rows from `today` on that were asked in the last
- * week. Whether the person still has not answered is checked by the caller, row by row.
+ * The reminders that may concern one person (`names`: what the schedule and the band call them):
+ * service rows from `today` on, of the last week, the newest for each team. Whether the person still
+ * has not answered is checked by the caller, row by row.
  */
 export async function recentNudges(
 	db: D1Database,
 	today: string,
-	since: string
+	since: string,
+	names: readonly string[]
 ): Promise<MyNudge[]> {
 	const { results } = await db
 		.prepare(
-			`SELECT n.service_id AS id, n.team AS team, MAX(n.at) AS at, s.date AS date
-			 FROM service_nudges n JOIN services s ON s.id = n.service_id
-			 WHERE s.date >= ? AND n.at >= ? GROUP BY n.service_id, n.team ORDER BY at DESC LIMIT 40`
+			`SELECT n.service_id AS rowId, n.team, n.person, n.day, MAX(n.at) AS at
+			 FROM (SELECT service_id, team, person, day, at FROM service_nudge_people
+			       WHERE person IN (SELECT value FROM json_each(?3)) AND at >= ?2
+			       UNION ALL
+			       SELECT service_id, team, '${WHOLE_TEAM}', day, at FROM service_nudges WHERE at >= ?2) n
+			 JOIN services s ON s.id = n.service_id
+			 WHERE s.date >= ?1 GROUP BY n.service_id, n.team ORDER BY at DESC LIMIT 40`
 		)
-		.bind(today, since)
-		.all<{ id: string; team: string; at: string; date: string }>();
-	return results
-		.filter((r) => (NUDGE_TEAMS as readonly string[]).includes(r.team))
-		.map((r) => ({ rowId: r.id, team: r.team as NudgeTeam, at: r.at, date: r.date.slice(0, 10) }));
+		.bind(today, since, JSON.stringify(names))
+		.all<MyNudge>();
+	return results.filter((r) => NUDGE_TEAMS.includes(r.team));
 }
