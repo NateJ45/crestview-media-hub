@@ -8,15 +8,18 @@
 	import StillStuck from '#lib/components/panic/StillStuck.svelte';
 	import { Button, PageHeader } from '#lib/components/ui/index.js';
 	import { page } from '$app/state';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
 	// On a phone an open card takes the screen: the heading and the other layers step back.
-	let open = $state<string | null>(null);
+	let open = $state(
+		untrack(() => (data.deck.cards.some((c) => c.slug === data.start) ? data.start : null))
+	);
 	// On a wide screen the right half is not left empty: with no ?card= the first card of your own
-	// job opens. Not on a phone, where an open card takes the screen. Decided after mount.
+	// job opens. Not on a phone, where an open card takes the screen. CSS decides at the first paint
+	// (`startWide`), the script from then on.
 	let wide = $state(false);
 	onMount(() => {
 		const mq = window.matchMedia('(min-width: 1024px)');
@@ -25,16 +28,11 @@
 		mq.addEventListener('change', on);
 		return () => mq.removeEventListener('change', on);
 	});
-	const start = $derived(
-		data.start ??
-			(wide
-				? (
-						data.deck.cards.find((c) => c.job && data.deck.jobs.includes(c.job)) ??
-						data.deck.cards[0]
-					)?.slug
-				: null) ??
-			null
+	const first = $derived(
+		(data.deck.cards.find((c) => c.job && data.deck.jobs.includes(c.job)) ?? data.deck.cards[0])
+			?.slug ?? null
 	);
+	const start = $derived(data.start ?? (wide ? first : null));
 	const problemHref = $derived(data.formsInApp ? '/my/problem' : '');
 </script>
 
@@ -67,6 +65,7 @@
 			<PanicCards
 				deck={data.deck}
 				{start}
+				startWide={data.start ? null : first}
 				foldOthers
 				dockOutcome
 				names

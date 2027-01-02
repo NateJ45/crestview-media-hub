@@ -8,7 +8,8 @@
 	// fold under one row) and `dockOutcome` (under 1024px the outcome lives in the docked bar).
 	// `names` draws who "Who to grab" is today (WhoToday): on the card, after "Still broken", and with
 	// no card open under the list (beside it on a computer), for a problem that is not on it.
-	import { tick } from 'svelte';
+	// The card asked for is open from the first paint; `startWide` is the one a computer opens with.
+	import { onMount, tick, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import { ActionBar, Button, EmptyState } from '#lib/components/ui/index.js';
@@ -22,6 +23,7 @@
 	let {
 		deck,
 		start = null,
+		startWide = null,
 		reportUrl = '/my/help/report',
 		report,
 		onselect,
@@ -39,6 +41,9 @@
 		deck: PanicDeck;
 		/** The slug of a card to open straight away. */
 		start?: string | null;
+		/** With no `start`: the card a computer opens with, so its right half is never empty. Drawn
+		 *  by the server too, and hidden on a phone, where an open card takes the screen. */
+		startWide?: string | null;
 		/** Where "This fixed it" / "Still broken" is sent. */
 		reportUrl?: string;
 		/** Replaces the send (tests, or a caller with its own way of logging). */
@@ -55,7 +60,11 @@
 		dockOutcome?: boolean;
 	} = $props();
 
-	let picked = $state<string | null>(null);
+	const known = (slug: string | null) =>
+		slug && deck.cards.some((c) => c.slug === slug) ? slug : null;
+	let picked = $state(untrack(() => known(start) ?? known(startWide)));
+	/** The open card opened itself (`startWide`): a phone shows the list as if none were. */
+	let auto = $state(untrack(() => !known(start) && !!known(startWide)));
 	// Ticked steps per card, kept while this deck is on screen.
 	let tried = $state<Record<string, number[]>>({});
 	let asking = $state(false);
@@ -70,8 +79,14 @@
 	$effect(() => {
 		if (start && deck.cards.some((c) => c.slug === start)) {
 			picked = start;
+			auto = false;
 			onselect?.(start);
 		}
+	});
+	onMount(() => {
+		if (!auto || window.matchMedia('(min-width: 1024px)').matches) return;
+		picked = null;
+		auto = false;
 	});
 
 	const card = $derived<PanicCardView | null>(deck.cards.find((c) => c.slug === picked) ?? null);
@@ -103,12 +118,19 @@
 	async function open(slug: string | null) {
 		const from = picked;
 		picked = slug;
+		auto = false;
 		asking = false;
 		result = null;
 		onselect?.(slug);
 		await tick();
 		if (slug) pane?.querySelector<HTMLElement>('h2')?.focus();
 		else list?.querySelector<HTMLElement>(`[data-slug="${from}"]`)?.focus();
+	}
+
+	// The pressed button goes away with the answer, and the focus with it: give it to the answer.
+	async function keepFocus() {
+		await tick();
+		if (document.activeElement === document.body) end?.focus({ preventScroll: true });
 	}
 
 	function toggle(step: number) {
@@ -150,16 +172,17 @@
 		result = { ...r, fixed };
 		// On a phone the outcome was pressed in the docked bar, which goes with the answer: bring the
 		// answer, and who to grab now, to where the person is looking.
-		await tick();
+		await keepFocus();
 		end?.scrollIntoView({
 			block: 'nearest',
 			behavior: prefersReducedMotion() ? 'auto' : 'smooth'
 		});
 	}
 
-	function stillBroken() {
-		asking = true;
-		result = null;
+	function ask(on: boolean) {
+		asking = on;
+		if (on) result = null;
+		void keepFocus();
 	}
 </script>
 
@@ -193,7 +216,7 @@
 			A leader writes them. Until then, grab the leader on duty.
 		</EmptyState>
 	{:else}
-		<div class="cols" class:open={!!card}>
+		<div class="cols" class:open={!!card && !auto} class:auto>
 			<nav class="list" aria-label="What is wrong" data-tour="help-cards" bind:this={list}>
 				{#if anyDraft}
 					<p class="drafts">
@@ -233,24 +256,26 @@
 				{#if card}
 					{#key card.slug}
 						<div class="one" data-tour="help-open" in:rise={{ y: 12 }}>
-							<div class="back">
-								<Button
-									type="button"
-									variant="secondary"
-									icon="arrow-left"
-									onclick={() => open(null)}
-								>
-									All problems
-								</Button>
-							</div>
-							{#if walkHref}
-								<!-- Guided fixes: the same card one step at a time (DESIGN.md "Guided fixes"). -->
-								<div class="walk">
-									<Button href={walkHref(card.slug)} icon="bulb" variant="secondary">
-										Walk me through it
+							<div class="top">
+								<div class="back">
+									<Button
+										type="button"
+										variant="quiet"
+										icon="arrow-left"
+										onclick={() => open(null)}
+									>
+										All problems
 									</Button>
 								</div>
-							{/if}
+								{#if walkHref}
+									<!-- Guided fixes: the same card one step at a time (DESIGN.md "Guided fixes"). -->
+									<div class="walk">
+										<Button href={walkHref(card.slug)} icon="bulb" variant="secondary">
+											Walk me through it
+										</Button>
+									</div>
+								{/if}
+							</div>
 							<PanicCard
 								{card}
 								tried={tried[card.slug] ?? []}
@@ -261,6 +286,7 @@
 
 							<section
 								bind:this={end}
+								tabindex="-1"
 								class="end"
 								class:idle={dockOutcome && !asking && !result}
 								aria-label="How did it go?"
@@ -302,7 +328,7 @@
 												</Button>
 											</div>
 										</div>
-										<Button type="button" variant="quiet" onclick={() => (asking = false)}>
+										<Button type="button" variant="quiet" onclick={() => ask(false)}>
 											Not yet, keep trying
 										</Button>
 									</div>
@@ -325,7 +351,7 @@
 											variant="secondary"
 											icon="arrow-right"
 											disabled={busy}
-											onclick={stillBroken}
+											onclick={() => ask(true)}
 										>
 											Still broken
 										</Button>
@@ -335,13 +361,16 @@
 							</section>
 						</div>
 					{/key}
-				{:else}
-					<div class="hint">
-						<EmptyState title="Pick what is wrong" icon="bulb">
-							One thing at a time. The card shows what to try, who to grab and the safe way to carry
-							on.
-						</EmptyState>
-					</div>
+				{/if}
+				{#if !card || auto}
+					{#if !card}
+						<div class="hint">
+							<EmptyState title="Pick what is wrong" icon="bulb">
+								One thing at a time. The card shows what to try, who to grab and the safe way to
+								carry on.
+							</EmptyState>
+						</div>
+					{/if}
 					{#if names}
 						<div class="somebody">
 							<WhoToday job="" title="Or ask somebody" stay={mapInNewTab} />
@@ -350,7 +379,7 @@
 				{/if}
 			</div>
 		</div>
-		{#if dockOutcome && card && !result?.ok}
+		{#if dockOutcome && card && !auto && !result?.ok}
 			<!-- Under 1024px the outcome lives in the docked bar; from 1024px the card holds it. -->
 			<ActionBar
 				desktop="hide"
@@ -361,7 +390,7 @@
 					: { label: 'This fixed it', icon: 'check', busy, onclick: () => outcome(true, false) }}
 				secondary={asking
 					? { label: 'No, we can carry on', disabled: busy, onclick: () => outcome(false, false) }
-					: { label: 'Still broken', disabled: busy, onclick: stillBroken }}
+					: { label: 'Still broken', disabled: busy, onclick: () => ask(true) }}
 			/>
 		{/if}
 	{/if}
@@ -507,12 +536,23 @@
 		flex-direction: column;
 		gap: var(--s-4);
 	}
+	/* The way back and the walk share one row; they wrap only when they must. */
+	.top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2);
+	}
 	.end {
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-3);
 		padding-top: var(--s-4);
 		border-top: 2px solid var(--ln);
+	}
+	.end:focus:not(:focus-visible) {
+		outline: none;
 	}
 	.ask {
 		display: flex;
@@ -565,6 +605,24 @@
 	/* Narrow (a phone, a sheet): the list, or one card, never both. */
 	.cols .pane .hint {
 		display: none;
+	}
+	/* The card a computer opens with, before the script knows the width: a phone never sees it. */
+	@media (max-width: 1023.98px) {
+		.cols.auto .one {
+			display: none;
+		}
+		.cols.auto .sym[aria-current='true'] {
+			background: var(--sf);
+			box-shadow: var(--e-1);
+		}
+		.cols.auto .sym[aria-current='true'] .t {
+			font-weight: var(--w-regular);
+		}
+	}
+	@media (min-width: 1024px) {
+		.cols.auto .somebody {
+			display: none;
+		}
 	}
 	.somebody {
 		display: flex;
