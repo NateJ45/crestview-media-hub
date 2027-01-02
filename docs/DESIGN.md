@@ -2378,6 +2378,9 @@ work everywhere else.
   small cut has its own list, so the pages that never draw one do not carry it. Files are
   `src/lib/assets/sketch/<name>-<light|dark>[-small].svg`; the shared theme switch picks one and the
   other is never fetched. `sketches.spec.ts` holds the set complete, plain and under 15 KB a file.
+- **On the first screen it comes with the page** (`now`, 2027-01-02): in a page's main card the drawing is asked for
+  by the page itself, not lazily. Lazy, it came a second after the words and left an empty white box. Further down a
+  page it stays lazy.
 - **A new one** is drawn with the same source as the rest (the craft studio's hub graphics folder), in
   both sizes, brought in with `node scripts/sketches.mjs "<folder>"` (it writes the light and dark files) and added to `SKETCHES`. Never mix in stock, generated or other people's artwork.
 
@@ -4864,6 +4867,11 @@ A page of cards has ONE toolbar row, never a heading, a search row and two chip 
   `extra` right, `active` = picks that are not the default) or pass it as `FilterBar` groups. From
   640px those controls stay inline. In-card controls that belong to an exercise (the desk trainer)
   are not page rows and stay where they are.
+- **Right from the first paint** (2027-01-02): CSS decides which of the two a screen shows
+  (`Toolbar fold`, `FilterBar`), never the script alone. It used to draw both the row and the button on a
+  phone for the second or two before the page woke, and then the page jumped. The script still takes the
+  hidden one out afterwards, so a choice is never on the page twice. Without script the row stays. The same
+  goes for anything else a phone draws differently: a media query first, `matchMedia` only to tidy up.
 
 ## Toolbar row, edge fades, sticky first column (2026-11-30)
 
