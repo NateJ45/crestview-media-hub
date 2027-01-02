@@ -22,19 +22,26 @@
 	/** Words the editor has highlighted on the page, and the section they are in. */
 	let picked = $state<{ words: string; section: string } | null>(null);
 
-	/** The closing is on screen: on a phone the pill would lie over its words, and it is not a section. */
+	let pill = $state<HTMLAnchorElement>();
+	/** The foot has come up to the pill. It is no section of the page, and its links stay clear. */
 	let closing = $state(false);
 
 	let frame = 0;
 	function measure() {
 		frame = 0;
 		const foot = document.querySelector('footer.foot');
-		closing = !!foot && foot.getBoundingClientRect().top < innerHeight / 2;
+		// A page with nothing to scroll keeps its pill: there is no other way to reach it.
+		closing =
+			!!foot &&
+			!!pill &&
+			scrollY > 0 &&
+			foot.getBoundingClientRect().top < pill.getBoundingClientRect().bottom;
 		const tops = ids.flatMap((id) => {
 			const el = document.getElementById(id);
 			return el ? [{ id, top: el.getBoundingClientRect().top }] : [];
 		});
-		const next = currentSection(tops, innerHeight) || tops[0]?.id || '';
+		// At the very top it is the page top, even a short one with the next section already in view.
+		const next = (scrollY > 0 && currentSection(tops, innerHeight)) || tops[0]?.id || '';
 		if (next === here) return;
 		here = next;
 		heading = document.getElementById(next)?.querySelector('h1, h2')?.textContent?.trim() ?? '';
@@ -60,8 +67,10 @@
 
 <!-- Pressing it must not clear the highlight before the link is followed. -->
 <a
+	bind:this={pill}
 	class="here"
-	class:closing
+	class:closing={closing && !picked}
+	class:picked
 	href={picked ? editHref(slug, picked.section, picked.words) : editHref(slug, here)}
 	onpointerdown={(e) => picked && e.preventDefault()}
 >
@@ -104,19 +113,28 @@
 		outline: 3px solid var(--acc);
 		outline-offset: 2px;
 	}
-	/* Beside the Dock there is no room: above it, and short. The name still says the section. */
+	.here.closing:not(:focus-visible) {
+		visibility: hidden;
+	}
+	/* Phones and tablets: the Dock has the bottom edge and the page's main button sits just above it,
+	   so this is a round pencil under the corner's button, and its name still says the section. While
+	   words are highlighted it is "Edit these words" in full, above the Dock: by the thumb, and clear
+	   of the words and of the phone's own Copy menu. */
 	@media (max-width: 1023.98px) {
 		.here {
 			bottom: var(--dock-clear);
 		}
-		.here.closing:not(:focus-visible) {
-			visibility: hidden;
+		.here:not(.picked) {
+			top: var(--topline-h);
+			bottom: auto;
+			justify-content: center;
+			width: calc(var(--tap) + var(--s-2));
+			padding: 0;
 		}
-		.of {
+		.here:not(.picked) .w {
 			position: absolute;
 			width: 1px;
 			height: 1px;
-			overflow: hidden;
 			clip-path: inset(50%);
 		}
 	}

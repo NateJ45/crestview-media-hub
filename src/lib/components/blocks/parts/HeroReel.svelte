@@ -286,7 +286,13 @@
 	});
 </script>
 
-<section class="reel" class:is-static={still} bind:this={root} aria-labelledby="{uid}-h">
+<section
+	class="reel"
+	class:is-static={still}
+	id={block.id}
+	bind:this={root}
+	aria-labelledby="{uid}-h"
+>
 	<div class="sticky">
 		<div class="stage" bind:this={stage}>
 			<div class="media" bind:this={media}>

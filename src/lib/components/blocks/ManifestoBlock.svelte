@@ -91,7 +91,7 @@
 	});
 </script>
 
-<section class="mf" bind:this={root}>
+<section class="mf" id={block.id} bind:this={root}>
 	<div class="track">
 		<div class="stick">
 			{#if photo}

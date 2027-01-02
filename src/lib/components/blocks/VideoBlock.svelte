@@ -12,7 +12,7 @@
 	const [liveLink, pastLink, youtubeLink] = $derived(block.buttons);
 </script>
 
-<div class="grid-main">
+<div class="grid-main" id={block.id}>
 	{#if liveEmbedUrl}
 		<div class="player" use:clipReveal={{ parallax: false }}>
 			<iframe

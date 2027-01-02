@@ -7,7 +7,12 @@
 	const headId = $derived(`${block.id}-h`);
 </script>
 
-<section class="verse-card {block.span ?? ''}" class:big={!block.span} aria-labelledby={headId}>
+<section
+	class="verse-card {block.span ?? ''}"
+	class:big={!block.span}
+	id={block.id}
+	aria-labelledby={headId}
+>
 	<h2 id={headId}>{block.title}</h2>
 	<blockquote class="verse">
 		<p>{block.text}</p>

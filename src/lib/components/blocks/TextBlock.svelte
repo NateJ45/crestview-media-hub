@@ -8,7 +8,7 @@
 </script>
 
 <Card tone="tint" class={block.span ?? ''}>
-	<p class="credit"><InlineText text={block.text} /></p>
+	<p class="credit" id={block.id}><InlineText text={block.text} /></p>
 </Card>
 
 <style>

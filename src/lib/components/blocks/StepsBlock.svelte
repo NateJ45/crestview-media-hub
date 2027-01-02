@@ -32,7 +32,7 @@
 		<StepsFacts {block} />
 	</div>
 {:else}
-	<StepsFacts {block} />
+	<div id={block.id}><StepsFacts {block} /></div>
 {/if}
 
 <style>

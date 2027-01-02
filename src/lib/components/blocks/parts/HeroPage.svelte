@@ -45,7 +45,12 @@
 	/>
 {/snippet}
 
-<section class="hero" class:compact={!photo && !strip.length} aria-labelledby={headId}>
+<section
+	class="hero"
+	class:compact={!photo && !strip.length}
+	id={block.id}
+	aria-labelledby={headId}
+>
 	<div class="head">
 		<h1 id={headId} class="pub-display-1" use:lineReveal>{block.title}</h1>
 		<div class="side">
