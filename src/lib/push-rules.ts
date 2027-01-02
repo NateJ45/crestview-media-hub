@@ -13,6 +13,9 @@ export const QUIET_FROM = 21;
 export const QUIET_TO = 8;
 /** Except Sunday morning, around the services: from 6am to 1pm nothing is held. */
 export const SUNDAY_OPEN = { from: 6, to: 13 };
+const clock = (h: number) => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
+/** The quiet hours in words, made from the rule itself so they can never say anything else. */
+export const QUIET_WORDS = `from ${clock(QUIET_FROM)} to ${clock(QUIET_TO)}, or until ${clock(SUNDAY_OPEN.from)} on a Sunday`;
 /** Notifications one person may get in a church-time day. */
 export const DAILY_CAP = 4;
 /** One notification on the phone and one waiting at the push service, never a pile. */
@@ -215,7 +218,7 @@ function words(item: NoticeItem): PushMessage {
 		case 'checkin':
 			return {
 				title: 'Time for your check-in',
-				body: 'It takes a minute and helps us plan the rota.',
+				body: 'It takes a minute and helps us plan the schedule.',
 				url: ownPage(item),
 				action: 'Check in'
 			};
@@ -346,6 +349,20 @@ export type PushMode = 'off' | 'test' | 'on';
 export const isPushMode = (v: unknown): v is PushMode => v === 'off' || v === 'test' || v === 'on';
 export const NOT_ON_WORDS =
 	'Notifications to phones are coming. There is nothing you need to do yet.';
+
+/**
+ * "Will this wake me?", on the Settings page. `on`: alerts are switched on in the hub for this person.
+ * `devices`: how many of theirs have them on. Emails are a different thing and keep no hours: a sign-in
+ * code, a cover ask and a leader's own send go at once.
+ */
+export function nightWords({ on, devices }: { on: boolean; devices: number }): string {
+	const phone = !on
+		? 'The hub sends no alerts to phones yet, so it will not wake you.'
+		: devices
+			? `No alerts ${QUIET_WORDS}, chat included. What comes in waits for the morning.`
+			: 'Alerts are off on your devices, so the hub will not wake you.';
+	return `${phone} An email can still come at night. Your phone's mail app decides if it makes a sound.`;
+}
 
 /** Made-up items, one for every kind that may be pushed (the admin's "one of each" test). */
 const SAMPLES: Partial<Record<ForYouKind, { key?: string; title?: string; detail?: string }>> = {

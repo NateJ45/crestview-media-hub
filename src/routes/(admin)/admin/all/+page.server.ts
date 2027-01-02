@@ -18,12 +18,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		getHubSettings(env.DB)
 			.then((s): AdminFlags => ({ chat: !!s.teamChat }))
 			.catch((): AdminFlags => ({ chat: true })),
-		coordinatorWeek(env.DB, personKey(locals), locals.rota ?? '').catch(() => null)
+		coordinatorWeek(env.DB, personKey(locals), locals.rota ?? '', locals.roles).catch(() => null)
 	]);
 	return {
 		pages: settingsPages(locals.roles, flags),
 		finds: settingsFinds(locals.roles, flags),
-		// "Your first week as a leader" used to sit on the Needs you page (null once done or put away).
+		// "Your first week", with the steps this leader can do (null once done or put away).
 		week
 	};
 };

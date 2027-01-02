@@ -1,14 +1,15 @@
 <script lang="ts">
-	// "Your first week as a coordinator": a slim getting-started widget for the top of the narrow
-	// right column on Today (full width on phones and tablets). Folded by default at every width:
-	// the next job not done as one row (number, title, line, its action), a thin segmented meter
-	// and "Show all 6 steps". Open, it is one column of all six, done ones quiet with a tick and
-	// the next one marked by a bar down its left edge. "Not now" sits beside "Show all", and it goes for
-	// good once all are done.
+	// "Your first week": a slim getting-started card on Hub settings, with only the steps this leader
+	// can do (coordinator-week.ts). Folded by default at every width: the next step not done as one
+	// row (number, title, line, its action), a thin segmented meter and "Show all 6 steps". Open, it
+	// is one column of all of them, done ones quiet with a tick and the next one marked by a bar down
+	// its left edge. A step with a tour opens the tour's own page first: it points at things there.
+	// "Not now" sits beside "Show all", and it goes for good once all are done.
 	import Card from '../ui/Card.svelte';
 	import Button from '../ui/Button.svelte';
 	import SegMeter from '../ui/SegMeter.svelte';
 	import Icon from '../Icon.svelte';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { leave } from '#lib/motion.js';
 	import { WEEK_ITEMS, type WeekItem } from '#lib/coordinator-week.js';
@@ -27,13 +28,20 @@
 		week.done.includes(i.id) ||
 		!!view.seen[`week:${i.id}`]?.outcomes.includes('finished') ||
 		(i.id === 'tour' && !!view.seen['tour:welcome-admin']?.outcomes.includes('finished'));
-	const count = $derived(WEEK_ITEMS.filter(isDone).length);
+	const items = $derived(WEEK_ITEMS.filter((i) => week.items.includes(i.id)));
+	const count = $derived(items.filter(isDone).length);
 	const away = $derived(!!view.seen['week:card'] || view.off || view.live);
-	const next = $derived(WEEK_ITEMS.find((i) => !isDone(i)));
+	const next = $derived(items.find((i) => !isDone(i)));
 
 	let open = $state(false);
 
-	function go(i: WeekItem) {
+	async function go(e: MouseEvent, i: WeekItem) {
+		// In a new tab the page opens there, and nothing has happened here.
+		if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+		if (i.tour && i.href) {
+			e.preventDefault();
+			await goto(i.href);
+		}
 		if (i.onOpen) void tourStore.mark(`week:${i.id}`, 1, 'finished');
 		if (i.tour) tourStore.start(i.tour);
 	}
@@ -56,7 +64,12 @@
 			{#if ok}
 				<span class="done">Done</span>
 			{:else}
-				<Button size="sm" variant="secondary" href={i.href} onclick={() => go(i)}>
+				<Button
+					size="sm"
+					variant="secondary"
+					href={i.href}
+					onclick={(e: MouseEvent) => void go(e, i)}
+				>
 					{i.action}
 				</Button>
 			{/if}
@@ -66,32 +79,20 @@
 
 {#if !away}
 	<div class="week {extra}" out:leave>
-		<Card
-			sem="get-set-up"
-			title="Your first week"
-			figure="{count} of {WEEK_ITEMS.length}"
-			pad="flush"
-		>
+		<Card sem="get-set-up" title="Your first week" figure="{count} of {items.length}" pad="flush">
 			<div class="wk-body">
 				{#if open}
 					<ol id="week-steps">
-						{#each WEEK_ITEMS as i, n (i.id)}
+						{#each items as i, n (i.id)}
 							{@render row(i, n)}
 						{/each}
 					</ol>
 				{:else if next}
 					<ol id="week-steps">
-						{@render row(next, WEEK_ITEMS.indexOf(next))}
+						{@render row(next, items.indexOf(next))}
 					</ol>
 				{/if}
-				<SegMeter
-					value={count}
-					max={WEEK_ITEMS.length}
-					label="First week"
-					unit="done"
-					thin
-					hideLabel
-				/>
+				<SegMeter value={count} max={items.length} label="First week" unit="done" thin hideLabel />
 				<div class="fold">
 					<Button
 						size="sm"
@@ -100,7 +101,7 @@
 						aria-controls="week-steps"
 						onclick={() => (open = !open)}
 					>
-						{open ? 'Hide steps' : `Show all ${WEEK_ITEMS.length} steps`}
+						{open ? 'Hide steps' : `Show all ${items.length} steps`}
 					</Button>
 					<Button size="sm" variant="quiet" onclick={notNow}>Not now</Button>
 				</div>
