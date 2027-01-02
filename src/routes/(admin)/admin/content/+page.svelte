@@ -38,7 +38,7 @@
 
 	// The search is in the address when an editor's back link returns to it.
 	let q = $state(untrack(() => page.url.searchParams.get('q') ?? ''));
-	let said = $state(0);
+	let said = $state<number | null>(0);
 	let status = $state<RowState | ''>('');
 
 	const sems: Record<string, string> = {
@@ -129,7 +129,11 @@
 		]}
 		{applied}
 		onclear={clear}
-		count={applied.length ? `${count} of ${total}` : undefined}
+		count={applied.length
+			? count || !said
+				? `${count} of ${total}`
+				: `${said} on the pages`
+			: undefined}
 	/>
 
 	{#if page.data.canEditPages && !status}<WordsOnPages {q} bind:count={said} />{/if}
@@ -140,7 +144,7 @@
 		{:else}
 			<WordGroups groups={shown} searching={Boolean(q.trim())} detail={ofKind} {sems} />
 		{/if}
-	{:else if !said}
+	{:else if said === 0}
 		<EmptyState title="Nothing matches" icon="search">
 			Try other words, or clear the filters to see everything you can change.
 		</EmptyState>

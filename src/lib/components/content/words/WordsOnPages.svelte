@@ -6,10 +6,18 @@
 	import { withFrom } from '#lib/back-link.js';
 	import type { Found } from '#lib/blocks/find.js';
 
-	let { q, count = $bindable(0) }: { q: string; count?: number } = $props();
+	let {
+		q,
+		count = $bindable(0)
+	}: {
+		q: string;
+		/** How many it found; null while it is still looking, so nobody reads "Nothing matches" too soon. */
+		count?: number | null;
+	} = $props();
 
 	const NONE: { hits: Found[]; more: number } = { hits: [], more: 0 };
 	let found = $state.raw(NONE);
+	let looking = $state(false);
 	const words = $derived(q.trim());
 	// The way back from the editor: this page, with the search still in it.
 	const back = $derived(`/admin/content?q=${encodeURIComponent(words)}`);
@@ -18,8 +26,10 @@
 		const ask = words;
 		if (ask.length < 3) {
 			found = NONE;
+			looking = false;
 			return;
 		}
+		looking = true;
 		const stop = new AbortController();
 		// A moment after the last letter, so a word being typed is asked for once.
 		const wait = setTimeout(async () => {
@@ -27,10 +37,13 @@
 				const r = await fetch(`/admin/pages/find?q=${encodeURIComponent(ask)}`, {
 					signal: stop.signal
 				});
-				if (r.ok) found = await r.json();
+				found = r.ok ? await r.json() : NONE;
 			} catch {
 				// Offline, or they typed on: the list below still answers.
+				if (stop.signal.aborted) return;
+				found = NONE;
 			}
+			looking = false;
 		}, 250);
 		return () => {
 			clearTimeout(wait);
@@ -38,7 +51,7 @@
 		};
 	});
 	$effect(() => {
-		count = found.hits.length;
+		count = found.hits.length || (looking ? null : 0);
 	});
 </script>
 
