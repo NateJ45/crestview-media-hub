@@ -173,6 +173,16 @@ export function enquiryJobLine(e: {
 	return e.sunday ? `${words}, to shadow ${sundayWords(e.sunday)}` : words;
 }
 
+/** The parts of it a reply's first line says. "Not sure yet" is no job to thank somebody for. */
+export const askedParts = (e: {
+	job: EnquiryJob | string;
+	jobs?: readonly string[];
+	sunday?: string | null;
+}) => ({
+	jobs: e.job === 'any' ? '' : jobListWords(e.jobs?.length ? e.jobs : [e.job]),
+	sunday: e.sunday ? sundayWords(e.sunday) : ''
+});
+
 /** The form's job keys as the Training tab's (`TRAINING_JOBS`); band jobs and "Not sure yet" have none. */
 const TRAINING_OF: Partial<Record<EnquiryJob, string>> = {
 	sound: 'sound',
@@ -499,13 +509,17 @@ export async function setEnquiryStatus(
 	const at = status === 'new' ? null : now.toISOString();
 	const found = await db.prepare(`SELECT id FROM enquiries WHERE id = ?`).bind(id).first();
 	if (!found) return false;
+	// Somebody further along stays there; else who moved them and when is kept, as on the page.
+	const stays = `?1 = 'contacted' AND stage NOT IN ('new', 'closed')`;
 	await db
 		.prepare(
 			`UPDATE enquiries SET status = ?1, handled_by = ?2, handled_at = ?3,
-				stage = CASE WHEN ?1 = 'contacted' AND stage NOT IN ('new', 'closed') THEN stage ELSE ?1 END
+				stage_changed_by = CASE WHEN ${stays} THEN stage_changed_by ELSE ?5 END,
+				stage_changed_at = CASE WHEN ${stays} THEN stage_changed_at ELSE ?6 END,
+				stage = CASE WHEN ${stays} THEN stage ELSE ?1 END
 			 WHERE id = ?4`
 		)
-		.bind(status, handled, at, id)
+		.bind(status, handled, at, id, who, now.toISOString())
 		.run();
 	return true;
 }
@@ -550,11 +564,11 @@ export async function moveEnquiry(
 ): Promise<MoveOutcome> {
 	const id = Number(input.id);
 	if (!Number.isInteger(id) || id <= 0)
-		return { ok: false, status: 400, message: 'No enquiry given.' };
+		return { ok: false, status: 400, message: 'No sign-up given.' };
 	if (!isEnquiryStage(input.stage))
-		return { ok: false, status: 400, message: 'That is not a stage an enquiry can be in.' };
+		return { ok: false, status: 400, message: 'That is not a place a sign-up can be in.' };
 	const moved = await setEnquiryStage(db, id, input.stage, who, now);
-	if (!moved) return { ok: false, status: 404, message: 'That enquiry is not there any more.' };
+	if (!moved) return { ok: false, status: 404, message: 'That sign-up is not there any more.' };
 	await audit(db, who, 'enquiryStage', { id, stage: input.stage });
 	return { ok: true };
 }

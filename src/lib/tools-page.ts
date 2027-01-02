@@ -554,7 +554,7 @@ function hubRows(roles: readonly AnyRole[], flags: TeamFlags, counts: TeamCounts
 	return leaderMenu(roles, { chat: flags.chatOn }).map((l) => ({
 		...l,
 		...(l.id === 'signups'
-			? count(counts.signUps, 'new enquiry', 'new enquiries', '')
+			? count(counts.signUps, 'new sign-up', 'new sign-ups', '')
 			: { value: '', alert: false })
 	}));
 }

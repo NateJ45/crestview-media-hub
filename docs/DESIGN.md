@@ -1448,7 +1448,7 @@ kanban boards; none copied.
   `slideThumb` thumb, `transform-origin: 0 0`) glides from entry to entry and scales to the new
   entry's height over `--dur-move`; without script the link's own border marks it. The wiki layout
   and the lesson page start it with `spyAfterRender`. Reduced motion: the bar moves at once.
-- **Dragged cards lift.** In `StageBoard` (enquiries, Training board) the picked-up card (the
+- **Dragged cards lift.** In `StageBoard` (media requests, Training board) the picked-up card (the
   ghost) tilts 1.5deg, scales to 1.03 and rises from `--e-1` to `--e-3` on `--ease-spring`
   (the shadow is a layer whose opacity fades in). On drop the card in its column takes the ghost's
   place and glides from there (`translate`, `--dur-3`, spring): home again when nothing moved,
@@ -2173,7 +2173,7 @@ Leaders lead from their own team's pages, never a separate leaders' place: your 
 
 ### Creative leaders' desk (2026-12-06)
 
-- One page, two desks: the Creative Schedule and enquiry board draw the AV pages' own components (`../../schedule/+page.svelte`, `../../enquiries/+page.svelte`) with that desk's data. The Schedule reads `data.desk`: on the Creative desk only the Photo and Video columns, an empty one shows "Open" with its cover list, and Standby, Learning, Away and the note are not drawn; on the AV desk Photo and Video are gone. Never fork a page for a desk: pass `desk` and let the page pick its columns.
+- One page, two desks: the Creative Schedule draws the AV page's own component (`../../schedule/+page.svelte`) with that desk's data. It reads `data.desk`: on the Creative desk only the Photo and Video columns, an empty one shows "Open" with its cover list, and Standby, Learning, Away and the note are not drawn; on the AV desk Photo and Video are gone. Never fork a page for a desk: pass `desk` and let the page pick its columns.
 - The Creative rota is a grid of person cards (`AutoGrid`, one `Card` each, id `person-<rota name>` for the Needs you link): facts and marks as one `SplitList` (Email, Sundays, then Photo and Video with `TrainingChip`, the steps under the job's name and a quiet "Mark <next>" beside it, up only), the sign-off with its Sunday, then the person's own cells (2026-12-10: Services and Most a month are read-only rows; a Creative-only person's card has one "Edit" button, also the row menu's first item, opening a `Sheet` like the AV Roster's with ONE Save to `?/wishes` that sends only changed fields with `expected`, a stale or refused answer beside its field with `StaleNote` and "Save again"; Take off the Creative rota stays a quiet button and a menu item). The list leads (2026-12-10): "Add person" is the header action and opens one `Sheet` with both ways in (someone on the AV Roster, someone new for Creative only), closing on a save; `?add=1` opens it on arrival (the empty Rota health card's button). Each card has a row menu (`use:contextMenu`): Mark <job> <next> for each mark it offers, and Take off the Creative rota, the same posts as the card's buttons (`menuAction`). An empty rota says what shows here and offers "Add someone" to a `roster.edit` leader. Creative rota health is the bench as `StatTile`s, then a stacked `Table` with the pace word beside its colour (`PACE_WORDS`, `PACE_TONE`), never red for doing less.
 - "Coming up" on the Creative Schedule is one `ListRow` list, soonest first, each row wearing its kind's tile from `semantics.ts` (schedule, shoots, events).
 
@@ -2494,7 +2494,7 @@ Sundays is the open jobs on the Schedule (`/my/rota?edit=1`), and the next ones 
 "Sign someone off" is the sign-off row in the queue and the Training page; "Here at the booth" and "Who has
 confirmed" are at the top of Rota health (Hub upkeep); "Served last Sunday" and "Thank the team" are on Recap;
 Recent changes are Logs (Hub upkeep); the first-week widget is at the top of Hub settings
-(`/admin/all`); the prayer band is on home (`/my`); "Copy join link" is on People and Enquiries.
+(`/admin/all`); the prayer band is on home (`/my`); "Copy join link" is on People and Sign-ups.
 
 **First-week widget** (`CoordinatorWeekCard`, pattern from Monarch's "Getting started"): a
 slim card at the top of Hub settings (`/admin/all`, moved there 2026-12-14), always folded: the next step not done with its one
@@ -2561,7 +2561,7 @@ itself once it has a registry line ("How to add a new editable thing").
 
 ## Which team a page is for (2026-12-11)
 
-AV and Creative each have their own Overview, Sundays, People, Enquiries, Emails and Rota health, and
+AV and Creative each have their own Overview, Sundays, People, Emails and Rota health, and
 Band people is Worship's. For someone in two or more workspaces (`workspaceTeams`) `AdminHeader`
 passes `team` to `PageHeader`, which draws the team's name on its own line over the title (the
 `workspace-*` key as a `StatusChip` `text`: the team's icon, colour and word), and the browser tab
@@ -3132,7 +3132,7 @@ Every email the hub builds comes from `src/lib/server/email-kit.ts`: the sign-in
 - **From 720px** the list is one table-style box (`--sf`, `--ring`, `--r-lg`) with a quiet header row (`--sf2`, `--t-sm`, aria-hidden: Name, Teams, Jobs, Contact) and `--row-list` rows. Header and rows share one column template (`--dir-cols`), so the columns line up: 40px avatar, the person (the name, "You", and a `Badge` for each team they lead, "AV leader", never for Youth; under it anything else they are, "Editor", and the "what I do" note, whole), their teams in words ("AV, Creative"), and EVERY job as a pill (no "+n"; a long list wraps inside its cell). The header's word Jobs carries the key beside it, "Trained" filled and "Learning" dashed, in no job's colour (2027-01-02: a new leader could not tell what the dashes meant). From 1024px a fourth column holds `IconButton`s for Email and Call, only where the person shares them. The name is the row's link and its `::after` covers the row, so a press anywhere opens the profile while the contact buttons stay their own; hover is `--sf2`, the open person's row `--accbg`. The toolbar is ONE line from 1024px: the name box (12 to 16rem) and the team menu beside it.
 - **Below 720px** the same rows are the phone list (`--row-phone`, a hairline between: 40px avatar, name, the same line under it, the whole row one link). Jobs stand under the name in words, all of them, trained first: "Sound, Stream · learning Lights" (`jobLine`, 2027-01-02; the short chips it replaces said "PP" and "+1"). With no jobs the line is their team, and "no jobs yet" where that team has a job list (`needsJobs`). The filter is one `ViewMenu`, "Team", at every width (Everyone, then each team with anyone on it, with how many; `filterPeople`; the tour's `directory-filters` anchor is on it), held in `?team=`. Nothing matching draws `EmptyState kind="filtered"`, whose button clears the team and the name box. While your own card is only an initial, your own row has a link under your name, "Add a picture and a line about you" (the tour's `my-profile-prompt`): never a strip that pushes the list down (2027-01-02).
 - **Filters and Add person** (2026-12-19): a `FilterBar` (name box, then Team, Job and Status; one "Filter (n)" button and Sheet on a phone). "Add person" opens the sheet itself for a leader with one team to add to (`PageHeader primary`: filled at the right, by the thumb on a phone; 2027-01-02), and that sheet ends with "Somebody for another team?" and who to ask. With several teams it is an outline `Menu` at the right of the title, one line per team, each opening its sheet in place; on a phone it is the title's "More" ("Add to: Creative team"). It goes while a team is picked, because the card has it. Reference: Planning Center's People screen (filters over the list, one add button at the top right), for placement only.
-- **The team card** (`profile/TeamCard`, 2026-12-19) sits between the toolbar and the people while a team is picked: the team's name ("AV team") with who leads it under it, "Led by Morgan and Casey", each name a link to that person's panel ("No leader yet. Choose a leader" for whoever may choose one, `mayDo(…, 'leads')`; nothing for Youth; 2027-01-02), then its jobs (for whoever may say who can do them, each job is a `Chip` link with its icon and how many are trained, which opens its panel, and "Add a job" is a `QuickEdit` with only a name to type; 2027-01-01; whoever keeps one team's jobs also has a quiet "Add a job" in the page's header on Everyone, `?team=<team>&newjob=1`, which leads here with that box open, 2027-01-02), then, under a hairline, the "Different people at each service" `Switch` with one line saying what it does now. Same order for every team; a line with nothing to say or not theirs to change is left out, and so is a card with nothing but the name (Youth, for its leaders). **Adding a person is one button in one place** (2027-01-02): "Add person" in the page's header (docked by the thumb on a phone) on Everyone, on a team and on AV's Scheduling; with a team picked it adds to that team, with none and more than one way it is a menu. It opens a `Sheet` (next point); "Take off the ... team" is at the foot of the person's profile and asks once more in place. Patterns: Bonsai and Sprig on Mobbin (one name box, the add button level with it), Klaviyo (a side sheet for adding to a team).
+- **The team card** (`profile/TeamCard`, 2026-12-19) sits between the toolbar and the people while a team is picked: the team's name ("AV team") with who leads it under it, "Led by Morgan and Casey", each name a link to that person's panel ("No leader yet. Choose a leader" for whoever may choose one, `mayDo(…, 'leads')`; nothing for Youth, whose leaders the page's data does not name either; 2027-01-02), then its jobs (for whoever may say who can do them, each job is a `Chip` link with its icon and how many are trained, which opens its panel, and "Add a job" is a `QuickEdit` with only a name to type; 2027-01-01; whoever keeps one team's jobs also has a quiet "Add a job" in the page's header on Everyone, `?team=<team>&newjob=1`, which leads here with that box open, 2027-01-02), then, under a hairline, the "Different people at each service" `Switch` with one line saying what it does now. Same order for every team; a line with nothing to say or not theirs to change is left out, and so is a card with nothing but the name (Youth, for its leaders). **Adding a person is one button in one place** (2027-01-02): "Add person" in the page's header (docked by the thumb on a phone) on Everyone, on a team and on AV's Scheduling; with a team picked it adds to that team, with none and more than one way it is a menu. It opens a `Sheet` (next point); "Take off the ... team" is at the foot of the person's profile and asks once more in place. Patterns: Bonsai and Sprig on Mobbin (one name box, the add button level with it), Klaviyo (a side sheet for adding to a team).
 - **Add a person to AV** (`profile/AddPerson`, 2027-01-02) is one right-hand `Sheet` and one save, wherever it is opened from: Name (the hint says what the schedule will call them, and why when it is not the first name alone: `scheduleName`, the rule the save uses too), Email, then the same rows as the person's own panel (`QuickRows`), which here fill the form and save with it: "What can they do?" with Not yet, Learning or Trained for each job, and "On the schedule", Yes to begin with, with one sentence saying what that means for them. Beside the button stands what is still missing, then what the press will do ("They go on the schedule."). Somebody who may be the same person is offered under the box it is about ("Open Robin Example"), and so is whoever already has the address, by name. A sign-up opens it filled in, its jobs at Learning. Saved, the sheet closes and the new person's panel opens, with a toast saying what they can do; left off the schedule, the toast carries "Put Robin on the schedule". Patterns: Searchable and Toggl on Mobbin (what a person does is chosen while adding them), Planning Center (a name, then positions).
 - **Add a person to any other team** (`profile/AddToTeam`, 2027-01-02) is one name box: whoever is in the hub already shows under it as it is typed, each with "Add", and only somebody new needs the email box too. Saved, their panel opens.
 - **Not on the schedule** (2027-01-02): somebody on the list but on no team and not on the schedule is in no plain list. Whoever reads the whole list (`rota.read`) finds them by typing their name, with the Status "Not on the schedule", or from the one line under the list ("2 people are on the list but not on the schedule. Show them all"), and their row says so.
@@ -4402,7 +4402,7 @@ Since 2026-12-11 the Welcome panel is gone: a newcomer's welcome is the one "Get
 - **Welcome panel** (`team/WelcomePanel`): leads `/my` while someone is new. Full width above the two columns. From 58rem of panel width: your day and your job paths side by side, Get set up in its own 20 to 24rem column; below that, one column in that order. Cards: first Sunday (the day, buddy, coordinators with the shared `Avatar`, and the one primary button, the pack) and one per job with its first three steps (icon, words, a "Done" / "To do" badge). With no Sunday on the rota the empty ticket, the empty list and "Your year" are not drawn. It rises in and out (fade only under reduced motion).
 - **Notes** (retired 2026-12-15 with the old module home: `FirstSundayNotes` is deleted; "Home, the calm page" replaced the page).
 - **First Sunday pack** (`/my/first-sunday`): a reading page, `PageAside first measure="52rem"`; the aside holds your day, buddy, who to ask and the actions. Parts are one card each with an icon and heading (`team/PackParts`), two up when there is room.
-- **Board checklist** (`admin/EnquiryTodo`): three rows on a Tried or Joined card; tick or clock icon, words, and a spoken ", done" / ", to do". On a phone (under 720px) the card shows one line instead ("Still to do: day, buddy", or "All set") and the full list is in the panel; the Roster step links to "Add them on the Roster page" (`/admin/roster?from=<enquiry id>`). The enquiries header on a phone keeps an info icon and a More menu holding "Copy join link".
+- **What is left to do** (`admin/EnquiryTodo`): three rows in the panel of a sign-up that tried a Sunday or joined; tick or clock icon, words, and a spoken ", done" / ", to do". Their row in the list has one line of it ("Still to do: day, buddy", or "All set").
 - **Feedback sheet** (`feedback/FeedbackSheet`, one in `AppShell`): a `Sheet` opened from the name menu or More. Kinds are three choice chips (`ChipRow` + `Chip`: icon, word, tick when chosen, wrapping at 320px). Under the message one 13px line says "The leaders read this. It is not shared with the team." Send (primary, tied to the form by `form="feedback-form"`) and Cancel sit in the Sheet footer, docked above the keyboard; the toast reads "Sent. A leader will see it on their board." Words stay until sent.
 
 ## Page templates
@@ -4432,8 +4432,8 @@ Video cells (the panel has all of them).
 **Overview** (`/admin`): see "Dashboard grid". The queue is the one place that links to places
 the menu also offers, because each row goes to the thing that needs doing.
 
-**One primary per coordinator page:** Schedule "Fill the next gap" (opens that Sunday), People and
-Enquiries "Copy join link" (`JoinLink`), Training "Sign off a Sunday" (the board), a person's page
+**One primary per coordinator page:** Schedule "Fill the next gap" (opens that Sunday), People "Add
+person", Sign-ups the Reply of whoever has waited longest (`JoinLink` is beside the title, secondary), Training "Sign off a Sunday" (the board), a person's page
 "Sign off the next step" in the header (it opens the one sign-off sheet; later steps have a quiet "Sign off"; "Email <name>" is secondary).
 
 **People** (`/my/team/people?team=av&view=roster`, "Scheduling"): one `DataTable`, a row per person with their
@@ -4442,12 +4442,34 @@ their page (profile, learning path, sign-off). Phone rows are the name and the j
 **Training** (`/my/learn/team`): the Table, Board, Courses switch under the tabs; the table is the
 work, so the numbers follow it (on top from 1280px, `s-first`).
 
-**Sign-ups** (`/admin/enquiries`): each board is a `StageBoard` (New to Joined, a folded "Not going ahead"); any
-stage to any stage, nothing deleted or emailed; contact details only in the card's `DetailPanel`.
-The board is `fit` (2026-12-05): the stages share the width and "Not going ahead" folds to a rail;
-below 1024px it shows one stage at a time. The panel carries the next move in its footer ("Move to
-Contacted", a quiet "Not going ahead", or "Move back to New" on a closed one): the same move the
-card menu makes, the panel follows the card, and a refusal shows in the panel in its own words.
+**Sign-ups list** (`/admin/enquiries`, `admin/SignupList`, 2027-01-02, in place of the five-column
+board): one list of everybody who signed up for a team this leader answers for. A sign-up is a person
+waiting, so "Waiting for an answer" comes first with the longest wait on top, and every row says how
+long in words ("Waiting since Sunday", `sinceWords`). Then "Answered"; whoever joined or is not going
+ahead is folded. A row is the name (it opens the panel), what they signed up for, what they asked, and
+at most two buttons: **Reply** and **Add to the team**. Only the first row's Reply is filled, and once
+it is pressed "I sent it" is the filled one. From 1024px the buttons of every row start in one line
+(the rows share the list's columns); on a phone the row's menu stands by the name.
+
+- **Reply** is a link that opens the leader's own email (messages, for a phone number) with a note
+  started: a greeting, who is writing, what they signed up for and what they asked (`replyLink`).
+  The hub sends nothing and cannot see whether it went, so the row asks "Did you send it?"
+  (`SignupSent`): "I sent it" moves them to Answered, with Undo. Where no mail app opens, the same
+  strip copies their address or the note.
+- **Add to the team** opens the People page's own add form with their answers filled in; saving it
+  says Joined by itself. A band or choir sign-up is added from its panel (`BringIn`).
+- Every other place somebody can get to is in the row's menu, the right-click menu and the panel's
+  "Change where they are", in the same words (`MOVES`). Any place to any place, at once, with Undo;
+  nothing is emailed or deleted.
+- The address or number is shown only in the panel (`EnquiryPanel`), never in the list.
+- With more than one team, each row names its team and a `ViewMenu` narrows the list (`?team=`; an
+  old `?view=band` picks the band and the choir). A team nobody leads says "(no leader yet)".
+- Whoever waits on a team this leader does not read is a line with a number and a name, never who it
+  is: "1 for Worship is with Jordan.", with "Write to Jordan" beside it.
+- Whoever leads a team a sign-up is for answers it (`mayAnswer`). A pastor reads along, on a team of
+  their own or not: no Reply, no Add and no moves are drawn, and the panel says who answers.
+- After a move the keyboard goes on from the person's name in its new place.
+
 **Training board** (`/my/learn/team`): one job at a time; cards move only up, after a
 "writes to the rota Sheet" dialog, through the existing Sunday sign-off (`boardMove`).
 
@@ -4785,7 +4807,7 @@ under reduced motion. Row heights and type are the density tokens, so Large and 
   the Roles table (several grants a row, with Undo), safeguarding and under-18 screens, and
   lists whose rows are only a link.
 - Boards, through `StageBoard`'s `cardmenu`: the page gives "Open" and the board adds its
-  "Move to ..." list (Try a Sunday enquiries, media requests, the Training board, the social
+  "Move to ..." list (media requests, the Training board, the social
   desk and its phone day list). Touch keeps the board's own long press, which drags.
 - A notification in the inbox: open, new tab, copy link, its own answer buttons ("I'll be
   there", "Yes, I can" and "No", through the same `runAction`), Mark as read while it is unread.
@@ -5518,7 +5540,7 @@ People, Events and Gear follow the calm test: one lead element, one list, one so
 - **An empty job** reads "Open" wherever it is a chip, a lamp or a face: `ui/Avatar open` draws a dashed disc with a dash, never a question mark.
 - **Recap and the leaders' index** (same pass). `/admin/recap` leads with its own subject: the Sunday chips, then that Sunday's recap; "This week" and "Worth a look" follow it. "Worth a look" never repeats a line word for word: people with the same month, count and reason share one counted row ("2 people are down for 3 in December", `heavyRows`, still never a name). "Watching online" is a short optional number field, and "Share it" is as tall as its own words and stays in view beside a long recap. `/admin/all` packs its cards down the columns (`AutoGrid pack`: CSS columns, for cards of very different heights), so a short group leaves no hole under it.
 - **Swap decision** (`admin/SwapDecision.svelte`): the two moves, "Agreed 2 days ago. Lapses Sun, Dec 13.", the note that approving changes both Sundays in the Sheet and emails nobody, then Approve and "Keep as it is" in the footer. "Keep as it is" toasts "Left as it was. Both of them can see that." with **Bring it back** (two minutes, the same leader, `reopenSwap`). A half-written swap links to both Sundays in the Schedule instead.
-- **Fault and enquiry rows**: a stopping fault opens its words, who reported it (first name) and the three-state control (`gear/FaultState`: New, Looking into it, Fixed, an icon and a word each, Undo in the toast; never red or green). A new enquiry opens what they want to try, how to reach them and "Answered" (moves it to Contacted, Undo puts it back).
+- **Fault and sign-up rows**: a stopping fault opens its words, who reported it (first name) and the three-state control (`gear/FaultState`: New, Looking into it, Fixed, an icon and a word each, Undo in the toast; never red or green). A new sign-up (`admin/SignupAnswer`, fetched when there is one) opens the same facts as its panel on Sign-ups (`SignupFacts`), Reply (the same link and "Did you send it?" as the Sign-ups list, and while that is asked its "I sent it" is the one filled button) and "They have an answer" (Undo puts them back); whoever only reads is told who answers instead.
 - **Schedule**: each Sunday carries its counts (needed, confirmed, not yet) and an unfilled job is a "Needed" chip. Phones already show one card per Sunday, no sideways scroll.
 - **Person page**: replaced on 2026-12-01 by the record layout (see "Record pages"). Training at a glance still labels its two numbers: "Path" is steps ticked in the hub, "Sheet" is the Training tab.
 - **Gear list**: one inventory table (see "Gear and panic cards"); Needs attention and Due soon are chips over it; the state lamp is on every row. A gear page with no linked help card or guide shows the ones for its job (titled "<Job> help cards") and the guides those cards point at.
@@ -5608,13 +5630,12 @@ Patterns borrowed from a commercial church dashboard (patterns only).
 
 - **One editor frame** (`content/EditorFrame`): every content editor puts the writing in the main column and a side column in view: the Details inspector (see "Editor action bar"), Sharing (a `SharePanel`, where there is a link) and the Preview card where the screen has one. The saved words live in the action bar. Side by side from 1100px; below that the side column folds under the main one. The guide editor passes `wide` while it shows Markdown with the preview beside it, so its side column waits for 1536px. `TwoColumns` now splits by its own width (a container query), so the page editor's two columns still fit beside the side column.
 - **Share panel** (`SharePanel`): the address in words, Copy link, and a QR code drawn in the page by `#lib/qr` (the encoder the gear stickers use; no service, no dependency). `secret` is for a private link (the calendar feed): the address stays hidden until "Show the address", and the panel says it is yours alone. On a guide it sits in the page aside, and in a Sheet from "Share" when the aside is folded.
-- **Sign-up steps** (`admin/SignupSteps`): a read-only Sheet on `/admin/enquiries` listing what really happens to a Try a Sunday enquiry and whether the email step is on (no Sheet connected means it is off). It names no address.
+- **Sign-up steps** (`admin/SignupSteps`): a read-only Sheet on `/admin/enquiries` with the five things that happen when somebody signs up, and whether the email step is on (a local copy has no sender). It names no address.
 - **Roles**: each row says when the person last signed in ("Not yet" for nobody), and people who have never signed in are their own table.
 
 ## Boards and the stats header (fix-s3-boards, 2026-11-30)
 
-- **Board bar** (`admin/BoardBar`): a meter with words above a board ("7 of 12 joined or closed" on Enquiries, "4 of 11 trained" per job on Training), counted from the cards as the screen shows them (`StageBoard` `onshown`), so a move updates it at once. Each column carries one quiet `hint` line saying what the step means.
-- **Mine** (Enquiries only, `StageBoard` `filter`): cards you last moved (`stage_changed_by`); a card has no other owner. The Training board has no owner of a card, so it has no Mine.
+- **Board bar** (`admin/BoardBar`): a meter with words above a board ("4 of 11 trained" per job on Training), counted from the cards as the screen shows them (`StageBoard` `onshown`), so a move updates it at once. Each column carries one quiet `hint` line saying what the step means.
 - **Stats header** (`/admin/report`, `report-tiles.ts`): up to three tiles per view, each a value, a word and the change on the period of the same length before it, in words ("up 3 since the 30 days before"; readings on one day say "since 30 days ago"). No arrows, no red or green. Compared only when the counting reaches back that far, else the tile says what it counts. `countByPeriod` (`server/report-data.ts`) is the one added query.
 - **Who has passed** (the course grid, `/my/learn/team?view=passed`) is linked from the Courses kind of Academy editing, for people who may read it.
 
@@ -5928,7 +5949,7 @@ message words (`src/lib/push-rules.ts`).
 - The seat's pick list is a `Sheet`: people who play the position first with their level in words, then the rest; warning words are `StatusChip state="state-check"` beside the name (amber, never red), shown on a held seat too. Nothing blocks a save. After a save a receipt line carries Undo, the same guarded write the other way.
 - Colour is always beside a word. "Open", "Not marked as playing this" and the rest are plain sentences; no red for an empty seat. Picks from references: Square's schedule (people against days with an open-shifts row), incident.io's schedule (a cover row above the grid), Mobbin; the local catalogue held nothing for rotas.
 
-- Sign-ups (step 6; a view of the Sign-ups page since 2026-12-19): "Band and choir" (`/admin/enquiries?view=band`, `band.enquiries`), is the AV enquiries board page itself fed the band sign-ups only (the same trick as the Creative board): same stages, cards and detail panel, no new pattern; the Try form's "Worship band" group reuses the existing choice tiles (`music` icon, the accent hue, a word on every tile) and always shows (2026-12-09), as the "Worship" group of the team-scoped form (below, "Teams block and the three-team front door").
+- Sign-ups (step 6): the band's and the choir's are rows of the one "Sign-ups list" (above) for whoever has `band.enquiries`; the Try form's "Worship band" group reuses the existing choice tiles (`music` icon, the accent hue, a word on every tile) and always shows (2026-12-09), as the "Worship" group of the team-scoped form (below, "Teams block and the three-team front door").
 
 - Choir (2026-12-09; a tab of the People page's Worship team since 2026-12-19): "Choir" (`/my/team/people?team=worship&view=choir`, `choir.manage`), built from `ui` parts only: one `Card` with a select to add someone (opaque keys, first name and last initial) and one small `Card` per person with a quiet "Take off the choir list" button, in an `AutoGrid`. No rota, no seats, nothing red; an empty list is an `EmptyState`. It never shows an address. Check it at 320px like the other Band views.
 

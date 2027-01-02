@@ -60,9 +60,9 @@ function fillOf(i: Row, mayFill: (slot: string) => boolean): HomeFillJob | undef
 }
 
 /**
- * The first few rows. An open job this leader may fill (`mayFill`) is settled beside the row; any
- * other row settled in place on the queue (`decide`) opens the queue, where its decision is; every
- * other row opens the page that settles it. The one row for every later Sunday opens the Services
+ * The first few rows. An open job this leader may fill (`mayFill`) is settled beside the row; a new
+ * sign-up opens that person on Sign-ups, where Reply is; any other row settled in place on the queue
+ * (`decide`) opens the queue, where its decision is; every other row opens the page that settles it. The one row for every later Sunday opens the Services
  * list, where each open job is on its own date.
  */
 export function homeNeedRows(
@@ -75,12 +75,13 @@ export function homeNeedRows(
 		rows: items.slice(0, max).map((i) => {
 			const later = i.id === 'open:later';
 			const fill = fillOf(i, mayFill);
+			const onQueue = i.decide && i.decide !== 'enquiry';
 			return {
 				id: i.id,
 				title: i.title,
 				detail: later ? 'Each one is on its own date in Services.' : i.detail,
 				action: rowAction(i),
-				href: later ? MANY_WEEKS_HREF : i.decide ? queue : i.href,
+				href: later ? MANY_WEEKS_HREF : onQueue ? queue : i.href,
 				...(fill ? { fill } : {})
 			};
 		}),

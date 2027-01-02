@@ -27,7 +27,13 @@ import { swapsForAdmin, type AdminSwap } from './swaps.js';
 import { signOffsWaiting } from './training-paths.js';
 import { can, type AnyRole, type LeaderTeam } from '#lib/capabilities.js';
 import { asksForQueue, reportsForQueue, type ChatViewer } from './chat.js';
-import { enquiryJobLine, enquiryTeams, newEnquiries, type Enquiry } from './enquiries.js';
+import {
+	askedParts,
+	enquiryJobLine,
+	enquiryTeams,
+	newEnquiries,
+	type Enquiry
+} from './enquiries.js';
 import { eventsForQueue } from './events.js';
 import { countNewFeedback } from './feedback.js';
 import { newRequestsForQueue } from './media-requests.js';
@@ -69,6 +75,8 @@ export interface CreativeDesk {
 		name: string;
 		contact: string;
 		job: string;
+		asked: ReturnType<typeof askedParts>;
+		team: 'creative';
 		question: string | null;
 		when: string;
 		emailed: Enquiry['notify'];
@@ -212,6 +220,8 @@ export async function creativeDesk(
 			name: e.name,
 			contact: e.contact,
 			job: enquiryJobLine(e),
+			asked: askedParts(e),
+			team: 'creative' as const,
 			question: e.question,
 			when: e.createdAt,
 			emailed: e.notify
@@ -247,7 +257,8 @@ function creativeWeeks(gaps: GapSlot[]): WeekGroup[] {
  * Creative ones (Schedule, People, Enquiries), never an AV page a Creative-only lead cannot open.
  */
 export function creativeHref(i: Pick<QueueItem, 'key' | 'href'>): string {
-	if (i.href.startsWith('/admin/enquiries')) return '/admin/enquiries?team=creative';
+	// A row for one person opens that person; the page shows a Creative leader only Creative's.
+	if (i.href === '/admin/enquiries') return '/admin/enquiries?team=creative';
 	if (i.key === 'signoffs') {
 		const m = /^\/admin\/people\/([^/#?]+)/.exec(i.href);
 		return m

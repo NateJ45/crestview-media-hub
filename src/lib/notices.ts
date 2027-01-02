@@ -187,7 +187,7 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	recap: meta('updates', 'fyi', 'calendar', 'acc', 'Your Sunday'),
 	cant: coord('requests', 'answer', 'user', 'warn', 'Needs cover', true),
 	'open-jobs': coord('schedule', 'heads', 'calendar', 'warn', 'Open jobs'),
-	enquiry: coord('requests', 'answer', 'user', 'sound', 'Enquiry'),
+	enquiry: coord('requests', 'answer', 'user', 'sound', 'Sign-up'),
 	'band-signup': meta('requests', 'answer', 'user', 'pp', 'Sign-up'),
 	'email-failed': coord('requests', 'answer', 'alert', 'warn', 'Email not sent', true),
 	signoff: coord('requests', 'answer', 'route', 'cam', 'Sign-off due'),

@@ -13,7 +13,6 @@
 	import MonthCalendar from '#lib/components/home/MonthCalendar.svelte';
 	import NextDate from '#lib/components/home/NextDate.svelte';
 	import QuietCards from '#lib/components/home/QuietCards.svelte';
-	import NeedsYou from '#lib/components/admin/NeedsYou.svelte';
 	import {
 		answerCards,
 		comingUp,
@@ -29,6 +28,8 @@
 
 	let { data }: PageProps = $props();
 	dashBuild();
+	// A worship leader's own list, which only their page brings (+page.ts).
+	const NeedsYou = $derived(data.NeedsYou);
 
 	// Nothing here is the rota's: no Sunday rows, no hand-backs, no cover asks.
 	const input = $derived<HomeIn>({
@@ -94,7 +95,7 @@
 >
 	{#snippet header()}
 		<PageHeader title="{data.hello}, {data.name}" status={line || undefined} />
-		{#if data.needs}
+		{#if data.needs && NeedsYou}
 			<!-- The Worship workspace's Needs you: first for the worship leader, on a phone too. -->
 			<NeedsYou
 				class="needs-first"

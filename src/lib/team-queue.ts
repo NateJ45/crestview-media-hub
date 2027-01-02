@@ -10,7 +10,7 @@ import {
 	FRESH_ENQUIRY_DAYS,
 	PEOPLE_WAITING,
 	QUEUE_TEAM_LABELS,
-	agoWords,
+	signupDetail,
 	rankWaiting,
 	shortAge,
 	type QueueItem,
@@ -34,7 +34,6 @@ export interface WorshipQueueInput {
 /** A band seat is filled on its own service; with no one date, in Many weeks. */
 const seatHref = (date: string) => `/my/schedule/${date}?tab=people`;
 const SWAPS_HREF = '/worship-team/band';
-const SIGNUPS_HREF = '/admin/enquiries?view=band';
 
 /** The Worship workspace's Needs you, most urgent first, people waiting before checks. */
 export function worshipQueue(q: WorshipQueueInput): QueueItem[] {
@@ -88,24 +87,20 @@ export function worshipQueue(q: WorshipQueueInput): QueueItem[] {
 		});
 	}
 	for (const e of q.signups) {
-		const age = agoWords(e.when, now);
 		const t = Date.parse(e.when);
 		out.push({
 			key: 'band-signups',
 			id: `band-signups:${e.id}`,
 			ref: e.id,
-			kind: 'Enquiry',
+			kind: 'Sign-up',
 			// A new sign-up sits in the top group for its first days, as on the Leaders desks.
 			when: Number.isFinite(t) && now - t < FRESH_ENQUIRY_DAYS * 86_400_000 ? 'today' : 'later',
 			waiting: true,
 			decide: null,
 			ago: shortAge(e.when, now),
-			title: `${e.name} asked to join the band`,
-			detail: [e.job, age ? age.charAt(0).toUpperCase() + age.slice(1) : '']
-				.filter(Boolean)
-				.join('. ')
-				.concat('.'),
-			href: SIGNUPS_HREF,
+			title: `${e.name} signed up`,
+			detail: signupDetail(e, now),
+			href: `/admin/enquiries?open=${encodeURIComponent(e.id)}`,
 			icon: 'mail'
 		});
 	}

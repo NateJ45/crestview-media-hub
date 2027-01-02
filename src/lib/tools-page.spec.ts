@@ -145,7 +145,7 @@ describe('Leading this team', () => {
 	it('shows each leader row with its state', () => {
 		const p = page(['volunteer', 'admin']);
 		const av = p.views.find((v) => v.team === 'av')!;
-		expect(p.hub.find((r) => r.id === 'signups')?.value).toBe('3 new enquiries');
+		expect(p.hub.find((r) => r.id === 'signups')?.value).toBe('3 new sign-ups');
 		expect(av.lead?.find((r) => r.id === 'training')?.value).toBe('5 learning');
 	});
 

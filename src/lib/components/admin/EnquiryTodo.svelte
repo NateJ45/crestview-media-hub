@@ -19,9 +19,9 @@
 	// What a leader still has to do once someone has tried or joined: add them to the Roster, set
 	// their first Sunday, pick a buddy. Each ticks itself when the hub can see it (newcomer.ts
 	// enquiryTodos). Words and icons, never colour alone. `links` (the panel) adds the way to each
-	// step: "Add <name> to the Roster" opens Add someone already filled from this enquiry (only its
-	// number is in the address), and once they are on the Roster the day, job and buddy pickers open
-	// here, posting to the person page's own action (package 6 of docs/flow-audit/PLAN.md).
+	// step: "Add <name> to the team" opens the add form already filled in (`addHref`; null for who may
+	// not add), and once they are on the schedule the day, job and buddy pickers open here, posting to
+	// the person page's own action (package 6 of docs/flow-audit/PLAN.md).
 	import Icon from '../Icon.svelte';
 	import { Button } from '../ui/index.js';
 	import FirstSundayPlan from './FirstSundayPlan.svelte';
@@ -34,6 +34,7 @@
 		links = false,
 		enquiryId = '',
 		name = '',
+		addHref = null,
 		plan = null,
 		suggested = null,
 		firstSunday = null
@@ -43,18 +44,13 @@
 		enquiryId?: string;
 		/** Their name as they typed it; the link uses the first word. */
 		name?: string;
+		addHref?: string | null;
 		plan?: ShadowPlan | null;
 		suggested?: string | null;
 		firstSunday?: { days: string[]; onRota: string[] } | null;
 	} = $props();
 
 	const first = $derived(name.trim().split(/\s+/)[0] || 'them');
-	const rosterHref = $derived(
-		enquiryId
-			? `/my/team/people?team=av&from=${encodeURIComponent(enquiryId)}`
-			: '/my/team/people?team=av&view=roster'
-	);
-
 	const person = $derived(todo.rota ? `/admin/people/${encodeURIComponent(todo.rota)}` : '');
 	const steps = $derived([
 		{ key: 'roster', label: 'On the schedule', done: todo.roster },
@@ -82,8 +78,9 @@
 	{#if links}
 		<p class="how">
 			{#if !todo.rota}
-				<a href={rosterHref}>Add {first} to the team</a>: their name, email and the job they ticked
-				are filled in for you. This ticks itself once they are on the schedule with an email.
+				{#if addHref}<a href={addHref}>Add {first} to the team</a>: their name, email and the jobs
+					they picked are filled in for you.{/if}
+				This ticks itself once they are on the schedule with an email.
 			{:else}
 				Matched to <a href={person}>{todo.rota}</a>{todo.byName
 					? ' by name only, so check it is the same person'
