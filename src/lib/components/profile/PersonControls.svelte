@@ -8,9 +8,10 @@
 	import { untrack } from 'svelte';
 	import {
 		Button,
-		IconTile,
 		QuickEdit,
 		QuickPick,
+		QuickRow,
+		QuickRows,
 		QuickSelect,
 		Switch
 	} from '#lib/components/ui/index.js';
@@ -191,59 +192,60 @@
 </script>
 
 {#each edit.teams as t (t.team)}
-	<section aria-labelledby="{uid}-{t.team}">
-		<h3 id="{uid}-{t.team}">{t.label} jobs</h3>
-		<ul class="rows jobs">
-			{#each t.jobs as j (j.job)}
-				{@const g = progress(j)}
-				<li>
-					<span class="what">
-						<IconTile icon={j.icon} hue={j.hue} size="sm" />
-						<span class="words">
-							<span class="nm">{j.label}</span>
-							{#if g && level(j) === 'Training' && g.total}
-								<span class="sub">
-									{g.done} of {g.total} steps{#if g.next}. Next: {g.next.title}
-										{#if g.next.leader && signOff && g.av}
-											<a href={signOffHref(rota, g.job)}>Sign off</a>
-										{/if}
-									{/if}
-								</span>
-							{/if}
-						</span>
-					</span>
-					<QuickPick
-						options={levels(j)}
-						value={level(j)}
-						label="{first} on {j.label}"
-						busy={busy[jobKey(j)]}
-						onpick={(v) => setLevel(t.team, j, v)}
-					/>
-				</li>
-			{/each}
-		</ul>
-	</section>
+	<QuickRows title="{t.label} jobs">
+		{#each t.jobs as j (j.job)}
+			{@const g = progress(j)}
+			{@const learning = g && level(j) === 'Training' && g.total ? g : null}
+			{#snippet steps()}
+				{#if learning}
+					{learning.done} of {learning.total} steps{#if learning.next}. Next: {learning.next.title}
+						{#if learning.next.leader && signOff && learning.av}
+							<a href={signOffHref(rota, learning.job)}>Sign off</a>
+						{/if}
+					{/if}
+				{/if}
+			{/snippet}
+			<QuickRow
+				label={j.label}
+				tile={{ icon: j.icon, hue: j.hue }}
+				pick
+				sub={learning ? steps : undefined}
+			>
+				<QuickPick
+					options={levels(j)}
+					value={level(j)}
+					label="{first} on {j.label}"
+					busy={busy[jobKey(j)]}
+					onpick={(v) => setLevel(t.team, j, v)}
+				/>
+			</QuickRow>
+		{/each}
+	</QuickRows>
 {/each}
 
 {#if edit.roster || edit.creative !== null}
-	<section aria-labelledby="{uid}-rota">
-		<h3 id="{uid}-rota">Rota</h3>
-		{#if edit.roster && !edit.onList}
-			<p class="sub">Put {first} on the rota to mark which jobs they can do.</p>
-		{/if}
-		<ul class="rows">
-			{#if edit.roster}
-				<li>
-					<span class="nm">Status</span>
-					<QuickPick
-						options={ROSTER_STATUSES.map((v) => ({ value: v, label: v }))}
-						value={leaving ? 'Not on rota' : now('status')}
-						label="{first} on the AV rota"
-						busy={busy.status}
-						onpick={setStatus}
-					/>
+	<QuickRows title="Rota">
+		{#snippet before()}
+			{#if edit.roster && !edit.onList}
+				<p>Put {first} on the rota to mark which jobs they can do.</p>
+			{/if}
+		{/snippet}
+		{#if edit.roster}
+			<QuickRow label="Status">
+				<QuickPick
+					options={ROSTER_STATUSES.map((v) => ({ value: v, label: v }))}
+					value={leaving ? 'Not on rota' : now('status')}
+					label="{first} on the AV rota"
+					busy={busy.status}
+					onpick={setStatus}
+				/>
+				{#snippet below()}
 					{#if leaving}
-						<div class="leave" transition:expand>
+						<div
+							class="leave"
+							transition:expand
+							onintroend={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
+						>
 							<LeftBehind who={first} jobs={edit.holds} off bind:open={openThem} />
 							<div class="acts">
 								<Button type="button" busy={busy.status} busyLabel="Saving" onclick={leave}>
@@ -257,198 +259,133 @@
 							</div>
 						</div>
 					{/if}
-				</li>
-				<li>
-					<span class="nm">Email</span>
-					{#if edit.roster.email === null}
-						<span class="sub">Kept off this panel. The full profile has it.</span>
-					{:else}
-						<QuickEdit
-							type="email"
-							value={now('email')}
-							label="{first}'s email"
-							empty="Add an email"
-							clearable
-							check={emailSlip}
-							onsave={(v) =>
-								setField('email', v, v ? `${first}'s email is saved.` : 'Email removed.')}
-						/>
-					{/if}
-				</li>
-				<li>
-					<label class="nm" for="{uid}-sv">Services</label>
-					<QuickSelect
-						id="{uid}-sv"
-						options={servicesInOrder(edit.choices.services).map((v) => ({
-							value: v,
-							label: servicesLabel(v)
-						}))}
-						value={now('services')}
-						busy={busy.services}
-						onpick={(v) => setField('services', v, `${first}: ${servicesLabel(v).toLowerCase()}.`)}
-					/>
-				</li>
-				<li>
-					<label class="nm" for="{uid}-max">Most Sundays a month</label>
-					<QuickSelect
-						id="{uid}-max"
-						options={maxOptions}
-						value={now('maxPerMonth')}
-						busy={busy.maxPerMonth}
-						onpick={(v) =>
-							setField(
-								'maxPerMonth',
-								v,
-								v ? `${first}: ${v} a month at most.` : `${first}: no monthly limit.`
-							)}
-					/>
-				</li>
-				<li>
-					<span class="nm">Last Sunday</span>
+				{/snippet}
+			</QuickRow>
+			<QuickRow label="Email">
+				{#if edit.roster.email === null}
+					<span class="kept">Kept off this panel. The full profile has it.</span>
+				{:else}
 					<QuickEdit
-						type="date"
-						value={now('until')}
-						shown={now('until') ? fmtDay(now('until')) : undefined}
-						label="{first}'s last Sunday on the rota"
-						empty="No end date"
+						type="email"
+						value={now('email')}
+						label="{first}'s email"
+						empty="Add an email"
 						clearable
+						check={emailSlip}
 						onsave={(v) =>
-							setField(
-								'until',
-								v,
-								v ? `${first} is on the rota until ${fmtDay(v)}.` : `${first} stays on the rota.`
-							)}
+							setField('email', v, v ? `${first}'s email is saved.` : 'Email removed.')}
 					/>
-				</li>
-				<li>
-					<label class="nm" for="{uid}-gets">Gets the rota email</label>
-					<QuickSelect
-						id="{uid}-gets"
-						options={getsOptions}
-						value={now('getsRota')}
-						busy={busy.getsRota}
-						onpick={(v) =>
-							setField(
-								'getsRota',
-								v,
-								v === 'No'
-									? `${first} will not get the rota email.`
-									: v
-										? `${first} always gets the rota email.`
-										: `${first} gets the rota email while on a rota.`
-							)}
-					/>
-				</li>
-			{/if}
-			{#if edit.creative !== null}
-				<li>
-					<span class="nm">Creative rota</span>
-					<Switch
-						box
-						checked={onCreative}
-						label="Creative rota for {first}"
-						disabled={busy.creative}
-						onchange={setCreative}
-					/>
-				</li>
-			{/if}
-		</ul>
-	</section>
+				{/if}
+			</QuickRow>
+			<QuickRow label="Services" id="{uid}-sv">
+				<QuickSelect
+					id="{uid}-sv"
+					options={servicesInOrder(edit.choices.services).map((v) => ({
+						value: v,
+						label: servicesLabel(v)
+					}))}
+					value={now('services')}
+					busy={busy.services}
+					onpick={(v) => setField('services', v, `${first}: ${servicesLabel(v).toLowerCase()}.`)}
+				/>
+			</QuickRow>
+			<QuickRow label="Most Sundays a month" id="{uid}-max">
+				<QuickSelect
+					id="{uid}-max"
+					options={maxOptions}
+					value={now('maxPerMonth')}
+					busy={busy.maxPerMonth}
+					onpick={(v) =>
+						setField(
+							'maxPerMonth',
+							v,
+							v ? `${first}: ${v} a month at most.` : `${first}: no monthly limit.`
+						)}
+				/>
+			</QuickRow>
+			<QuickRow label="Last Sunday">
+				<QuickEdit
+					type="date"
+					value={now('until')}
+					shown={now('until') ? fmtDay(now('until')) : undefined}
+					label="{first}'s last Sunday on the rota"
+					empty="No end date"
+					clearable
+					onsave={(v) =>
+						setField(
+							'until',
+							v,
+							v ? `${first} is on the rota until ${fmtDay(v)}.` : `${first} stays on the rota.`
+						)}
+				/>
+			</QuickRow>
+			<QuickRow label="Gets the rota email" id="{uid}-gets">
+				<QuickSelect
+					id="{uid}-gets"
+					options={getsOptions}
+					value={now('getsRota')}
+					busy={busy.getsRota}
+					onpick={(v) =>
+						setField(
+							'getsRota',
+							v,
+							v === 'No'
+								? `${first} will not get the rota email.`
+								: v
+									? `${first} always gets the rota email.`
+									: `${first} gets the rota email while on a rota.`
+						)}
+				/>
+			</QuickRow>
+		{/if}
+		{#if edit.creative !== null}
+			<QuickRow label="Creative rota">
+				<Switch
+					box
+					checked={onCreative}
+					label="Creative rota for {first}"
+					disabled={busy.creative}
+					onchange={setCreative}
+				/>
+			</QuickRow>
+		{/if}
+	</QuickRows>
 {/if}
 
 {#if edit.access}
-	<section aria-labelledby="{uid}-teams">
-		<h3 id="{uid}-teams">Teams and leading</h3>
-		<ul class="rows">
-			{#each edit.access.teams as t (t.team)}
-				<li>
-					<span class="nm">{TEAM_LABELS[t.team]}</span>
-					<QuickPick
-						options={places(t)}
-						value={place(t.team, t.place.place)}
-						label="{first} on {TEAM_LABELS[t.team]}"
-						busy={busy[`team:${t.team}`]}
-						onpick={(v) => setPlace(t.team, v, place(t.team, t.place.place))}
-					/>
-				</li>
-			{/each}
-		</ul>
-		{#if edit.access.admin}
-			<p class="sub">{first} is also an admin, which is set outside the hub.</p>
-		{/if}
-	</section>
+	<QuickRows
+		title="Teams and leading"
+		aside={edit.access.admin ? 'Also an admin, set outside the hub' : undefined}
+	>
+		{#each edit.access.teams as t (t.team)}
+			<QuickRow label={TEAM_LABELS[t.team]}>
+				<QuickPick
+					options={places(t)}
+					value={place(t.team, t.place.place)}
+					label="{first} on {TEAM_LABELS[t.team]}"
+					busy={busy[`team:${t.team}`]}
+					onpick={(v) => setPlace(t.team, v, place(t.team, t.place.place))}
+				/>
+			</QuickRow>
+		{/each}
+	</QuickRows>
 {/if}
 
 <style>
-	section {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--s-2);
-	}
-	h3 {
-		margin: 0;
-		font-size: var(--t-sm);
-		font-weight: var(--w-bold);
-		color: var(--ink2);
-	}
 	p {
 		margin: 0;
 	}
-	.sub {
+	p,
+	.kept {
 		color: var(--ink3);
 		font-size: var(--t-sm);
-		font-weight: var(--w-regular);
-		overflow-wrap: anywhere;
-	}
-	.sub a {
-		font-weight: var(--w-semi);
-	}
-	.rows {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		border-radius: var(--r-lg);
-		box-shadow: var(--ring);
-	}
-	.rows li {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-2) var(--s-3);
-		min-height: var(--row-list);
-		padding: var(--s-2) var(--s-3);
-	}
-	.rows li + li {
-		border-top: 1px solid var(--ln);
-	}
-	.what {
-		display: flex;
-		flex: 1 1 8rem;
-		align-items: center;
-		gap: var(--s-2);
-		min-width: 0;
-	}
-	.words {
-		display: grid;
-		min-width: 0;
-	}
-	/* A phone: the levels take their own line, each a third of it, easy to hit. */
-	@media (max-width: 479.98px) {
-		.jobs :global(.qp) {
-			display: flex;
-			flex-basis: 100%;
-		}
-	}
-	.nm {
-		font-weight: var(--w-medium);
-		overflow-wrap: anywhere;
 	}
 	.leave {
 		display: grid;
 		gap: var(--s-3);
 		flex-basis: 100%;
 		min-width: 0;
+		scroll-margin-block: var(--s-4);
 	}
 	.acts {
 		display: flex;
