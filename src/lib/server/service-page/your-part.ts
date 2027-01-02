@@ -192,10 +192,10 @@ async function extrasPart(
  * What someone with nothing on this date could take: the same open jobs as My Schedule's "Open to
  * take" (trained for, free that day, inside the weeks they are offered), for this day only.
  */
-async function openPart(
+export async function openPart(
 	db: D1Database,
 	viewer: ServiceViewer,
-	day: ServiceDay
+	day: Pick<ServiceDay, 'date' | 'today'>
 ): Promise<OpenJob[]> {
 	const member = viewer.rota && !isGuestKey(viewer.person) && !viewer.acting;
 	const last = addDays(day.today, OFFER_WEEKS * 7 - 1);

@@ -251,6 +251,19 @@ export async function dmCandidates(
 		.sort((x, y) => x.name.localeCompare(y.name, 'en-US'));
 }
 
+/** The leaders of one team a direct message may go to, by first name: adults only, never the viewer. */
+export async function teamLeadPids(
+	db: D1Database,
+	viewer: { key: string; roles: readonly AnyRole[] },
+	salt: string,
+	team: string
+): Promise<{ pid: string; name: string }[]> {
+	const [b, people] = await Promise.all([base(db, salt), chatPeople(db, viewer, salt)]);
+	return [...people]
+		.filter(([k, p]) => k !== viewer.key && p.leads.includes(team) && !b.minors.has(minorKey(k)))
+		.map(([, p]) => ({ pid: p.pid, name: p.first }));
+}
+
 /** The pid and chip each writer's messages carry. */
 export const messagePeople = (people: ReadonlyMap<string, ChatPerson>) =>
 	new Map([...people].map(([k, p]) => [k, { pid: p.pid, chip: p.chip }]));

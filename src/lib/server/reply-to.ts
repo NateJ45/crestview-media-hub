@@ -4,6 +4,7 @@
 // `creativeLead` grant, Worship the stored Worship lead rows; their Roster addresses, or the
 // address on an email-kind row. Never in the repo, never logged. Sign-in has no reply-to.
 import { isBareEmail } from '#lib/contact-link.js';
+import { displayNames } from '#lib/service-page.js';
 import type { Reader } from '#lib/announcements.js';
 import { isBuiltInTeam, type TeamId } from '#lib/teams.js';
 import { parseCoordinators } from './access.js';
@@ -65,18 +66,48 @@ export async function teamLeads(
 	db: D1Database,
 	team: ReplyTeam
 ): Promise<{ address: string; name: string }[]> {
+	const out = new Map<string, string>();
+	for (const l of await leadsOf(db, team))
+		if (l.address && !out.has(l.address)) out.set(l.address, l.rota.split(/\s+/)[0] ?? '');
+	return [...out].map(([address, name]) => ({ address, name }));
+}
+
+/**
+ * Who leads a team, by first name, for a person's own screen: a leader with no address counts, and
+ * one the Roster cannot name is only counted. `but` is the reader, who is never told to ask themselves.
+ */
+export async function teamLeadNames(
+	db: D1Database,
+	team: ReplyTeam,
+	but = ''
+): Promise<{ names: string[]; led: boolean }> {
+	const leads = await leadsOf(db, team);
+	const rotas = [...new Set(leads.map((l) => l.rota).filter((r) => r && r !== but))];
+	const shown = displayNames(rotas, (r) => r);
+	return { names: rotas.map((r) => shown.get(r) ?? ''), led: leads.length > 0 };
+}
+
+/** One leader of a team: the Roster name, the address, or both. Never throws: an error reads as none. */
+async function leadsOf(
+	db: D1Database,
+	team: ReplyTeam
+): Promise<{ rota: string; address: string }[]> {
 	try {
 		const people = await listPeople(db);
-		const byRota = new Map(people.map((p) => [p.rota.trim().toLowerCase(), p.email.trim()]));
-		const named = new Map(people.map((p) => [p.email.trim().toLowerCase(), p.rota.trim()]));
-		const out = new Set<string>();
-		const add = (address: string | undefined) => {
-			const a = (address ?? '').trim().toLowerCase();
-			if (a && isBareEmail(a)) out.add(a);
+		const byRota = new Map(people.map((p) => [p.rota.trim().toLowerCase(), p]));
+		const byMail = new Map(people.map((p) => [p.email.trim().toLowerCase(), p]));
+		const out: { rota: string; address: string }[] = [];
+		const add = (person: { rota: string; email: string } | undefined, typed = '') => {
+			const a = (person?.email || typed).trim().toLowerCase();
+			if (person || typed)
+				out.push({ rota: person?.rota.trim() ?? '', address: isBareEmail(a) ? a : '' });
 		};
 		const rows = (r: { subject: string; kind: 'rota' | 'email' }[]) => {
-			for (const x of r)
-				add(x.kind === 'email' ? x.subject : byRota.get(x.subject.trim().toLowerCase()));
+			for (const x of r) {
+				const k = x.subject.trim().toLowerCase();
+				if (x.kind === 'email') add(byMail.get(k), k);
+				else add(byRota.get(k));
+			}
 		};
 		if (team === 'av') {
 			const meta = await getMeta(db);
@@ -101,10 +132,7 @@ export async function teamLeads(
 			rows(members.results);
 			rows(grants.results);
 		}
-		return [...out].map((address) => ({
-			address,
-			name: named.get(address)?.split(/\s+/)[0] ?? ''
-		}));
+		return out;
 	} catch (e) {
 		console.error('[mail] team leaders not read', (e as Error).name);
 		return [];

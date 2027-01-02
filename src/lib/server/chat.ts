@@ -279,6 +279,20 @@ export async function chatOpenFor(db: D1Database, v: ChatViewer): Promise<boolea
 	return typeof (await entry(db, v)) !== 'string';
 }
 
+/**
+ * How this person may write to leaders from another page: the one thread every leader reads
+ * (`openAskRoom`), or, for somebody who leads a team themselves, a direct message to one person.
+ */
+export async function leaderWays(
+	db: D1Database,
+	v: ChatViewer
+): Promise<{ ask: boolean; direct: boolean }> {
+	const gate = await entry(db, v);
+	if (typeof gate === 'string' || !can(v.roles, 'chat.post')) return { ask: false, direct: false };
+	const leader = isAskLeader(v.roles);
+	return { ask: !leader, direct: leader && dmViewer(v, gate) };
+}
+
 /** The thing a thread is about: does it exist, may this viewer read it, is it still open? */
 async function threadAccess(
 	db: D1Database,
