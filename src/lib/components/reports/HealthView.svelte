@@ -208,7 +208,7 @@
 					class="s-6 m-12"
 					sem="target"
 					title="Recruiting goal"
-					link={{ href: '/admin/enquiries', label: 'Enquiries' }}
+					link={{ href: '/admin/enquiries', label: 'Sign-ups' }}
 				>
 					<GoalBody goal={data.goal} {sound} {answer} today={data.today} />
 				</Card>

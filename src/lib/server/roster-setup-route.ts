@@ -9,6 +9,7 @@ import { addedTeamPeople } from './added-team-people.js';
 import { byDesk } from '#lib/team-pick.js';
 import { audit } from './db.js';
 import { callAction } from './sheet.js';
+import { joinedFrom } from './enquiry-board.js';
 import { requireCan, requireShared } from './guards.js';
 import { openFutureJobs } from './leaving.js';
 import {
@@ -104,9 +105,27 @@ function leavingAfter(form: FormData): string | null {
 	return changed('until') && until ? until : null;
 }
 
+/** "Add person" on AV. Opened from a sign-up, that sign-up says Joined in the same press. */
+function addPerson(deps: (rota: string) => RosterDeps) {
+	return async ({ request, locals, url }: ActionEvent) => {
+		const { rota } = requireCan(locals, 'roster.edit', url);
+		const form = await request.formData();
+		const outcome = await runAddPerson(form, rota, deps(rota), true);
+		if (!outcome.ok) {
+			const { status, ...data } = outcome;
+			return fail(status, data);
+		}
+		// They are added whatever happens here, so a sign-up that did not move never says they are not.
+		const joined = await joinedFrom(locals.roles, form.get('enquiry'), rota).catch(() => false);
+		return joined
+			? { ...outcome, message: `${outcome.message} Their sign-up says Joined.` }
+			: outcome;
+	};
+}
+
 export const rosterActions = (deps: (rota: string) => RosterDeps) => ({
 	person: avPerson(deps),
-	add: make('roster.edit', (form, by, d) => runAddPerson(form, by, d, true), deps)
+	add: addPerson(deps)
 });
 
 /** Rota setup > Jobs: the capability is the team's own, and the write checks the job is theirs. */

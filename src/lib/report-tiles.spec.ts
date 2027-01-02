@@ -125,12 +125,12 @@ describe('the tiles', () => {
 		]);
 	});
 
-	it('numbers: enquiries use the period before', () => {
+	it('numbers: sign-ups use the period before', () => {
 		const t = reportTiles(input({ view: 'numbers' }));
 		expect(t[2]).toMatchObject({
-			label: 'Try a Sunday enquiries',
+			label: 'Sign-ups',
 			value: 5,
-			hint: 'up 3 enquiries since the 30 days before'
+			hint: 'up 3 sign-ups since the 30 days before'
 		});
 	});
 

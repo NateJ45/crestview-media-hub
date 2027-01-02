@@ -206,7 +206,12 @@ describe('one set of actions', () => {
 		expect(await outcome(() => act('enquiryDone', creativeLead, { id: sound }))).toBe(404);
 		expect(await outcome(() => act('enquiryDone', creativeLead, { id: photo }))).toBe('ok');
 		expect(await outcome(() => act('enquiryDone', avLead, { id: sound }))).toBe('ok');
-		for (const who of [member, worshipLead])
+		const nobody = [member, worshipLead, pastor, rolesOf('volunteer', ['pastor'])];
+		for (const who of nobody)
 			expect([403, 404]).toContain(await outcome(() => act('enquiryBack', who, { id: photo })));
+		// A pastor who leads Creative answers Creative's: reading AV's as well takes nothing away.
+		const both = rolesOf('volunteer', ['pastor'], ['creative:member', 'creative:lead']);
+		expect(await outcome(() => act('enquiryBack', both, { id: photo }))).toBe('ok');
+		expect(await outcome(() => act('enquiryBack', both, { id: sound }))).toBe(404);
 	});
 });

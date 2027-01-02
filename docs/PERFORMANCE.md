@@ -1901,7 +1901,10 @@ time to the first byte.
 - The drawings' addresses go to every page that can be empty. The small cut, which no page draws yet,
   now has its own list (`sketches-small.ts`).
 - `GapCover` (who could cover) is fetched when a gap is opened in Needs you, inside `ui/Streamed`. Worship
-  home draws that list and never has a gap. `/worship-team`: 302.8 > 296.8 KB.
+  home draws that list and never has a gap. `/worship-team`: 302.8 > 296.8 KB. `SignupAnswer` (a new
+  sign-up) goes the same way since 2027-01-02, asked for while the page is idle when somebody waits.
+- `NeedsYou` itself comes to Worship home with a worship leader's page alone since 2027-01-02: the
+  page's own load (`+page.ts`) asks for it, so it is in the first paint and nobody else carries it.
 
 ## The last three, 2026-12-20
 

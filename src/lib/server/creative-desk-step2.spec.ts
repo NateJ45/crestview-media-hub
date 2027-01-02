@@ -507,15 +507,12 @@ describe('the full rota edits through the desks', () => {
 	});
 });
 
-describe('the one Enquiries board (docs/LEADER-PAGES-PLAN.md step 3)', () => {
-	it('shows the desk asked for when allowed, else the workspace, else the first desk', async () => {
-		const { boardDesk } = await import('./enquiry-board');
-		expect(boardDesk(admin, 'creative', 'av')).toBe('creative');
-		expect(boardDesk(admin, null, 'creative')).toBe('creative');
-		expect(boardDesk(admin, null, undefined)).toBe('av');
-		// Nobody reads a desk they may not, whatever the address asks.
-		expect(boardDesk(avLead, 'creative', undefined)).toBe('av');
-		expect(boardDesk(creativeLead, 'av', undefined)).toBe('creative');
-		expect(boardDesk(rolesOf('volunteer'), 'av', undefined)).toBeNull();
+describe('whose sign-ups each leader reads', () => {
+	it('their own teams\u2019 and nobody else\u2019s', async () => {
+		const { signupDesks } = await import('./enquiry-board');
+		expect(signupDesks(admin)).toEqual(['av', 'creative', 'band']);
+		expect(signupDesks(avLead)).toEqual(['av']);
+		expect(signupDesks(creativeLead)).toEqual(['creative']);
+		expect(signupDesks(rolesOf('volunteer'))).toEqual([]);
 	});
 });

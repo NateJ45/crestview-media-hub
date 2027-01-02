@@ -3,7 +3,8 @@
 // `?who=` and a volunteer's page carries none of it. Two parts, each for its own readers:
 //   glance  `rota.read` (the People page's own capability): `leaderGlance` (people-glance.ts)
 //   edit    what this leader may change here, and only that: `personEdit` (person-edit.ts)
-// A leader of Creative or of a team added in the hub gets `edit` alone, with their own team's jobs.
+// A leader of Creative or of a team added in the hub gets `edit` alone, with their own team's jobs,
+// about their own people; any other name is "not found", like one nobody has.
 import { env } from 'cloudflare:workers';
 import { error, json } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';

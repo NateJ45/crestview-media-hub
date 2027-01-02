@@ -16,6 +16,7 @@ import { can, mayView } from '#lib/capabilities.js';
 import { requireCan } from '#lib/server/guards.js';
 import { creativeDesk, creativePageActions } from '#lib/server/creative-people-route.js';
 import { rosterDesk, rosterPageActions } from '#lib/server/roster-route.js';
+import { signupPrefill } from '#lib/server/enquiry-board.js';
 import { marksTeams } from '#lib/server/person-edit.js';
 import { streamed } from '#lib/server/stream.js';
 import { bandOn } from '#lib/server/band-rota.js';
@@ -44,13 +45,16 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	if (!directory && !mayRoster && !mayCreative && !mayBand && !mayChoir)
 		requireCan(locals, 'team.directory', url);
 	const leaders = {
-		...(mayRoster ? { roster: streamed(() => rosterDesk(locals, url), null) } : {}),
+		...(mayRoster ? { roster: streamed(() => rosterDesk(locals), null) } : {}),
 		...(mayCreative ? { creative: streamed(() => creativeDesk(locals), null) } : {}),
 		// Worship's views: the band's people (band.people, and nothing of it while the band rota is
 		// off) and the choir list (choir.manage).
 		...(mayBand ? { bandPeople: streamed(() => bandPeopleDesk(locals), null) } : {}),
 		...(mayChoir ? { choir: streamed(() => choirDesk(locals), null) } : {})
 	};
+	// "Add to the team" on a sign-up (?from=<number>): the add form starts with its answers.
+	const from = url.searchParams.get('from');
+	const signup = from ? await signupPrefill(locals.roles, from) : null;
 	// A leader without the directory (the pastor may lack it) gets only the views above.
 	if (!directory)
 		return {
@@ -82,7 +86,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	]);
 	return {
 		directory,
-		people,
+		// Who leads Youth is said on no card (people-list.ts `leaderTags`), so the data leaves it out.
+		people: people.map((p) => ({ ...p, leads: p.leads.filter((t) => t !== 'youth') })),
 		teams,
 		staff,
 		mineEmpty: isEmptyProfile(mine),
@@ -91,6 +96,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		// The teams whose jobs they may mark someone for, in that person's panel (person-edit.ts).
 		manages: marksTeams(locals.roles),
 		moderate: can(locals.roles, 'profiles.moderate'),
+		...(signup ? { signup } : {}),
 		...leaders
 	};
 };

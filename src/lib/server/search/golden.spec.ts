@@ -124,6 +124,8 @@ export const GOLDEN: [string, RegExp, Who?][] = [
 	// coordinators
 	['balcony flickers', /^fault:f1/, 'c'],
 	['enquiries', /screen:\/admin\/enquiries/, 'c'],
+	['sign-ups', /screen:\/admin\/enquiries/, 'c'],
+	['who signed up', /screen:\/admin\/enquiries/, 'c'],
 	['draft rota', /screen:\/my\/schedule\?view=weeks&suggest=1/, 'c'],
 	// team chat (step 4): a message in a room the volunteer can open
 	['spare hdmi adapter', /^chat:/]
