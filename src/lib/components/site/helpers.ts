@@ -132,6 +132,22 @@ export function nextCorners(prev: Corners, lastY: number, y: number): Corners {
 	return prev === 'top' ? 'hidden' : prev;
 }
 
+/** The path a page's Dock goes by: a preview wears the page it is drawing, no trailing slash. */
+export function pagePath(pathname: string): string {
+	return pathname.replace(/^\/preview\/(home$)?/, '/').replace(/\/+$/, '') || '/';
+}
+
+/**
+ * Is the sign-up form under the Dock? `barTop` is where the bar's top edge rests, measured from the
+ * top of the screen. True from the form's top edge passing it until the form's bottom edge has.
+ */
+export function formUnderDock(
+	form: { top: number; bottom: number } | null | undefined,
+	barTop: number
+): boolean {
+	return !!form && form.bottom > form.top && form.top < barTop && form.bottom > barTop;
+}
+
 /** Is this link the current page? Home only on `/`; others on their whole subtree. */
 export function isCurrent(pathname: string, href: string): boolean {
 	if (href === '/') return pathname === '/';

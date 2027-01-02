@@ -27,8 +27,8 @@
 	step={2}
 	title="Check your email"
 	lede={data.forChild
-		? "If that guardian's email and first name match a team rota, we've sent a sign-in email to the guardian with a 6-digit code and a link."
-		: `If ${data.email} is on a Crestview team or church staff, we've sent a sign-in email with a 6-digit code and a link.`}
+		? "If that guardian's email and first name match a team rota, we've sent a sign-in email to the guardian with a code and a link."
+		: `If ${data.email} is on a Crestview team or church staff, we've sent a sign-in email with a code and a link.`}
 >
 	<form
 		method="POST"
@@ -61,6 +61,8 @@
 				<Icon name="info" size={20} />
 				<span>Shared computer: you'll be signed out when you close the browser.</span>
 			</p>
+		{:else}
+			<p class="help">You'll stay signed in on this device.</p>
 		{/if}
 		<div class="si-actions">
 			<Button type="submit" size="lg" icon="check" busy={checking}>
@@ -99,7 +101,7 @@
 <style>
 	.form {
 		display: grid;
-		gap: var(--pub-stack-2);
+		gap: var(--s-5);
 	}
 	.head {
 		display: grid;
