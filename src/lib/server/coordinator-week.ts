@@ -2,7 +2,8 @@
 // the hub sees: the welcome tour finished, a meeting or news item made, a help card changed,
 // a service called. Seen once, an item is recorded so the count stays true. Nothing else is
 // written, nothing is emailed.
-import { WEEK_ITEMS, type WeekId } from '#lib/coordinator-week.js';
+import type { AnyRole } from '#lib/capabilities.js';
+import { WEEK_ITEMS, weekItems, type WeekId } from '#lib/coordinator-week.js';
 import { markTour, tourStateFor } from './tours.js';
 
 export interface CoordinatorWeek {
@@ -16,7 +17,8 @@ const did = async (db: D1Database, sql: string, who: string) =>
 export async function coordinatorWeek(
 	db: D1Database,
 	person: string,
-	rota: string
+	rota: string,
+	roles: readonly AnyRole[]
 ): Promise<CoordinatorWeek | null> {
 	if (!person || !rota) return null;
 	const state = await tourStateFor(db, person);
@@ -50,5 +52,5 @@ export async function coordinatorWeek(
 	const fresh = open.filter((_, i) => results[i]).map(([id]) => id);
 	for (const id of fresh) done.add(id);
 	await Promise.all(fresh.map((id) => markTour(db, person, `week:${id}`, 1, 'finished')));
-	return done.size === WEEK_ITEMS.length ? null : { done: [...done] };
+	return weekItems(roles).every((i) => done.has(i.id)) ? null : { done: [...done] };
 }

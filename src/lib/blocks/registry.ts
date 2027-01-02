@@ -972,6 +972,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			t('title', 'Heading'),
 			inline('lede', 'Words under the heading'),
 			items('items', 'Cards (up to 6)', fact, 6),
+			sel('art', 'Drawing in the big card', ['booth'], true),
 			link('link', 'Link under the cards', true)
 		]
 	},

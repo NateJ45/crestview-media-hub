@@ -11,7 +11,8 @@ import { personKey } from '#lib/server/person-key.js';
 import { readingOf } from '#lib/server/reading.js';
 import { parseWiki } from '#lib/editor/markdown.js';
 import { guideTrainer, mayOpenTrainers } from '#lib/trainers.js';
-import { breadcrumb, findNode, prevNext } from '#lib/wiki/reader.js';
+import { guideStep } from '#lib/server/academy.js';
+import { breadcrumb, findNode, flattenTree, prevNext } from '#lib/wiki/reader.js';
 import type { PageServerLoad } from './$types';
 
 async function courseOpen(roles: App.Locals['roles'], slug: string): Promise<boolean> {
@@ -49,12 +50,14 @@ export const load: PageServerLoad = async ({ params, locals, depends }) => {
 	const track = page.area !== 'course' && !page.archivedAt && can(locals.roles, 'guides.read');
 	// Picture sizes, the source documents and your own place in the text need only the guide:
 	// one round, after every check above has passed.
-	const [sizes, sources, reading] = await Promise.all([
+	const [sizes, sources, reading, step] = await Promise.all([
 		assetSizes(env.DB, assetIdsIn(body)),
 		can(locals.roles, 'library.read')
 			? libraryForGuide(env.DB, page.slug, { priv: seesPrivate(locals.roles) })
 			: [],
-		track ? readingOf(env.DB, personKey(locals), page.id).catch(() => null) : null
+		track ? readingOf(env.DB, personKey(locals), page.id).catch(() => null) : null,
+		// The step of their own learning path this guide is, so it can be finished here.
+		track ? guideStep(env.DB, personKey(locals), page, flattenTree(tree)).catch(() => null) : null
 	]);
 	return {
 		page,
@@ -79,6 +82,7 @@ export const load: PageServerLoad = async ({ params, locals, depends }) => {
 		// the guides.
 		track,
 		reading,
+		step,
 		// One "Open the ... trainer" link in the aside for a guide about a trainer's screen, for
 		// people who may open the trainers. The guide's own words are never touched.
 		trainer: mayOpenTrainers(locals.roles)

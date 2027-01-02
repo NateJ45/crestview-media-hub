@@ -45,7 +45,14 @@
 		reading?: Reading | null;
 	};
 	const guide = $derived(page.data as GuideData);
-	const parent = $derived(guide.crumbs?.length ? guide.crumbs[guide.crumbs.length - 1] : null);
+	// The one way back: the learning path they came from, the guide above, else every guide.
+	const back = $derived.by(() => {
+		const c = guide.crumbs?.at(-1);
+		return (
+			wikiUi.back ??
+			(c ? { href: `/wiki/${c.slug}`, label: c.title } : { href: '/wiki', label: 'Guides' })
+		);
+	});
 	const look = $derived(guide.page ? sectionOf(guide.page) : null);
 	const checklist = $derived(!!guide.page && isJobSection(guide.page.slug));
 	// The reading word: what this visit has reached (wikiUi.read, from ReadingTrack), and before
@@ -98,10 +105,10 @@
 
 {#if reading}
 	<div class="gbar" role="navigation" aria-label="Guide tools" bind:offsetHeight={height}>
-		<a class="back" href={parent ? `/wiki/${parent.slug}` : '/wiki'}>
+		<a class="back" href={back.href}>
 			<span class="flip"><Icon name="chevron" size={18} /></span>
 			{#if look}<SectionIcon {look} size="sm" />{/if}
-			<span class="back-w">{parent ? parent.title : 'Guides'}</span>
+			<span class="back-w">{back.label}</span>
 		</a>
 		<span class="gb-end">
 			{#if read}

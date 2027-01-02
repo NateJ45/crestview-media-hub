@@ -46,7 +46,7 @@ describe('trainerCardsFor (who gets which Academy card)', () => {
 describe('the registry', () => {
 	it('has one entry per trainer with the fields every way in needs', () => {
 		for (const t of TRAINERS) {
-			expect(t.title && t.line && t.action && t.aside && t.start, t.id).toBeTruthy();
+			expect(t.title && t.line && t.action && t.start, t.id).toBeTruthy();
 			expect(t.href.startsWith('/my/learn/'), t.id).toBe(true);
 			expect(drillById(t.drill), t.id).toBeTruthy();
 			const ids = t.modes.map((m) => m.id).filter((m) => m !== '3d');

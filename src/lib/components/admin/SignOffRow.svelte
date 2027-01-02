@@ -15,7 +15,7 @@
 	const people = $derived(new Set(picks.map((p) => p.person)).size);
 	const meta = $derived(
 		ready.length
-			? `${ready.length} ready for you`
+			? `${ready.length} waiting for you`
 			: people
 				? `${people} ${people === 1 ? 'person is' : 'people are'} learning a job`
 				: 'When someone has learned a job'
@@ -53,7 +53,7 @@
 		</EmptyState>
 	{:else}
 		<div class="groups">
-			{@render group('Ready for you', 'so-ready', ready)}
+			{@render group('Waiting for you', 'so-ready', ready)}
 			{@render group('Learning a job', 'so-learning', learning)}
 		</div>
 	{/if}

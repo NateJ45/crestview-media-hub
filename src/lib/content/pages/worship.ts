@@ -122,10 +122,11 @@ export function worshipPage(): PageMeta {
 				note: 'The details change with the service. A leader walks you through your first one.'
 			},
 			{
-				// The one picture section besides the cover: four short clips of the room.
+				// The one picture section besides the cover: four short clips of the room. They play
+				// without sound, so the heading promises a look and not a listen.
 				id: 'sound',
 				type: 'moments',
-				title: 'Hear it in the room',
+				title: 'What it looks like on a Sunday',
 				items: ['choir-row', 'organ', 'violin', 'percussion'].map((c) => ({
 					media: `media:life-clip-${c}`,
 					caption: ''
