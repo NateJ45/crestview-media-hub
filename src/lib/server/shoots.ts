@@ -107,6 +107,15 @@ export async function listShoots(
 	return shoots.results.map((r) => toShoot(r, by.get(r.id) ?? []));
 }
 
+/** How many shoots are planned from today on: the Services list's "Shoots" row. */
+export async function shootsAhead(db: D1Database, today: string): Promise<number> {
+	const r = await db
+		.prepare(`SELECT COUNT(*) AS n FROM shoots WHERE status = 'open' AND date >= ?`)
+		.bind(today)
+		.first<{ n: number }>();
+	return r?.n ?? 0;
+}
+
 export async function getShoot(db: D1Database, id: string): Promise<Shoot | null> {
 	const r = await db.prepare(`SELECT * FROM shoots WHERE id = ?`).bind(id).first<ShootRow>();
 	if (!r) return null;

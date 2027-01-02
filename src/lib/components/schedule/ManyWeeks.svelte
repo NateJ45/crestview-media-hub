@@ -10,7 +10,7 @@
 	//   CSS, so nothing flashes. Only names, jobs, standby, learning and the service note are in it
 	//   (src/lib/full-rota.ts); away dates and contacts never are.
 	// Upcoming, or Past (?when=past, newest first), for the list and By person.
-	// A leader who may change the rota (`data.desk`, streamed for them only) gets an Edit switch
+	// A leader who may change the rota (`data.desk`, streamed for them only) gets "Edit the rota"
 	// (?edit=1, read here, never in the load) that swaps the views for the Schedule desk
 	// (ScheduleDesk: cells, gaps, warnings, Undo), posting to this page's own actions.
 	import { serviceName } from '#lib/catalog.js';
@@ -200,7 +200,7 @@
 					aria-pressed={editing}
 					onclick={() => setEdit(!editing)}
 				>
-					{editing ? 'Done' : 'Edit'}
+					{editing ? 'Done' : 'Edit the rota'}
 				</Button>
 			{/if}
 			<span class="cluster" class:gone={editing}>

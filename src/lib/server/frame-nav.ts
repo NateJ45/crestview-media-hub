@@ -16,6 +16,7 @@ import { creativeHasSundays, showEverythingFor, workspaceTeams } from '#lib/team
 import { personKey } from '#lib/server/person-key.js';
 import { chatOpenFor, chatCounts, viewerOf } from '#lib/server/chat.js';
 import { streamedLater } from '#lib/server/stream.js';
+import { whoLeads } from '#lib/server/who-leads.js';
 
 /**
  * The inputs the frame's focus needs: is it on, this person's "Show everything" (stored choice,
@@ -109,13 +110,17 @@ export async function loadFrameNav(locals: App.Locals, rota: string | null | und
 	// One read of the room list serves both counts.
 	let once: ReturnType<typeof chatCounts> | null = null;
 	const counts = () => (once ??= chatCounts(env.DB, viewer));
-	const [focus, { chatOn, youthOn, bandOn: band }, navGroups, teamSwitch] = await Promise.all([
-		loadFocus(locals, rota),
-		frameSwitches(locals),
-		getNavGroups(env.DB, personKey(locals)),
-		loadTeamSwitch(locals, rota)
-	]);
+	const [focus, { chatOn, youthOn, bandOn: band }, navGroups, teamSwitch, leaders] =
+		await Promise.all([
+			loadFocus(locals, rota),
+			frameSwitches(locals),
+			getNavGroups(env.DB, personKey(locals)),
+			loadTeamSwitch(locals, rota),
+			whoLeads(env.DB, viewer, env.ADMIN_EMAILS)
+		]);
 	return {
+		/** Who leads each team, for the "Who can" line on any page (docs/DESIGN.md "Who can"). */
+		whoLeads: leaders,
 		focus,
 		youthOn,
 		chatOn,
