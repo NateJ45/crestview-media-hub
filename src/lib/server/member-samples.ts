@@ -132,8 +132,8 @@ type Sample = [
 
 export const MEMBER_SAMPLES = {
 	'rota-change': [
-		'Rota change',
-		'Rota',
+		'Schedule change',
+		'Schedule',
 		'Your Sunday, March 7 changed',
 		'You are on: Sound, Traditional.',
 		(origin) =>
@@ -146,7 +146,7 @@ export const MEMBER_SAMPLES = {
 	],
 	'team-place': [
 		'Added team: put on a date',
-		'Rota',
+		'Schedule',
 		'You are on Sunday, March 7',
 		'Sound, Traditional.',
 		(origin) => b.teamPlaceBlocks({ origin, date: DATE, jobs: [JOB], soon: false, answered: false })
@@ -411,7 +411,7 @@ export const MEMBER_SAMPLES = {
 	],
 	dates: [
 		'Next three months',
-		'Rota',
+		'Schedule',
 		'Your next three months',
 		'Where you are down to serve.',
 		(origin) =>
@@ -427,7 +427,7 @@ export const MEMBER_SAMPLES = {
 	],
 	away: [
 		'Away dates ask',
-		'Rota',
+		'Schedule',
 		'Any dates you will be away?',
 		'Press the days on the month on My Schedule.',
 		(origin) => b.awayBlocks({ origin })

@@ -169,8 +169,8 @@
 				<div class="settings">
 					<SettingsGroup id="wishes" tour="my-wishes" title="My wishes" pad="body">
 						{#if !data.wishes}
-							<EmptyState art={null} title="We couldn't find you on the Roster" icon="user">
-								Ask a leader to check your name is there, then come back.
+							<EmptyState art={null} title="We couldn't find your name on the list" icon="user">
+								Ask a leader to check it is there, then come back.
 							</EmptyState>
 						{:else}
 							<form
@@ -235,7 +235,7 @@
 										name="with"
 										list="rota-names"
 										autocomplete="off"
-										hint="Rota names, with commas between them."
+										hint="Names as they are on the schedule, with commas between them."
 										bind:value={withWho}
 									/>
 									<Field
@@ -258,7 +258,7 @@
 											name="fav"
 											type="select"
 											options={[
-												{ value: '', label: 'No favourite' },
+												{ value: '', label: 'No favorite' },
 												...data.choices.fav.map((v) => ({ value: v, label: jobName(v) }))
 											]}
 											bind:value={fav}

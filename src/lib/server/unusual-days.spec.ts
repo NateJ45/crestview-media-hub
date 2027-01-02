@@ -424,7 +424,7 @@ it(
 		expect(await c.cant('Riley', EVE)).toMatchObject({ ok: true });
 		expect(subjects(c.mail.slice(from)).map((s) => s.split(':')[0])).toEqual(['pat']);
 		expect(changed(await c.at('2026-12-19 12:00'))).toEqual([]);
-		expect((await news('Riley')).join()).not.toMatch(/off the rota|away/);
+		expect((await news('Riley')).join()).not.toMatch(/off the schedule|away/);
 
 		// Their own press on one service, a leader's change on the other: only the leader's is told.
 		expect(await c.cant('Sam', EVE)).toMatchObject({ ok: true });
@@ -432,7 +432,7 @@ it(
 		const both = changed(await c.at('2026-12-19 13:00'));
 		expect(subjects(both)).toEqual(['sam: Your Thursday, December 24 changed']);
 		expect(both[0].text).toContain(`changed: now Sound, ${ELEVEN} and ProPresenter, ${ELEVEN}`);
-		expect(both[0].text).not.toMatch(/off the rota|5:00 pm/);
+		expect(both[0].text).not.toMatch(/off the schedule|5:00 pm/);
 
 		// A leader who puts them back and takes them off again, soon after: both are told.
 		expect(await c.cant('Jordan', LATE)).toMatchObject({ ok: true });
@@ -445,7 +445,7 @@ it(
 		await put(c, LATE, { tradStream: '' });
 		const off = changed(await c.at('2026-12-19 13:45'));
 		expect(subjects(off)).toEqual(['jordan: Your Thursday, December 24 changed']);
-		expect(off[0].text).toContain('you are off the rota');
+		expect(off[0].text).toContain('you are off the schedule');
 	},
 	LONG
 );

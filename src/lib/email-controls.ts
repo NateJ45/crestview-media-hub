@@ -87,7 +87,13 @@ export const EMAIL_CONTROLS = {
 		'MAIL_AWAY',
 		'away'
 	),
-	rota: row('Rota changed', 'Sunday', 'When someone’s own job moves', 'MAIL_ROTA', 'rota-change'),
+	rota: row(
+		'Schedule changed',
+		'Sunday',
+		'When someone’s own job moves',
+		'MAIL_ROTA',
+		'rota-change'
+	),
 	// One switch for both: "You are on ..." and the reminder two days before (team-place-mail.ts).
 	'team-place': row(
 		'Added team: put on a date, and a reminder',

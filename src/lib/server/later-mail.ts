@@ -89,12 +89,12 @@ async function leaders(run: Run, env: LaterEnv) {
 	return out;
 }
 
-/** "Coming up this month: 9 services on the rota." A Sunday's row holds each of its services. */
+/** "Coming up this month: 9 services on the schedule." A Sunday's row holds each of its services. */
 async function monthLine(db: D1Database, day: string): Promise<string> {
 	const rows = await servicesInRange(db, day, `${day.slice(0, 7)}-31`);
 	const count = (s: Service) => (s.special ? 1 : servicesOn(s.slots, s.date).length);
 	const n = rows.reduce((sum, s) => sum + count(s), 0);
-	return `Coming up this month: ${n} ${n === 1 ? 'service' : 'services'} on the rota.`;
+	return `Coming up this month: ${n} ${n === 1 ? 'service' : 'services'} on the schedule.`;
 }
 
 /** This Monday's report as summary lines (open jobs are already in the queue's own count). */
@@ -139,12 +139,12 @@ async function summary(run: Run, env: LaterEnv): Promise<number> {
 			subject: items.length
 				? `${items.length} waiting on you`
 				: found
-					? 'Rota checks for this week'
+					? 'Schedule checks for this week'
 					: 'The month ahead',
 			line: items.length
 				? 'What needs a leader, as counts.'
 				: found
-					? 'What the Monday check found on the rota.'
+					? 'What the Monday check found on the schedule.'
 					: month,
 			label: 'Leaders',
 			blocks: (origin) => leadersBlocks({ origin, counts: [...counts, ...checks], month }),
@@ -180,9 +180,9 @@ async function extraSummary(run: Run, day: string, hour: number): Promise<number
 		if (!claim.meta.changes) continue;
 		const unsubscribe = await stopLink(env, origin, person, 'leaders');
 		const mail = memberEmail({
-			subject: 'The month ahead on the media rota',
+			subject: 'The month ahead on the media schedule',
 			preheader: month,
-			label: 'Rota',
+			label: 'Schedule',
 			heading: 'The month ahead',
 			blocks: leadersBlocks({
 				origin,
@@ -243,9 +243,9 @@ async function dates(run: Run, env: LaterEnv, forced: boolean): Promise<number> 
 			person: p.rota,
 			setting: 'week',
 			essential: true,
-			subject: withDates ? 'Your next three months' : 'Next month on the rota',
+			subject: withDates ? 'Your next three months' : 'Next month on the schedule',
 			line: withDates ? 'Where you are down to serve.' : 'The month is ready to print.',
-			label: 'Rota',
+			label: 'Schedule',
 			blocks: (origin) => {
 				return datesBlocks({
 					origin,
@@ -254,7 +254,7 @@ async function dates(run: Run, env: LaterEnv, forced: boolean): Promise<number> 
 					subscribe: withDates
 				});
 			},
-			why: 'You get this because you are on the rota.'
+			why: 'You get this because you are on the schedule.'
 		});
 	}
 	return sent;
@@ -273,9 +273,9 @@ async function away(run: Run): Promise<number> {
 			essential: true,
 			subject: 'Any dates you will be away?',
 			line: 'Press the days on the month on My Schedule.',
-			label: 'Rota',
+			label: 'Schedule',
 			blocks: (origin) => awayBlocks({ origin }),
-			why: 'You get this four times a year while you are on the rota.'
+			why: 'You get this four times a year while you are on the schedule.'
 		});
 	return sent;
 }

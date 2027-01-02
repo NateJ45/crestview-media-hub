@@ -349,7 +349,7 @@
 						busy: saving,
 						busyLabel: 'Saving'
 					}}
-					note={dirty ? 'Unsaved changes' : 'Changes show to the team once saved.'}
+					note={dirty ? 'Unsaved changes' : 'The team sees it once you save.'}
 					label="Save your profile"
 				>
 					{#snippet lead()}

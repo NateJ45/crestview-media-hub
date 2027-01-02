@@ -264,7 +264,7 @@ export const actions: Actions = {
 				message: Object.values(check.errors)[0]
 			});
 		if (nameTaken(await listPeople(env.DB), person, check.value.displayName)) {
-			const errors = { displayName: 'That is someone else on the rota. Pick another.' };
+			const errors = { displayName: 'Somebody else has that name. Pick another.' };
 			return fail(400, { form: 'about', errors, message: errors.displayName });
 		}
 		await saveText(env.DB, person, check.value);
@@ -304,7 +304,7 @@ export const actions: Actions = {
 				message: Object.values(check.errors)[0]
 			});
 		if (nameTaken(await listPeople(env.DB), person, check.value.displayName)) {
-			const errors = { displayName: 'That is someone else on the rota. Pick another.' };
+			const errors = { displayName: 'Somebody else has that name. Pick another.' };
 			return fail(400, { form: 'about', errors, message: errors.displayName });
 		}
 		const phone = checkPhone(f.get('phone'));

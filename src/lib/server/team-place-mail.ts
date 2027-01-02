@@ -151,7 +151,7 @@ async function send(
 			...memberEmail({
 				subject: heading,
 				preheader: `${jobs}.`,
-				label: 'Rota',
+				label: 'Schedule',
 				heading,
 				blocks: teamPlaceBlocks({
 					origin: links.origin,

@@ -154,7 +154,7 @@ async function rotaChanges(run: Run): Promise<number> {
 					...memberEmail({
 						subject: heading,
 						preheader: now_,
-						label: 'Rota',
+						label: 'Schedule',
 						heading,
 						blocks: rotaChangeBlocks({
 							origin: links.origin,
@@ -162,7 +162,7 @@ async function rotaChanges(run: Run): Promise<number> {
 							jobs: cards.flatMap((c) => mailJobs(c, c.jobs)),
 							changes: changes.map((r) => (r.detail ? `${r.title}. ${r.detail}` : r.title))
 						}),
-						why: 'You get this because your own place on the rota changed.',
+						why: 'You get this because your own place on the schedule changed.',
 						links
 					}),
 					...calendarFile('sunday.ics', cardCalendar(cards))

@@ -143,7 +143,7 @@ describe('Monthly', () => {
 		expect(p.subject).toBe('Media & Worship in November');
 		expect(p.text).toContain('Jobs filled in the next eight weeks: 82%');
 		expect(p.text).toContain('Jobs still open: 5');
-		expect(p.text).toContain('People on the rota: 14');
+		expect(p.text).toContain('People on the schedule: 14');
 		expect(p.text).toContain('November 22: Sound, Traditional, 9:30 am');
 		expect(p.text).toContain('Open My Schedule: https://hub.example.test/my');
 		expect(p.text).not.toContain("can't make it");
@@ -164,7 +164,7 @@ describe('Monthly', () => {
 		);
 		expect(p.text).not.toContain('Jobs filled');
 		expect(p.text).not.toContain('Jobs still open');
-		expect(p.text).not.toContain('People on the rota');
+		expect(p.text).not.toContain('People on the schedule');
 		expect(p.html).not.toContain('82%');
 		expectSafe(p);
 	});
@@ -362,7 +362,7 @@ describe('loadEmailPreview', () => {
 	it('builds the monthly email from live numbers when no stats row exists', async () => {
 		const d = await load({ viewerRota: 'Pat', person: 'Pat', kind: 'monthly' });
 		expect(d.preview?.subject).toBe('Media & Worship in November');
-		expect(d.preview?.text).toContain('People on the rota:');
+		expect(d.preview?.text).toContain('People on the schedule:');
 		expect(d.preview?.text).toContain('https://hub.example.test/my');
 	});
 });

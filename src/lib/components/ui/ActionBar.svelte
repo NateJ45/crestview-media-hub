@@ -219,7 +219,7 @@
 		min-width: 0;
 		margin: 0;
 		color: var(--ink2);
-		font-size: var(--t-xs);
+		font-size: var(--t-sm);
 		line-height: var(--lh-snug);
 	}
 	.row {
@@ -328,9 +328,6 @@
 		}
 		:global(:root[data-text='large']) .ab:not(.solo) .row {
 			flex-wrap: nowrap;
-		}
-		.note {
-			font-size: var(--t-sm);
 		}
 	}
 </style>
