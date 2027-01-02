@@ -69,14 +69,16 @@
 	}
 
 	function tween() {
+		// Read once: someone who leaves while it counts takes the card, and its numbers, away.
+		const total = xp;
 		if (prefersReducedMotion()) {
-			count = xp;
+			count = total;
 			return;
 		}
 		const t0 = performance.now();
 		const step = (now: number) => {
 			const t = Math.min(1, (now - t0) / 900);
-			count = countAt(xp, t);
+			count = countAt(total, t);
 			if (t < 1) requestAnimationFrame(step);
 		};
 		count = 0;

@@ -1093,9 +1093,25 @@ cross-fade.
 A page that kept the person waiting (the loading bar was up, `data-waited`) leaves in 60ms (`--dur-page-out-waited`), so the exit never adds to the wait.
 Back reverses it (`data-nav="back"`); same-path changes get none. Between public pages the framed transition, the carry-over and the sign-in sheet replace this (see "Public page transitions"). Named elements hold still or
 glide: `frame-rail`, `dock`, `topline-left`, `topline-right`, `site-header`, `tabbar` and the springy
-`*-indicator`s (`dock-indicator`). Traps (vault
+`*-indicator`s (`dock-indicator`). The public three (`dock`, `topline-left`, `topline-right`) hold their
+place while what is in them fades from old to new. Traps (vault
 gotchas): no lasting `view-transition-name` on `<main>` (the one-transition `page` name above is the exception), a wrapper of fixed or sticky children, or an
 ancestor of a `backdrop-filter`; write `-webkit-backdrop-filter` first.
+
+**A press is never lost** (January 2, 2027, `#lib/press-through.ts`, started by the root layout). The
+browser draws a change as pictures on top of everything, and the pictures took every press: on the
+live hub, with a finger, a link pressed 80 to 305ms after the new page was in place did nothing. Now a
+press ends the change at once (`skipTransition`) and counts for what is really under it. Two presses
+still do nothing:
+
+- one on the same spot (12px) as the press that started the change: the second half of a double-click,
+  quick or slow;
+- one inside `<main>` in the first 100ms (`--dur-page-out`), while the old page is still what people
+  see. The sidebar, the tab bar, the Dock and the header are on both pages, so they always count.
+
+Every place that calls `startViewTransition` hands the change to `watchChange(vt)`, with
+`{ samePage: true }` when it stays on its page (`softSwap`, `morphOpen`: a "Yes" pressed while its sheet
+is still opening counts). `press-through.spec.ts` fails on a place that does not.
 
 ### Shared elements, reveal and things appearing
 
@@ -3911,13 +3927,13 @@ The hero stays stuck to the top for the last 40svh of its leave (CSS sticky in `
 
 ##### Public page transitions (2026-11-30, carry-over and sign-in sheet 2026-12-02)
 
-The root layout's `onNavigate` asks `publicVt(from, to)` (`#lib/motion.js`) and sets `data-vt` on `<html>` when BOTH ends are public pages (`isPublicPath`: home, `/creative`, `/watch`, `/learn`, `/try`, sign in), clearing it when the transition ends. Signed-in changes, and the steps inside sign in, keep the short slide. Each part stays at about 250ms or less.
+The root layout's `onNavigate` asks `publicVt(from, to)` (`#lib/motion.js`) and sets `data-vt` on `<html>` when BOTH ends are public pages (`isPublicPath`: home, `/av`, `/creative`, `/worship`, `/watch`, `/learn`, `/try`, sign in, `/privacy`; `motion.spec.ts` fails when a public page is missing), clearing it when the transition ends. Signed-in changes, and the steps inside sign in, keep the short slide. Each part stays at about 250ms or less.
 
 - **`frame`** (public to public): the old page steps back (scale 0.96, dims to 0.55 over the navy `--chrome`, 220ms) while the new one opens by `clip-path: inset(6% 5% round 28px)` to full screen (260ms, 40ms in). Back reverses it: the top page closes into the frame, the one beneath comes forward.
 - **Carry-over** (with `frame`): the link you tapped becomes the next page's title, and the picture on its card (an `img`, `video` or the drawn `PhotoPlaceholder` panel, `data-vt-photo`) grows into the next page's hero (`data-vt-hero`, on `HeroPhoto`'s picture). Two names, `pub-title` and `pub-photo`, live only for one transition: the layout sets them on the tapped link and its card picture, takes the old snapshot, drops them, then sets them on the arriving `main h1` and hero, and clears them when it ends. So a name is never on a page twice (a link that outlives the page, like the Menu panel's, would otherwise abort the transition). Only plain links to another public page qualify (`morphsTo`: not same-page anchors, not sign in, not links inside named chrome such as the Dock or the corners), and only parts on screen. Back lands on the same link (the layout keeps which link it was). The words scale with their box (old out in 120ms, new in over 180ms); the picture keeps `object-fit: cover` while its box grows, 260ms.
 - **`sheet-in` / `sheet-out`** (into and out of sign in, whichever way history goes): sign in rises over the page like a sheet (from `clip-path: inset(70% 0 0 0)` with rounded top corners plus a 48px lift) while the page sinks up and back (−40px, scale 0.95, dims to 0.5); on the way out the sheet drops away and the page comes forward.
 
-The Dock and the corners keep their own `view-transition-name`s and hold still. **One name, one part**: two drawn parts with the same name make the browser drop the whole slide without a word on the page (the right corner and the arrow in its "Try a Sunday" shared `topline-right`, so no slide ran on a computer from December 2 to January 2, 2027). `ui:walk` counts the names on every page at every width. Reduced motion and browsers without the API: plain navigation. Draws on Details vault `page-transition-13` (Framed Page Transition: inset frame, scale, expansion), `page-transition-08` (Clip Reveal) and `page-transition-03` (Overlap: the next page rises over the one sinking back, taken for sign in at a fifth of its 1.4s), plus the archive-to-detail image carry of `deimos-designer-archive-and-editorial-site` in the local UI catalogue; native API only, no overlay or dependency.
+The Dock and the corners keep their own `view-transition-name`s and their place; what is in them fades from old to new, the old picture at its own size and never stretched to the new box (until January 2, 2027 both pictures stood at full strength for the whole change, the old one pulled to the new one's width). **One name, one part**: two drawn parts with the same name make the browser drop the whole slide without a word on the page (the right corner and the arrow in its "Try a Sunday" shared `topline-right`, so no slide ran on a computer from December 2 to January 2, 2027). `ui:walk` counts the names on every page at every width. Reduced motion and browsers without the API: plain navigation. Draws on Details vault `page-transition-13` (Framed Page Transition: inset frame, scale, expansion), `page-transition-08` (Clip Reveal) and `page-transition-03` (Overlap: the next page rises over the one sinking back, taken for sign in at a fifth of its 1.4s), plus the archive-to-detail image carry of `deimos-designer-archive-and-editorial-site` in the local UI catalogue; native API only, no overlay or dependency.
 
 ##### Public buttons and links (2026-11-30, one treatment 2026-12-02)
 
