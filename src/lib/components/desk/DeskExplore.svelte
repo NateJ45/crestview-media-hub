@@ -445,8 +445,8 @@
 	}
 	/* Before Start a phone's picture is the whole desk, nothing lit yet. */
 	@media (max-width: 1023.98px) and (scripting: enabled) {
-		.explore :global(.waiting) .ring,
-		.explore :global(.waiting) .tag {
+		:global(.walk.waiting) .ring,
+		:global(.walk.waiting) .tag {
 			display: none;
 		}
 	}
