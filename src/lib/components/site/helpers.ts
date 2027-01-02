@@ -208,7 +208,7 @@ export function isFilmPage(pathname: string): boolean {
 	return FILM_PAGES.includes(p);
 }
 
-/** The public page for a path, for the signed-in editor's "Edit this page" (PAGE_INFO's paths). */
+/** The public page for a path, for the signed-in editor's pill (PAGE_INFO's paths). */
 const PAGE_SLUG_BY_PATH: Record<string, string> = {
 	'/': 'home',
 	'/av': 'av',
@@ -220,6 +220,21 @@ const PAGE_SLUG_BY_PATH: Record<string, string> = {
 };
 export function editSlugFor(pathname: string): string | null {
 	return PAGE_SLUG_BY_PATH[pathname.replace(/(.)\/+$/, '$1')] ?? null;
+}
+
+/** The page editor opened from the live page: on one section, and on the words picked there. */
+export function editHref(slug: string, section = '', words = ''): string {
+	const q = new URLSearchParams({ from: 'site' });
+	if (section) q.set('section', section);
+	if (words) q.set('words', words);
+	return `/admin/pages/${slug}?${q}`;
+}
+
+/** Words highlighted on the page, cut to what the editor can look up: one line, at most 80 letters. */
+export function pickedWords(selection: string): string {
+	const lines = selection.split('\n').map((l) => l.replace(/\s+/g, ' ').trim());
+	const first = lines.find((l) => l.length > 1) ?? '';
+	return first.slice(0, 80).trim();
 }
 
 /**

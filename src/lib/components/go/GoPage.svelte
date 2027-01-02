@@ -78,7 +78,7 @@
 			calc(var(--s-12) + var(--action-clear));
 	}
 	@media (max-width: 479.98px) {
-		:global(.shell:has(header.top:not(.dark) :is(a.watch, a.edit))) .go {
+		:global(.shell:has(header.top:not(.dark) a.watch)) .go {
 			padding-top: calc(var(--topline-h) + var(--tap) + var(--pub-section-tight));
 		}
 	}
