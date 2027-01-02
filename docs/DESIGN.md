@@ -2176,6 +2176,28 @@ never a chip whose word is the only place a fact is shown, never without a glyph
   `pending` draw a dash with words for a screen reader. `zeroReason` / `zeroSentence` (`zero.ts`)
   word a real zero.
 
+### Quick controls (`QuickPick`, `QuickSelect`, `QuickEdit`, `quickSave`; 2027-01-01)
+
+One fact about one person, job or date, changed where it is read, with no page, sheet or Save button to
+find. Use them on a row or in a side panel for a change that is small, clear and can be put back. Anything
+that emails people, removes something for good or needs two answers together keeps its own sheet and button.
+
+| Control       | For                                                           | Saves                           |
+| ------------- | ------------------------------------------------------------- | ------------------------------- |
+| `QuickPick`   | two to four short choices (a level, On rota or not, a place)  | on press                        |
+| `QuickSelect` | five or more choices, or long words                           | on choosing                     |
+| `QuickEdit`   | one line of text, an email or a date: the value with a pencil | Save or Enter; Escape puts back |
+| `Switch box`  | on or off                                                     | on press                        |
+
+- **Saving** is the page's, through `quickSave({ action, fields, said, undo, after })`
+  (`src/lib/forms/quick-save.ts`): it posts to an action that already exists, says what happened in a toast
+  ("Jordan is trained on Camera."), offers Undo when `undo` is given, and reads the page again behind it.
+  Show the new value at once, keep the old one for a refusal, and send `expected` so nobody's change is lost.
+- `QuickPick` is buttons with `aria-pressed`, never radios: an arrow key only moves, Enter or Space picks. A
+  view switch or a filter stays a `Segmented`. `off` shows a choice that could not be saved.
+- `label` names whose fact it is ("Jordan on Sound"); the row's own words are what people see.
+- One that asks something first (jobs still ahead) opens that question in its own row, never a second sheet.
+
 ### Bulk selection (`DataTable selectable`, `BulkBar`)
 
 - `DataTable selectable` with `bind:selected` (row keys). From 720px a checkbox column
@@ -3025,12 +3047,14 @@ A job chip (`profile/JobChips`) is the job's colour, an icon, the job's name and
 The profile panel is `ui/Sheet side="right"`: a bottom sheet on phones, a side panel from 1024px,
 open state in the address (`?who=`). On your own card the Sheet footer holds "Edit my profile" (the footer is drawn only for your own card; `Sheet` drops a footer that rendered nothing). Order: 96px avatar with roles, jobs, what I do,
 about, fun fact, "Get in touch" (large tap-to-email and tap-to-call rows, only for switched-on
-fields, else one plain sentence), then, for a `rota.read` reader only, "For leaders" under a hairline
-(`profile/LeaderGlance`, 2026-12-09: Nathan wants one page with leader extras, not the same person
-twice), then the leaders' hide buttons. Words are plain text (`white-space: pre-line` for the bio),
+fields, else one plain sentence). For a leader (2027-01-01) the avatar is 56px with "Full profile" beside
+it and the leaders' part comes straight after (`profile/LeaderGlance`: one page with leader extras, not the
+same person twice), then the person's own words, contact only when shared, and the hide buttons only when
+there is something to hide. A job the viewer can change is drawn once, with its level to press, not as a
+chip as well. Words are plain text (`white-space: pre-line` for the bio),
 never linked.
 
-- **For leaders** (`profile/LeaderGlance`): the heading with a status chip when not On rota and an "Under 18" chip (`minors.read` only); Training (a row per job they are Trained on, Learning or have started (the Training tab's "Not trained" reads as not on it): the job name beside a stripe in the job colour, the level as a `Badge` ("Learning", "Trained", "Not yet", never red), "n of m steps", and, until Trained, "Next: <step>" with a "Sign off" link to the Learning tab for a Sunday step of an AV job when the reader has `rota.edit`); Sundays ahead (four, a short date then the jobs, Standby, Learning or Away in words); the Roster email (or "Kept off this panel" for a locked under-18); the Training tab note; then "Open full profile" (secondary) to `/admin/people/<rota name>`. It asks GET `/my/team/leader?who=` when the person opens and says "Getting their training and Sundays" meanwhile, so the list never waits on it. Read only: every write stays on the People page.
+- **The leaders' part** (`profile/LeaderGlance`, changed in place since 2027-01-01): an "Under 18" chip (`minors.read` only), then `profile/PersonControls`: one ringed list per heading with a hairline between rows, the name left and its control right. "<Team> jobs" is a row per job (job `IconTile`, name, "n of m steps. Next: <step>" while Learning, a "Sign off" link where a leader signs it) with a `QuickPick` of Not yet, Learning, Trained; below 480px the pick takes its own line, a third each. "Rota" is Status (`QuickPick`), Email and Last Sunday (`QuickEdit`), Services, Most Sundays a month and the rota email (`QuickSelect`), and the Creative rota (`Switch`). "Teams and leading" (admins) is a `QuickPick` of Not on it, Member, Leader per team; where the rota itself puts them on the team, "Not on it" is left out. Then Sundays ahead (four, a short date then the jobs, Standby, Learning or Away in words) and the training note. A reader without the controls (the pastor) gets the levels as `Badge`s. It asks GET `/my/team/leader?who=` when the person opens, with a skeleton meanwhile, and again quietly after each save.
 
 **Church staff** (2026-12-03, `profile/StaffList`) sits under the team, after any empty state: a `SectionHeader` ("Church staff" with a count and a one-line lede), then the same rows as the team list (2026-12-06; one box, `--sf`, `--ring`, `--r-lg`, a hairline between): a 40px `Avatar` (the person's photo from `/staff-photo`, else their initial on a tint), the name in semibold and the job title at `--t-sm` `--ink2`, and a tap-to-email line (mail icon plus the address, `--acc`, `--btn-h` tall, `--tap` under `pointer: coarse`, one line ending in an ellipsis only when there is no room, the full address as its tooltip). Below 720px the address sits under the name (`--row-phone`); from 720px a row is `--row-list` with name and title on one line and the address in its own column at the right. The text column can shrink, so 320px and Large text wrap rather than scroll. No chips, badges or profile sheet: staff are not team members. The editor has a "Photos" block under the list (`profile/StaffPhotos`: Add, Replace or Remove photo per person, with the avatar crop). It follows the name box (name or title), hides under a team, job or AV leaders filter and when nothing matches, and rises in and out with `rise`. The editor's preview (`/admin/content/staff`) draws the same component.
 

@@ -192,11 +192,10 @@ export async function postAction(action: string, fields: Record<string, string>)
 	await postSaid(action, fields);
 }
 
-/** The same, with the action's own message, and what it said became of the people suggested (`picks`). */
-export async function postSaid(
-	action: string,
-	fields: Record<string, string>
-): Promise<{ message: string; picks: string }> {
+const UNDO_REFUSED = 'That could not be undone. Please try again.';
+
+/** The one post behind these: the action's answer, or its refusal thrown in plain words. */
+async function sent(action: string, fields: Record<string, string>, otherwise: string) {
 	const body = new FormData();
 	for (const [k, v] of Object.entries(fields)) body.set(k, v);
 	let result: ActionResult;
@@ -210,16 +209,33 @@ export async function postSaid(
 	} catch (e) {
 		throw new Error(lostWords(e));
 	}
-	if (result.type === 'success' || result.type === 'redirect') {
-		await reloadPage();
-		const picks = result.type === 'success' ? result.data?.picks : '';
-		return {
-			message: toastFor(result)?.message ?? '',
-			picks: typeof picks === 'string' ? picks : ''
-		};
-	}
-	const t = toastFor(result);
-	throw new Error(t?.message ?? 'That could not be undone. Please try again.');
+	const said = toastFor(result)?.message;
+	if (result.type !== 'success' && result.type !== 'redirect') throw new Error(said ?? otherwise);
+	return { message: said ?? '', data: result.type === 'success' ? result.data : undefined };
+}
+
+/**
+ * Post a form action and answer with its own message, without reading the page's data again: for a
+ * control that has already shown the change (`quickSave`). `otherwise` is said when a refusal
+ * brings no words of its own.
+ */
+export async function sendAction(
+	action: string,
+	fields: Record<string, string>,
+	otherwise = UNDO_REFUSED
+): Promise<string> {
+	return (await sent(action, fields, otherwise)).message;
+}
+
+/** The same, with the action's own message, and what it said became of the people suggested (`picks`). */
+export async function postSaid(
+	action: string,
+	fields: Record<string, string>
+): Promise<{ message: string; picks: string }> {
+	const { message, data } = await sent(action, fields, UNDO_REFUSED);
+	await reloadPage();
+	const picks = data?.picks;
+	return { message, picks: typeof picks === 'string' ? picks : '' };
 }
 
 /**

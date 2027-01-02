@@ -25,6 +25,10 @@ export { default as StatTile } from './StatTile.svelte';
 export { default as Table } from './Table.svelte';
 export { default as Sheet } from './Sheet.svelte';
 export { default as Tabs } from './Tabs.svelte';
+// Saved the moment they are used (docs/DESIGN.md "Quick controls"), with `quickSave`.
+export { default as QuickPick } from './QuickPick.svelte';
+export { default as QuickSelect } from './QuickSelect.svelte';
+export { default as QuickEdit } from './QuickEdit.svelte';
 export { default as TickButton } from './TickButton.svelte';
 export { default as BarChart } from './BarChart.svelte';
 export { default as AreaChart } from './AreaChart.svelte';
