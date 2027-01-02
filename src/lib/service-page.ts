@@ -338,6 +338,19 @@ export interface PlaceCount {
 export const openWords = (p: PlaceCount | undefined): string =>
 	!p?.total ? '' : p.open ? `${plural(p.open, 'place')} open` : 'All filled';
 
+/**
+ * The same for a leader of some of the teams: their own first ("1 place open", "All filled"), then
+ * the rest ("9 in other teams"). Where nothing of theirs is needed that day, it is the plain count.
+ */
+export function ownOpenWords(
+	all: PlaceCount | undefined,
+	own: PlaceCount | undefined
+): { own: string; others: string } {
+	const others = (all?.open ?? 0) - (own?.open ?? 0);
+	if (!own?.total) return { own: openWords(all), others: '' };
+	return { own: openWords(own), others: others > 0 ? `${others} in other teams` : '' };
+}
+
 /** "1 needed", "2 needed". */
 export const neededWords = (n: number): string => `${n} needed`;
 

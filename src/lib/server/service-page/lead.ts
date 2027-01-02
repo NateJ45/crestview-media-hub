@@ -124,7 +124,7 @@ const monthBounds = (date: string) => {
 };
 
 function wordsFor(c: Candidate): string[] {
-	const out: string[] = [c.beside ? 'Still learning' : 'Trained'];
+	const out: string[] = [c.beside ? 'Learning' : 'Trained'];
 	if (c.standby) out.push('Standby that day');
 	if (c.backup) out.push('Backup for this service');
 	out.push(lastWords(c.lastServed));
@@ -489,10 +489,11 @@ async function deskPart(
 				const cands: LeadCandidate[] = free.map(({ p, warn }) => ({
 					name: p.rota,
 					label: labelOf.get(p.rota) ?? p.rota,
-					why: [p.skills[x.positionId] === 'learning' ? 'Still learning' : 'Plays this'],
+					why: [p.skills[x.positionId] === 'learning' ? 'Learning' : 'Plays this'],
 					lastServed: null,
 					learning: p.skills[x.positionId] === 'learning',
-					warnings: warn.map((w) => w.word)
+					// The first word already says they are learning it.
+					warnings: warn.filter((w) => w.kind !== 'position').map((w) => w.word)
 				}));
 				const listed = new Set(cands.map((c) => c.name));
 				const others: LeadOther[] = facts
