@@ -86,7 +86,7 @@
 		if (on)
 			return {
 				state: 'On',
-				hint: 'Only things that need you. Quiet from 9pm to 8am, except Sunday morning.',
+				hint: 'Only things that need you.',
 				act: 'off' as const
 			};
 		if (device.support === 'needs-install')
@@ -104,7 +104,7 @@
 			};
 		return {
 			state: 'Off',
-			hint: 'A buzz only when something needs you: a cover ask, your Sunday changing, a meeting wanting an answer. Quiet from 9pm to 8am.',
+			hint: 'A buzz only when something needs you: a cover ask, your Sunday changing, a meeting wanting an answer.',
 			act: 'on' as const
 		};
 	});

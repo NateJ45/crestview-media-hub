@@ -28,6 +28,19 @@ export function installState(s: {
 }
 
 /**
+ * Whose words to use where the browser has no install button of its own: a phone or tablet we do not
+ * know by name, Safari on a Mac (File, Add to Dock), or any other browser on a computer.
+ */
+export type InstallBy = 'phone' | 'mac-safari' | 'computer';
+
+export function installBy(userAgent: string, touchOnly = false): InstallBy {
+	if (touchOnly || /Android|Mobile|Tablet/i.test(userAgent)) return 'phone';
+	return /Macintosh/.test(userAgent) && /Version\/\S+ Safari\//.test(userAgent)
+		? 'mac-safari'
+		: 'computer';
+}
+
+/**
  * ok: may ask. needs-install: an iPhone or iPad in the browser (notifications work only from
  * the home screen, iOS 16.4 and later). blocked: the person said no to the browser.
  */

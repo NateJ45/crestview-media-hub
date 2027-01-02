@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Notification settings (DESIGN.md "Personal settings"): a row per kind of notice and a column
-	// per way of being told that is switched on for the hub ("In the hub", "This phone"). A switch
+	// per way of being told that is switched on for the hub ("Bell", "Phone"). A switch
 	// saves on the press: the whole grid posts, so the action reads every box as before
 	// (hub:/push:/email:<group>). A way that is not on yet draws no column; its stored wish rides
 	// along hidden, so nothing a person chose earlier is lost. Sits bare in a `SettingsGroup`.
@@ -37,8 +37,8 @@
 		js = true;
 	});
 	const COLS = $derived([
-		{ key: 'hub', label: 'In the hub', live: true },
-		{ key: 'push', label: 'This phone', live: pushOn }
+		{ key: 'hub', label: 'Bell', live: true },
+		{ key: 'push', label: 'Phone', live: pushOn }
 	] as const);
 	const shown = $derived(COLS.filter((c) => c.live));
 </script>

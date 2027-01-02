@@ -2,14 +2,14 @@
 // and a small tag saying what kind of reach it has (docs/SWITCH.md is the source). Pure words, no
 // state: the page picks the sentence by whether the switch is on. Leaders read these, so "leader",
 // never the code word for the role, and nothing here ever switches anything.
-import type { PushMode } from './push-rules.js';
+import { QUIET_WORDS, type PushMode } from './push-rules.js';
 
 export const SWITCH_KEYS = ['push', 'forms', 'emails', 'ask', 'meaning', 'ocr', 'here'] as const;
 export type SwitchKey = (typeof SWITCH_KEYS)[number];
 
 export const SWITCH_TAGS = [
 	'Sends to phones',
-	'Writes to the rota',
+	'Writes to the schedule',
 	'Sends emails',
 	'Sends to an outside service',
 	'Stays in the hub'
@@ -29,21 +29,20 @@ export const SWITCH_WORDS: Record<SwitchKey, SwitchWords> = {
 		tag: 'Sends to phones',
 		whenOn:
 			'If you turn this off: nothing is sent to phones and nobody can subscribe. Choices people made stay saved.',
-		whenOff:
-			'If you turn this on: people who choose it in Settings get a buzz for things that need them, quiet from 9pm to 8am.'
+		whenOff: `If you turn this on: people who choose it in Settings get a buzz for things that need them, quiet ${QUIET_WORDS}.`
 	},
 	forms: {
-		tag: 'Writes to the rota',
+		tag: 'Writes to the schedule',
 		whenOn:
 			'If you turn this off: the check-in, training and problem forms leave the hub, and people tell a leader instead. Nothing already sent is lost.',
 		whenOff:
-			'If you turn this on: people fill in those forms inside the hub, and the answers go into the rota.'
+			'If you turn this on: people fill in those forms inside the hub, and the answers go into the schedule.'
 	},
 	emails: {
 		tag: 'Sends emails',
 		whenOn:
-			'If you turn this off: the hub stops sending the short rota emails. Nothing is deleted.',
-		whenOff: 'If you turn this on: the hub sends the short rota emails with one-tap links.'
+			'If you turn this off: the hub stops sending the short schedule emails. Nothing is deleted.',
+		whenOff: 'If you turn this on: the hub sends the short schedule emails with one-tap links.'
 	},
 	ask: {
 		tag: 'Sends to an outside service',
@@ -90,7 +89,7 @@ export function pushConfirm(mode: PushMode): {
 	if (mode === 'on')
 		return {
 			title: 'Turn on notifications to phones',
-			body: 'Everyone who has chosen them in Settings can be sent a notice, only for things that need them, quiet from 9pm to 8am. You can switch it off again here.',
+			body: `Everyone who has chosen them in Settings can be sent a notice, only for things that need them, quiet ${QUIET_WORDS}. You can switch it off again here.`,
 			confirmLabel: 'Turn on'
 		};
 	if (mode === 'test')
