@@ -1617,7 +1617,7 @@ Four more, 2027-01-02:
   order's editor, the side panels, moving a file, the shot list), "I can't make it" and the week's
   planning pages come once the page is idle (`service/late-parts.ts`, `service/day-panels.ts`, the page's
   own `+page.ts`), each with "Try again" where it does not come: 397 > 327 KB. Its limit followed it down,
-  395 > 330.
+  395 > 335.
 - **The editor stays home.** A page that only reads (a guide's words, a canvas card) took the whole
   block editor with it through its index: My details 342 > 286 KB, a course in admin 319 > 263, an
   email in admin 322 > 268, Paths 346 > 310, a news post 310 > 273, First Sunday 317 > 302, a chat room
