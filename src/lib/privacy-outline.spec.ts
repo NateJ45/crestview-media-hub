@@ -42,9 +42,9 @@ describe('privacy outline', () => {
 		expect(outline('One. Two!\n\n## Then\n\nBody.').blocks[0].gist).toBe(true);
 	});
 
-	it('leaves the code default without a gist (its opening is long) and with contents', () => {
+	it('draws the built-in opening as the gist, with contents', () => {
 		const o = outline(DEFAULT_PRIVACY.body);
-		expect(o.blocks.some((b) => b.gist)).toBe(false);
+		expect(o.blocks[0].gist).toBe(true);
 		expect(o.contents.length).toBeGreaterThanOrEqual(3);
 	});
 });

@@ -2,7 +2,8 @@
 // heading and a body of headings, paragraphs and lists, typed into the formatted editor and stored
 // as its Markdown ("## " is a heading, "- " a list item, a blank line a new paragraph). No links,
 // no HTML: anything else is drawn as plain words. The code default below says what the hub
-// actually stores; keep it true when a feature starts keeping something new.
+// actually stores. privacy-tables.spec.ts ties its words to the database: a new table fails there
+// until somebody says which words cover it, or that it holds nothing about a person.
 //
 // The page is public only once a person has published the document (src/lib/server/privacy.ts):
 // the code default is never shown to visitors. docs/REFERENCE.md "Privacy page", DESIGN.md "Privacy page".
@@ -22,42 +23,54 @@ export interface PrivacyWords {
 
 export const DEFAULT_PRIVACY: PrivacyWords = {
 	title: 'Privacy',
-	body: `This page says what the Crestview Media & Worship hub keeps about you and why. The hub is the website the team uses for the rota, training and Sunday mornings. It is run by volunteers at the church, not by a company, and it keeps only what the team needs to run Sundays.
+	body: `This page says what the Crestview Media & Worship hub keeps about you, who can see it and how long it stays. The hub is the website our three volunteer teams use for the rota, training and Sunday mornings.
 
-## What the hub keeps
+## What we keep
 
-- The rota. The rota lives in a church spreadsheet, and the hub keeps a copy so you can see your Sundays: names, the jobs people do, which services suit them, their training and the dates they are away. Each new copy replaces the last. If you say why you are away, the leaders who see your days away can read the reason, and the page says so before you type. A reason you gave before December 19, 2026 stays yours alone, and so does one for anybody under 18. If you say why you can't play or sing on a date, only the worship leaders can read that.
-- Your email and your sign-in. You sign in with your email and a code we send you. The hub remembers that you are signed in, along with the browser you used and its network address, which helps us spot anything odd.
-- What you do in the hub: saying you will be there, ticking a checklist, lessons and quizzes, faults you report, and a profile if you fill one in. Your phone number and email show to the rest of the team only if you switch that on.
-- Pictures of the team, used only once the person in them has agreed, and for anyone under 18, once a parent or guardian has agreed too. Location details are taken out of every picture when it is added.
-- Music for the band and choir: charts, lyrics and recordings a worship leader adds. Only signed-in people with a reason to see them can open them, and any location is taken out of a recording or picture when it is added.
-- A short record of changes leaders make, so a mistake can be put right. It does not keep email addresses.
+- Your name, email, jobs and the dates you are away, with a history of who changed what so a mistake can be put right.
+- What you do in the hub: saying you will be there, tapping "I'm here", checklists, to-dos, lessons and quizzes, team chat, and any fault or feedback you send.
+- Your profile, phone number and picture, if you add them, and how you like the hub set up.
+- The emails and notices we send you, and the ones you have turned off.
+- Pictures and clips of Sundays and events, with any location taken out, and the music the band and choir use.
+- Any safeguarding training you have done, and when it runs out.
+- What you send on the Try a Sunday form.
+- The browser and network address you sign in from, to spot anything odd. Our public forms keep only a scrambled code made from that address.
 
 ## Under 18s
 
-Some of our volunteers are under 18. For them the hub keeps the month they turn 18, never a date of birth. A parent or guardian's name and contact details are kept so we can reach them, and only the leaders can see them. Other volunteers are not told who is under 18, and a young person's full name never appears on a public page or in a caption.
+We keep the month a young person turns 18, never a date of birth, and how to reach a parent or guardian. If a parent asks for a child with no email of their own, we link the two.
 
-## If you ask to try a Sunday
+Other volunteers are not told who is under 18. A young person's full name never appears on a public page or in a caption, and nobody else can read why they are away.
 
-The form on this site asks for your name, an email or phone number, and the job you are curious about. The leaders see it in the hub and get an email so they can reply. To stop the form being misused, the hub keeps a scrambled code made from your network address, never the address itself.
+## Who can see it
 
-## What we do not do
+- Other volunteers see your name and the rota, and your phone number and email only if you switch that on.
+- Leaders also see your email, your training and the dates you are away. If you say why you are away, or why you can't play or sing, only leaders can read it.
+- Leaders and pastors can see a guardian's details and what people send on the Try a Sunday form.
+- Team chat is seen by the people in that room and by leaders, who can also read a message after it is taken down. Direct messages are private, unless someone in them reports one.
+- A picture goes on a public page only with permission on file. For anyone under 18, that means a parent or guardian's.
 
-- No adverts, and nothing that follows you from one website to another.
-- We never sell your details or pass them on. The hub counts how often its features are used, never who used them.
-- The only cookies are the ones the hub needs: keeping you signed in, and remembering the look and text size you chose.
+## Who helps us run it
 
-## Where it is kept
+- Cloudflare runs the hub and holds everything in it, backups included. On public pages it counts visits, never who you are, and checks that a person, not a robot, is filling in a form.
+- Resend sends our emails, so your name and email address pass through it. Your phone or browser's own service delivers notifications, if you turn them on.
+- Claude, an AI service, reads the words in our guides' pictures so search can find them, and answers questions people ask the hub. A chat helper such as "Catch me up" sends it messages only when someone presses it: each writer's first name and words, with email addresses and phone numbers taken out. It never gets direct messages, or any room a young person can read.
+- Giphy gets the words you type to find a GIF. YouTube and Subsplash play our videos. The lettering is from Google Fonts, so your browser or mail app may fetch it from Google.
 
-The hub runs on Cloudflare. On the public pages (not once you sign in), Cloudflare Web Analytics counts page views and how quickly pages load. It sets no cookies and does not record who you are. Its emails are sent from the church's Google account that looks after the rota spreadsheet. The lettering on the pages comes from Google Fonts, so your browser fetches it from Google, as it does on many websites. If you turn on notifications, your phone or browser delivers them through its own notification service.
+## How long we keep it
 
-## Seeing or changing your details
+- A sign-in ends 180 days after you last used it, or 12 hours on a shared computer.
+- Notices go after 90 days, and the record of phone notifications within six months.
+- Most of the rest has no timer. The rota and its history, team chat and the Try a Sunday form stay until someone asks us to take them out.
+- Backups last about six months, so something we take out can stay in one until then.
 
-Ask {coordinators}. They can show you what the hub holds about you, put it right, or take you off the rota. You can change your own profile, and who sees your contact details, under My details.
+## What we never do
 
-The hub keeps a history of changes rather than deleting things, so mistakes can be undone. If you would like something removed, ask, and we will sort it out with you.
+We never sell your details, and there are no adverts. The only cookies are the ones the hub needs: to sign you in, to show you your own changes, and to remember choices such as the text size.
 
-## Changes to this page
+## How to ask
+
+Ask a leader of your team to show you what the hub holds about you, put it right or take it out. Not on a team? Use the question box on the Try a Sunday form. You can change your profile, and who sees your phone number and email, under My details.
 
 If the hub starts keeping something new, this page will say so. The date at the top shows when it last changed.`
 };
