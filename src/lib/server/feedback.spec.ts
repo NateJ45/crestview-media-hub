@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { isHttpError } from '@sveltejs/kit';
 import { adminQueue } from '#lib/admin-queue.js';
-import { PER_PERSON_PER_DAY, cleanPath } from '#lib/feedback.js';
+import { PER_PERSON_PER_DAY, cleanPath, fixDoor, guideTeam } from '#lib/feedback.js';
 import { can, type AnyRole } from './access';
 import { requireCan } from './guards';
 import { memoryD1 } from './d1-sqlite.testutil';
@@ -23,6 +23,23 @@ beforeEach(() => {
 const pat = { person: 'Pat', name: 'Pat' };
 const good = { message: 'The list jumps.', doing: 'Reading', kind: 'broke', path: '/my?x=1' };
 const at = (min: number) => new Date(Date.parse('2026-11-25T12:00:00Z') + min * 60_000);
+
+describe('"Suggest a fix" on a guide or a lesson', () => {
+	it('is for the worship leader on the worship shelf, for Creative only when every job is theirs', () => {
+		expect(guideTeam([], 'worship')).toBe('worship');
+		expect(guideTeam([])).toBe('av');
+		expect(guideTeam(['pp'])).toBe('av');
+		expect(guideTeam(['photo', 'video'])).toBe('creative');
+		expect(guideTeam(['photo', 'sound'])).toBe('av');
+	});
+
+	it('gives the leader a door to the words, open for editing', () => {
+		const note = { doing: 'Reading the guide "No picture"', path: '/wiki/no-picture' };
+		expect(fixDoor(note)).toBe('/wiki/no-picture?edit=1');
+		expect(fixDoor({ ...note, doing: 'Words on this screen' })).toBeNull();
+		expect(fixDoor({ ...note, path: '' })).toBeNull();
+	});
+});
 
 describe('feedback', () => {
 	it('stores the words, the path without its query, and the Sunday tick', async () => {

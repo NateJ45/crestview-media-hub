@@ -66,6 +66,16 @@ export const WHO_CAN = {
 		does: 'change a guide',
 		starts: ['This needs putting right:', 'Something is missing:']
 	},
+	worshipGuide: {
+		by: 'worship.guides',
+		does: 'change a worship guide',
+		starts: ['This needs putting right:', 'Something is missing:']
+	},
+	lesson: {
+		by: 'guides.edit',
+		does: 'change a lesson',
+		starts: ['This needs putting right:', 'Something is missing:']
+	},
 	leads: {
 		by: 'roles.manage',
 		does: 'choose who leads a team',
@@ -213,6 +223,13 @@ export const writeTeam = (
 	who: WhoLeads | null | undefined
 ): string => whom(team, what, who).key;
 
-/** The message as it is posted: what it is about on a line of its own, then the person's words. */
-export const noteBody = (about: string, words: string): string =>
-	about.trim() ? `About ${about.trim()}:\n${words.trim()}` : words.trim();
+/**
+ * The message as it is posted: what it is about on a line of its own, a link to the page where there
+ * is one (`link`, a whole address), then the person's words.
+ */
+export function noteBody(about: string, words: string, link = ''): string {
+	const what = about.trim();
+	if (!what) return words.trim();
+	const said = link ? `[${what.replace(/[[\]\n]/g, '')}](${link})` : what;
+	return `About ${said}:\n${words.trim()}`;
+}

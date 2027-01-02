@@ -1889,7 +1889,8 @@ Lightyear's "Did this answer your question?" at the very end (Mobbin); none copi
   add something.
 - **End of a guide, in this order**: "Did this guide help?" (two equal buttons; "No" opens
   the stuck panel, which also offers "Tell us what was missing"), "Suggest a fix" (both open
-  the Feedback sheet with the guide named; `feedback.send` only), the edited line (phones),
+  the note to whoever can, "Suggest a fix on a guide" below; `feedback.send` only; somebody who
+  may edit gets "Put it right here" in their place, which opens the words), the edited line (phones),
   source documents, "In this section" (phone rows under 640px, cards above), previous and
   next, then "Back to search" ("Search the guides" when there was no search). With the aside
   beside the guide, the "This guide" card holds the tools, "Back to search" and "Suggest a fix".
@@ -1960,6 +1961,8 @@ Every new piece of editable content (a public page, a checklist, an announcement
 **Settings** (one value each, no draft): the `settings`/`hub` document (`src/lib/hub-settings.ts`, `src/lib/server/hub-settings.ts`, `/admin/switches?show=links`, `settings.edit`) holds the "Being checked" marks (desk, slides, stream trainers and the usual order). Each setting saves on change and Restore publishes at once, each with a note and a revision ("Hub settings saves each setting"). Readers use `page.data.settings` (root layout) or `getHubSettings(db)` on the server; the constants in `trainers.ts` and `content/order.ts` are only the defaults. A new hub-wide setting is a field there with its default and a check in `validateHubSettings`, plus a line in `SETTING_SPECS` (`src/lib/hub-setting-set.ts`: its kind, label and any extra capability) and a row on the page.
 
 **Job wording** (2026-12-01): the `documents` kind `job` (slug = job key, meta only: text, time, when, need, cta, why, learn; `src/lib/job-wording.ts`, `src/lib/server/job-wording.ts`, `/admin/content/jobs`, `pages.edit`). **Which wins:** the published job document beats the job text in a page's `jobCards` block, field by field and only where it has a value, so there is one place to change a job's words; key, team, photo and clip stay in code or the block, and name, colour and icon in the job catalogue (docs/REFERENCE.md "Jobs"). `loadPage` applies it (`withJobWording`) to the code default and to a published page; `jobDetails`, `jobTime`, `jobWhy` and `jobLearn` in `content/jobs.ts` are the defaults. Public job cards carry a quiet `EditThis` ("Edit job wording", `JobEdit.svelte`, from the root layout's `canEditPages`). The page editor's Jobs field says so in a one-line hint.
+
+**Suggest a fix on a guide or a lesson** (2027-01-02): a first-time reader pressed it and met a form "about the hub". It is a note to whoever can change those words ("Who can", above: `SuggestFix about="the guide …"`, keys `guide`, `lesson` and `worshipGuide`): who that is by first name, the guide's name with a link back to it, and two ways to begin ("This needs putting right", "Something is missing"). `guideTeam` picks whose leaders are named. Where chat is not open to the reader it is the Feedback sheet as before, with the guide named. On `/admin/feedback` a note about a guide or a lesson has **Put it right**, which opens it with its words ready to edit (`?edit=1`, `EditHere.arrive`; the address drops it at once, and somebody who may not edit only reads).
 
 **What stays in code** (screen words, tours, drills, trainer words) gets `SuggestFix` (`#lib/components/feedback/SuggestFix.svelte`): it opens the Feedback sheet with the page path and a starting line, so the request lands on `/admin/feedback`. The trainers carry both at their foot (`TrainerFixRow`).
 
@@ -2228,12 +2231,14 @@ write to those people from where they stand. One part and one list of words, for
 - **Something that looks pressable** ("1 needed", a name in a schedule) opens the same answer on a press:
   `writeToLeads({ can: 'on', team, about, from: e.currentTarget })` (`src/lib/write-leads.svelte.ts`).
 - **`can` is a key of `WHO_CAN`** (`src/lib/who-can.ts`): `on`, `people`, `myJobs`, `tryJob`, `jobs`, `signOff`,
-  `signUps`, `service`, `order`, `guide`, `leads`. A new thing gets a line there (its words, its quick
+  `signUps`, `service`, `order`, `guide`, `worshipGuide`, `lesson`, `leads`. A new thing gets a line there (its words, its quick
   first words, and `lead` or its capability), never a sentence of its own in a page. Who can is read from
   the capability map, so the sentence cannot drift from the check.
 - **A team with no leader to name** says so and names the hub's admin to somebody who leads a team ("Jordan,
   the hub's admin, can too."), and the note goes there, so no line is a dead end.
-- **`about`** is what is on screen in a few words, as a person would say it. The note starts with it.
+- **`about`** is what is on screen in a few words, as a person would say it. The note starts with it. Where a
+  leader has to open the page to put it right (a guide), `writeToLeads` takes its path as `link` too, and those
+  words are the link in Chat.
 - **The note** (`frame/WriteLeads`, one sheet, over any page or panel; the first press puts it on the page, so
   the frame does not carry it) says who can and who will read it before anything is typed. Quick words fill the field and never send. Most people's note goes to
   their own "Ask the leaders" conversation; somebody who leads a team writes to the other leaders directly.
@@ -3435,7 +3440,8 @@ Volunteers never see "Draft to check" (only `panic.edit` and the editor's previe
 `/my/help` is the only place "Something's wrong?" leads (docs/ACADEMY-PLAN.md phase 1). Three layers, in order: **Fix it now** (`PanicCards`, the viewer's next-Sunday job first), **Look it up** (their jobs' most asked troubleshooting guides from `fixesFor`, "Every troubleshooting guide" and guide search) and **Report it** (the problem form: `/my/problem` when `FORMS_IN_APP` is on, else the Google Form). On a phone an open card takes the screen and the other two layers wait below it.
 
 - Every other entrance is ONE row or button to `/my/help`: Home on a serving morning, the Live lead's "Something's wrong?", the checklist's "Need something?", the Academy home, the Gear page and the Guides home (whose "Troubleshooting" card stays a list of guides with the help row on top). Never add a second list of fixes or a second report link elsewhere.
-- **Wide screens never show the empty pane** (2026-12-01): from 1024px, with no `?card=`, the page opens the first card of the viewer's own job (else the first card) by passing it as `start`; decided after mount with `matchMedia`, never on a phone. Rows no longer repeat "Draft to check": one calm line above the list says "Some cards are drafts still being checked." and the open card keeps its own "Draft to check" badge, both for the people who write cards only (`panic.edit`) since 2026-12-11.
+- **Wide screens never show the empty pane** (2026-12-01): from 1024px, with no `?card=`, the page opens the first card of the viewer's own job (else the first card) by passing it as `start`; decided after mount with `matchMedia`, never on a phone. Rows no longer repeat "Draft to check": one calm line above the list says "Some cards are drafts nobody has checked yet." with "Check them" beside it, and the open card keeps its own "Draft to check" badge, both for the people who write cards only (`panic.edit`) since 2026-12-11.
+- **Changing a card from the page itself** (2027-01-02; a first-time leader came here to fix a card and found nothing to press): people with `panic.edit` see "Change the cards" as a button in the header (in the menu on a phone) and "Edit this card" on the open card, never on the live run's sheet.
 - Readers without `gear.read` (the worship team, church staff) have no help page: they keep the troubleshooting guides.
 - Live Sunday keeps its own sheet (`LiveHelp`), which is the same cards inside the run (their part comes with their words when the sheet opens, because the live page has the tightest script limit). Its "Show on the map" links open in a new tab (`PanicCards mapInNewTab`) so the run stays on screen.
 - **Your job first** (2026-12-03, wave 2.2): `/my/help` passes `foldOthers`, so cards for other jobs fold under one row, "Other jobs, n" (your own and "Any job" stay open; with no job of your own nothing folds).
@@ -5385,7 +5391,7 @@ Calmer hub, 2026-12-14. No tips, no "New here?" strips, no tour invitations.
 
 The focused editors have no shell: they draw `TourSlot part="help"` in their bar, and the admin layout adds `TourHost`.
 
-**Coordinator's first week** (`CoordinatorWeekCard`): a card on Today with six tiles (rows on a phone), each with one button; done is a green tick and the word.
+**Coordinator's first week** (`CoordinatorWeekCard`): a card on Today with six tiles (rows on a phone), each with one button; done is a green tick and the word. A leader sees only the steps that leader may do (`weekItems(roles)`, 2027-01-02): a lead of one small team has no help cards or live run to open, so those two are not listed and do not count.
 
 ## My Sundays home, time words, rail and toast (2026-11-29, fix-home)
 

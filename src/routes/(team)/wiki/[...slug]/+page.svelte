@@ -16,6 +16,9 @@
 	} from '#lib/components/wiki/search-state.svelte.js';
 	import { wikiUi } from '#lib/components/wiki/wiki-ui.svelte.js';
 	import SuggestFix from '#lib/components/feedback/SuggestFix.svelte';
+	import { guideTeam } from '#lib/feedback.js';
+	import { inWorshipArea } from '#lib/worship-access.js';
+	import { onMount } from 'svelte';
 	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
 	import ReadingTrack from '#lib/components/wiki/ReadingTrack.svelte';
 	import EditArea from '#lib/components/wiki/EditArea.svelte';
@@ -60,7 +63,6 @@
 	);
 
 	let helped = $state<'yes' | 'no' | null>(null);
-	const doing = $derived(`Reading the guide "${p.title}"`);
 
 	// A new guide: close the share sheet and forget the answer to "did this help?". By its id, so
 	// reading the same guide again (after a publish) is not a new one.
@@ -79,6 +81,7 @@
 		what: 'guide',
 		full: `/admin/wiki/${p.id}?from=guide`
 	}));
+	onMount(() => void edit.arrive(data.canEdit));
 	// The phone's Contents sheet has the same Edit (wiki/GuideBar).
 	$effect(() => {
 		if (!wikiUi.editAsked) return;
@@ -137,11 +140,28 @@
 				</Button>
 				<Button variant="secondary" href="/team">See the team</Button>
 			</div>
-			<SuggestFix label="Tell us what was missing" kind="confusing" {doing} />
+			{@render putRight('Tell us what was missing')}
 		</div>
 	{/if}
 	{#if p.ask && helped !== 'no'}
 		<p class="who">Who to ask about this: <strong>{p.ask}</strong></p>
+	{/if}
+{/snippet}
+
+<!-- Somebody who may edit is offered the words themselves; a reader says what is wrong, and to whom. -->
+{#snippet putRight(label: string)}
+	{#if data.canEdit}
+		<Button variant="quiet" size="sm" icon="edit" onclick={() => void edit.start()}>
+			Put it right here
+		</Button>
+	{:else}
+		<SuggestFix
+			{label}
+			doing={`Reading the guide "${p.title}"`}
+			about={`the guide "${p.title}"`}
+			team={guideTeam(p.jobs, p.area)}
+			what={inWorshipArea(p.area) ? 'worshipGuide' : 'guide'}
+		/>
 	{/if}
 {/snippet}
 
@@ -240,7 +260,7 @@
 			{#if helped !== null}{@render helpBody()}{/if}
 			<div class="help-foot">
 				{#if p.ask && helped === null}<span>Who to ask: <strong>{p.ask}</strong></span>{/if}
-				<SuggestFix kind="confusing" {doing} />
+				{@render putRight('Suggest a fix')}
 				{#if searchState.lastQuery}
 					<Button variant="quiet" size="sm" icon="search" onclick={() => backToSearch()}>
 						Back to search
@@ -327,7 +347,7 @@
 								Back to search
 							</Button>
 						{/if}
-						<SuggestFix kind="confusing" {doing} />
+						{#if !data.canEdit}{@render putRight('Suggest a fix')}{/if}
 					</div>
 				</div>
 				{#if trainer}
