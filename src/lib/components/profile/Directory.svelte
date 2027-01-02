@@ -10,7 +10,7 @@
 	// "Team | Roster" (?view=roster), the AV Roster and the Creative rota that were /admin/people and
 	// /admin/creative/people. Worship's "Team | Band | Choir" are the same shape (`bandPeople` and
 	// `choir`). A viewer without the directory sees only those views.
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { catalog } from '#lib/catalog.js';
 	import { usePageKeys } from '#lib/page-keys.svelte.js';
 	import { goto } from '$app/navigation';
@@ -24,8 +24,6 @@
 	import { latest } from './latest.svelte.js';
 	import ProfilePanel from './ProfilePanel.svelte';
 	import StaffList from './StaffList.svelte';
-	import AddPerson from './AddPerson.svelte';
-	import AddToTeam from './AddToTeam.svelte';
 	import JobPanel from './JobPanel.svelte';
 	import TeamCard from './TeamCard.svelte';
 	import { filterStaff, type StaffMember } from '#lib/church-staff.js';
@@ -64,6 +62,7 @@
 	import { reloadPage } from '#lib/reload.js';
 	import { viewParam } from '#lib/view-param.js';
 	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { leadNames, mayDo, mayWrite, namesInWords, teamInWords } from '#lib/who-can.js';
 	import { writeToLeads } from '#lib/write-leads.svelte.js';
 
@@ -252,14 +251,35 @@
 	// AV's is a whole new person with their jobs (AddPerson); a sign-up fills it in.
 	let addingAv = $state(false);
 	let signUp = $state.raw<RosterData['prefill']>(null);
+	// Both sheets' code comes after the page, and only to somebody who may use them.
+	let ForAv = $state.raw<typeof import('./AddPerson.svelte').default | null>(null);
+	let ForTeam = $state.raw<typeof import('./AddToTeam.svelte').default | null>(null);
+	async function addSheets() {
+		if (mayAddAv) ForAv ??= (await import('./AddPerson.svelte')).default;
+		if (teams.some((t) => t.add)) ForTeam ??= (await import('./AddToTeam.svelte')).default;
+	}
+	onMount(() => void addSheets().catch(() => {}));
+	// Pressed before it was here, it opens as it lands.
+	const opening = () =>
+		addSheets().catch(() => {
+			adding = addingAv = false;
+			toast.show({ message: 'This did not open. Check your connection.', tone: 'error' });
+		});
 	function openAdd(t: PeopleTeam) {
 		if (t.addPerson) return openAv(null);
 		addTeam = t;
 		adding = true;
+		void opening();
 	}
 	function openAv(from: RosterData['prefill']) {
 		signUp = from;
 		addingAv = true;
+		void opening();
+	}
+	// Shut without adding: the link that opened it goes from the address, so a reload does not ask again.
+	function shutAv(open: boolean) {
+		addingAv = open;
+		if (!open && asked) void goto(withWho(null), { ...stay, replaceState: true });
 	}
 	// An old link (?add=1) and "Add Robin to the team" on a sign-up (?from=<number>) open it, once.
 	const mayAddAv = $derived(teams.some((t) => t.addPerson));
@@ -310,6 +330,8 @@
 
 	// With a team picked its card has "Add someone", so the header does not say it again.
 	const mayAdd = $derived(directory && view === 'team' && !team && addItems.length > 0);
+	// One team to add to: its form is one press away, and names who to ask about the others.
+	const addOne = $derived(addItems.length === 1 ? addItems[0] : null);
 
 	const shown = $derived(
 		sortPeople(filterPeople(data.people, team?.id ?? null, query, job, status), team?.id)
@@ -419,8 +441,11 @@
 		status={view === 'team'
 			? `${listed.length} ${listed.length === 1 ? 'person' : 'people'}`
 			: undefined}
-		actions={mayAdd ? addMenu : undefined}
-		phoneMenu={mayAdd
+		primary={mayAdd && addOne
+			? { label: 'Add person', icon: 'plus', href: addOne.href, onclick: addOne.onselect }
+			: undefined}
+		actions={mayAdd && !addOne ? addMenu : undefined}
+		phoneMenu={mayAdd && !addOne
 			? [...addItems.map((i) => ({ ...i, label: `Add to: ${i.label}` })), ...askItems]
 			: undefined}
 	/>
@@ -623,19 +648,42 @@
 	{/if}
 </div>
 
-<AddToTeam
-	team={addTeam}
-	bind:open={adding}
-	people={data.people}
-	onopen={(rota) => void goto(withWho(rota), stay)}
-/>
-{#if mayAddAv}
-	<AddPerson
-		bind:open={addingAv}
+{#snippet elsewhere()}
+	{#if addOne && askItems.length}
+		<div class="elsewhere">
+			<h3>Somebody for another team?</h3>
+			<ul>
+				{#each askItems as a (a.label)}
+					<li>
+						<Button type="button" variant="quiet" size="sm" icon="chat" onclick={a.onselect}>
+							{a.label}
+						</Button>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
+{/snippet}
+{#if ForTeam}
+	<ForTeam
+		{elsewhere}
+		team={addTeam}
+		bind:open={adding}
+		people={data.people}
+		onopen={(rota) => void goto(withWho(rota), stay)}
+	/>
+{/if}
+{#if ForAv && mayAddAv}
+	<ForAv
+		{elsewhere}
+		bind:open={() => addingAv, shutAv}
 		{known}
 		services={rosterNow.value?.choices.services}
 		from={signUp}
-		onopen={(rota) => void goto(withWho(rota), stay)}
+		onopen={(rota) => {
+			addingAv = false;
+			void goto(withWho(rota), stay);
+		}}
 	/>
 {/if}
 
@@ -727,6 +775,20 @@
 		border-top: 1px solid var(--ln);
 	}
 	/* Under the list: who is on it but not on the schedule, for a leader. */
+	.elsewhere h3 {
+		margin: 0 0 var(--s-1);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-bold);
+	}
+	/* The first letter lines up with the heading; the press area reaches past it. */
+	.elsewhere ul {
+		display: flex;
+		flex-wrap: wrap;
+		margin: 0 calc(var(--s-4) * -1);
+		padding: 0;
+		list-style: none;
+	}
 	.off {
 		display: flex;
 		flex-wrap: wrap;

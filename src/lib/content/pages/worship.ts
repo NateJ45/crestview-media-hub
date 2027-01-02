@@ -1,7 +1,7 @@
 // The public worship page (/worship): an invitation to sing or play with the worship team, as
 // blocks. Starting words only: EVERY specific here (which service, rehearsal rhythm, "no
-// audition") is a guess for the Worship Director to check (docs/WORSHIP-PUBLIC-PLAN.md section
-// 2). The page is always public (Nathan, 2026-12-09: never behind `bandRota` again). Since public
+// audition") is a guess for the Worship Director to check (docs/REFERENCE.md "Public worship
+// page", the words still to check). The page is always public (Nathan, 2026-12-09: never behind `bandRota` again). Since public
 // lift step 11 (2026-12-12) it reads like a concert programme: a cover photograph, the band and
 // the choir as two line-ups of parts, and the week as a running order (DESIGN.md "Worship
 // programme page"). Words are edited at /admin/pages/worship; this

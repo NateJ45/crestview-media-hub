@@ -2,20 +2,21 @@
 	// "Add someone" to AV (DESIGN.md "Team directory and profiles"): who they are, what they can do and
 	// whether they go on the schedule, in one sheet and one save. The People page holds the one copy:
 	// "Add person", the team's card, its schedule view, an old link (?add=1) and a sign-up (?from=)
-	// all open it. Only a name and an address are asked for; the rest starts at its likeliest answer.
+	// all open it. Only a name and an address are asked for; the rest starts at its likeliest answer,
+	// with the same controls and words as the person's own panel (PersonControls).
 	// It posts `rosterAdd` (roster.edit), which checks it all again, and nothing is sent to anybody.
 	// `onopen` opens a person's own panel: the new one, or whoever is here already.
-	import { untrack } from 'svelte';
-	import type { ActionResult } from '@sveltejs/kit';
+	import { untrack, type Snippet } from 'svelte';
+	import type { ActionResult } from '$app/forms';
 	import { catalog } from '#lib/catalog.js';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import {
 		Button,
 		Field,
-		FieldGroup,
 		QuickPick,
 		QuickRow,
 		QuickRows,
+		QuickSelect,
 		Sheet
 	} from '#lib/components/ui/index.js';
 	import { NETWORK_WORDS, busyEnhance, toastFor } from '#lib/forms/enhance.js';
@@ -37,6 +38,7 @@
 		known,
 		services = ['Both'],
 		from = null,
+		elsewhere,
 		onopen
 	}: {
 		open?: boolean;
@@ -46,6 +48,9 @@
 		services?: readonly string[];
 		/** A sign-up's own answers: the form starts filled in. */
 		from?: EnquiryPrefill | null;
+		/** Who to ask about the other teams, at the foot of the form. */
+		elsewhere?: Snippet;
+		/** Shut this and open that person's panel. */
 		onopen: (rota: string) => void;
 	} = $props();
 
@@ -91,7 +96,7 @@
 		(typed[0] ?? '').length < 3 ? [] : known.filter((k) => fitsName(k.name, name)).slice(0, 2)
 	);
 	const nameHint = $derived(
-		!typed.length
+		!typed.length || twin
 			? 'First and last name.'
 			: !called
 				? typed.length > 1
@@ -108,18 +113,26 @@
 		problem?.field === 'email' ? problem.message : left ? emailSlip(email) : null
 	);
 	const ready = $derived(!twin && !!called && !!email.trim() && !emailSlip(email));
-	const missing = $derived(
+	// Beside the button: what is still missing, then what the press will do.
+	const note = $derived(
 		!typed.length
 			? 'Start with their name.'
-			: !twin && called && !email.trim()
-				? 'Add their email: they sign in with it.'
-				: undefined
+			: twin || !called
+				? undefined
+				: !email.trim()
+					? 'Add their email next.'
+					: on
+						? 'They go on the schedule.'
+						: 'They are only kept on the list.'
 	);
+	const changed = $derived(
+		name.trim() !== (from?.name ?? '') || email.trim() !== (from?.email ?? '')
+	);
+	const YES_NO = [
+		{ value: 'yes', label: 'Yes' },
+		{ value: 'no', label: 'No' }
+	];
 
-	function go(rota: string) {
-		open = false;
-		onopen(rota);
-	}
 	const putOn = (rota: string) =>
 		void quickSave({
 			action: '/my/team/people?/rosterPerson',
@@ -134,7 +147,7 @@
 				tone: 'ok',
 				link: on ? undefined : { label: `Put ${rota} on the schedule`, onclick: () => putOn(rota) }
 			});
-			go(rota);
+			onopen(rota);
 		} else
 			problem = {
 				message: toastFor(r)?.message ?? NETWORK_WORDS,
@@ -151,8 +164,8 @@
 	size="tall"
 	title="Add someone to AV"
 	subtitle="Nothing is sent to them now."
-	dirty={!busy && !!(name.trim() || email.trim())}
-	note={missing}
+	dirty={!busy && changed}
+	{note}
 >
 	<form
 		id="{id}-form"
@@ -171,17 +184,19 @@
 		{/if}
 		{#if from}
 			<p>
-				From their sign-up: {from.jobs}.{#if !from.email}
-					They gave a phone number, so ask them for an email address: they sign in with it.{/if}
+				{[
+					`From their sign-up: ${from.jobs}.`,
+					...(from.email ? [] : ['They left a phone number, so ask for an email address.'])
+				].join(' ')}
 			</p>
 		{/if}
-		<FieldGroup label="Who they are">
+		<div class="who">
 			<Field
 				label="Name"
 				id="{id}-name"
 				name="name"
 				autocomplete="off"
-				maxlength={80}
+				data-autofocus={!from || from.email ? true : undefined}
 				bind:value={name}
 				error={nameSlip}
 				hint={nameHint}
@@ -193,13 +208,14 @@
 				name="email"
 				type="email"
 				autocomplete="off"
+				data-autofocus={from && !from.email ? true : undefined}
 				bind:value={email}
 				error={mailSlip}
 				onblur={() => (left = true)}
 				hint="They sign in with it."
 			/>
 			{#if problem?.field === 'email' && problem.person}{@render here(problem.person)}{/if}
-		</FieldGroup>
+		</div>
 
 		<QuickRows title="What can they do?">
 			{#each jobs as j (j.key)}
@@ -215,40 +231,46 @@
 			{/each}
 		</QuickRows>
 
-		<FieldGroup label="The schedule">
-			<Field
-				label="Put them on the schedule"
-				id="{id}-on"
-				name="onRota"
-				type="checkbox"
-				bind:checked={on}
-				hint={on
-					? 'They can sign in and be given a Sunday, and they get the weekly email.'
-					: 'They are only kept on the list. They cannot sign in or be given a Sunday yet.'}
-			/>
-			{#if on}
-				<div transition:expand>
-					<Field
-						label="Which services"
-						id="{id}-services"
-						name="services"
-						type="select"
-						options={servicesInOrder(services).map((v) => ({ value: v, label: servicesLabel(v) }))}
-						bind:value={service}
-					/>
-				</div>
-			{/if}
-			{#if from?.creative}
-				<Field
-					label="Put them on the Creative schedule too"
-					id="{id}-creative"
-					name="creativeRota"
-					type="checkbox"
-					bind:checked={creative}
-					hint="For Photo and Video."
+		<QuickRows title="Schedule">
+			<QuickRow label="On the schedule">
+				<QuickPick
+					options={YES_NO}
+					value={on ? 'yes' : 'no'}
+					label="On the AV schedule"
+					onpick={(v) => (on = v === 'yes')}
 				/>
+				{#snippet below()}
+					<p class="means">
+						{on
+							? 'They can sign in and be given a Sunday, and they get the weekly email.'
+							: 'They are kept on the list, but cannot sign in or be given a Sunday yet.'}
+					</p>
+				{/snippet}
+			</QuickRow>
+			<QuickRow label="Services" id="{id}-services">
+				<QuickSelect
+					id="{id}-services"
+					options={servicesInOrder(services).map((v) => ({ value: v, label: servicesLabel(v) }))}
+					value={service}
+					onpick={(v) => (service = v)}
+				/>
+			</QuickRow>
+			{#if from?.creative}
+				<QuickRow label="On the Creative schedule">
+					{#snippet sub()}For Photo and Video.{/snippet}
+					<QuickPick
+						options={YES_NO}
+						value={creative ? 'yes' : 'no'}
+						label="On the Creative schedule"
+						onpick={(v) => (creative = v === 'yes')}
+					/>
+				</QuickRow>
 			{/if}
-		</FieldGroup>
+		</QuickRows>
+		<input type="hidden" name="services" value={service} />
+		{#if on}<input type="hidden" name="onRota" value="on" />{/if}
+		{#if creative}<input type="hidden" name="creativeRota" value="on" />{/if}
+		{@render elsewhere?.()}
 	</form>
 	{#snippet footer()}
 		<Button type="button" variant="secondary" onclick={() => (open = false)}>Cancel</Button>
@@ -265,7 +287,7 @@
 				? 'Is this who you mean?'
 				: `Is it ${p.name}? They are already here.`}
 		</p>
-		<Button type="button" variant="secondary" size="sm" onclick={() => go(p.rota)}>
+		<Button type="button" variant="secondary" size="sm" onclick={() => onopen(p.rota)}>
 			Open {p.name}
 		</Button>
 	</div>
@@ -276,9 +298,17 @@
 		display: grid;
 		gap: var(--s-6);
 	}
+	.who {
+		display: grid;
+		gap: var(--s-4);
+	}
 	p {
 		margin: 0;
 		color: var(--ink2);
+	}
+	.means {
+		flex-basis: 100%;
+		font-size: var(--t-sm);
 	}
 	.here {
 		display: flex;

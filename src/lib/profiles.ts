@@ -317,15 +317,18 @@ export function fitsName(name: string, typed: string): boolean {
 /**
  * The name the team sees: what they go by (display name or rota name) plus the Roster surname
  * (the last word of the full name), unless that name already has it. "Jess" + "Jessica Sams"
- * gives "Jess Sams". No full name, or a one-word one, leaves the name as it is.
+ * gives "Jess Sams". The letters that tell two people apart on the schedule give way to the name
+ * they stand for ("Robin T" is "Robin Test"). No full name, or a one-word one, leaves it as it is.
  */
 export function withSurname(name: string, full: string): string {
 	const words = full.trim().split(/\s+/).filter(Boolean);
 	if (words.length < 2) return name;
 	const surname = words[words.length - 1];
 	const last = nameWords(surname).join('');
-	if (!last || nameWords(name).includes(last)) return name;
-	return `${name} ${surname}`;
+	const own = nameWords(name);
+	if (!last || own.includes(last)) return name;
+	const short = own.length > 1 && last.startsWith(own[own.length - 1]);
+	return `${short ? name.trim().replace(/\s+\S+$/, '') : name} ${surname}`;
 }
 
 export const byDirectoryOrder = (a: DirectoryPerson, b: DirectoryPerson) =>

@@ -9,6 +9,7 @@ import {
 	EMPTY_TEXT,
 	filterPeople,
 	fitsName,
+	withSurname,
 	PROFILE_LIMITS
 } from '#lib/profiles.js';
 import type { Snapshot } from '#lib/rota-types.js';
@@ -332,6 +333,17 @@ describe('a leader hide', () => {
 
 	it('does nothing for someone with no profile', async () => {
 		expect(await setHidden(db, 'Sam', 'Lee', 'text', true)).toBe(false);
+	});
+});
+
+describe('the name the team sees', () => {
+	it('adds the surname once, and writes out the letters that tell two people apart', () => {
+		expect(withSurname('Jess', 'Jessica Sams')).toBe('Jess Sams');
+		expect(withSurname('Jess Sams', 'Jessica Sams')).toBe('Jess Sams');
+		expect(withSurname('Robin T', 'Robin Test')).toBe('Robin Test');
+		expect(withSurname('Robin Te', 'Robin Test')).toBe('Robin Test');
+		expect(withSurname('Mary Anne', 'Mary Anne Example')).toBe('Mary Anne Example');
+		expect(withSurname('Robin', 'Robin')).toBe('Robin');
 	});
 });
 

@@ -22,6 +22,7 @@ const env: { DB: ReturnType<typeof memoryD1>; PUBLIC_ORIGIN: string } = {
 const route = await import('../../routes/(team)/my/team/leader/+server.js');
 const { marksTeams } = await import('./person-edit');
 const { callAction } = await import('./sheet');
+const { refreshMirror } = await import('./sync');
 
 const avLead = rolesOf('coordinator');
 const creativeLead = rolesOf('volunteer', [], ['creative:member', 'creative:lead']);
@@ -76,7 +77,12 @@ describe('who is given what', () => {
 	});
 
 	it('somebody not on the schedule can be given a job, and the first mark is kept', async () => {
-		const act = (a: Parameters<typeof callAction>[1]) => callAction({ DB: env.DB }, a);
+		// As the app does it: the write, then the lists the pages read.
+		const act = async (a: Parameters<typeof callAction>[1]) => {
+			const r = await callAction({ DB: env.DB }, a);
+			await refreshMirror(env);
+			return r;
+		};
 		const added = await act({
 			action: 'addRosterPerson',
 			by: 'Pat',

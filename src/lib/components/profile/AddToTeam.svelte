@@ -3,6 +3,7 @@
 	// directory"); AV's own is `AddPerson`. One name box: whoever is here already shows under it, each
 	// with "Add", and somebody new needs an address too. It posts `teamAdd`, the same write as a lead's
 	// "Your team" page, which checks the team again. Nobody is emailed. Saved, their panel opens.
+	import type { Snippet } from 'svelte';
 	import { Button, Field, Sheet } from '#lib/components/ui/index.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { expand } from '#lib/motion.js';
@@ -14,12 +15,15 @@
 		team,
 		open = $bindable(false),
 		people,
+		elsewhere,
 		onopen
 	}: {
 		team: PeopleTeam | null;
 		open?: boolean;
 		/** The page's own people: whoever joins the team shows here after the save. */
 		people: readonly DirectoryPerson[];
+		/** Who to ask about the other teams, at the foot of the form. */
+		elsewhere?: Snippet;
 		onopen: (rota: string) => void;
 	} = $props();
 
@@ -79,7 +83,7 @@
 			label="Name"
 			name="name"
 			autocomplete="off"
-			maxlength={80}
+			data-autofocus
 			hint="Start typing. Whoever is in the hub already shows here."
 			bind:value={typed}
 		/>
@@ -114,6 +118,7 @@
 			onblur={() => (left = true)}
 			bind:value={email}
 		/>
+		{@render elsewhere?.()}
 	</form>
 	{#snippet footer()}
 		<Button type="button" variant="secondary" onclick={() => (open = false)}>Cancel</Button>

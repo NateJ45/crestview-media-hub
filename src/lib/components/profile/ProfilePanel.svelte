@@ -55,7 +55,11 @@
 		size={leads ? 56 : 96}
 	/>
 	<div class="who">
-		{#if person.name !== person.rota}<p class="sub">{person.rota} on the rota</p>{/if}
+		{#if person.off}
+			<p class="sub">Not on the schedule</p>
+		{:else if person.rota !== person.name && person.rota !== person.name.split(' ')[0]}
+			<p class="sub">{person.rota} on the schedule</p>
+		{/if}
 		{#if person.tags.length}
 			<p class="tags">
 				{#each person.tags as t (t)}<Badge tone="info">{t}</Badge>{/each}
