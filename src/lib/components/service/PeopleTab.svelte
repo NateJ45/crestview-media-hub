@@ -281,9 +281,13 @@
 
 	/** The banner after a suggestion: it stays until you leave the page, with Undo. */
 	let banner = $state<{ message: string; done: PutOn[]; team: PageTeam } | null>(null);
-	function put(list: PutOn[]) {
+	function put(list: PutOn[], told: string) {
 		if (sug && list.length)
-			banner = { message: bannerWords(list.length, sug.c.label), done: list, team: sug.team };
+			banner = {
+				message: `${bannerWords(list.length, sug.c.label)} ${told}`.trim(),
+				done: list,
+				team: sug.team
+			};
 		done();
 	}
 	async function undo() {

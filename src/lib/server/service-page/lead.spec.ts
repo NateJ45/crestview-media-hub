@@ -3,7 +3,7 @@
 // (and an Undo that meets a newer change), and the nudge (once a day, only people who have not
 // answered, a note in For you for those people and nobody else). Placeholder names only; nothing
 // is sent anywhere and no Sheet exists.
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { rolesOf, type AnyRole } from '#lib/capabilities.js';
 import fixture from '../../../../fixtures/snapshot.json';
@@ -236,6 +236,59 @@ describe('a write is guarded by who the page saw', () => {
 		});
 		expect(r.status).toBe(409);
 		expect((await slots(db))[0].slots.tradSound).toBe('Morgan');
+	});
+});
+
+// The sentence itself is held against what really goes in told.spec.ts.
+describe('the answer says who hears of it', () => {
+	// Nobody has signed in on this copy and no email is on, so the leader has to say it themself.
+	const NOT_TOLD = 'The hub does not tell them, so tell them yourself.';
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${TODAY}T15:00:00Z`) });
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('put on, changed, taken off, several at once, and a suggestion', async () => {
+		await ready();
+		const pro = { id: SUNDAY, slot: 'tradPro' };
+		expect(await run('fillNow', avLead, { ...pro, person: 'Jamie' })).toMatchObject({
+			told: NOT_TOLD
+		});
+		expect(await run('slot', avLead, { ...pro, value: 'Robin', expected: 'Jamie' })).toMatchObject({
+			told: NOT_TOLD
+		});
+		expect(await run('slot', avLead, { ...pro, value: '', expected: 'Robin' })).toMatchObject({
+			told: NOT_TOLD
+		});
+		const picks = JSON.stringify([{ rowId: SUNDAY, slot: 'tradPro', person: 'Jamie' }]);
+		for (const name of ['putOn', 'suggest']) {
+			expect(await run(name, avLead, { team: 'av', picks })).toMatchObject({ told: NOT_TOLD });
+			await run('undoSuggest', avLead, { team: 'av', done: picks });
+		}
+	});
+
+	it('says nothing of a place closed, or of the leader themself', async () => {
+		await ready();
+		const pro = { id: SUNDAY, slot: 'tradPro' };
+		expect(await run('slot', avLead, { ...pro, value: '\u2014', expected: '' })).toMatchObject({
+			told: ''
+		});
+		await run('slot', avLead, { ...pro, value: '', expected: '\u2014' });
+		expect(await run('fillNow', avLead, { ...pro, person: 'Jamie' }, 'Jamie')).toMatchObject({
+			told: ''
+		});
+	});
+
+	it('a refusal says only why', async () => {
+		await ready();
+		const pro = { id: SUNDAY, slot: 'tradPro' };
+		const wrong = await run('slot', avLead, { ...pro, value: 'Jamie', expected: 'Somebody Else' });
+		expect(wrong.status).toBe(409);
+		expect(wrong.data).not.toHaveProperty('told');
+		const other = await run('fillNow', creativeLead, { ...pro, person: 'Jamie' });
+		expect(JSON.stringify(other)).not.toContain('told');
 	});
 });
 

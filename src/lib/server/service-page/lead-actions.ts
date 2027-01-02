@@ -9,7 +9,7 @@
 // Nothing here emails anyone but a recorded "can't", which tells the leaders as the person's own
 // press does; a nudge is a row and a phone notice.
 import { env } from 'cloudflare:workers';
-import { fail, redirect, type Actions } from '@sveltejs/kit';
+import { fail, isActionFailure, redirect, type Actions } from '@sveltejs/kit';
 import { bandNumbersOf, bandTypeOf, parseServiceKey, usualBandNeed } from '#lib/band.js';
 import { catalog } from '#lib/catalog.js';
 import { jobTeam as slotTeamOfJob } from '#lib/rota-teams.js';
@@ -47,6 +47,7 @@ import { recordBand, recordRota, type RecordOutcome } from '../recorded-answers.
 import { bothDesksActions, deskDeps } from '../schedule-desk.js';
 import { clockWords, recordNudge } from '../service-nudges.js';
 import { teamSeatActions } from '../team-seats.js';
+import { toldAfter, type SeatChange } from '../told.js';
 
 interface Event {
 	request: Request;
@@ -61,6 +62,31 @@ const MESSAGE_MAX = 500;
 /** The date of the page the write was sent to. */
 const PAST = 'That day is over.';
 const DATE_IN_PATH = /\/my\/schedule\/(\d{4}-\d{2}-\d{2})/;
+
+/** Whether the people a write put on or took off hear of it, and how: the end of the page's message. */
+const heard = (
+	{ locals, url }: { locals: App.Locals; url: URL },
+	team: string,
+	changes: readonly SeatChange[]
+): Promise<string> =>
+	toldAfter(env.DB, env, {
+		team,
+		date: DATE_IN_PATH.exec(url.pathname)?.[1] ?? '',
+		changes,
+		me: [locals.rota ?? '', personKey(locals)]
+	});
+
+/** One place changing hands: who was on it, and who is now. */
+const swapped = (was: string, now: string): SeatChange[] => [
+	...(now && now !== NOT_NEEDED ? [{ person: now, on: true }] : []),
+	...(was && was !== NOT_NEEDED ? [{ person: was, on: false }] : [])
+];
+
+/** A write's own answer, with who hears of it beside it. A refusal is passed on as it is. */
+async function withTold(write: Promise<unknown>, told: Promise<string>): Promise<unknown> {
+	const [r, words] = await Promise.all([write, told]);
+	return isActionFailure(r) ? r : { ...(r as object), told: words };
+}
 
 /** The page's team words ('av', 'creative', 'band') or null. */
 const teamOf = (v: string): PageTeam | null =>
@@ -161,16 +187,20 @@ async function putEach(d: EditDeps | null, by: string, list: readonly PutOn[]) {
 	return { done, problem };
 }
 
-const putSaid = (team: CardTeam, done: PutOn[], problem: string) =>
-	done.length
-		? {
-				// One person at two services is one person.
-				message: [putOnWords(new Set(done.map((p) => p.person)).size) + '.', problem]
-					.filter(Boolean)
-					.join(' '),
-				suggested: { team, done }
-			}
-		: fail(409, { message: problem || STALE });
+async function putSaid(event: Event, team: CardTeam, done: PutOn[], problem: string) {
+	if (!done.length) return fail(409, { message: problem || STALE });
+	// One person at two services is one person.
+	const people = [...new Set(done.map((p) => p.person))];
+	return {
+		message: [putOnWords(people.length) + '.', problem].filter(Boolean).join(' '),
+		suggested: { team, done },
+		told: await heard(
+			event,
+			team,
+			people.map((person) => ({ person, on: true }))
+		)
+	};
+}
 
 const LAST_TAKEN = 'Someone is on the last place. Take them off it first.';
 
@@ -272,14 +302,28 @@ export function leadActionsWith(
 	return {
 		// Fill, Change, Clear, Ask and the in-turn asks: the Schedule desk's own writes, routed by
 		// the cell's team (`bothDesksActions`), each with `expected`. Nothing new writes the rota.
-		...pick('slot', 'ask', 'askInTurn', 'stopInTurn', 'withdraw', 'fillNow'),
+		...pick('ask', 'askInTurn', 'stopInTurn', 'withdraw'),
 
 		// A place of a team added in the hub goes to the action its "Who's on" page posts, which asks
 		// that team's own door. The place decides whose it is, never a field that names a team.
 		slot: async (event: Event) => {
-			const slot = text(await event.request.clone().formData(), 'slot');
-			if (!isSlotKey(slot) || isDesk(seatTeamOf(slot))) return desks.slot(event as never);
-			return teamSeatActions(() => deps(event.locals.rota ?? '')).slot(event);
+			const f = await event.request.clone().formData();
+			const slot = text(f, 'slot');
+			if (!isSlotKey(slot)) return desks.slot(event as never);
+			const team = seatTeamOf(slot);
+			return withTold(
+				isDesk(team)
+					? desks.slot(event as never)
+					: teamSeatActions(() => deps(event.locals.rota ?? '')).slot(event),
+				heard(event, team, swapped(text(f, 'expected'), text(f, 'value')))
+			);
+		},
+		fillNow: async (event: Event) => {
+			const f = await event.request.clone().formData();
+			const slot = text(f, 'slot');
+			const write = desks.fillNow(event as never);
+			if (!isSlotKey(slot)) return write;
+			return withTold(write, heard(event, seatTeamOf(slot), swapped('', text(f, 'person'))));
 		},
 
 		// How many of a job this date needs, one at a time. `seen` is the number the page showed, so a
@@ -312,7 +356,8 @@ export function leadActionsWith(
 
 		// "Put on 3 people": the people a leader ticked for the open places of one job. Their choice
 		// stands whatever the reasons beside a name said (as "Put on anyway" always has).
-		putOn: async ({ request, locals, url }: Event) => {
+		putOn: async (event: Event) => {
+			const { request, locals, url } = event;
 			const f = await request.formData();
 			const team = cardTeamOf(locals, text(f, 'team'));
 			if (!team) return fail(403, { message: OTHER_DESK });
@@ -324,7 +369,7 @@ export function leadActionsWith(
 			const d = team === 'band' ? null : await depsOf(team, rota, deps);
 			if (team !== 'band' && !d) return fail(409, { message: NO_SHEET_BY });
 			const { done, problem } = await putEach(d, by, list);
-			return putSaid(team, done, problem);
+			return putSaid(event, team, done, problem);
 		},
 
 		// A band seat: pick a person or leave it open, guarded on the person and version the page
@@ -358,7 +403,9 @@ export function leadActionsWith(
 					return fail(404, { message: 'That seat is not there any more.' });
 				return fail(409, { message: STALE });
 			}
-			return { message: f.has('undo') ? 'Put back as it was.' : 'Saved.' };
+			if (f.has('undo')) return { message: 'Put back as it was.' };
+			const told = await heard({ locals, url }, 'band', swapped(text(f, 'expected'), taken.person));
+			return { message: 'Saved.', told };
 		},
 
 		// "They told me": a yes or a can't the person gave this leader, or Undo of one. Everything is
@@ -404,7 +451,8 @@ export function leadActionsWith(
 		// (which re-checks each pick against the rota as it is now), Creative through the same
 		// guarded `fillOpenSlot` (`expected` empty), the band through `setBandSlot`. A place filled
 		// meanwhile is skipped and said so; the ones that went in are what Undo puts back.
-		suggest: async ({ request, locals, url }: Event) => {
+		suggest: async (event: Event) => {
+			const { request, locals, url } = event;
 			const f = await request.formData();
 			const team = teamOf(text(f, 'team'));
 			if (!team) return fail(400, { message: 'That team is not on this page.' });
@@ -422,10 +470,10 @@ export function leadActionsWith(
 					today()
 				);
 				const done = list.filter((p) => r.filled.includes(`${p.rowId}:${p.slot}`));
-				return putSaid(team, done, r.ok ? '' : r.message);
+				return putSaid(event, team, done, r.ok ? '' : r.message);
 			}
 			const { done, problem } = await putEach(d, by, list);
-			return putSaid(team, done, problem);
+			return putSaid(event, team, done, problem);
 		},
 
 		// Undo of a suggestion: each place goes back to open only while the person just put on is
