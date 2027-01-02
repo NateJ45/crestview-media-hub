@@ -1594,7 +1594,7 @@ Script a first open sends (compressed), before > after the UI kit by the piece a
 window: `/my` 344 > 279 KB, a service date 432 > 386, a chat room 486 > 424, the live page 507 > 457.
 Styles on `/my` 67 > about 45 KB. The public home sends about 5 KB more script than before.
 
-Two more, 2027-01-02:
+Three more, 2027-01-02:
 
 - **The editor stays home.** A page that only reads (a guide's words, a canvas card) took the whole
   block editor with it through its index: My details 342 > 286 KB, a course in admin 319 > 263, an
@@ -1602,6 +1602,9 @@ Two more, 2027-01-02:
   433 > 418.
 - **The live page's crew chat** brings its room in only when there is a crew room to open
   (`components/live/LiveChat.svelte`): 465 > 337 KB, on the phone somebody holds backstage.
+- **The page editor** (`/admin/pages/[slug]`) opens on a list of sections, so the box for formatted
+  words and the QR code come after it: 335 > 278 KB. The box is fetched as soon as the page is up, so the
+  first section opened usually finds it there (`FieldForm.svelte`).
 
 Simulated phone (CPU 4x slower, 1.6 Mbit/s, 150 ms, local build, middle of three), first paint:
 
