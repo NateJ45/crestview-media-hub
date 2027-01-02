@@ -20,7 +20,7 @@ export function tryPage(): PageMeta {
 				items: [
 					{
 						title: 'It takes a minute',
-						text: 'Pick a team, tick what sounds like you (or say you are not sure yet) and tell us how to reach you.'
+						text: 'Pick a team, choose what sounds like you (or say you are not sure yet) and tell us how to reach you.'
 					},
 					{
 						title: 'A leader writes back',

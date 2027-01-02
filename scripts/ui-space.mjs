@@ -29,6 +29,10 @@
 //   target   controls under 44px on touch widths (layout size, so a panel mid-settle at 96% scale
 //            is not read small), or two controls less than 8px apart (the rows of one list, such
 //            as FAQ summaries, touch on purpose and are exempt)
+//   steady   the send button of sign in and of Try a Sunday moving after the first paint, with a
+//            stand-in for Cloudflare's robot check that asks for a press (the real one never runs
+//            here) and a device that can use a face or fingerprint; or the check's box not showing
+//            above the button once it is pressed
 // Layout checks run with reduced motion (the plain layout, nothing staged); anchor, end and
 // target run with motion on. Exit code 1 when there is any problem.
 //
@@ -784,6 +788,83 @@ async function overlapChecks({ touch }) {
 	return out;
 }
 
+// The one button people come for must be where it was when they reach for it (2027-01-02: the robot
+// check's box arrived seconds after the page and pushed "Email me a code" down 91px).
+const STEADY = [
+	['/sign-in', 'Email me a code'],
+	['/try', 'Send it']
+].filter(([r]) => ROUTES.includes(r));
+const ROBOT = `window.turnstile = {
+	render(el, o) {
+		setTimeout(() => {
+			const box = document.createElement('div');
+			box.style.cssText = 'width:300px;height:65px';
+			el.append(box);
+			o['before-interactive-callback']();
+		}, 400);
+		return 'stand-in';
+	},
+	reset() {},
+	remove() {},
+	getResponse() {}
+};
+window.__cvTurnstileLoaded();`;
+
+async function steadyChecks(browser, route, label, [width, height]) {
+	const touch = width < 1024;
+	const ctx = await browser.newContext({
+		viewport: { width, height },
+		isMobile: touch,
+		hasTouch: touch,
+		bypassCSP: true
+	});
+	const page = await ctx.newPage();
+	await page.route('https://challenges.cloudflare.com/**', (r) =>
+		r.fulfill({ contentType: 'text/javascript', body: ROBOT })
+	);
+	// The local copy has no site key, so the page is handed one on its way in.
+	await page.route(
+		(u) => u.href === base + route,
+		async (r) => {
+			const res = await r.fetch();
+			const html = (await res.text()).replace('turnstileKey:null', 'turnstileKey:"stand-in"');
+			await r.fulfill({ response: res, body: html });
+		}
+	);
+	await page.addInitScript((words) => {
+		if (window.PublicKeyCredential)
+			PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable = async () => true;
+		const tops = (window.__tops = new Set());
+		const look = () => {
+			const el = [...document.querySelectorAll('button')].find((b) =>
+				b.textContent.trim().startsWith(words)
+			);
+			if (el) tops.add(Math.round(el.getBoundingClientRect().top + scrollY));
+			requestAnimationFrame(look);
+		};
+		requestAnimationFrame(look);
+	}, label);
+	await page.goto(base + route, { waitUntil: 'networkidle' });
+	const field = page.locator('form input:is([type=email], [type=text])').first();
+	await field.focus();
+	await page.waitForFunction(() => document.querySelector('.ts')?.firstElementChild);
+	await page.waitForTimeout(600);
+	const found = [];
+	const tops = await page.evaluate(() => [...window.__tops]);
+	if (Math.max(...tops) - Math.min(...tops) > 1)
+		found.push(`"${label}" moves while the page loads (${tops.join(', ')}px from the top)`);
+	await field.fill(route === '/sign-in' ? 'sam@example.com' : 'Sam');
+	await page.locator('button', { hasText: label }).first().click();
+	await page.waitForTimeout(600);
+	const box = await page.evaluate(() => {
+		const el = document.querySelector('.ts');
+		return el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().height;
+	});
+	if (!box) found.push("the robot check's box does not show after the press");
+	await ctx.close();
+	return found;
+}
+
 const { chromium } = playwright();
 const browser = await chromium.launch();
 const report = [];
@@ -820,6 +901,10 @@ for (const { w, h, large } of runs) {
 		await ctx.close();
 	}
 }
+for (const [route, label] of STEADY)
+	for (const size of WIDTHS.filter(([w]) => w === 390 || w === 1440))
+		for (const what of await steadyChecks(browser, route, label, size))
+			report.push({ route, width: size[0], kind: 'steady', what });
 await browser.close();
 const problems = problemCount();
 
