@@ -290,7 +290,7 @@ export const adminTours: Tour[] = [
 		[
 			at(
 				'training-now',
-				'Who is ready for you',
+				'Who is waiting for you',
 				'Sign off is one press, for the day they were on the job. Undo puts it back.'
 			),
 			at(
