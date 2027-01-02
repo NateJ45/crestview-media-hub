@@ -1,19 +1,25 @@
 <script lang="ts">
 	// Learn as a lesson index (PUBLIC-LIFT-PLAN step 8). Every free lesson on one numbered list,
 	// grouped by job: a big number, the title in large type, one line on what you get, the length
-	// on the right, each row a ruled link. From 1024px a sticky picture on the right follows the
-	// row you point at or tab to (the first row until then, and without script); on a phone each
-	// row carries its own small picture. Videos lead inside a job (the start-here video first,
+	// on the right, each row a ruled link. From 1024px a sticky picture on the right shows the
+	// lesson you are reading: the row level with it as you scroll, or the one you point at or tab
+	// to. It is a second way into the same lesson for a mouse (a play button that does nothing is
+	// a lie), and hidden from screen readers and the Tab key, which already have the row. Without
+	// script it is the first lesson. On a phone each row carries its own small picture. Videos
+	// lead inside a job (the start-here video first,
 	// then the other videos, then courses and pages). The list is training links, read with
 	// linksOf(page.data), never the code list. Patterns (searched 2026-12-12): Obys's numbered
 	// rows on rules, Ponder and EverWonder's list with one row lit, Warm & Fuzzy's preview beside
 	// the list, Electra Filmworks's ruled rows. DESIGN.md "Learn lesson index".
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import type { GuidesBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import SectionHeader from '#lib/components/ui/SectionHeader.svelte';
-	import { jobsByTeam } from '#lib/content/hub.js';
+	import Sketch from '#lib/components/ui/Sketch.svelte';
+	import { jobsByTeam, type JobKey } from '#lib/content/hub.js';
 	import { guideLength, guideNote, guideThumb, guidesFor, type Guide } from '#lib/content/learn.js';
+	import { JOB_SKETCH } from '#lib/sketches.js';
 	import { linksOf } from '#lib/training-links-page.js';
 
 	let { block }: { block: GuidesBlock } = $props();
@@ -51,9 +57,62 @@
 	const total = $derived(flat.length);
 
 	let active = $state(1);
+	/** The picture before this one: it stays underneath while the new one fades in. */
+	let under = $state<string | null>(null);
+	let lists = $state<HTMLElement>();
+	/** The pointer is on the list, so the row under it is the one, not the scroll's. */
+	let over = false;
+	/** Tabbing to a row can move the page: the scroll leaves that row's picture alone until then. */
+	let hold = 0;
 	const current = $derived(flat.find((r) => r.n === active) ?? flat[0]);
+
+	function show(n: number) {
+		if (n === active) return;
+		const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		under = calm ? null : (current?.thumb ?? null);
+		active = n;
+	}
+
+	onMount(() => {
+		const wide = matchMedia('(min-width: 1024px)');
+		let frame = 0;
+		// The lesson being read is the last row to have passed a line about level with the middle of
+		// the picture. Read from where the rows are, so a jump (a link to a group, the End key) is right.
+		function read() {
+			frame = 0;
+			if (!lists || over || performance.now() < hold || !wide.matches) return;
+			const line = innerHeight * 0.33;
+			let n = 1;
+			for (const row of lists.querySelectorAll<HTMLElement>('[data-n]')) {
+				if (row.getBoundingClientRect().top > line) break;
+				n = Number(row.dataset.n);
+			}
+			show(n);
+		}
+		const queue = () => {
+			if (!frame) frame = requestAnimationFrame(read);
+		};
+		queue();
+		addEventListener('scroll', queue, { passive: true });
+		return () => {
+			removeEventListener('scroll', queue);
+			cancelAnimationFrame(frame);
+		};
+	});
+
+	// Fetch the two neighbours' pictures ahead, so the next one is there when its row comes up.
+	$effect(() => {
+		if (!matchMedia('(min-width: 1024px)').matches) return;
+		for (const n of [active - 1, active + 1]) {
+			const src = flat[n - 1]?.thumb;
+			if (src) new Image().src = src;
+		}
+	});
 	const pad = (n: number) => String(n).padStart(2, '0');
 	const dot = (job: string) => (job === 'general' ? 'var(--pub-quiet)' : `var(--${job})`);
+	/** A lesson with no still of its own (a course, help pages) gets its job's drawing on its tint. */
+	const sketch = (job: string) => JOB_SKETCH[job as JobKey] ?? 'map';
+	const tint = (job: string) => (job === 'general' ? 'var(--pub-tint)' : `var(--${job}bg)`);
 </script>
 
 <section class="index" aria-labelledby={headId}>
@@ -66,7 +125,13 @@
 	/>
 
 	<div class="body">
-		<div class="lists">
+		<!-- svelte-ignore a11y_no_static_element_interactions (only notes that the pointer is here) -->
+		<div
+			class="lists"
+			bind:this={lists}
+			onpointerenter={() => (over = true)}
+			onpointerleave={() => (over = false)}
+		>
 			{#each groups as g (g.key)}
 				<section class="group" aria-labelledby="{block.id}-{g.key}" id="learn-{g.key}">
 					<h3 id="{block.id}-{g.key}" class="gh" style:--dot={dot(g.key)}>
@@ -83,9 +148,13 @@
 									href={r.guide.href}
 									target="_blank"
 									rel="noopener noreferrer"
+									data-n={r.n}
 									style:--dot={dot(r.job)}
-									onpointerenter={() => (active = r.n)}
-									onfocus={() => (active = r.n)}
+									onpointerenter={() => show(r.n)}
+									onfocus={() => {
+										hold = performance.now() + 700;
+										show(r.n);
+									}}
 								>
 									<span class="num" aria-hidden="true">{pad(r.n)}</span>
 									<span class="words">
@@ -108,7 +177,7 @@
 													loading="lazy"
 													decoding="async"
 													width="160"
-													height="100"
+													height="90"
 												/>
 											</span>
 										{/if}
@@ -124,22 +193,45 @@
 		</div>
 
 		{#if current}
-			<!-- The picture only repeats what the row says, so it is hidden from screen readers. -->
+			<!-- The same lesson as its row, for a mouse: hidden from screen readers and the Tab key. -->
 			<aside class="preview" aria-hidden="true">
-				<span class="frame" style:--dot={dot(current.job)}>
-					{#if current.thumb}
+				<a
+					class="plink"
+					href={current.guide.href}
+					target="_blank"
+					rel="noopener noreferrer"
+					tabindex="-1"
+				>
+					<span
+						class="frame"
+						style:--ground={current.thumb ? 'var(--pub-stage)' : tint(current.job)}
+					>
+						{#if under}<img src={under} alt="" width="480" height="270" decoding="async" />{/if}
 						{#key current.n}
-							<img src={current.thumb} alt="" width="480" height="300" decoding="async" />
+							{#if current.thumb}
+								<img
+									class="top"
+									src={current.thumb}
+									alt=""
+									width="480"
+									height="270"
+									decoding="async"
+									onanimationend={() => (under = null)}
+								/>
+							{:else}
+								<span class="top blank" onanimationend={() => (under = null)}>
+									<Sketch name={sketch(current.job)} size={140} />
+								</span>
+							{/if}
 						{/key}
-						<span class="play"><Icon name="play" size={26} /></span>
-					{:else}
-						<span class="blank"><Icon name="external" size={40} /></span>
-					{/if}
-				</span>
-				<span class="pcap">
-					<span class="pnum">{pad(current.n)} / {pad(total)}</span>
-					<span class="pname">{current.guide.title}</span>
-				</span>
+						{#if current.thumb}<span class="play"><Icon name="play" size={26} /></span>{/if}
+					</span>
+					<span class="pcap">
+						<span class="pnum">{pad(current.n)} / {pad(total)}</span>
+						<span class="pname">{current.guide.title}</span>
+						<span class="pnote">{current.guide.source} · {guideNote(current.guide)}</span>
+					</span>
+				</a>
 			</aside>
 		{/if}
 	</div>
@@ -211,13 +303,13 @@
 		padding: var(--s-5) 0;
 		color: var(--pub-ink);
 		text-decoration: none;
-		transition: padding-left var(--dur-3) var(--ease-out);
 	}
+	/* The lit row's bar stands outside the words, so nothing in the row moves as the light passes. */
 	.row::before {
 		content: '';
 		position: absolute;
 		inset-block: var(--s-3);
-		left: 0;
+		left: calc(-1 * var(--s-4));
 		width: 4px;
 		border-radius: var(--r-pill);
 		background: var(--dot);
@@ -237,6 +329,7 @@
 		font-variant-numeric: tabular-nums;
 		color: var(--pub-quiet);
 		min-width: 2ch;
+		transition: color var(--dur-2) var(--ease-out);
 	}
 	.words {
 		display: grid;
@@ -270,7 +363,7 @@
 	.mini {
 		display: block;
 		width: 96px;
-		aspect-ratio: 16 / 10;
+		aspect-ratio: 16 / 9;
 		overflow: hidden;
 		border-radius: var(--r-lg);
 		background: var(--pub-stage);
@@ -330,29 +423,36 @@
 		.row.on::before {
 			opacity: 1;
 		}
-		.row.on {
-			padding-left: var(--s-4);
+		.row.on .num {
+			color: var(--pub-ink);
 		}
 		.preview {
-			display: grid;
-			gap: var(--s-3);
+			display: block;
 			position: sticky;
 			top: calc(var(--topline-h) + var(--s-6));
+		}
+		.plink {
+			display: grid;
+			gap: var(--s-4);
+			color: var(--pub-ink);
+			text-decoration: none;
 		}
 		.frame {
 			position: relative;
 			display: block;
-			aspect-ratio: 16 / 10;
+			/* YouTube's still is 4:3 with the picture letterboxed inside: 16:9 crops its bars exactly. */
+			aspect-ratio: 16 / 9;
 			overflow: hidden;
 			border-radius: var(--r-xl);
-			background: var(--pub-stage);
+			background: var(--ground);
 			box-shadow: var(--e-2);
 		}
+		/* Two pictures deep: the one before stays under the new one while it fades in, never a blink. */
 		.frame img {
-			display: block;
-			width: 100%;
-			height: 100%;
-			object-fit: cover;
+			position: absolute;
+			inset: 0;
+		}
+		.frame .top {
 			animation: idx-in var(--dur-3) var(--ease-out);
 		}
 		.play {
@@ -372,7 +472,7 @@
 			inset: 0;
 			display: grid;
 			place-items: center;
-			color: var(--pub-on-stage);
+			background: var(--ground);
 		}
 		.pcap {
 			display: grid;
@@ -390,6 +490,10 @@
 			line-height: var(--lh-head);
 			text-wrap: balance;
 		}
+		.pnote {
+			font-size: var(--t-sm);
+			color: var(--pub-quiet);
+		}
 	}
 	@keyframes idx-in {
 		from {
@@ -400,13 +504,23 @@
 		.row:hover .out {
 			color: var(--pub-ink);
 		}
+		.play {
+			transition: transform var(--dur-2) var(--ease-out);
+		}
+		.plink:hover .play {
+			transform: scale(1.08);
+		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.row,
-		.row::before {
+		.row::before,
+		.num,
+		.play {
 			transition: none;
 		}
-		.frame img {
+		.plink:hover .play {
+			transform: none;
+		}
+		.frame .top {
 			animation: none;
 		}
 	}

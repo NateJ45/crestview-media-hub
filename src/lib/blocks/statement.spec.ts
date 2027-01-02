@@ -8,6 +8,7 @@ import {
 	clamp,
 	columnRise,
 	handoff,
+	stairs,
 	scrollVh,
 	sentenceLevel,
 	stageBeat,
@@ -140,5 +141,25 @@ describe('staged statement maths', () => {
 			expect(mid[0]).toBeGreaterThan(mid[cols - 1]);
 		}
 		expect(columnRise(0.5, 0, 1)).toBeGreaterThan(0);
+	});
+	it('draws the hand-off as one staircase: flat on the floor, then the whole stage', () => {
+		const tops = (shape: string) =>
+			[...shape.matchAll(/([\d.]+)% ([\d.]+)%/g)].slice(1, -1).map((m) => [+m[1], +m[2]]);
+		expect(stairs(0, 5).startsWith('polygon(0% 100%, ')).toBe(true);
+		expect(stairs(0, 5).endsWith(', 100% 100%)')).toBe(true);
+		for (const cols of [3, 5]) {
+			expect(tops(stairs(0, cols)).every(([, y]) => y === 100)).toBe(true);
+			expect(tops(stairs(1, cols)).every(([, y]) => y === 0)).toBe(true);
+			const mid = tops(stairs(0.5, cols));
+			expect(mid).toHaveLength(cols * 2);
+			// Each column is flat, starts where the last one ended, and the left is ahead of the right.
+			for (let c = 0; c < cols; c++) {
+				expect(mid[2 * c][1]).toBe(mid[2 * c + 1][1]);
+				if (c) expect(mid[2 * c][0]).toBe(mid[2 * c - 1][0]);
+			}
+			expect(mid[0][0]).toBe(0);
+			expect(mid.at(-1)![0]).toBe(100);
+			expect(mid[0][1]).toBeLessThan(mid.at(-1)![1]);
+		}
 	});
 });

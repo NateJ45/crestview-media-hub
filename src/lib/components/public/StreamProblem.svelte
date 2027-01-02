@@ -61,7 +61,7 @@
 					type="button"
 					variant="secondary"
 					busy={busy === p.id}
-					busyLabel={asking ? 'Tick the box' : 'Sending'}
+					busyLabel={asking ? 'Check the box' : 'Sending'}
 					onclick={() => send(p.id)}
 				>
 					{p.label}

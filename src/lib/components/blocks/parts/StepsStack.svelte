@@ -120,7 +120,12 @@
 	});
 </script>
 
-<section class="stack edge-bottom-before" id={block.id} aria-labelledby={headId}>
+<section
+	class="stack edge-bottom-before"
+	id={block.id}
+	aria-labelledby={headId}
+	data-ground="stage"
+>
 	{#if block.title}<h2 id={headId} class="pub-display-2">{block.title}</h2>{/if}
 	<ol bind:this={list}>
 		{#each steps as s, i (i)}
