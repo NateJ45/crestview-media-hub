@@ -26,6 +26,10 @@ export function pageOf<T extends { slug: string }>(
 	return guides.find((g) => g.slug === lesson.guide) ?? guides.find((g) => g.slug === own) ?? null;
 }
 
+/** A page that only holds lessons ("Course lessons", a course's own page): nothing to read on it. */
+export const isShelf = (g: Pick<LessonGuide, 'slug' | 'area'>): boolean =>
+	g.area === 'course' && g.slug.split('/').length < 3;
+
 /** Room for "-12" after it: a lesson's id is 40 letters at most. */
 const LONGEST = 36;
 

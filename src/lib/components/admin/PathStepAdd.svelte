@@ -59,7 +59,9 @@
 	});
 	const used = $derived(new Set(steps.map((s) => s.ref)));
 	const freeGuides = $derived(
-		guides.filter((g) => (g.stand === 'live' || g.stand === 'changes') && !used.has(g.slug))
+		guides.filter(
+			(g) => (g.stand === 'live' || g.stand === 'changes') && g.area !== 'course' && !used.has(g.slug)
+		)
 	);
 	const found = $derived(guidesLike(freeGuides, words));
 	const freeCourses = $derived(courses.filter((c) => c.live && !used.has(c.slug)));

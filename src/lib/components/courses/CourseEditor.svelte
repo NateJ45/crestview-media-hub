@@ -12,7 +12,7 @@
 	import { Button, Card, EmptyState, Field, StatusChip } from '#lib/components/ui/index.js';
 	import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
 	import { withFrom } from '#lib/back-link.js';
-	import { lessonIdFrom, pageOf, type LessonGuide } from '#lib/course-lessons.js';
+	import { isShelf, lessonIdFrom, pageOf, type LessonGuide } from '#lib/course-lessons.js';
 	import { COURSE_LEVELS, DEFAULT_PASS_MARK, MAX_LESSONS, MAX_QUESTIONS } from '#lib/courses.js';
 	import { useUnsavedGuard } from '#lib/editor/index.js';
 	import { barActions, docState } from '#lib/editor/doc-state.js';
@@ -117,7 +117,7 @@
 	/** The guides that are not in the course yet, the team's own before other courses' lessons. */
 	const free = $derived.by(() => {
 		const used = new Set(lessons.map((l) => pageFor(l)?.id));
-		const rest = data.guides.filter((g) => !used.has(g.id) && g.stand !== 'empty');
+		const rest = data.guides.filter((g) => !used.has(g.id) && g.stand !== 'empty' && !isShelf(g));
 		return [...rest].sort((a, b) => Number(a.area === 'course') - Number(b.area === 'course'));
 	});
 	/** Where an exam question may say it comes from: the lessons, by their permanent ids. */
@@ -424,7 +424,7 @@
 					/>
 				</div>
 			{/if}
-			<div class="pool">
+			<div>
 				<QuestionsEditor
 					bind:questions
 					max={MAX_QUESTIONS}
@@ -523,8 +523,5 @@
 	.rules p {
 		margin: 0;
 		color: var(--ink2);
-	}
-	.pool {
-		margin-top: var(--s-4);
 	}
 </style>

@@ -2,23 +2,7 @@
 // numbers are tested (page-aside.spec.ts) and the pages stay short. Nothing here reads a table:
 // each takes what the page already loaded, so an aside can never show more than its page.
 import type { DocHeading } from '#lib/editor/types.js';
-import {
-	STEP_INFO,
-	leaderWords,
-	type LeaderWords,
-	type PathStep,
-	type StepKind
-} from '#lib/training-paths.js';
-
-/** One word per kind of step, for the path track's labels. */
-export const STEP_SHORT: Record<StepKind, string> = {
-	guide: 'Guide',
-	video: 'Video',
-	course: 'Course',
-	shadow: 'Shadow',
-	beside: 'Beside',
-	alone: 'Alone'
-};
+import { STEP_INFO, leaderWords, type LeaderWords, type PathStep } from '#lib/training-paths.js';
 
 /** The "On this page" list: h2 and h3 headings with text, in reading order. */
 export function contentsOf(headings: readonly DocHeading[]): DocHeading[] {

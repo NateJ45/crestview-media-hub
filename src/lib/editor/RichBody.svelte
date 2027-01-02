@@ -41,6 +41,7 @@
 		describedby,
 		invalid = false,
 		label = 'The guide',
+		placeholder = 'Start writing here.',
 		onunsafe,
 		onlinkkey
 	}: {
@@ -51,6 +52,8 @@
 		invalid?: boolean;
 		/** What screen readers call the writing area. */
 		label?: string;
+		/** What an empty one says where the first words go. */
+		placeholder?: string;
 		/** The page (or a change) cannot be shown formatted without changing it: use Markdown. */
 		onunsafe: (why: string) => void;
 		onlinkkey: () => void;
@@ -63,6 +66,12 @@
 	/** The Markdown the editor last loaded or wrote, to tell our own changes from outside ones. */
 	let last: string | null = null;
 	let ready = $state(false);
+	/** Nothing written yet: one empty line. */
+	let blank = $state(false);
+	const isBlank = (v: EditorView) => {
+		const { childCount, firstChild } = v.state.doc;
+		return childCount === 1 && firstChild?.type.name === 'paragraph' && !firstChild.content.size;
+	};
 
 	const NONE: RichActive = {
 		bold: false,
@@ -113,6 +122,7 @@
 			{
 				onChange(v, changed) {
 					active = readActive(v);
+					blank = isBlank(v);
 					if (!changed || !loaded) return;
 					const md = mod!.saveMarkdown(loaded, v.state.doc);
 					last = md;
@@ -143,6 +153,7 @@
 			}
 		);
 		active = readActive(view);
+		blank = isBlank(view);
 		ready = true;
 	}
 
@@ -232,6 +243,8 @@
 <div
 	class="rich"
 	class:invalid
+	class:blank
+	style:--say={JSON.stringify(placeholder)}
 	bind:this={host}
 	onfocusin={() => view && (active = readActive(view))}
 	onfocusout={() => setTimeout(() => view && (active = readActive(view)), 0)}
@@ -283,6 +296,23 @@
 		word-wrap: break-word;
 		scroll-margin-top: calc(var(--fx-top, 0px) + var(--tools-h, 61px) + 16px);
 		caret-color: var(--acc);
+	}
+	/* An empty page says where to write, until the first letter. The label and the hint say it to a
+	   screen reader, so the words drawn here are for the eye. */
+	.rich.blank :global(.rx-doc > p:first-child) {
+		position: relative;
+	}
+	.rich.blank :global(.rx-doc > p:first-child::before) {
+		content: var(--say);
+		position: absolute;
+		inset: 0 auto auto 0;
+		color: var(--ink3);
+		pointer-events: none;
+	}
+	@supports (content: 'a' / 'b') {
+		.rich.blank :global(.rx-doc > p:first-child::before) {
+			content: var(--say) / '';
+		}
 	}
 	.rich.invalid :global(.rx-doc) {
 		box-shadow: inset 3px 0 0 var(--bad);

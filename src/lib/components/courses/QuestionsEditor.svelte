@@ -73,7 +73,7 @@
 	}
 </script>
 
-<ol class="items">
+<ol class="items" class:none={!questions.length}>
 	{#each questions as q, i (q.id)}
 		{@const note = liveReview(q as QuizQuestion)}
 		{@const side = (widths[q.id] ?? 0) >= SIDE_AT}
@@ -317,6 +317,9 @@
 		padding: 0;
 		display: grid;
 		gap: var(--s-2);
+	}
+	.items.none {
+		display: none;
 	}
 	.wrap {
 		min-width: 0;

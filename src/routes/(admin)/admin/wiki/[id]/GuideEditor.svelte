@@ -40,6 +40,7 @@
 	import SharePanel from '#lib/components/SharePanel.svelte';
 	import { page } from '$app/state';
 	import { safeFrom } from '#lib/back-link.js';
+	import { keepQuery } from '#lib/keep-query.js';
 	import { fmtStamp, lastSaved } from '../../format.js';
 	import type { PageProps } from './$types';
 
@@ -397,7 +398,7 @@
 <form
 	bind:this={formEl}
 	method="POST"
-	action={isNew ? '?/create' : `?/${intent}`}
+	action={isNew ? '?/create' : keepQuery(page.url, intent)}
 	use:enhance={submit}
 	class="fx"
 	onkeydown={formKeys}
@@ -405,7 +406,7 @@
 	<input type="hidden" name="baseUpdatedAt" value={base} />
 
 	<header class="fx-bar">
-		<a class="fx-back" href={back.href}>
+		<a class="fx-back" href={back.href} aria-label={back.words}>
 			<span class="flip" aria-hidden="true"><Icon name="arrow-right" size={22} /></span>
 			<span class="fx-back-w">{back.words}</span>
 		</a>
