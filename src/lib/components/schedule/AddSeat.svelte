@@ -79,7 +79,7 @@
 		gap: var(--s-3);
 	}
 	.add > :global(:first-child) {
-		flex: 1 1 var(--s-9);
+		flex: 1 1 var(--s-10);
 		min-width: 0;
 	}
 	.add p {

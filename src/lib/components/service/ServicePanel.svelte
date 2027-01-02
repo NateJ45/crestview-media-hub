@@ -150,7 +150,7 @@
 		max-height: calc(var(--room, 100dvh - var(--rail-h) - var(--gutter)) - var(--gutter));
 		min-width: 0;
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-lg);
 		background: var(--sf);
 		animation: side-in var(--dur-move) var(--ease-out);
 	}

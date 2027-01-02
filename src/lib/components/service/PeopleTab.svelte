@@ -864,7 +864,7 @@
 	.team {
 		min-width: 0;
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-lg);
 		background: var(--sf);
 	}
 	.team-head {
@@ -1060,7 +1060,7 @@
 		min-height: var(--row-table);
 		padding: var(--s-2) var(--s-3);
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-lg);
 		background: var(--sf);
 		color: var(--ink);
 		font: inherit;
@@ -1084,7 +1084,7 @@
 	}
 	.crew {
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-lg);
 		background: var(--sf);
 	}
 	.crew li {

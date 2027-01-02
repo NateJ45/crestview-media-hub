@@ -2324,7 +2324,7 @@
 		justify-content: space-between;
 		gap: var(--s-2) var(--s-3);
 		padding: var(--s-2) var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--card);
 		box-shadow: var(--ring-firm), var(--e-2);
 		color: var(--ink);
@@ -2482,7 +2482,7 @@
 		gap: var(--s-3);
 		width: min(15rem, calc(100vw - var(--s-4)));
 		padding: var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-lg);
 		background: var(--card);
 		box-shadow: var(--ring-firm), var(--e-3);
 		pointer-events: none;

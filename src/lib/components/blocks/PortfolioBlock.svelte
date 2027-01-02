@@ -121,7 +121,7 @@
 		width: 100%;
 		padding: 0;
 		border: 0;
-		border-radius: var(--r-md);
+		border-radius: var(--r-lg);
 		overflow: hidden;
 		background: var(--ph);
 		color: inherit;
