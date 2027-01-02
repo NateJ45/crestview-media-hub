@@ -25,7 +25,7 @@
 {#if people.length === 0}
 	<Card>
 		<EmptyState title="Nobody new right now" icon="team">
-			People added on the People page, or from a Try a Sunday card, appear here.
+			Whoever you add on the People page, or from a sign-up, shows up here.
 		</EmptyState>
 	</Card>
 {:else}

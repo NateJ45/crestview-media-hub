@@ -10,41 +10,27 @@ import { can } from '#lib/capabilities.js';
 import { catalog } from '#lib/catalog.js';
 import { rosterData } from './admin-data.js';
 import { addedMarks, getMeta, listTraining } from './db.js';
-import { enquiryPrefill, getEnquiry } from './enquiries.js';
 import { minorsNow } from './minors.js';
 import { jobsHeld } from './profiles.js';
 import { rosterActions } from './roster-setup-route.js';
 import { requestPull } from './sync.js';
 import { trainingRow } from './training-paths.js';
 
-/**
- * The Roster, or null when this person may not read it. `from` (an enquiry's number, `?from=`)
- * fills the "Add someone" sheet from that enquiry, for a leader who may read enquiries.
- */
-export async function rosterDesk(locals: App.Locals, url: URL) {
+/** The Roster, or null when this person may not read it. */
+export async function rosterDesk(locals: App.Locals) {
 	if (!can(locals.roles, 'rota.read')) return null;
-	const fromId = Number(url.searchParams.get('from') ?? '');
-	const fromEnquiry =
-		Number.isInteger(fromId) &&
-		fromId > 0 &&
-		can(locals.roles, 'roster.edit') &&
-		(can(locals.roles, 'enquiries.read', 'av') || can(locals.roles, 'enquiries.read', 'creative'))
-			? getEnquiry(env.DB, fromId).then((e) => (e ? enquiryPrefill(e) : null))
-			: null;
-	const [roster, meta, training, marks, minors, prefill] = await Promise.all([
+	const [roster, meta, training, marks, minors] = await Promise.all([
 		rosterData(env.DB),
 		getMeta(env.DB),
 		listTraining(env.DB),
 		addedMarks(env.DB),
 		// How many are under 18, for the filter (minors.read only; null hides it).
-		can(locals.roles, 'minors.read') ? minorsNow(env.DB) : null,
-		fromEnquiry
+		can(locals.roles, 'minors.read') ? minorsNow(env.DB) : null
 	]);
 	// The jobs people are scheduled for: AV's and Creative's, added ones too.
 	const jobs = catalog().jobs.filter((j) => !j.retired && ['av', 'creative'].includes(j.team));
 	return {
 		...roster,
-		prefill,
 		jobList: jobs.map((j) => ({ value: j.key, label: j.name })),
 		/** By name on the schedule: what each person can do and is learning. */
 		jobs: Object.fromEntries(

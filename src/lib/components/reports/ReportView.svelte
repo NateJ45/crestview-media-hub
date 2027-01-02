@@ -391,8 +391,8 @@
 			{/if}
 		{:else if view === 'cover'}
 			{#if !hasTrend}
-				<Card class="s-12" label="Cover and enquiries">
-					<EmptyState title="Cover and enquiries start tomorrow" icon="chart" kind="nobody">
+				<Card class="s-12" label="Cover and sign-ups">
+					<EmptyState title="Cover and sign-ups start tomorrow" icon="chart" kind="nobody">
 						The hub counts once a day. From the second day, the charts draw here by themselves.
 					</EmptyState>
 				</Card>
@@ -434,20 +434,20 @@
 				<Card
 					class="s-7 m-12"
 					sem="enquiries"
-					title="Enquiries and swaps each month"
-					link={{ href: '/admin/enquiries', label: 'Enquiries' }}
+					title="Sign-ups and swaps each month"
+					link={{ href: '/admin/enquiries', label: 'Sign-ups' }}
 				>
 					<p class="reading">
-						Sign-ups from the Try a Sunday form, and swaps from the old Swap Log (frozen when the
+						Sign-ups from the form on the website, and swaps from the old Swap Log (frozen when the
 						Sheet retired, its newest 50).
 					</p>
 					<div class="pair">
 						<div>
-							<h3>Enquiries</h3>
+							<h3>Sign-ups</h3>
 							<BarChart
 								data={monthBars('enquiries')}
-								caption="Try a Sunday enquiries, by month"
-								unit={['enquiry', 'enquiries']}
+								caption="Sign-ups, by month"
+								unit={['sign-up', 'sign-ups']}
 								solid
 								height={140}
 							/>

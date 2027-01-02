@@ -52,6 +52,8 @@ const OFFICE_WORDS: Record<OfficeId, string> = {
 
 /** Extra search words for a nav screen whose name alone is not what people type. */
 const SCREEN_WORDS: Record<string, string> = {
+	// What the page was called until 2027, and what somebody looking for it would type.
+	'/admin/enquiries': 'enquiries enquiry signup signed up new volunteers want to join',
 	'/my/faith':
 		'faith today’s reading devotions devotional spurgeon catechism m’cheyne mcheyne heidelberg creed bible collect'
 };
@@ -762,7 +764,16 @@ const screens: Indexer = {
 			// A moved list is found at its new place; only its one-item editors keep the old address.
 			...adminPages
 				.filter((p) => !p.moved || p.moved.listHere)
-				.map((p) => screen(p.href, p.label, p.lede, p.cap, 'Leaders area', p.title)),
+				.map((p) =>
+					screen(
+						p.href,
+						p.label,
+						p.lede,
+						p.cap,
+						'Leaders area',
+						[p.title, SCREEN_WORDS[p.href]].filter(Boolean).join(' ')
+					)
+				),
 			...MOVED_SCREENS.map((p) => {
 				const u = screen(p.href, p.label, p.lede, p.cap, 'For leaders', p.keywords);
 				return p.needs === 'chat' ? chatOnly(u) : u;

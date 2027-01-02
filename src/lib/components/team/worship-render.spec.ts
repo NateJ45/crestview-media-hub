@@ -47,6 +47,16 @@ describe('/worship-team home', () => {
 		expect(body).not.toContain('@');
 	});
 
+	it("a worship leader's page brings Needs you, and a band member's does not", async () => {
+		const { load } = await import('../../../routes/worship-team/+page.js');
+		const page = async (needs: unknown) =>
+			(await load({ data: home({ needs }) } as never)) as { NeedsYou: unknown };
+		expect((await page(null)).NeedsYou).toBeNull();
+		const { body } = render(WorshipHome, { props: { data: await page([]) } as never });
+		expect(body).toContain('Needs you');
+		expect(body).toContain('Every band Sunday in the next three weeks has what it needs');
+	});
+
 	it("a planned order reads as this Sunday's, and a leader gets the write link", () => {
 		const { body } = render(WorshipHome, {
 			props: { data: home({ hasOrder: true, canWriteNews: true }) } as never

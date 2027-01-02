@@ -351,7 +351,7 @@ export async function enquiryLine(
 			'enquiry',
 			[e.id],
 			LEADERS_ROOM,
-			`Someone asked to try ${e.job || 'a job'}. It is on the enquiries board.`,
+			`Somebody signed up for ${e.job || 'a job'}. They are on the Sign-ups page, waiting for an answer.`,
 			'/admin/enquiries'
 		),
 		now

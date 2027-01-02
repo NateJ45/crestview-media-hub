@@ -7,7 +7,10 @@ export type IconName = ComponentProps<typeof Icon>['name'];
 
 export interface Action {
 	label: string;
-	/** A link. Without it the action is a button (`onclick`, or `type="submit"` with `form`). */
+	/**
+	 * A link (`onclick` then runs as well, as it opens). Without it the action is a button: `onclick`,
+	 * or `type="submit"` with `form`.
+	 */
 	href?: string;
 	onclick?: () => void;
 	type?: 'button' | 'submit';
@@ -20,6 +23,8 @@ export interface Action {
 	disabled?: boolean;
 	/** Why it is disabled, in words: touch never shows a tooltip. */
 	disabledReason?: string;
+	/** The view's filled button is elsewhere for now: drawn secondary even where it comes first. */
+	secondary?: boolean;
 }
 
 export interface MenuItem {

@@ -167,10 +167,10 @@ export function reportTiles(i: TileInput): Tile[] {
 					'Last 30 days'
 			},
 			{
-				label: 'Try a Sunday enquiries',
+				label: 'Sign-ups',
 				value: i.enquiries[days].now,
 				hint:
-					flowChange(i.enquiries[days], days, enough, ['enquiry', 'enquiries']) ||
+					flowChange(i.enquiries[days], days, enough, ['sign-up', 'sign-ups']) ||
 					'New in the period'
 			}
 		];

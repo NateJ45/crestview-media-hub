@@ -30,6 +30,12 @@ describe('homeNeedRows', () => {
 		expect(out.rows.map((r) => r.href)).toEqual(['/admin/creative', '/admin/place/2']);
 	});
 
+	it('opens the person who signed up, where the answer is written', () => {
+		const href = '/admin/enquiries?open=7';
+		const signUp = row(1, { key: 'enquiries', decide: 'enquiry', href } as Partial<Row>);
+		expect(homeNeedRows([signUp], '/admin').rows[0]).toMatchObject({ action: 'Answer', href });
+	});
+
 	it('settles an open job beside its row, for a leader who may fill it', () => {
 		const gap = { key: 'open', decide: 'gap', gap: '2027-01-03:contSound', date: '2027-01-03' };
 		const open = row(1, gap as Partial<Row>);

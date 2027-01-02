@@ -17,6 +17,7 @@ import { shortHandedWords } from './shoot-reminders.js';
 import type { LeaderTeam } from './capabilities.js';
 import { jobTeam, jobWordTeam, slotTeam } from './rota-teams.js';
 import { scheduleWeek, SCHEDULE_DESK } from '#lib/schedule-link.js';
+import { sinceWords } from './since.js';
 
 export type QueueKey =
 	| 'faults'
@@ -93,7 +94,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	upkeep: { kind: 'Upkeep', when: 'later' },
 	band: { kind: 'Band', when: 'sunday' },
 	requests: { kind: 'Request', when: 'later' },
-	enquiries: { kind: 'Enquiry', when: 'later' },
+	enquiries: { kind: 'Sign-up', when: 'later' },
 	signoffs: { kind: 'Sign-off', when: 'later' },
 	interests: { kind: 'Interest', when: 'later' },
 	'creative-forms': { kind: 'Answers', when: 'later' },
@@ -115,7 +116,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	'band-cant': { kind: 'Cover', when: 'sunday' },
 	'band-offers': { kind: 'Offer', when: 'sunday' },
 	'band-swaps': { kind: 'Swap', when: 'sunday' },
-	'band-signups': { kind: 'Enquiry', when: 'later' }
+	'band-signups': { kind: 'Sign-up', when: 'later' }
 };
 
 /**
@@ -500,6 +501,10 @@ export function agoWords(iso: string | null | undefined, now: number): string {
 	return d === 1 ? 'yesterday' : `${d} days ago`;
 }
 
+/** "Camera. Waiting since Sunday.": a sign-up's row, on every team's list. */
+export const signupDetail = (e: { job: string; when: string }, now: number): string =>
+	[e.job, `Waiting ${sinceWords(e.when, now)}`.trim()].filter(Boolean).join('. ').concat('.');
+
 const askLine = (a?: OpenAsk | null) =>
 	a ? ` ${a.asked} asked, ${n(a.hoursLeft, 'hour')} left.` : '';
 
@@ -880,29 +885,25 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 		if (q.enquiries)
 			out.push({
 				key: 'enquiries',
-				title: n(q.enquiries, 'new enquiry', 'new enquiries'),
-				detail: 'People asking to try a Sunday.',
+				title: n(q.enquiries, 'new sign-up', 'new sign-ups'),
+				detail: 'Waiting for an answer.',
 				href: '/admin/enquiries',
 				icon: 'mail'
 			});
 	} else {
 		for (const e of q.enquiries) {
-			const age = agoWords(e.when, now);
 			out.push({
 				key: 'enquiries',
 				ref: e.id,
 				decide: 'enquiry',
 				ago: shortAge(e.when, now),
-				// A stranger's interest cools fast: a new enquiry sits in the top group for its
+				// A stranger's interest cools fast: a new sign-up sits in the top group for its
 				// first days (flow audit package 5), then waits under Later.
 				when: freshEnquiry(e.when, now) ? 'today' : undefined,
-				title: `${e.name} asked to try a Sunday`,
-				// The job and the age only: contact details stay off the row.
-				detail: [e.job, age ? age.charAt(0).toUpperCase() + age.slice(1) : '']
-					.filter(Boolean)
-					.join('. ')
-					.concat('.'),
-				href: '/admin/enquiries',
+				title: `${e.name} signed up`,
+				// What for and how long only: contact details stay off the row.
+				detail: signupDetail(e, now),
+				href: `/admin/enquiries?open=${encodeURIComponent(e.id)}`,
 				icon: 'mail'
 			});
 		}

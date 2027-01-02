@@ -3,6 +3,7 @@
 	// directory"); AV's own is `AddPerson`. One name box: whoever is here already shows under it, each
 	// with "Add", and somebody new needs an address too. It posts `teamAdd`, the same write as a lead's
 	// "Your team" page, which checks the team again. Nobody is emailed. Saved, their panel opens.
+	// A sign-up ("Add to the team" there) fills it in, and says Joined once this is saved.
 	import type { Snippet } from 'svelte';
 	import { Button, Field, Sheet } from '#lib/components/ui/index.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
@@ -11,11 +12,13 @@
 	import type { DirectoryPerson, PeopleTeam } from '#lib/profiles.js';
 	import { emailSlip } from '#lib/roster-edit.js';
 	import { TEAM_LABELS } from '#lib/teams.js';
+	import type { EnquiryPrefill } from '#lib/server/enquiries.js';
 
 	let {
 		team,
 		open = $bindable(false),
 		people,
+		from = null,
 		elsewhere,
 		onopen
 	}: {
@@ -23,6 +26,8 @@
 		open?: boolean;
 		/** The page's own people: whoever joins the team shows here after the save. */
 		people: readonly DirectoryPerson[];
+		/** A sign-up's own answers: the form starts filled in. */
+		from?: EnquiryPrefill | null;
 		/** Who to ask about the other teams, at the foot of the form. */
 		elsewhere?: Snippet;
 		onopen: (rota: string) => void;
@@ -36,10 +41,12 @@
 	let busy = $state(false);
 	// Which button is on its way: one person's "Add", or the form's own ('').
 	let pressed = $state('');
-	// Every opening starts empty: what was typed for one team never carries to the next.
+	// Every opening starts empty, or with what the sign-up already says: what was typed for one team
+	// never carries to the next.
 	$effect.pre(() => {
 		if (!open) return;
-		typed = email = '';
+		typed = from?.name ?? '';
+		email = from?.email ?? '';
 		left = false;
 	});
 	const found = $derived((team?.add ?? []).filter((p) => fitsName(p.label, typed)).slice(0, 5));
@@ -54,7 +61,7 @@
 	side="right"
 	title="Add a person to {name}"
 	subtitle="Nothing is sent to them now."
-	dirty={!busy && !!(typed.trim() || email.trim())}
+	dirty={!busy && (typed.trim() !== (from?.name ?? '') || email.trim() !== (from?.email ?? ''))}
 >
 	<form
 		id="{id}-form"
@@ -79,6 +86,15 @@
 	>
 		<input type="hidden" name="team" value={team?.id ?? ''} />
 		<input type="hidden" name="level" value="member" />
+		{#if from}
+			<input type="hidden" name="enquiry" value={from.id} />
+			<p>
+				{[
+					`From their sign-up: ${from.jobs}.`,
+					...(from.email ? [] : ['They left a phone number, so ask for an email address.'])
+				].join(' ')}
+			</p>
+		{/if}
 		<Field
 			id="{id}-name"
 			label="Name"
