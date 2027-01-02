@@ -7,15 +7,18 @@
 	// yes folds to one line. A leader of a team also gets, on that team's card: how many of a job
 	// are needed (minus and plus), Fill, a person's own panel, and the team's menu. Every list and
 	// window opens in the page's one panel (`service-panel.svelte.ts`), never another page. Colour
-	// is always beside a word.
+	// is always beside a word. Where the viewer may not change a team, an open place they are free
+	// and trained for has "I'll do it", and any other place, or a name, says who can (`writeToLeads`).
 	import { onDestroy } from 'svelte';
+	import { page } from '$app/state';
 	import {
 		Button,
 		CountStepper,
 		IconButton,
 		Menu,
 		StatusChip,
-		StatusKey
+		StatusKey,
+		WhoCan
 	} from '#lib/components/ui/index.js';
 	import { contextMenu, type CtxSpec } from '#lib/components/ui/context-menu.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
@@ -46,9 +49,13 @@
 		type LeadSeat,
 		type PutOn
 	} from '#lib/service-lead.js';
+	import type { OpenJob } from '#lib/server/slot-offers.js';
+	import { takeJob } from '#lib/take-job.js';
 	import { currentTeamNames, teamNameIn } from '#lib/team-names.js';
 	import { toast } from '#lib/toast.svelte.js';
+	import { mayDo } from '#lib/who-can.js';
 	import { withReasons } from '#lib/whos-away.js';
+	import { writeToLeads } from '#lib/write-leads.svelte.js';
 	import LatePart from './LatePart.svelte';
 	import { postLead } from './lead-post.js';
 	import { servicePanel } from './service-panel.svelte.js';
@@ -57,6 +64,8 @@
 		people,
 		lead = null,
 		date = '',
+		past = false,
+		offers = [],
 		onpart,
 		profiles = false,
 		canAdd = $bindable(false),
@@ -66,6 +75,10 @@
 		/** The streamed leader part: null for anyone who leads nothing here. */
 		lead?: Promise<LeadPart | null> | null;
 		date?: string;
+		/** The day has been: nothing here is waiting for anybody. */
+		past?: boolean;
+		/** The open places the viewer may take themselves ("You could help with"). */
+		offers?: readonly OpenJob[];
 		/** Opens "Your part", from the viewer's own row. */
 		onpart?: () => void;
 		/** The viewer may open people's pages. */
@@ -134,6 +147,32 @@
 			b,
 			c.seats.filter((s) => s.mark === 'open')
 		).filter((s) => s.saidNo).length;
+
+	// ---------- a team the viewer does not lead ----------
+	/** Whose leaders decide a card's places: the band and the choir are Worship's. */
+	const ledBy = (c: TeamCard): string =>
+		c.team === 'band' || c.team === 'choir' ? 'worship' : c.team;
+	const notMine = (c: TeamCard) => !past && !mayDo(page.data.myRoles, 'on', ledBy(c));
+	/** What a press on an open place or a name answers: who can change it, and a note to them. */
+	function whoCan(e: MouseEvent, b: ServiceBlock, c: TeamCard, what: string) {
+		writeToLeads({
+			can: 'on',
+			team: ledBy(c),
+			about: `${what}, ${where(b)}, ${dayTitle(date)}`,
+			from: e.currentTarget as HTMLElement
+		});
+	}
+	const offerOf = (b: ServiceBlock, g: JobGroup) =>
+		offers.find((o) => o.serviceId === b.rowId && g.open.some((s) => s.key === o.slot));
+	let taking = $state('');
+	async function take(o: OpenJob) {
+		if (taking) return;
+		taking = `${o.serviceId}|${o.slot}`;
+		await takeJob(o);
+		taking = '';
+	}
+	/** One line for the whole view: the viewer's own team, where it is theirs to see and not change. */
+	const ownCard = $derived(people.services.flatMap((b) => b.cards).find((c) => c.yours));
 
 	/** Draws a panel from this view, and shuts it when the view goes. */
 	let drew = false;
@@ -501,7 +540,18 @@
 									{#if cant}
 										<StatusChip state="state-cant" label="{cant} can't" variant="text" />
 									{/if}
-									{#if open}<span class="pill">{neededWords(open)}</span>{/if}
+									{#if open && notMine(c)}
+										<button
+											type="button"
+											class="pill"
+											aria-haspopup="dialog"
+											onclick={(e) => whoCan(e, b, c, c.label)}
+										>
+											{neededWords(open)}<span class="visually-hidden">: {c.label}, who can help</span>
+										</button>
+									{:else if open}
+										<span class="pill">{neededWords(open)}</span>
+									{/if}
 								</p>
 							</header>
 							<ul class="jobs">
@@ -509,11 +559,23 @@
 									{@const step = stepOf(b, c, g)}
 									{@const openLead = seatsOf(b, g.open)}
 									{@const short = g.open.filter((s) => !s.optional).length}
+									{@const offer = notMine(c) ? offerOf(b, g) : undefined}
 									<li class="job" style:--tone={g.tone ? `var(--${g.tone})` : undefined}>
 										<div class="job-head" class:tooled={!!step}>
 											<span class="job-name">{g.job}</span>
 											<span class="mid">
-												{#if g.open.length}
+												{#if short && !offer && notMine(c)}
+													<button
+														type="button"
+														class="pill"
+														aria-haspopup="dialog"
+														onclick={(e) => whoCan(e, b, c, g.job)}
+													>
+														{neededWords(short)}<span class="visually-hidden">
+															: {g.job}, who can help
+														</span>
+													</button>
+												{:else if g.open.length}
 													<span class="pill" class:maybe={!short}>
 														{short ? neededWords(short) : 'Optional'}
 													</span>
@@ -535,6 +597,17 @@
 														Fill<span class="visually-hidden">{` ${g.job}, ${where(b)}`}</span>
 													</Button>
 												</span>
+											{:else if offer}
+												<span class="fill">
+													<Button
+														variant="secondary"
+														size="sm"
+														busy={taking === `${offer.serviceId}|${offer.slot}`}
+														onclick={() => take(offer)}
+													>
+														I'll do it<span class="visually-hidden">: {g.job}, {where(b)}</span>
+													</Button>
+												</span>
 											{/if}
 										</div>
 										<ul>
@@ -548,6 +621,15 @@
 												<li class:you={s.you}>
 													{#if act}
 														<button type="button" class="row" aria-haspopup="dialog" onclick={act}>
+															{@render words(s)}
+														</button>
+													{:else if notMine(c)}
+														<button
+															type="button"
+															class="row"
+															aria-haspopup="dialog"
+															onclick={(e) => whoCan(e, b, c, `${s.name} on ${s.job}`)}
+														>
 															{@render words(s)}
 														</button>
 													{:else}
@@ -599,6 +681,10 @@
 			</ul>
 		</section>
 	{/each}
+
+	{#if ownCard && !past}
+		<WhoCan can="on" team={ledBy(ownCard)} about={dayTitle(date)} />
+	{/if}
 
 	{#if people.standby || people.learning || people.away}
 		<ul class="notes">

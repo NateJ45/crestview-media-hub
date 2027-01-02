@@ -472,6 +472,8 @@
 				people={data.people}
 				lead={data.lead}
 				date={data.date}
+				past={data.date < data.today}
+				offers={partNow?.open}
 				onpart={() => openPart()}
 				profiles={can(page.data.myRoles, 'rota.read')}
 			/>
