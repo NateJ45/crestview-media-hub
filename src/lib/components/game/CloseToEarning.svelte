@@ -15,7 +15,7 @@
 </script>
 
 {#if rows.length}
-	<section class="close" aria-labelledby="close-h">
+	<section class="close" class:bare aria-labelledby="close-h">
 		<!-- bare: the card around it already says "Close to earning", so the heading is for screen readers only. -->
 		<h3 id="close-h" class:visually-hidden={bare}>Close to earning</h3>
 		<ul>
@@ -52,6 +52,12 @@
 		padding-bottom: var(--s-4);
 		margin-bottom: var(--s-4);
 		border-bottom: 1px solid var(--ln);
+	}
+	/* In a card of its own nothing follows it, so nothing closes it off. */
+	.bare {
+		padding-bottom: 0;
+		margin-bottom: 0;
+		border-bottom: 0;
 	}
 	h3 {
 		margin: 0;
