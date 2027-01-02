@@ -71,11 +71,15 @@
 		if (!card || getComputedStyle(card).position !== 'sticky') return;
 		const lit = frame?.querySelector<HTMLElement>(`[data-region="${part.key}"]`);
 		if (!lit) return;
-		const gap = 16;
+		// The frame already keeps its top bar and tab bar clear (scroll-padding); the card is ours.
+		const page = getComputedStyle(document.documentElement);
+		const top = parseFloat(page.scrollPaddingTop) || 0;
+		const tabs = parseFloat(page.scrollPaddingBottom) || 0;
+		const gap = 12;
 		const foot = card.offsetHeight + parseFloat(getComputedStyle(card).bottom) + gap;
-		lit.style.scrollMarginBlock = `${gap}px ${foot}px`;
+		lit.style.scrollMarginBlock = `${gap}px ${foot - tabs}px`;
 		lit.scrollIntoView({
-			block: lit.offsetHeight <= innerHeight - foot - gap ? 'nearest' : 'start',
+			block: lit.offsetHeight <= innerHeight - top - gap - foot ? 'nearest' : 'start',
 			behavior: prefersReducedMotion() ? 'auto' : 'smooth'
 		});
 	}
@@ -332,18 +336,12 @@
 		dt :global(svg) {
 			display: none;
 		}
-		dd {
-			margin-inline-start: var(--s-1);
-		}
 		.what dt {
 			position: absolute;
 			width: 1px;
 			height: 1px;
 			overflow: hidden;
 			clip-path: inset(50%);
-		}
-		.what dd {
-			margin: 0;
 		}
 	}
 	/* Before Start: the whole picture in its own colours, and one line on what this is. */
@@ -382,7 +380,10 @@
 			max-height: 55dvh;
 			padding: var(--s-3) var(--s-3) 0;
 			overflow-y: auto;
-			box-shadow: var(--e-2);
+			/* The second one fills the strip down to the tab bar, where cut rows showed through. */
+			box-shadow:
+				var(--e-2),
+				0 var(--s-2) 0 var(--bg);
 		}
 		.step,
 		.intro {

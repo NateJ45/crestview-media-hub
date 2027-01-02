@@ -149,9 +149,8 @@
 							class:point={pointsTile(screen.view, j)}
 							onclick={() => run({ type: 'pick', item: screen.view, slide: j })}
 						>
-							<!-- Named by what the tile shows (number, words, group, Live or Next), never an
+							<!-- Named by what the tile shows (words, number, group, Live or Next), never an
 							     aria-label, so voice control can say what it sees (WCAG 2.5.3). -->
-							<span class="num">{j + 1}</span>
 							<span class="visually-hidden">{sl.lines.join(' ')},</span>
 							{@render face(screen.view, j, 'slide')}
 							<span
@@ -159,7 +158,7 @@
 								class:on={on('group')}
 								data-region={j === 0 ? 'group' : undefined}
 							>
-								{sl.group}
+								<span class="name"><span class="num">{j + 1}</span> {sl.group}</span>
 								{#if isLive(screen.view, j)}<span class="tag live-tag">
 										<Icon name="live" size={14} /> Live
 									</span>
@@ -433,7 +432,6 @@
 		gap: var(--s-2);
 	}
 	.tile {
-		position: relative;
 		display: grid;
 		width: 100%;
 		padding: 0;
@@ -469,20 +467,18 @@
 		--own-shadow: 0 0 0 4px var(--btn);
 		box-shadow: var(--own-shadow);
 	}
+	/* The number sits with the group's name: over the picture it ran into the words. */
 	.num {
-		position: absolute;
-		top: var(--s-1);
-		left: var(--s-1h);
-		font-size: var(--t-xs);
-		font-weight: var(--w-bold);
-		color: var(--faceink);
-		opacity: 0.8;
+		margin-inline-end: var(--s-h);
+		color: var(--ink2);
+		font-weight: var(--w-medium);
 	}
 	.group {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: var(--s-2);
+		gap: var(--s-h) var(--s-2);
 		min-height: 2rem;
 		padding: var(--s-h) var(--s-2);
 		border-top: 4px solid var(--pp);
