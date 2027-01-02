@@ -1593,7 +1593,10 @@ computers, and Cloudflare's own figures. What had made it slower since the 11 De
   the server still draws it filled in and it works at once. Everybody else's page never carries it.
 - **A small helper in a big file brings the whole file.** A link to a spot map took the map's drawing
   code along, and a month of dates took all of My Schedule's helpers: they are `spot-links.ts` and
-  `month-grid.ts` now.
+  `month-grid.ts` now. Every page that can underline a glossary word took all the words and their
+  meanings, about 10 KB: finding them is `glossary-match.ts`, which a page imports, and `glossary.ts`
+  (the words, the editor's fields and checks) is for the server and the editor
+  (`glossary.spec.ts` fails if a reading page imports it again).
 - **wrangler stays at 4.176.0** (2027-01-01): 4.176.2 and 4.177 send the same files less compressed from
   `wrangler dev`, which the Lighthouse job measures (`/try` 372 KB to 470 KB, score 0.76, floor 0.79).
   The live site is compressed by Cloudflare, not by this.

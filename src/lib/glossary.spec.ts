@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_TERMS,
@@ -195,5 +196,21 @@ describe('reading', () => {
 	it('makes a safe anchor', () => {
 		expect(termAnchor('lower-third')).toBe('t-lower-third');
 		expect(termAnchor('a"b<c')).toBe('t-abc');
+	});
+});
+
+describe('a page that only reads', () => {
+	// Importing `glossary.js` there puts every word and its meaning, about 10 KB, in each service page,
+	// guide and lesson: the words already come with the page's data.
+	it.each([
+		'components/ui/Term.svelte',
+		'components/ui/TermText.svelte',
+		'components/academy/GlossaryList.svelte',
+		'editor/BlockBody.svelte',
+		'hub-places.ts',
+		'glossary-match.ts'
+	])('%s does not carry the whole list', (file) => {
+		const code = readFileSync(new URL(`./${file}`, import.meta.url), 'utf8');
+		expect(code).not.toMatch(/from ['"][^'"]*\/(glossary|glossary-terms)\.js['"]/);
 	});
 });
