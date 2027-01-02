@@ -2,7 +2,7 @@
 	// How far someone is on a job, with a fixed status style (never the job's colour, which
 	// belongs to the column header): Trained is a green check, Learning a half circle in the
 	// learning hue (`state-learning` in semantics.ts: one answer everywhere, never amber),
-	// anything else is muted words ("Not trained", "2 of 5 steps"). Draws a StatusChip.
+	// anything else is muted words ("Not yet", "2 of 5 steps"). Draws a StatusChip.
 	// The words always carry the meaning; shape and fill only help it scan. `short`: the glyph
 	// alone on a phone (StatusChip `short`), for long lists with a StatusKey.
 	import StatusChip from './StatusChip.svelte';
@@ -13,7 +13,7 @@
 		short = false
 	}: { level: 'trained' | 'learning' | 'none'; words?: string; short?: boolean } = $props();
 	const text = $derived(
-		words ?? (level === 'trained' ? 'Trained' : level === 'learning' ? 'Learning' : 'Not trained')
+		words ?? (level === 'trained' ? 'Trained' : level === 'learning' ? 'Learning' : 'Not yet')
 	);
 </script>
 

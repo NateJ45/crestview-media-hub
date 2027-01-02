@@ -1,6 +1,6 @@
 // Member profiles: the shapes and rules shared by the server and the pages. Pure, no bindings.
 // docs/REFERENCE.md "Profiles and team directory".
-import { liveJobNames } from '#lib/job-names.js';
+import type { JobIconName } from '#lib/catalog.js';
 import type { JobTone } from '#lib/team.js';
 import type { TeamId } from '#lib/teams.js';
 
@@ -166,33 +166,13 @@ export function cropSquare(width: number, height: number, zoom: number, x: numbe
 
 export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
 
-/** The jobs a directory card shows, in the Training tab's order, with an icon each. */
-export const JOB_ICONS = {
-	camera: 'camera',
-	sound: 'mic',
-	pro: 'slides',
-	stream: 'live',
-	photo: 'camera',
-	video: 'video'
-} as const;
-
-/** The short word for a job where the row is tight (the phone directory). */
-export const JOB_SHORT: Record<keyof typeof JOB_ICONS, string> = {
-	...liveJobNames({
-		camera: 'camera',
-		sound: 'sound',
-		stream: 'stream',
-		photo: 'photo',
-		video: 'video'
-	}),
-	// "PP" is only short for the built-in name.
-	pro: 'PP'
-};
-
+/** One job somebody has or is learning: the first six and every job a leader added, in the order of
+ *  the job list, as the job itself is named, coloured and drawn there. */
 export interface DirectoryJob {
-	job: keyof typeof JOB_ICONS;
+	job: string;
 	label: string;
 	tone: string;
+	icon: JobIconName;
 	level: 'trained' | 'training';
 }
 
@@ -204,7 +184,7 @@ export interface DirectoryPerson {
 	name: string;
 	you: boolean;
 	coordinator: boolean;
-	/** Role tags in words ("AV leader", "Worship leader"). */
+	/** Role tags in words ("AV leader", "Worship leader"); never Youth's, which could hint at age. */
 	tags: string[];
 	/** The teams they are on, in page order (AV, Creative, Worship, Youth): the page groups by these. */
 	teams: TeamId[];

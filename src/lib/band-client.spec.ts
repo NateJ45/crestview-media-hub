@@ -42,7 +42,7 @@ describe('Creative People list (a view of /my/team/people)', () => {
 		expect(page).toContain('<RowSelect');
 		expect(page).toContain('Take off');
 		expect(page).toContain('Sign off');
-		expect(page).toContain('Mark {up}');
+		expect(page).toContain('Mark {levelWord(up)}');
 	});
 	it('only the new-person form remains', () => {
 		expect((page.match(/<form/g) ?? []).length).toBe(1);

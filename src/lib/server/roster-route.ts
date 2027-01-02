@@ -1,22 +1,21 @@
-// The AV Roster, as the leaders' view of /my/team/people (step 11; it was /admin/people, which
-// forwards here and still exports these actions for a tab left open on the old build). The whole
-// Roster in one list, each row with how far along their jobs are. Contact details are in the data
-// only for rota.read (a leader, an admin or the pastor, who reads). Adding people and editing their
-// status, last date, email, services and monthly limit go to the hub through the roster.edit
-// actions; setting someone Not on rota (or a last Sunday) also offers to open the jobs they still
-// hold (leaving.ts). `rosterDesk` answers null for anyone without rota.read, so the field is left
-// out of the page data on the server.
+// The AV team's "Scheduling" view of /my/team/people (step 11; it was /admin/people, which forwards
+// here and still exports these actions for a tab left open on the old build). Everybody on the hub's
+// list, each row with what they can do. Contact details are in the data only for rota.read (a leader,
+// an admin or the pastor, who reads). The table only shows; one person's status, last Sunday, email,
+// services and limit are changed in their panel (`PersonControls`), through the roster.edit actions
+// here, which also open the jobs somebody still holds when they come off (leaving.ts). `rosterDesk`
+// answers null for anyone without rota.read, so the field is left out of the page data on the server.
 import { env } from 'cloudflare:workers';
-import { can, mayLead } from '#lib/capabilities.js';
+import { can } from '#lib/capabilities.js';
+import { catalog } from '#lib/catalog.js';
 import { rosterData } from './admin-data.js';
-import { getMeta } from './db.js';
+import { addedMarks, getMeta, listTraining } from './db.js';
 import { enquiryPrefill, getEnquiry } from './enquiries.js';
-import { futureJobs } from './leaving.js';
 import { minorsNow } from './minors.js';
-import { peopleList } from './people-profile.js';
+import { jobsHeld } from './profiles.js';
 import { rosterActions } from './roster-setup-route.js';
 import { requestPull } from './sync.js';
-import { isCreativeSlot } from '#lib/rota-types.js';
+import { trainingRow } from './training-paths.js';
 
 /**
  * The Roster, or null when this person may not read it. `from` (an enquiry's number, `?from=`)
@@ -32,40 +31,28 @@ export async function rosterDesk(locals: App.Locals, url: URL) {
 		(can(locals.roles, 'enquiries.read', 'av') || can(locals.roles, 'enquiries.read', 'creative'))
 			? getEnquiry(env.DB, fromId).then((e) => (e ? enquiryPrefill(e) : null))
 			: null;
-	const canEdit = can(locals.roles, 'roster.edit');
-	const [roster, meta, training, minors, prefill, future] = await Promise.all([
+	const [roster, meta, training, marks, minors, prefill] = await Promise.all([
 		rosterData(env.DB),
 		getMeta(env.DB),
-		peopleList(env.DB, { all: true }),
-		// How many are under 18, for the chip (minors.read only; null hides it).
+		listTraining(env.DB),
+		addedMarks(env.DB),
+		// How many are under 18, for the filter (minors.read only; null hides it).
 		can(locals.roles, 'minors.read') ? minorsNow(env.DB) : null,
-		fromEnquiry,
-		// The jobs each person still holds, for the sheet's "Open these for cover".
-		canEdit ? futureJobs(env.DB) : ({} as Awaited<ReturnType<typeof futureJobs>>)
+		fromEnquiry
 	]);
-	const creative = mayLead(locals, 'creative');
+	// The jobs people are scheduled for: AV's and Creative's, added ones too.
+	const jobs = catalog().jobs.filter((j) => !j.retired && ['av', 'creative'].includes(j.team));
 	return {
 		...roster,
 		prefill,
-		training,
-		under18: minors ? minors.size : null,
-		canEdit,
-		// By lower-cased rota name; `mine` = this leader may open it (Photo and Video are Creative's).
-		future: Object.fromEntries(
-			Object.entries(future).map(([name, jobs]) => [
-				name,
-				jobs.map((j) => ({
-					key: `${j.id}:${j.slot}`,
-					date: j.date,
-					job: j.job,
-					mine: creative || !isCreativeSlot(j.slot)
-				}))
-			])
+		jobList: jobs.map((j) => ({ value: j.key, label: j.name })),
+		/** By name on the schedule: what each person can do and is learning. */
+		jobs: Object.fromEntries(
+			roster.people.map((p) => [p.rota, jobsHeld(jobs, trainingRow(training, p), marks, p.full)])
 		),
-		choices: {
-			services: meta?.choices?.services ?? ['Both'],
-			maxPerMonth: meta?.choices?.maxPerMonth ?? ['1', '2', '3', '4', '5']
-		}
+		under18: minors ? minors.size : null,
+		canEdit: can(locals.roles, 'roster.edit'),
+		choices: { services: meta?.choices?.services ?? ['Both'] }
 	};
 }
 export type RosterDesk = NonNullable<Awaited<ReturnType<typeof rosterDesk>>>;

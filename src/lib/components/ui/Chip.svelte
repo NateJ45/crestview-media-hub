@@ -106,7 +106,7 @@
 	/* A count is plain grey figures beside the words, never a second pill inside the chip. */
 	.n {
 		color: var(--ink3);
-		font-size: var(--t-xs);
+		font-size: var(--t-sm);
 		font-weight: var(--w-regular);
 		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;

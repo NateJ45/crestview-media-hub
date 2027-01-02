@@ -177,6 +177,7 @@ export async function peopleList(db: D1Database, opts: { all?: boolean } = {}) {
 			const mine = marks.filter((m) => m.person === p.rota);
 			return {
 				rota: p.rota,
+				full: p.full,
 				colour: p.colour,
 				jobs: TRAINING_JOBS.map((j) => ({
 					job: j,

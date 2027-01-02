@@ -312,7 +312,7 @@ describe('each desk writes only its own cells', () => {
 					expected: 'Not trained'
 				})
 			});
-		expect(await mark('Sam')).toEqual({ message: 'Saved to the Training tab.' });
+		expect(await mark('Sam')).toEqual({ message: 'Saved.' });
 		expect(
 			await env.DB.prepare(
 				`SELECT value FROM creative_marks WHERE name = 'Sam Example' AND job = 'video'`

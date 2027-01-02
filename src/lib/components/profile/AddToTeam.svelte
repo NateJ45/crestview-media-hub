@@ -1,5 +1,5 @@
 <script lang="ts">
-	// "Add someone" to a team whose people are kept in the hub (docs/REFERENCE.md "Profiles and team
+	// "Add person" to a team whose people are kept in the hub (docs/REFERENCE.md "Profiles and team
 	// directory"); AV's own is `AddPerson`. One name box: whoever is here already shows under it, each
 	// with "Add", and somebody new needs an address too. It posts `teamAdd`, the same write as a lead's
 	// "Your team" page, which checks the team again. Nobody is emailed. Saved, their panel opens.
@@ -52,7 +52,7 @@
 <Sheet
 	bind:open
 	side="right"
-	title="Add someone to {name}"
+	title="Add a person to {name}"
 	subtitle="Nothing is sent to them now."
 	dirty={!busy && !!(typed.trim() || email.trim())}
 >
