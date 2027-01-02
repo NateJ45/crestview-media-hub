@@ -1,6 +1,7 @@
-// The Schedule's four warnings, and that they are the cover list's own rules.
+// The Schedule's five warnings, and that they are the cover list's own rules.
 import { describe, expect, it } from 'vitest';
 import {
+	askedNotTo,
 	monthDaysOf,
 	monthKey,
 	slotWarnings,
@@ -91,11 +92,24 @@ describe('slotWarnings', () => {
 		).toEqual(['Not trained yet']);
 	});
 
+	it('Asked not to do this job, and only that job', () => {
+		const f: FillFacts = { ...TRAINED, never: ['camera'] };
+		const r = row('2026-12-06');
+		expect(check('Pat', r, 'tradCamera', f)).toEqual(['Asked not to do this job']);
+		expect(check('Pat', r, 'tradSound', f)).toEqual([]);
+		// Their own words, whatever the capitals, by the word the job is stored under.
+		expect(askedNotTo('Never camera, or sound', 'Camera')).toBe(true);
+		expect(askedNotTo('ProPresenter', 'Camera')).toBe(false);
+		expect(askedNotTo('', 'Camera')).toBe(false);
+	});
+
 	it('lists every reason, in a fixed order', () => {
 		const r = row('2026-12-06', { tradSound: 'Pat' }, ['Pat']);
-		expect(check('Pat', r, 'tradCamera', { max: 0, levels: { camera: '' } })).toEqual([
+		const f: FillFacts = { max: 0, levels: { camera: '' }, never: ['camera'] };
+		expect(check('Pat', r, 'tradCamera', f)).toEqual([
 			'Away that day',
 			'Already on this service',
+			'Asked not to do this job',
 			'Not trained yet'
 		]);
 	});

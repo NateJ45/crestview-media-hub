@@ -572,9 +572,15 @@
 {#snippet waitingChip(c: TeamCard)}
 	<StatusChip state="state-not-yet" label="{c.filled - c.yes} waiting" variant="text" />
 {/snippet}
-{#snippet words(s: PersonSeat)}
+{#snippet words(s: PersonSeat, check: readonly string[] = [])}
 	<span class="who">
 		{s.name}{#if s.you}{' '}(you){/if}
+		{#if check.length}
+			<!-- For this team's leader only (lead.ts): away, asked not to, not trained. -->
+			<span class="check" in:expand>
+				<StatusChip state="state-check" label={check.join('. ')} variant="text" />
+			</span>
+		{/if}
 	</span>
 	<StatusChip
 		state={s.mark === 'yes' ? 'state-confirmed' : 'state-not-yet'}
@@ -749,6 +755,7 @@
 										</div>
 										<ul>
 											{#each g.on as s (s.key)}
+												{@const check = past ? [] : seatOf(b, s)?.check}
 												{@const act =
 													s.you && onpart
 														? onpart
@@ -758,7 +765,7 @@
 												<li class:you={s.you}>
 													{#if act}
 														<button type="button" class="row" aria-haspopup="dialog" onclick={act}>
-															{@render words(s)}
+															{@render words(s, check)}
 														</button>
 													{:else if notMine(c)}
 														<button
@@ -1095,6 +1102,12 @@
 	}
 	.you .who {
 		font-weight: var(--w-bold);
+	}
+	.check {
+		display: block;
+	}
+	.row:has(.check) {
+		padding-block: var(--s-1);
 	}
 	.no .who {
 		color: var(--ink2);

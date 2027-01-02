@@ -29,7 +29,7 @@
 	const toneOf = (key: string) => (key === 'Traditional' ? 'svcT' : 'svcC');
 </script>
 
-<div class="layout">
+<div class="layout" id={block.id}>
 	<div class="tl" use:timelineMotion>
 		<div class="rail" aria-hidden="true"><span class="fill"></span></div>
 		<ol class="timeline" aria-label="The week, step by step">

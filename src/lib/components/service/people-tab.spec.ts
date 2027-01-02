@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
 import type { AnyRole } from '#lib/capabilities.js';
 import type { OpenJob } from '#lib/server/slot-offers.js';
+import type { LeadSeat } from '#lib/service-lead.js';
 import type { PeoplePart, PersonSeat, TeamCard } from '#lib/service-page.js';
 import type { WhoLeads } from '#lib/who-can.js';
 
@@ -14,6 +15,8 @@ const shown: { url: URL; data: { myRoles?: AnyRole[]; whoLeads?: WhoLeads } } = 
 vi.mock('$app/state', () => ({ page: shown }));
 vi.mock('$app/navigation', () => ({ invalidateAll: async () => {} }));
 const { default: PeopleTab } = await import('./PeopleTab.svelte');
+const { default: PersonPanel } = await import('./PersonPanel.svelte');
+const { default: PickPeople } = await import('./PickPeople.svelte');
 
 const seat = (key: string, job: string, name = ''): PersonSeat => ({
 	key,
@@ -128,5 +131,51 @@ describe('"1 needed" on a date', () => {
 		shown.data.myRoles = ['admin'];
 		expect(draw()).not.toContain('can change who is on');
 		expect(draw()).not.toMatch(/<button[^>]*class="row[^"]*"/);
+	});
+});
+
+describe('somebody who is not a good fit', () => {
+	const held = (more: Partial<LeadSeat> = {}): LeadSeat => ({
+		key: 'r1|tradCamera',
+		team: 'av',
+		rowId: 'r1',
+		slot: 'tradCamera',
+		band: null,
+		person: 'Riley',
+		candidates: [],
+		others: [],
+		ask: null,
+		pick: '',
+		saidNo: '',
+		...more
+	});
+
+	it('has every reason in their own panel, before anything else', () => {
+		const why = ['Asked not to do this job', 'Not trained yet'];
+		const props = {
+			name: 'Riley',
+			mark: 'wait' as const,
+			onchange: () => {},
+			ondone: () => {}
+		};
+		const html = render(PersonPanel, { props: { ...props, seat: held({ check: why }) } }).body;
+		for (const w of why) expect(html).toContain(w);
+		expect(html.indexOf('To check')).toBeGreaterThan(0);
+		expect(html.indexOf('To check')).toBeLessThan(html.indexOf('Answer'));
+		expect(render(PersonPanel, { props: { ...props, seat: held() } }).body).not.toContain(
+			'To check'
+		);
+	});
+
+	it('names the ones nobody has trained in one line, with no button to put them on', () => {
+		const seat = held({
+			person: '',
+			others: [{ name: 'Sam', label: 'Sam', why: 'Away that day' }],
+			untrained: ['Casey', 'Lee']
+		});
+		const html = render(PickPeople, { props: { seats: [seat], ondone: () => {} } }).body;
+		expect(html.match(/Put on anyway/g)).toHaveLength(1);
+		expect(html).toContain('Not trained for Camera yet: Casey and Lee.');
+		expect(html).toContain('href="/my/team/people?open=camera"');
 	});
 });

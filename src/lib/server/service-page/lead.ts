@@ -12,24 +12,29 @@ import {
 } from '#lib/band.js';
 import { draftPlan } from '#lib/rota-draft.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
-import { catalog, jobName, serviceIdOf, serviceKeyOf, serviceName } from '#lib/catalog.js';
+import { catalog, serviceIdOf, serviceKeyOf, serviceName } from '#lib/catalog.js';
 import { creativeTeam, onRotaFor, slotTeam as teamOfSlot } from '#lib/rota-teams.js';
 import {
 	NOT_NEEDED,
 	isCreativeSlot,
+	type CreativeSlotKey,
 	type Person,
 	type Service,
 	type Training
 } from '#lib/rota-types.js';
 import {
 	SLOT_TRAINING,
+	askedNotTo,
 	isAway,
 	isBusy,
 	mayCover,
 	monthDaysOf,
 	monthKey,
 	monthMax,
-	overMonthly
+	overMonthly,
+	slotWarnings,
+	warningWord,
+	type FillFacts
 } from '#lib/slot-warnings.js';
 import {
 	ROOM_OF,
@@ -51,7 +56,7 @@ import { dayPlaceUnused, wholeDayJob } from '#lib/teams.js';
 import { can } from '#lib/capabilities.js';
 import { draftBand } from '#lib/band-draft.js';
 import { fillCandidates, serviceFit, type Candidate } from '../admin-fill.js';
-import { coverHistory } from '../admin-data.js';
+import { coverHistory, fillFacts } from '../admin-data.js';
 import { liveAway } from '../away-store.js';
 import {
 	bandOn,
@@ -63,6 +68,7 @@ import {
 	rosterMaxes,
 	type BandServiceView
 } from '../band-rota.js';
+import { pickList } from '../creative-rota.js';
 import { creativeRoleRows } from '../creative-team.js';
 import { guestFirstNames, holderFirst } from '../guest-names.js';
 import { listShoots } from '../shoots.js';
@@ -104,9 +110,7 @@ export function whyNot(
 	if (isAway(row, person.rota)) return 'Away that day';
 	if (isBusy(row, person.rota)) return 'Already on that Sunday';
 	if (!mayCover(level)) return 'Not trained on this job yet';
-	const words = [info.word.toLowerCase(), jobName(info.word).toLowerCase()];
-	if (words.some((w) => person.prefs.never.toLowerCase().includes(w)))
-		return 'Asked not to do this job';
+	if (askedNotTo(person.prefs.never, info.word)) return 'Asked not to do this job';
 	if (serviceFit(person.services, info.service) === 'no') return 'Does not do this service';
 	if (
 		overMonthly(
@@ -118,6 +122,16 @@ export function whyNot(
 		return 'At their monthly limit';
 	return 'Not suggested for this place';
 }
+
+/**
+ * Why somebody already on a place is worth a second look, in the schedule's own words: away that day,
+ * asked not to do this job, not trained yet. Two jobs on one day and a full month were said when they
+ * were picked, and are often meant.
+ */
+const secondLook = (row: Service, slot: SlotKey, person: string, facts: FillFacts | undefined) =>
+	slotWarnings({ person, row, slot, facts, days: undefined })
+		.filter((w) => w !== 'busy')
+		.map((w) => warningWord(w, row, person, slot));
 
 const bandWords = (s: BandServiceView): string =>
 	s.name || serviceName(serviceIdOf(s.kind === 'cont' ? 'cont' : 'trad'));
@@ -298,6 +312,7 @@ async function deskPart(
 		? new Set(creativeTeam(people, training, creativeRoles, day.today).rota)
 		: undefined;
 	const monthDays = monthDaysOf(rows);
+	const known = rota ? fillFacts(people, training) : {};
 	const trainingOf = (p: Person) =>
 		training.find((t) => t.name === p.full) ?? training.find((t) => t.name === p.rota);
 
@@ -367,15 +382,25 @@ async function deskPart(
 							: onRotaFor(p, 'photo')
 						: onRotaFor(p, 'tradSound')
 				);
+				const job = parseSlot(k)?.job;
 				const listed = new Set(cands.map((c) => c.name));
-				const others: LeadOther[] = pool
-					.filter((p) => !listed.has(p.rota) && p.rota !== v)
+				const rest = pool.filter((p) => !listed.has(p.rota) && p.rota !== v);
+				// The rota takes only these for the job (`allowedFor`, av-rota.ts): nobody else is offered.
+				const allowed =
+					team === 'creative'
+						? new Set(pickList(people, training, job as CreativeSlotKey))
+						: new Set(
+								rest.filter((p) => mayCover(trainingOf(p)?.[SLOT_TRAINING[k]])).map((p) => p.rota)
+							);
+				const others: LeadOther[] = rest
+					.filter((p) => allowed.has(p.rota))
 					.map((p) => ({
 						name: p.rota,
 						label: p.rota,
 						why: whyNot(r, p, k, trainingOf(p)?.[SLOT_TRAINING[k]], monthDays)
 					}));
-				const job = parseSlot(k)?.job;
+				const untrained = rest.filter((p) => !allowed.has(p.rota)).map((p) => p.rota);
+				const check = secondLook(r, k, v, known[v]);
 				let onShoot = '';
 				if (v === '' && (job === 'photo' || job === 'video')) {
 					const n = crewUsed.get(job) ?? 0;
@@ -394,6 +419,8 @@ async function deskPart(
 					band: null,
 					person: v,
 					...withNo(cands, others, no.team(r.id, team)),
+					...(untrained.length ? { untrained } : {}),
+					...(check.length ? { check } : {}),
 					ask:
 						// An ask on a place that is filled now is stale: the sheet says nothing of it.
 						ask && !v && (ask.status === 'open' || ask.status === 'answering')
@@ -468,21 +495,33 @@ async function deskPart(
 				);
 			for (const x of s.seats) {
 				const key = `${s.serviceId}|band:${x.slotId}`;
+				const warningsOf = (p: FactPerson) =>
+					bandWarnings(
+						factsFor({
+							person: p,
+							service: fs,
+							positionId: x.positionId,
+							seat: x.seat,
+							services: factServices,
+							away: away.filter((a) => a.person === p.rota)
+						})
+					);
 				const ranked = facts
 					.filter((p) => p.skills[x.positionId] && p.rota !== x.person)
 					.map((p) => {
-						const warn = bandWarnings(
-							factsFor({
-								person: p,
-								service: fs,
-								positionId: x.positionId,
-								seat: x.seat,
-								services: factServices,
-								away: away.filter((a) => a.person === p.rota)
-							})
-						).filter((w) => w.kind !== 'position' || p.skills[x.positionId] === 'learning');
+						const warn = warningsOf(p).filter(
+							(w) => w.kind !== 'position' || p.skills[x.positionId] === 'learning'
+						);
 						return { p, warn, blocked: warn.some((w) => w.kind === 'away' || w.kind === 'busy') };
 					});
+				const holder = cant(x) ? undefined : facts.find((p) => p.rota === x.person);
+				const check = holder
+					? warningsOf(holder)
+							.filter(
+								(w) => w.kind === 'away' || (w.kind === 'position' && !holder.skills[x.positionId])
+							)
+							.map((w) => w.word)
+					: [];
 				const free = ranked
 					.filter((r) => !r.blocked)
 					.sort(
@@ -523,6 +562,7 @@ async function deskPart(
 					band: { serviceKey: s.key, positionId: x.positionId, seat: x.seat, version: x.version },
 					person: x.person,
 					...withNo(cands, others, bandNo),
+					...(check.length ? { check } : {}),
 					ask: null,
 					pick: '',
 					saidNo: cant(x) ? (labelOf.get(x.person) ?? x.person) : '',

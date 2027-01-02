@@ -4,9 +4,10 @@
 	// places of the same job each person has a tick, as many ticks as there are places, and one
 	// button puts them all on. People who are free and trained come first (or a line that says nobody
 	// is), then those free and still learning; everyone else on the team is under them with the reason
-	// in words (away, busy, said no), still a leader's to choose. A person is two lines: the name, then
-	// "Learning. Last on Dec 24". A short list shows them all at once; a long one folds the last part
-	// and gets a field to find a name.
+	// in words (away, busy, said no), still a leader's to choose. Whoever nobody has started training
+	// for the job can't go on it, so they are named in one line with no button, beside the way to change
+	// that. A person is two lines: the name, then "Learning. Last on Dec 24". A short list shows them all
+	// at once; a long one folds the last part and gets a field to find a name.
 	// Every button posts a write that already exists (`fillNow`, `slot`, `bandSlot`, `ask`,
 	// `withdraw`, `putOn`) with the person the page saw as `expected`, and every change has an Undo
 	// that is the same write back. Used by the service page's panel, Many weeks', the Services list's
@@ -16,7 +17,8 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button } from '#lib/components/ui/index.js';
 	import { toast } from '#lib/toast.svelte.js';
-	import { serviceIdOf, serviceName } from '#lib/catalog.js';
+	import { namesInWords } from '#lib/who-can.js';
+	import { jobName, serviceIdOf, serviceName } from '#lib/catalog.js';
 	import { bandTypeOf } from '#lib/band.js';
 	import {
 		followPicks,
@@ -67,6 +69,8 @@
 		!find.trim() || p.label.toLowerCase().includes(find.trim().toLowerCase());
 	const ready = $derived(seat.candidates.filter((c) => !c.learning && match(c)));
 	const learning = $derived(seat.candidates.filter((c) => c.learning && match(c)));
+	const untrained = $derived((seat.untrained ?? []).filter((n) => match({ label: n })));
+	const job = $derived(seat.slot ? (placeOf(seat)?.job ?? '') : '');
 
 	const others = $derived(otherServiceSeats(all, seats));
 	const otherNames = $derived([
@@ -265,6 +269,15 @@
 		</details>
 	{/if}
 
+	{#if untrained.length}
+		<div class="untrained">
+			<p>Not trained for {jobName(job)} yet: {namesInWords(untrained)}.</p>
+			<a class="tap-hit" href="/my/team/people?open={encodeURIComponent(job)}">
+				Change who can do {jobName(job)}
+			</a>
+		</div>
+	{/if}
+
 	{#if many}
 		<PanelFoot>
 			<Button variant="primary" full disabled={busy || !ticked.length} onclick={putAll}>
@@ -295,6 +308,22 @@
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
 		color: var(--ink2);
+	}
+	.untrained {
+		display: grid;
+		justify-items: start;
+		gap: var(--s-1);
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--ln);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.untrained p {
+		margin: 0;
+	}
+	.untrained a {
+		padding-block: var(--s-1);
+		color: var(--acc);
 	}
 	.count {
 		margin: 0;

@@ -37,7 +37,7 @@ import {
 	servicesInRange
 } from './db.js';
 import { fillCandidates, lastServedFrom, type CoverHistory, type FillSlot } from './admin-fill.js';
-import { monthMax, type FillFacts } from '#lib/slot-warnings.js';
+import { askedNotTo, monthMax, type FillFacts } from '#lib/slot-warnings.js';
 import { cascadesFor } from './cover-cascade-view.js';
 import { cascadeOn } from './hub-settings.js';
 import type { CascadeView } from '#lib/cover-cascade.js';
@@ -462,7 +462,15 @@ const EMPTY_CHOICES: Choices = {
 	slots: {}
 };
 
-/** Each on-rota person's monthly maximum and Training levels, keyed by rota name. */
+/** The jobs somebody's own "never" names, by job key. */
+const neverJobs = (said: string): string[] =>
+	said
+		? catalog()
+				.jobs.filter((j) => askedNotTo(said, TRAINING_INFO[j.key as TrainingJob]?.word ?? j.key))
+				.map((j) => j.key)
+		: [];
+
+/** Each on-rota person's monthly maximum, Training levels and "never" jobs, keyed by rota name. */
 export function fillFacts(people: Person[], training: Training[]): Record<string, FillFacts> {
 	const out: Record<string, FillFacts> = {};
 	for (const p of people) {
@@ -476,7 +484,8 @@ export function fillFacts(people: Person[], training: Training[]): Record<string
 		// Jobs added in the hub keep their marks in `job_marks`; none reads as not trained.
 		for (const j of catalog().jobs)
 			if (!onSundayRota(j.key)) levels[j.key as TrainingJob] = t?.[j.key] ?? '';
-		out[p.rota] = { max: monthMax(p.maxPerMonth), levels };
+		const never = neverJobs(p.prefs.never);
+		out[p.rota] = { max: monthMax(p.maxPerMonth), levels, ...(never.length ? { never } : {}) };
 	}
 	return out;
 }

@@ -32,7 +32,7 @@
 	const isForm = (href: string) => href === tryHref;
 </script>
 
-<div class="main">
+<div class="main" id={block.id}>
 	<div class="col">
 		<Card pad="flush" label="Five ways to get involved">
 			<div class="list">
