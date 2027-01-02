@@ -46,6 +46,8 @@ declare global {
 			 * "Show everything" and whether their Creative team membership has Sundays. docs/TEAMS-PLAN.md.
 			 */
 			focus?: { on: boolean; showEverything: boolean; creativeSundays: boolean } | null;
+			/** Who leads each team and how this reader writes to them (ui/WhoCan.svelte). */
+			whoLeads?: import('#lib/who-can.js').WhoLeads;
 			/** This Sunday from the rota copy (root +layout.server.ts). */
 			sunday?: import('#lib/content/hub.js').SundayCard;
 		}
