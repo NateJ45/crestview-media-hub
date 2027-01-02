@@ -165,7 +165,7 @@ export const actions: Actions = {
 		requireCan(locals, 'guides.read', url);
 		requireFormsOn();
 		if (locals.role === 'guest' || !locals.rota)
-			return fail(403, { message: 'Only people on the rota can send this.' });
+			return fail(403, { message: 'Only people on the team can send this.' });
 		const f = await request.formData();
 		const text = (k: string) => String(f.get(k) ?? '');
 		const rota = locals.rota;

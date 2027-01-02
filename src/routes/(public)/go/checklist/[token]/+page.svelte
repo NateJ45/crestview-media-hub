@@ -20,21 +20,12 @@
 
 <svelte:head><title>My checklist · Crestview Media &amp; Worship</title></svelte:head>
 
-{#if data.state === 'expired'}
-	<GoPage viewer={data.viewer} prompt={false}>
-		<GoNotice
-			title="This link has run out"
-			body="Email links only work for a few days, and for one thing each. Sign in and it's all there."
-		/>
-	</GoPage>
-{:else if data.state === 'gone'}
-	<GoPage viewer={data.viewer} prompt={false}>
-		<GoNotice
-			title="That Sunday has changed"
-			body="Here is what the rota says now."
-			current={data.words}
-		/>
-	</GoPage>
+{#if data.state !== 'ok'}
+	<GoNotice
+		kind={data.state}
+		current={data.state === 'gone' ? data.words : null}
+		viewer={data.viewer}
+	/>
 {:else}
 	{@const c = data.checklist}
 	{@const card = c.card!}
@@ -44,24 +35,20 @@
 		0
 	)}
 	{@const job = card.jobs[0]}
-	<GoPage viewer={data.viewer}>
-		<header class="head">
-			<h1>Your checklist, {data.name}</h1>
-			<p class="meta">
-				<Badge>{longDate(card.date)}</Badge>
-				{#if job?.time}<Badge>{withAmPm(job.time)}</Badge>{/if}
-				{#if job?.arrive}<Badge tone="info">Arrive {withAmPm(job.arrive)}</Badge>{/if}
-			</p>
-			{#if total}<SegMeter
-					value={done}
-					max={total}
-					label="Steps done"
-					tone={c.lists.length === 1 ? c.lists[0].tone : undefined}
-				/>{/if}
-			{#if problem}<p class="note" role="status">
-					That tick did not save. Try again in a moment.
-				</p>{/if}
-		</header>
+	<GoPage
+		viewer={data.viewer}
+		title="Your checklist, {data.name}"
+		lede={`${longDate(card.date)}${job?.time ? `, ${withAmPm(job.time)}` : ''}${job?.arrive ? `. Arrive ${withAmPm(job.arrive)}` : ''}`}
+	>
+		{#if total}<SegMeter
+				value={done}
+				max={total}
+				label="Steps done"
+				tone={c.lists.length === 1 ? c.lists[0].tone : undefined}
+			/>{/if}
+		{#if problem}<p class="note" role="status">
+				That one did not save. Try again in a moment.
+			</p>{/if}
 
 		{#each c.lists as l (l.role + l.service)}
 			<Card
@@ -106,21 +93,7 @@
 {/if}
 
 <style>
-	.head {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-4);
-	}
-	h1 {
-		font-family: var(--sans);
-		font-size: var(--t-2xl);
-		font-weight: var(--w-bold);
-		line-height: var(--lh-head);
-	}
 	.meta {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
 		color: var(--ink2);
 	}
 	.note {
