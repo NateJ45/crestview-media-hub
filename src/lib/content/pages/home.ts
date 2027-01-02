@@ -130,7 +130,7 @@ export function homePage(): PageMeta {
 						title: 'On the day',
 						text: 'Come along beside someone who knows it: in the booth, behind a camera or with the band. Watch, ask anything, and try one small thing.',
 						points: [
-							'Someone meets you and shows you round',
+							'Someone meets you and shows you around',
 							'Nobody hands you the desk, the camera or a solo on day one',
 							'Ask anything, as often as you like'
 						],
@@ -162,7 +162,7 @@ export function homePage(): PageMeta {
 					}),
 					step({
 						title: 'Can I join more than one team?',
-						text: 'Yes. Tick everything that interests you in the form, and each team writes back.'
+						text: 'Yes. Choose everything that interests you in the form, and each team writes back.'
 					}),
 					step({
 						title: 'How much time is it?',
@@ -187,7 +187,7 @@ export function homePage(): PageMeta {
 				variant: 'closing',
 				team: 'all',
 				title: 'Come and try a Sunday',
-				lede: 'Pick a team, tick what sounds like you and say how to reach you. A leader from that team writes back within a few days.',
+				lede: 'Pick a team, choose what sounds like you and say how to reach you. A leader from that team writes back within a few days.',
 				items: facts(),
 				photo: null,
 				formTitle: ''
