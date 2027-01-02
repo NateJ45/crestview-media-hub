@@ -2,7 +2,7 @@
 // somebody's own learning path a guide is. Placeholder names only.
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { WikiPageSummary } from '#lib/wiki/types.js';
-import { guideStep, jobGuide, jobsFrom } from './academy';
+import { afterPass, guideStep, jobGuide, jobsFrom, type AcademyJob } from './academy';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { tickSelf } from './training-paths';
 
@@ -52,6 +52,41 @@ describe('jobsFrom', () => {
 	});
 	it('has no next step once every one is ticked', () => {
 		expect(rows(path('pro', { done: 3, nextId: null }))[0]).toMatchObject({ next: '', at: 0 });
+	});
+});
+
+describe('afterPass', () => {
+	const job = (j: string, more: Partial<AcademyJob> = {}) =>
+		({
+			job: j,
+			label: j,
+			level: '',
+			total: 5,
+			at: 4,
+			next: 'Shadow someone',
+			mine: false,
+			courses: [{ slug: 'one', title: 'One', passed: true }],
+			...more
+		}) as AcademyJob;
+
+	it('is the next step of a path they are on, before one they are not', () => {
+		expect(afterPass('one', [job('camera'), job('sound', { mine: true })])).toEqual({
+			line: 'Next on your sound path: Shadow someone',
+			go: 'Open step 4 of 5',
+			href: '/my/learn/paths?job=sound'
+		});
+		expect(afterPass('one', [job('camera')])?.line).toBe('Next on the camera path: Shadow someone');
+	});
+	it('is another course for the job once they are trained on it, and nothing after the last one', () => {
+		const two = { slug: 'two', title: 'Two', passed: false };
+		const done = job('sound', { mine: true, level: 'Trained' });
+		expect(afterPass('one', [{ ...done, courses: [...done.courses, two] }])).toEqual({
+			line: 'Next course: Two',
+			go: 'Open the course',
+			href: '/my/learn/c/two'
+		});
+		expect(afterPass('one', [done])).toBeNull();
+		expect(afterPass('other', [job('sound')])).toBeNull();
 	});
 });
 
