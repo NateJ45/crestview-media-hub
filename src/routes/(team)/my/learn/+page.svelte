@@ -67,7 +67,7 @@
 									`Lesson ${data.resume.done + 1} of ${data.resume.total}`,
 									...(data.resume.nextMinutes ? [`${data.resume.nextMinutes} min`] : [])
 								]
-							: ['Every lesson done', 'Final exam'],
+							: [],
 						kicker: data.resume.title,
 						title: data.resume.nextTitle ?? 'The final exam',
 						note: data.resume.nextSummary,
