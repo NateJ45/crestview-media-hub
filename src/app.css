@@ -23,6 +23,47 @@
 	descent-override: 27.87%;
 	line-gap-override: 0%;
 }
+/* The public letters come from Google after the first paint. Until then the page is drawn in Arial (or
+   its Linux twins) set to Figtree's width at each weight, so no line wraps again when Figtree arrives.
+   Widths measured on the public pages' own words, 2027-01-02. */
+@font-face {
+	font-family: 'Figtree Fallback';
+	src: local('Arial'), local('Helvetica'), local('Liberation Sans'), local('Arimo');
+	font-weight: 400;
+	size-adjust: 100%;
+	ascent-override: 95%;
+	descent-override: 25%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: 'Figtree Fallback';
+	src: local('Arial'), local('Helvetica'), local('Liberation Sans'), local('Arimo');
+	font-weight: 500;
+	size-adjust: 100.7%;
+	ascent-override: 94.34%;
+	descent-override: 24.83%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: 'Figtree Fallback';
+	src:
+		local('Arial Bold'), local('Helvetica Bold'), local('Liberation Sans Bold'), local('Arimo Bold');
+	font-weight: 600;
+	size-adjust: 94.8%;
+	ascent-override: 100.21%;
+	descent-override: 26.38%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: 'Figtree Fallback';
+	src:
+		local('Arial Bold'), local('Helvetica Bold'), local('Liberation Sans Bold'), local('Arimo Bold');
+	font-weight: 700 900;
+	size-adjust: 95.8%;
+	ascent-override: 99.17%;
+	descent-override: 26.1%;
+	line-gap-override: 0%;
+}
 @font-face {
 	font-family: 'JetBrains Mono';
 	src: url('/fonts/jetbrains-mono-latin-variable.woff2') format('woff2');
@@ -138,7 +179,7 @@
 	   table meta, chips and timestamps only. rem, so browser font settings still scale.
 	   "Large" (data-text="large", end of this block) restores the old 18px set; "Compact"
 	   (data-text="compact") is the opt-in dense set for big desktop screens. */
-	--sans: Figtree, system-ui, sans-serif;
+	--sans: Figtree, 'Figtree Fallback', system-ui, sans-serif;
 	--serif: Newsreader, Georgia, serif;
 	--font-num: var(--sans); /* figures: readouts, counts, card figures (.readout and the kit) */
 	--mono:

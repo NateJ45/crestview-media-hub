@@ -457,7 +457,9 @@ Geist (variable, self-hosted) for everything you read and press on the signed-in
 including page titles in /my, /admin, /wiki (700), with tabular figures and the hub look's
 tighter heading tracking (`--track-head` -0.02em, `--track-tight` -0.035em). Public pages set
 everything in Figtree (headlines 500 to 600, tight tracking); Newsreader is kept only for real
-quotations there (volunteer quotes, the verse). All sizes are rem, so browser font settings
+quotations there (volunteer quotes, the verse). Figtree arrives after the first paint, so
+`Figtree Fallback` in `src/app.css` draws the page in Arial (Liberation Sans on Linux) at Figtree's
+width, one face per weight, and no line wraps again when it lands (2027-01-02). All sizes are rem, so browser font settings
 still scale. The 16px Standard body stays: the hub look changes the face, never the size.
 
 **The type rule (Nathan, 2026-12-03): Geist on every signed-in screen; Newsreader only on public
