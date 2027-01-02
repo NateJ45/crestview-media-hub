@@ -1,8 +1,7 @@
-// Sign-ups, one page with up to three parts (step 11, part 2): the AV and Creative board, the worship
-// band and choir board, and new people in their first eight weeks. Each kind of person gets exactly
-// the parts the old pages gave them and nothing of the others (left out of the data, not hidden);
-// every action re-checks its capability; the two old addresses forward with the query kept and still
-// export their actions. Over the real migrations (node:sqlite). Placeholder names only.
+// Sign-ups: one list of whoever signed up for a team this person answers for, and new people in their
+// first eight weeks. Each kind of person gets only their own teams' (left out of the data, not hidden)
+// and a count for the others; every action re-checks its capability; the two old addresses forward
+// with the query kept and still export their actions. Over the real migrations (node:sqlite). Placeholder names only.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { rolesOf, type AnyRole } from '#lib/capabilities.js';
@@ -104,73 +103,87 @@ beforeEach(async () => {
 	await signUp('Vocal Riley', 'vocals');
 });
 
-describe('Sign-ups: who gets which part', () => {
-	it('an AV leader gets the AV board and the first eight weeks, nothing of band or Creative', async () => {
+describe('Sign-ups: one list, of the teams a person answers for', () => {
+	it('an AV leader gets AV\u2019s and the first eight weeks, nobody of the band or Creative', async () => {
 		const d = await open(avLead);
 		expect(d.parts).toEqual({ av: true, band: false, weeks: true });
-		expect(names(d.enquiries)).toEqual(['Sound Sam']);
-		expect(d.band).toBeUndefined();
+		expect(d.teams).toEqual(['av']);
+		expect(names(d.signups)).toEqual(['Sound Sam']);
 		expect(d.weeks.people).toEqual(await newPeople(env.DB, todayIso()));
 		expect(JSON.stringify(d)).not.toMatch(/Photo Jordan|Vocal Riley/);
 	});
 
-	it('a Creative-only leader gets Creative\u2019s cards and "Not sure yet", whatever the address asks', async () => {
+	it('a Creative-only leader gets Creative\u2019s and "Not sure yet", whatever the address asks', async () => {
 		await signUp('Unsure Alex', 'any');
 		for (const path of ['', '?team=creative', '?team=av', '?view=weeks', '?view=band']) {
 			const d = await open(creativeLead, `/admin/enquiries${path}`);
 			expect(d.parts, path).toEqual({ av: true, band: false, weeks: false });
-			expect(d.desk, path).toBe('creative');
-			expect(names(d.enquiries).sort(), path).toEqual(['Photo Jordan', 'Unsure Alex']);
+			expect(d.teams, path).toEqual(['creative']);
+			expect(names(d.signups).sort(), path).toEqual(['Photo Jordan', 'Unsure Alex']);
 			expect(d.firstSunday, path).toBeNull();
 			expect(JSON.stringify(d), path).not.toMatch(/Sound Sam|Vocal Riley/);
 		}
 	});
 
-	it('a leader of AV and Creative gets either desk by its address, and no band sign-up', async () => {
-		const both = rolesOf('coordinator', [], ['creative:lead']);
-		const av = await open(both, '/admin/enquiries?team=av');
-		expect(names(av.enquiries)).toEqual(['Sound Sam']);
-		const creative = await open(both, '/admin/enquiries?team=creative');
-		expect(names(creative.enquiries)).toEqual(['Photo Jordan']);
-		expect(creative.parts).toEqual({ av: true, band: false, weeks: true });
+	it('a leader of two teams gets both in one list, and somebody on both once', async () => {
+		await signUp('Unsure Alex', 'any');
+		const d = await open(rolesOf('coordinator', [], ['creative:lead']));
+		expect(d.teams).toEqual(['av', 'creative']);
+		expect(names(d.signups).sort()).toEqual(['Photo Jordan', 'Sound Sam', 'Unsure Alex']);
+		const alex = d.signups.find((s: { name: string }) => s.name === 'Unsure Alex');
+		expect(alex.teams).toEqual(['av', 'creative']);
+		// No job to thank them for when they were not sure.
+		expect(alex.asked).toEqual({ jobs: '', sunday: '' });
+		expect(d.parts).toEqual({ av: true, band: false, weeks: true });
 	});
 
-	it('an AV-only leader asking for Creative stays on AV', async () => {
-		const d = await open(avLead, '/admin/enquiries?team=creative');
-		expect(d.desk).toBe('av');
-		expect(names(d.enquiries)).toEqual(['Sound Sam']);
-	});
-
-	it('a worship leader gets the band and choir board and none of the top-level AV fields', async () => {
+	it('a worship leader gets the band\u2019s and the choir\u2019s, each with its way in', async () => {
 		const d = await open(worshipLead);
 		expect(d.parts).toEqual({ av: false, band: true, weeks: false });
-		expect(names(d.band.enquiries)).toEqual(['Vocal Riley']);
-		expect(d.band.desk).toBe('band');
-		expect(d.enquiries).toBeUndefined();
+		expect(d.teams).toEqual(['worship']);
+		expect(names(d.signups)).toEqual(['Vocal Riley']);
+		expect(d.signups[0].bring).toEqual({ place: 'band', done: null, needsEmail: false });
 		expect(d.weeks).toBeUndefined();
 		expect(JSON.stringify(d)).not.toMatch(/Sound Sam|Photo Jordan/);
 	});
 
-	it('an admin gets all three; the band board lists band sign-ups only', async () => {
+	it('an admin gets everybody, each with the team they are for', async () => {
 		const d = await open(admin);
 		expect(d.parts).toEqual({ av: true, band: true, weeks: true });
-		expect(names(d.band.enquiries)).toEqual(['Vocal Riley']);
-		expect(names(d.enquiries)).not.toContain('Vocal Riley');
-		expect(d.weeks).toBeDefined();
+		expect(
+			d.signups.map((s: { name: string; teams: string[] }) => [s.name, s.teams]).sort()
+		).toEqual([
+			['Photo Jordan', ['creative']],
+			['Sound Sam', ['av']],
+			['Vocal Riley', ['worship']]
+		]);
+		expect(d.others).toEqual([]);
 	});
 
-	it('?team= still picks the desk an old address or a leaders\u2019 email asked for', async () => {
-		const d = await open(admin, '/admin/enquiries?team=creative');
-		expect(d.desk).toBe('creative');
-		expect(names(d.enquiries)).toEqual(['Photo Jordan']);
-	});
-
-	it('a pastor reads the AV and Creative board as before, and nothing else', async () => {
+	it('a pastor reads AV\u2019s and Creative\u2019s as before, and nobody else\u2019s', async () => {
 		const d = await open(pastor);
 		expect(d.parts).toEqual({ av: true, band: false, weeks: false });
-		expect(d.enquiries).toBeDefined();
-		expect(d.band).toBeUndefined();
+		expect(names(d.signups)).not.toContain('Vocal Riley');
 		expect(d.weeks).toBeUndefined();
+	});
+
+	it('says how many wait on another team, never who, and never one twice', async () => {
+		await signUp('Unsure Alex', 'any');
+		expect((await open(worshipLead)).others).toEqual([
+			{ team: 'av', waiting: 2 },
+			{ team: 'creative', waiting: 1 }
+		]);
+		// Alex is on this leader's own list, so is not counted for Creative as well.
+		expect((await open(avLead)).others).toEqual([
+			{ team: 'creative', waiting: 1 },
+			{ team: 'worship', waiting: 1 }
+		]);
+		// Somebody with an answer is not waiting.
+		await act(signups.actions, 'move', worshipLead, {
+			id: await idOf('Vocal Riley'),
+			stage: 'contacted'
+		});
+		expect((await open(avLead)).others).toEqual([{ team: 'creative', waiting: 1 }]);
 	});
 
 	it('a plain member, church staff and an editor are refused', async () => {
@@ -179,62 +192,57 @@ describe('Sign-ups: who gets which part', () => {
 });
 
 describe('Sign-ups: every action asks its own capability', () => {
-	it('the AV move: leaders and a pastor pass the guard; a worship leader and a member are refused', async () => {
-		const id = await idOf('Sound Sam');
-		const go = (roles: AnyRole[]) =>
-			outcome(() => act(signups.actions, 'move', roles, { id, stage: 'contacted' }));
-		expect(await go(avLead)).toBe('ok');
-		expect(await go(worshipLead)).toBe(403);
-		expect(await go(member)).toBe(403);
-		expect(await go(staff)).toBe(403);
-	});
+	const stageOf = async (name: string) =>
+		(await env.DB.prepare('SELECT stage, stage_changed_by FROM enquiries WHERE name = ?')
+			.bind(name)
+			.first<{ stage: string; stage_changed_by: string | null }>())!;
+	const go = async (roles: AnyRole[], name: string) => {
+		const id = await idOf(name);
+		return outcome(() => act(signups.actions, 'move', roles, { id, stage: 'contacted' }));
+	};
 
-	it('an AV leader cannot move a Creative card or a band card', async () => {
-		for (const name of ['Photo Jordan', 'Vocal Riley']) {
-			const id = await idOf(name);
-			expect(
-				await outcome(() => act(signups.actions, 'move', avLead, { id, stage: 'contacted' }))
-			).toBe(404);
-		}
-	});
-
-	it('a Creative-only leader moves a Creative or "Not sure yet" card, never an AV-only or band one', async () => {
+	it('a leader moves whoever is on their own list, and for anybody else it is not there', async () => {
 		await signUp('Unsure Alex', 'any');
-		const go = async (name: string) => {
-			const id = await idOf(name);
-			return outcome(() => act(signups.actions, 'move', creativeLead, { id, stage: 'contacted' }));
-		};
-		const stageOf = (name: string) =>
-			env.DB.prepare('SELECT stage FROM enquiries WHERE name = ?')
-				.bind(name)
-				.first<{ stage: string }>()
-				.then((r) => r!.stage);
-		for (const name of ['Photo Jordan', 'Unsure Alex']) {
-			expect(await go(name), name).toBe('ok');
-			expect(await stageOf(name), name).toBe('contacted');
-		}
-		for (const name of ['Sound Sam', 'Vocal Riley']) {
-			expect(await go(name), name).toBe(404);
-			expect(await stageOf(name), name).toBe('new');
+		const own: [AnyRole[], string[]][] = [
+			[avLead, ['Sound Sam', 'Unsure Alex']],
+			[creativeLead, ['Photo Jordan', 'Unsure Alex']],
+			[worshipLead, ['Vocal Riley']]
+		];
+		const all = ['Sound Sam', 'Photo Jordan', 'Vocal Riley', 'Unsure Alex'];
+		for (const [roles, mine] of own) {
+			for (const name of all) {
+				await env.DB.prepare(`UPDATE enquiries SET stage = 'new'`).run();
+				expect(await go(roles, name), name).toBe(mine.includes(name) ? 'ok' : 404);
+				expect((await stageOf(name)).stage, name).toBe(mine.includes(name) ? 'contacted' : 'new');
+			}
 		}
 	});
 
-	it('the band move and "Bring them in" are for band.enquiries only', async () => {
+	it('a member and church staff may move nobody', async () => {
+		for (const roles of [member, staff]) expect(await go(roles, 'Sound Sam')).toBe(403);
+	});
+
+	it('the band\u2019s own move and "Add to the band" are for band.enquiries only', async () => {
 		const id = await idOf('Vocal Riley');
-		const move = (roles: AnyRole[], who = id) =>
-			outcome(() => act(signups.actions, 'bandMove', roles, { id: who, stage: 'contacted' }));
+		const move = (roles: AnyRole[], who = id, stage = 'contacted') =>
+			outcome(() => act(signups.actions, 'bandMove', roles, { id: who, stage }));
 		expect(await move(worshipLead)).toBe('ok');
 		expect(await move(admin)).toBe('ok');
 		for (const roles of [avLead, creativeLead, pastor, member, staff])
 			expect(await move(roles)).toBe(403);
-		// A worship lead may not move an AV card on the band board.
+		// A worship lead may not move an AV sign-up from a tab left open on the old page.
 		expect(await move(worshipLead, await idOf('Sound Sam'))).toBe(404);
 		const bring = (roles: AnyRole[]) =>
 			outcome(() => act(signups.actions, 'bringIn', roles, { id, email: 'riley@example.org' }));
 		for (const roles of [avLead, creativeLead, pastor, member])
 			expect(await bring(roles)).toBe(403);
-		// Not yet Joined: the action's own 400 for someone who may, never a 403.
+		// Not going ahead: the action's own 400 for someone who may, and nobody is added.
+		await move(worshipLead, id, 'closed');
 		expect(await bring(worshipLead)).toBe(400);
+		// Anybody still open can be added, and that says Joined by itself.
+		await move(worshipLead, id, 'new');
+		expect(await bring(worshipLead)).toBe('ok');
+		expect(await stageOf('Vocal Riley')).toEqual({ stage: 'joined', stage_changed_by: 'Pat Kim' });
 	});
 });
 

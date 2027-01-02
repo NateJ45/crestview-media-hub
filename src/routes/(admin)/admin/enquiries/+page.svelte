@@ -1,47 +1,34 @@
 <script lang="ts">
-	// Sign-ups: up to three parts on one page, each only for who may open it (the load leaves the
-	// others out of the data). "AV and Creative" is the Try a Sunday board; "Band and choir" is the
-	// worship board with "Bring them in"; "First eight weeks" is new people. With one part there are
-	// no tabs. The view is read here from `?view=` (viewParam), never in the load.
+	// Sign-ups: everybody who signed up for a team this leader answers for, as one list, and beside it
+	// (a tab) whoever is in their first eight weeks. The load leaves out what the reader may not see;
+	// the list's own choices (`?team=`, an old `?view=band`, `?open=`) are read in the page, never in
+	// the load (viewParam).
 	import { page } from '$app/state';
 	import JoinLink, { copyJoinLink } from '#lib/components/admin/JoinLink.svelte';
-	import EnquiryBoard from '#lib/components/admin/EnquiryBoard.svelte';
 	import NewPeople from '#lib/components/admin/NewPeople.svelte';
+	import SignupList from '#lib/components/admin/SignupList.svelte';
+	import SignupSteps from '#lib/components/admin/SignupSteps.svelte';
 	import { Button, Tabs } from '#lib/components/ui/index.js';
+	import { plural } from '#lib/format.js';
 	import { viewParam } from '#lib/view-param.js';
-	import type { SignupBoard } from '#lib/server/enquiries-route.js';
 	import AdminHeader from '../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	type View = 'av' | 'band' | 'weeks';
-	const views = $derived((['av', 'band', 'weeks'] as const).filter((v) => data.parts[v]));
-	const view = $derived(viewParam(page.url, 'view', views, views[0] ?? 'av') as View);
-	const tabs = $derived(
-		views.map((v) => ({
-			href: v === 'av' ? '/admin/enquiries' : `/admin/enquiries?view=${v}`,
-			label: { av: 'AV and Creative', band: 'Band and choir', weeks: 'First eight weeks' }[v]
-		}))
-	);
-	const currentHref = $derived(
-		view === 'av' ? '/admin/enquiries' : `/admin/enquiries?view=${view}`
-	);
-	// The AV and Creative board keeps its top-level fields; the worship board is `data.band`.
-	const avBoard = $derived(data.enquiries ? (data as unknown as SignupBoard) : null);
-	const title = $derived(
-		views.length > 1 ? 'Sign-ups' : { av: 'Enquiries', band: 'Sign-ups', weeks: 'New people' }[view]
-	);
+	const weeks = $derived(data.weeks);
+	const view = $derived(viewParam(page.url, 'view', weeks ? ['list', 'weeks'] : ['list'], 'list'));
+	const LIST = '/admin/enquiries';
+	const WEEKS = '/admin/enquiries?view=weeks';
+	const waiting = $derived(data.signups.filter((s) => s.stage === 'new').length);
 
 	let stepsOpen = $state(false);
 </script>
 
-{#if view === 'weeks' && data.weeks}
+{#if view === 'weeks' && weeks}
 	<AdminHeader
-		{title}
-		status="{data.weeks.people.length} {data.weeks.people.length === 1
-			? 'person'
-			: 'people'} in their first eight weeks"
+		title="Sign-ups"
+		status="{plural(weeks.people.length, 'person', 'people')} in their first eight weeks"
 	>
 		{#snippet actions()}
 			<Button href="/admin/first-sunday" variant="secondary" icon="book">First Sunday pack</Button>
@@ -49,7 +36,10 @@
 	</AdminHeader>
 {:else}
 	<AdminHeader
-		{title}
+		title="Sign-ups"
+		status={waiting
+			? `${plural(waiting, 'person is', 'people are')} waiting for an answer`
+			: 'Nobody is waiting for an answer'}
 		phoneMenu={[
 			{ label: 'What happens when someone signs up', onselect: () => (stepsOpen = true) },
 			{ label: 'Copy join link', onselect: copyJoinLink }
@@ -59,21 +49,33 @@
 			<Button variant="quiet" size="sm" icon="info" onclick={() => (stepsOpen = true)}>
 				What happens when someone signs up
 			</Button>
-			<JoinLink variant="primary" />
+			<JoinLink />
 		{/snippet}
 	</AdminHeader>
 {/if}
 
-{#if tabs.length > 1}
-	<Tabs items={tabs} current={currentHref} label="Sign-up views" phone="chips" />
+{#if weeks}
+	<Tabs
+		items={[
+			{ href: LIST, label: 'Sign-ups' },
+			{ href: WEEKS, label: 'First eight weeks' }
+		]}
+		current={view === 'weeks' ? WEEKS : LIST}
+		label="Sign-up views"
+		phone="chips"
+	/>
 {/if}
 
 {#key view}
-	{#if view === 'weeks' && data.weeks}
-		<NewPeople people={data.weeks.people} />
-	{:else if view === 'band' && data.band}
-		<EnquiryBoard board={data.band} moveAction="?/bandMove" bind:stepsOpen />
-	{:else if avBoard}
-		<EnquiryBoard board={avBoard} bind:stepsOpen />
+	{#if view === 'weeks' && weeks}
+		<NewPeople people={weeks.people} />
+	{:else}
+		<SignupList
+			signups={data.signups}
+			teams={data.teams}
+			others={data.others}
+			firstSunday={data.firstSunday}
+		/>
+		<SignupSteps bind:open={stepsOpen} emailOn={data.emailOn} />
 	{/if}
 {/key}

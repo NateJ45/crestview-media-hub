@@ -58,7 +58,7 @@
 			<span>to {dayWordsYear(goal.by)}</span>
 		</p>
 		<p class="hl-fine">
-			Counts enquiries moved to Joined on the <a href="/admin/enquiries">enquiries board</a>.
+			Counts the sign-ups that say Joined on <a href="/admin/enquiries">Sign-ups</a>.
 		</p>
 		<div>
 			<Button variant="secondary" size="sm" icon="edit" onclick={() => (editing = true)}>
@@ -68,8 +68,8 @@
 	</div>
 {:else}
 	<EmptyState title="No goal set" icon="team">
-		Set how many people to recruit by when, and how many of them for sound. Joined enquiries count
-		toward it.
+		Set how many people to recruit by when, and how many of them for sound. Sign-ups that say Joined
+		count toward it.
 		{#snippet action()}
 			<Button variant="secondary" icon="plus" onclick={() => (editing = true)}>Set a goal</Button>
 		{/snippet}

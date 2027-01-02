@@ -1316,7 +1316,7 @@ const emailFailed: ForYouSource = {
 			kind: 'email-failed' as const,
 			key: `email-failed:${r.id}`,
 			at: r.at,
-			title: 'A new enquiry, and its email did not send',
+			title: 'Somebody signed up, and the email about it did not go',
 			detail: `Interested in: ${r.job}. Nobody has been emailed about it.`,
 			href: '/admin/enquiries'
 		}));

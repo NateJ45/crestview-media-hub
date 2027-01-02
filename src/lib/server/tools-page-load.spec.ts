@@ -103,10 +103,10 @@ describe('Tools page load', () => {
 		expect(creative.shoots.value).toBe('1 shoot coming up');
 	});
 
-	it('counts new enquiries and learners for a leader only', async () => {
+	it('counts new sign-ups and learners for a leader only', async () => {
 		await addEnquiry(env.DB, { name: 'Sam', contact: 'sam@example.com', job: 'sound' }, 'h1');
 		const leader = await load(['volunteer', 'admin']);
-		expect(leader.hub.find((r: { id: string }) => r.id === 'signups').value).toBe('1 new enquiry');
+		expect(leader.hub.find((r: { id: string }) => r.id === 'signups').value).toBe('1 new sign-up');
 		const plain = await load(['volunteer', 'av:member']);
 		expect(plain.views[0].lead).toBeNull();
 		expect(plain.hub).toEqual([]);

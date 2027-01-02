@@ -55,18 +55,18 @@ export const avNeedsActions = {
 	enquiryBack: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'enquiries.read', url);
 		const id = Number((await request.formData()).get('id'));
-		if (!Number.isInteger(id) || id <= 0) return fail(400, { message: 'No enquiry given.' });
+		if (!Number.isInteger(id) || id <= 0) return fail(400, { message: 'No sign-up given.' });
 		const ok = await setEnquiryStatus(env.DB, id, 'new', rota);
-		return ok ? { ok: true } : fail(404, { message: 'That enquiry is not there any more.' });
+		return ok ? { ok: true } : fail(404, { message: 'That sign-up is not there any more.' });
 	},
 	// Layout loads do not guard form actions, so check the role here too.
 	enquiryDone: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'enquiries.read', url);
 		const id = Number((await request.formData()).get('id'));
-		if (!Number.isInteger(id) || id <= 0) return fail(400, { message: 'No enquiry given.' });
+		if (!Number.isInteger(id) || id <= 0) return fail(400, { message: 'No sign-up given.' });
 		// Kept, not deleted: it only leaves the "to answer" list.
 		const ok = await setEnquiryStatus(env.DB, id, 'contacted', rota);
-		return ok ? { ok: true } : fail(404, { message: 'That enquiry is not there any more.' });
+		return ok ? { ok: true } : fail(404, { message: 'That sign-up is not there any more.' });
 	},
 	// A chat report, settled from Needs you (team chat step 4): Hide the message (setHidden) or Keep
 	// it. Either closes every open report on that message. Nothing is deleted, nobody is told.

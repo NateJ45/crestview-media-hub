@@ -7,7 +7,10 @@ export type IconName = ComponentProps<typeof Icon>['name'];
 
 export interface Action {
 	label: string;
-	/** A link. Without it the action is a button (`onclick`, or `type="submit"` with `form`). */
+	/**
+	 * A link (`onclick` then runs as well, as it opens). Without it the action is a button: `onclick`,
+	 * or `type="submit"` with `form`.
+	 */
 	href?: string;
 	onclick?: () => void;
 	type?: 'button' | 'submit';

@@ -268,6 +268,7 @@
 			{/if}
 		</QuickRows>
 		<input type="hidden" name="services" value={service} />
+		{#if from}<input type="hidden" name="enquiry" value={from.id} />{/if}
 		{#if on}<input type="hidden" name="onRota" value="on" />{/if}
 		{#if creative}<input type="hidden" name="creativeRota" value="on" />{/if}
 		{@render elsewhere?.()}

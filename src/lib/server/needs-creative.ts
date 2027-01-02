@@ -87,7 +87,7 @@ export const creativeNeedsActions = {
 	enquiryDone: async ({ request, locals, url }) => {
 		const { rota } = requireLead(locals, 'creative', url, 'enquiries.read');
 		const id = await ownEnquiry(await request.formData());
-		if (!id) return fail(404, { message: 'That enquiry is not there any more.' });
+		if (!id) return fail(404, { message: 'That sign-up is not there any more.' });
 		await setEnquiryStatus(env.DB, id, 'contacted', rota || personKey(locals));
 		return { ok: true };
 	},
@@ -109,7 +109,7 @@ export const creativeNeedsActions = {
 	enquiryBack: async ({ request, locals, url }) => {
 		const { rota } = requireLead(locals, 'creative', url, 'enquiries.read');
 		const id = await ownEnquiry(await request.formData());
-		if (!id) return fail(404, { message: 'That enquiry is not there any more.' });
+		if (!id) return fail(404, { message: 'That sign-up is not there any more.' });
 		await setEnquiryStatus(env.DB, id, 'new', rota || personKey(locals));
 		return { ok: true };
 	}

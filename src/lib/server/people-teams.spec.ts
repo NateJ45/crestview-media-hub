@@ -449,10 +449,7 @@ it('a job added in the hub shows on whoever can do it, in the list and in the ta
 		...sam.jobs,
 		expect.objectContaining({ job, label: 'Lights', level: 'training' })
 	]);
-	const desk = await rosterDesk(
-		{ roles: ROLES.av, rota: 'Pat' } as App.Locals,
-		new URL('https://hub.example/my/team/people?team=av&view=roster')
-	);
+	const desk = await rosterDesk({ roles: ROLES.av, rota: 'Pat' } as App.Locals);
 	expect(desk!.jobs.Sam).toEqual(now.jobs);
 	expect(desk!.jobList).toContainEqual({ value: job, label: 'Lights' });
 });

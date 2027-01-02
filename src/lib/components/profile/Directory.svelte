@@ -43,6 +43,7 @@
 		Tabs
 	} from '#lib/components/ui/index.js';
 	import type { CreativeDesk as CreativeData } from '#lib/server/creative-people-route.js';
+	import type { EnquiryPrefill } from '#lib/server/enquiries.js';
 	import type { RosterDesk as RosterData } from '#lib/server/roster-route.js';
 	import type { BandPeopleDesk as BandData } from '#lib/server/band-people-route.js';
 	import type { ChoirDesk as ChoirData } from '#lib/server/choir-route.js';
@@ -90,6 +91,8 @@
 			/** Worship's Band and Choir views (band.people, choir.manage): present only for those who may. */
 			bandPeople?: Promise<BandData | null>;
 			choir?: Promise<ChoirData | null>;
+			/** A sign-up's answers ("Add to the team" there, `?from=`): the add form starts with them. */
+			signup?: EnquiryPrefill | null;
 		};
 	} = $props();
 
@@ -137,7 +140,8 @@
 		if (id) url.searchParams.set('team', id);
 		else url.searchParams.delete('team');
 		// Another team starts on its own card; a view, a sheet or a prefill belonged to the last one.
-		for (const k of ['view', 'add', 'from', 'job', 'status', 'open']) url.searchParams.delete(k);
+		for (const k of ['view', 'add', 'from', 'job', 'status', 'open', 'newjob'])
+			url.searchParams.delete(k);
 		void goto(url.pathname + url.search, { reset: false, replaceState: true });
 	}
 
@@ -253,9 +257,10 @@
 	// team always had, with its own check. Only the choir's sends anything, and its line says so.
 	let addTeam = $state<PeopleTeam | null>(null);
 	let adding = $state(false);
-	// AV's is a whole new person with their jobs (AddPerson); a sign-up fills it in.
+	// AV's is a whole new person with their jobs (AddPerson).
 	let addingAv = $state(false);
-	let signUp = $state.raw<RosterData['prefill']>(null);
+	// A sign-up fills either form in.
+	let signUp = $state.raw<EnquiryPrefill | null>(null);
 	// Both sheets' code comes after the page, and only to somebody who may use them.
 	let ForAv = $state.raw<typeof import('./AddPerson.svelte').default | null>(null);
 	let ForTeam = $state.raw<typeof import('./AddToTeam.svelte').default | null>(null);
@@ -270,31 +275,30 @@
 			adding = addingAv = false;
 			toast.show({ message: 'This did not open. Check your connection.', tone: 'error' });
 		});
-	function openAdd(t: PeopleTeam) {
-		if (t.addPerson) return openAv(null);
-		addTeam = t;
-		adding = true;
-		void opening();
-	}
-	function openAv(from: RosterData['prefill']) {
+	function openAdd(t: PeopleTeam, from: EnquiryPrefill | null = null) {
 		signUp = from;
-		addingAv = true;
+		if (t.addPerson) addingAv = true;
+		else {
+			addTeam = t;
+			adding = true;
+		}
 		void opening();
 	}
 	// Shut without adding: the link that opened it goes from the address, so a reload does not ask again.
-	function shutAv(open: boolean) {
-		addingAv = open;
+	function shutAdd(open: boolean) {
+		adding = addingAv = false;
 		if (!open && asked) void goto(withWho(null), { ...stay, replaceState: true });
 	}
-	// An old link (?add=1) and "Add Robin to the team" on a sign-up (?from=<number>) open it, once.
+	// An old link (?add=1) and "Add to the team" on a sign-up (?from=<number>) open it, once.
 	const mayAddAv = $derived(teams.some((t) => t.addPerson));
 	const asked = $derived(
-		mayAddAv && picked === 'av'
-			? (rosterNow.value?.prefill?.id ?? (page.url.searchParams.get('add') === '1' ? 'new' : ''))
+		team?.addPerson || team?.add
+			? (data.signup?.id ??
+					(team.addPerson && page.url.searchParams.get('add') === '1' ? 'new' : ''))
 			: ''
 	);
 	$effect(() => {
-		if (asked) untrack(() => openAv(rosterNow.value?.prefill ?? null));
+		if (asked) untrack(() => team && openAdd(team, data.signup));
 	});
 	const known = $derived(
 		data.people.filter((p) => !p.offRoster).map((p) => ({ rota: p.rota, name: p.name }))
@@ -726,15 +730,16 @@
 	<ForTeam
 		{elsewhere}
 		team={addTeam}
-		bind:open={adding}
+		bind:open={() => adding, shutAdd}
 		people={data.people}
+		from={signUp}
 		onopen={(rota) => void goto(withWho(rota), stay)}
 	/>
 {/if}
 {#if ForAv && mayAddAv}
 	<ForAv
 		{elsewhere}
-		bind:open={() => addingAv, shutAv}
+		bind:open={() => addingAv, shutAdd}
 		{known}
 		services={rosterNow.value?.choices.services}
 		from={signUp}

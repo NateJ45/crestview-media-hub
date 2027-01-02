@@ -82,7 +82,7 @@ export const SAMPLE_WORDS: Record<SampleKind, string> = {
 	>),
 	'sign-in': 'Sign-in code',
 	'sign-in-child': 'Sign-in for a linked child (to the guardian)',
-	enquiry: 'Try a Sunday enquiry (to the leaders)',
+	enquiry: 'Somebody signed up (to the leaders)',
 	friday: 'Friday reminder',
 	wednesday: 'Wednesday email',
 	monthly: 'Monthly email',

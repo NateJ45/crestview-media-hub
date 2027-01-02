@@ -4,6 +4,9 @@
 		name: string;
 		contact: string;
 		job: string;
+		/** The same in parts, and whose list they are on, for the note a reply starts with. */
+		asked?: { jobs: string; sunday: string };
+		team?: 'av' | 'creative';
 		when: string;
 		emailed: string | null;
 		/** "Anything you'd like to ask?", as typed; null when they left it empty. */
@@ -39,21 +42,25 @@
 	// desktop (DESIGN.md "Filling a gap, Needs you and the long lists"). `item.decide` picks the
 	// decision: a gap (GapCover: offers, who could cover, Ask and Put in), a swap (SwapDecision),
 	// a fault that is stopping someone (FaultState: the Faults page's action), a chat report (Hide
-	// the message, Keep it, Open the room: team chat step 4) or a new enquiry
-	// ("Answered", with Undo). Anything else says what it is and where it is settled. The foot
+	// the message, Keep it, Open the room: team chat step 4) or a new sign-up (Reply, which opens
+	// the leader's own mail, then "I sent it", with Undo). Anything else says what it is and where it is settled. The foot
 	// buttons are handed up through `actions`, first one the main one, so the sheet's footer or
 	// the pane's foot draws them; the forms they submit live here.
 	import type { ActionResult } from '$app/forms';
+	import { page } from '$app/state';
 	import { busyEnhance, postAction, toastFor } from '#lib/forms/enhance.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { agoWords, type QueueItem } from '#lib/admin-queue.js';
 	import { contactHref } from '#lib/contact-link.js';
+	import { replyLink, replyWords } from '#lib/signups.js';
+	import { sinceWords } from '#lib/since.js';
 	import { Skeleton, StatusChip, Streamed } from '#lib/components/ui/index.js';
 	import type { Action } from '#lib/components/ui/action.js';
 	import type { WeekGroup } from '#lib/server/admin-data.js';
 	import type { AdminOffer } from '#lib/server/slot-offers.js';
 	import type { AdminSwap } from '#lib/server/swaps.js';
 	import FaultState from '../gear/FaultState.svelte';
+	import SignupSent from './SignupSent.svelte';
 	import SwapDecision from './SwapDecision.svelte';
 
 	let {
@@ -108,8 +115,17 @@
 	const enquiry = $derived(
 		item.decide === 'enquiry' ? (enquiries.find((e) => e.id === item.ref) ?? null) : null
 	);
-	// The same tappable link as the board (EnquiryPanel): mailto or tel, from the bare contact.
+	// The same tappable link as the sign-up's panel: mailto or tel, from the bare contact.
 	const reach = $derived(enquiry ? contactHref(enquiry.contact) : null);
+	// Reply opens the leader's own mail or messages with a note started; then the sheet asks if it went.
+	const note = $derived(enquiry && { ...enquiry, jobs: enquiry.job, ...enquiry.asked });
+	const me = $derived({
+		name: String(page.data.rota || page.data.user?.name || '').split(' ')[0],
+		team: enquiry?.team ?? 'av'
+	});
+	const reply = $derived(note ? replyLink(note, me) : null);
+	let replied = $state('');
+	let answerForm = $state<HTMLFormElement>();
 
 	let busy = $state(false);
 	let problem = $state('');
@@ -140,7 +156,7 @@
 			ondone?.();
 			if (!e) return;
 			toast.show({
-				message: `${e.name} moved to Contacted on the Enquiries board.`,
+				message: `${e.name} has an answer.`,
 				tone: 'ok',
 				undo: () => postAction('?/enquiryBack', { id: e.id })
 			});
@@ -175,8 +191,24 @@
 			];
 		else if (enquiry)
 			actions = [
-				{ label: 'Answered', icon: 'check', type: 'submit', form: `${uid}-answered`, busy },
-				{ label: 'Open the board', href: '/admin/enquiries' }
+				...(reply
+					? [
+							{
+								label: reply.by === 'email' ? 'Reply' : 'Text',
+								icon: reply.by === 'email' ? ('mail' as const) : ('chat' as const),
+								href: reply.href,
+								onclick: () => (replied = enquiry.id)
+							}
+						]
+					: []),
+				{
+					label: 'They have an answer',
+					icon: 'check',
+					type: 'submit',
+					form: `${uid}-answered`,
+					busy
+				},
+				{ label: 'Open Sign-ups', href: `/admin/enquiries?open=${enquiry.id}` }
 			];
 		else if (item.decide === 'learn' && item.ref)
 			actions = [
@@ -213,7 +245,7 @@
 		gaps: 'See the guide gaps',
 		sync: 'Open rota setup',
 		events: 'Open events',
-		enquiries: 'Open the enquiries board',
+		enquiries: 'Open Sign-ups',
 		faults: 'Open the fault list',
 		chat: 'Open chat oversight'
 	};
@@ -327,7 +359,7 @@
 	<div class="body">
 		<dl>
 			<div>
-				<dt>Wants to try</dt>
+				<dt>Signed up for</dt>
 				<dd>{enquiry.job}</dd>
 			</div>
 			<div>
@@ -338,14 +370,14 @@
 			</div>
 			{#if enquiry.question}
 				<div>
-					<dt>Their question</dt>
+					<dt>They asked</dt>
 					<dd class="q">{enquiry.question}</dd>
 				</div>
 			{/if}
 			{#if enquiry.when}
 				<div>
-					<dt>Asked</dt>
-					<dd>{agoWords(enquiry.when, now)}</dd>
+					<dt>Waiting</dt>
+					<dd>{sinceWords(enquiry.when, now || undefined)}</dd>
 				</div>
 			{/if}
 		</dl>
@@ -355,11 +387,27 @@
 			<p><StatusChip label="Email not sent" tone="warn" icon="alert" /></p>
 		{/if}
 		<p class="sub">
-			Answered moves them to Contacted on the Enquiries board. Nobody is emailed and nothing is
-			deleted.
+			Once you have written to them, say so here. Then the other leaders know, and nobody writes
+			twice.
 		</p>
+		{#if reply && note && replied === enquiry.id}
+			<SignupSent
+				first={enquiry.name.split(' ')[0]}
+				by={reply.by}
+				contact={enquiry.contact}
+				note={replyWords(note, me)}
+				onsent={() => answerForm?.requestSubmit()}
+				onnot={() => (replied = '')}
+			/>
+		{/if}
 		{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
-		<form id="{uid}-answered" method="POST" action="?/enquiryDone" use:busyEnhance={answered}>
+		<form
+			id="{uid}-answered"
+			method="POST"
+			action="?/enquiryDone"
+			bind:this={answerForm}
+			use:busyEnhance={answered}
+		>
 			<input type="hidden" name="id" value={enquiry.id} />
 		</form>
 	</div>

@@ -1,5 +1,5 @@
 // Bringing a new person in (flow audit package 6, docs/flow-audit/PLAN.md): the prefilled Roster
-// add from an enquiry, the First Sunday link target, the worship "Bring them in", the one Creative
+// add from a sign-up, the First Sunday link target, "Add to the band" (or choir), the one Creative
 // team list and the guardian's switch for a child on no rota. Placeholder names only.
 import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
@@ -83,7 +83,7 @@ describe('the First Sunday link', () => {
 	});
 });
 
-describe('"Bring them in" on a worship sign-up', () => {
+describe('"Add to the band" (or the choir) on a worship sign-up', () => {
 	it('lists new worship sign-ups without names or contacts', async () => {
 		await enquiry(['choir']);
 		await enquiry(['sound'], 'other@example.org', 'Other Person');
@@ -93,12 +93,20 @@ describe('"Bring them in" on a worship sign-up', () => {
 		expect(list[0].jobs).toMatch(/choir/i);
 	});
 
-	it('asks for Joined first, and only a worship leader may press it', async () => {
+	it('adds anybody still open and says they joined; only a worship leader may press it', async () => {
 		const id = await enquiry(['choir']);
-		expect(await bringIn(db, LEAD, { id }, SALT, NOW)).toMatchObject({ ok: false, status: 400 });
-		await setEnquiryStage(db, id, 'joined', 'Wren', NOW);
 		const nobody = { rota: 'Sam', roles: ['volunteer' as const], by: 'Sam' };
 		expect(await bringIn(db, nobody, { id }, SALT, NOW)).toMatchObject({ ok: false, status: 403 });
+		expect((await getEnquiry(db, id))!.stage).toBe('new');
+		expect(await bringIn(db, LEAD, { id }, SALT, NOW)).toMatchObject({ ok: true });
+		expect(await getEnquiry(db, id)).toMatchObject({ stage: 'joined', stageChangedBy: 'Wren' });
+	});
+
+	it('never adds somebody who is not going ahead', async () => {
+		const id = await enquiry(['choir']);
+		await setEnquiryStage(db, id, 'closed', 'Wren', NOW);
+		expect(await bringIn(db, LEAD, { id }, SALT, NOW)).toMatchObject({ ok: false, status: 400 });
+		expect((await getEnquiry(db, id))!.stage).toBe('closed');
 	});
 
 	it('gives the worship role and, with the account made then, the choir place at once', async () => {

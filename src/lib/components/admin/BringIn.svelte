@@ -1,8 +1,8 @@
 <script lang="ts">
-	// "Bring them in" on a Joined worship sign-up (flow audit package 6): one press gives the worship
-	// role (the "Your team" write) and puts them in the band or choir they asked for, now or at
-	// their first sign-in (server/bring-in.ts). A phone sign-up asks for the address first, since
-	// signing in needs one. Nothing is emailed.
+	// "Add to the band" (or the choir) in a worship sign-up's panel (flow audit package 6): one press
+	// gives the worship role (the "Your team" write), puts them in the band or choir they asked for,
+	// now or at their first sign-in, and says Joined (server/bring-in.ts). A phone sign-up asks for
+	// the address first, since signing in needs one. Nothing is emailed.
 	import { Button, Field } from '../ui/index.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { rise } from '#lib/motion.js';
@@ -33,17 +33,15 @@
 </script>
 
 <section class="bring" aria-labelledby="bring-{id}" in:rise={{ duration: 180 }}>
-	<h3 id="bring-{id}">Bring {first} in</h3>
+	<h3 id="bring-{id}">{done ? 'On the worship team' : `Add ${first} to ${WORDS[place]}`}</h3>
 	{#if done?.placed}
-		<p>On the worship team and in {WORDS[done.place]}. Nothing else to do here.</p>
+		<p>{first} is in {WORDS[done.place]}. Nothing else to do here.</p>
 	{:else if done}
-		<p>
-			On the worship team. They go into {WORDS[done.place]} as soon as they first sign in to the hub.
-		</p>
+		<p>{first} goes into {WORDS[done.place]} as soon as they first sign in to the hub.</p>
 	{:else}
 		<p>
-			Gives them the worship team in the hub and puts them in {WORDS[place]}, the place they asked
-			for. Nobody is emailed: tell them they can sign in with their email.
+			They asked for {WORDS[place]}. They can sign in to the hub from now on, and nothing is sent to
+			them, so tell them in your reply.
 		</p>
 		<form
 			method="POST"
@@ -66,12 +64,12 @@
 			<div>
 				<Button
 					type="submit"
-					icon="user"
+					icon="plus"
 					{busy}
-					busyLabel="Bringing them in"
+					busyLabel="Adding"
 					disabled={needsEmail && !email.includes('@')}
 				>
-					Bring {first} in
+					Add {first}
 				</Button>
 			</div>
 		</form>
@@ -84,7 +82,7 @@
 		gap: var(--s-2);
 		margin-top: var(--s-4);
 		padding-top: var(--s-4);
-		border-top: 1px solid var(--line);
+		border-top: 1px solid var(--ln);
 	}
 	h3 {
 		margin: 0;
