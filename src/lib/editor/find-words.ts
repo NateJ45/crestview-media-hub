@@ -34,12 +34,23 @@ export function focusWords(root: ParentNode, words: string): boolean {
 	return false;
 }
 
-/** `focusWords` on the page just opened, tried for two seconds: a formatted field draws after the rest. */
+/**
+ * `focusWords` on the page just opened. The box for formatted words is fetched after the rest, and
+ * that takes seconds on a slow phone, so it keeps looking for ten. The first press or key ends it:
+ * somebody already at work never has the cursor taken away.
+ */
 export function focusWordsSoon(words: string | null): () => void {
 	if (!words || focusWords(document, words)) return () => {};
 	let tries = 0;
+	const stop = () => {
+		clearInterval(t);
+		removeEventListener('pointerdown', stop, true);
+		removeEventListener('keydown', stop, true);
+	};
 	const t = setInterval(() => {
-		if (focusWords(document, words) || ++tries > 12) clearInterval(t);
+		if (focusWords(document, words) || ++tries > 66) stop();
 	}, 150);
-	return () => clearInterval(t);
+	addEventListener('pointerdown', stop, true);
+	addEventListener('keydown', stop, true);
+	return stop;
 }

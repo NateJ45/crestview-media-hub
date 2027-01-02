@@ -15,7 +15,9 @@
 //   3. a console error or an uncaught page error,
 //   4. a listed page that does not open (status 400 or more, or a redirect somewhere else),
 //   5. a page that stops answering after two letters in its own search box. The walk ends there: a
-//      frozen page eats the machine's memory.
+//      frozen page eats the machine's memory,
+//   6. two drawn parts with one `view-transition-name`: the browser then drops the whole slide to
+//      the next page, and only says so in the log of the page being left.
 // A finding that is written up and waiting for a fix goes in scripts/ui-walk-allow.json with a
 // dated reason: it is still printed, as "known", and no longer fails the run.
 // --out keeps every measurement as <dir>/walk.json (read it with ui-walk-report.mjs) and, with
@@ -66,7 +68,17 @@ const widths = arg('widths') ? arg('widths').split(',').map(Number) : WIDTHS;
 for (const w of widths) if (!WIDTHS.includes(w)) throw new Error(`unknown width ${w}`);
 const SHOT_WIDTHS = new Set([375, 768, 1280, 1920]);
 const heightFor = (w) => (w < 500 ? 740 : w < 1100 ? 1024 : w < 1500 ? 800 : 1080);
-const PUBLIC = ['/', '/creative', '/watch', '/learn', '/try', '/sign-in'];
+const PUBLIC = [
+	'/',
+	'/av',
+	'/creative',
+	'/worship',
+	'/watch',
+	'/learn',
+	'/try',
+	'/sign-in',
+	'/privacy'
+];
 
 // Console noise that only a local fixture server makes; each line says why. Anything else fails.
 const QUIET = [
@@ -229,7 +241,15 @@ function measure() {
 		const r = el.getBoundingClientRect();
 		return r.bottom >= vh - 2 && r.height < 200 && r.width > vw * 0.5;
 	}).length;
+	// A name counts from any part with a box, hidden or not: the browser pictures those too.
+	const vtNames = new Map();
+	for (const el of document.querySelectorAll('*')) {
+		const name = getComputedStyle(el).viewTransitionName;
+		if (!name || name === 'none' || name === 'auto' || !el.getClientRects().length) continue;
+		vtNames.set(name, (vtNames.get(name) ?? 0) + 1);
+	}
 	return {
+		vtTwice: [...vtNames].filter(([, n]) => n > 1).map(([name]) => name),
 		hscroll: doc.scrollWidth > vw + 1 ? doc.scrollWidth - vw : 0,
 		offRight,
 		pages: +(doc.scrollHeight / vh).toFixed(2),
@@ -435,6 +455,8 @@ for (const [role, listed] of people) {
 			}
 			rows.push({ role, path, pat, w, status, ...m });
 			if (m.hscroll) fail(w, role, path, `horizontal scroll, ${m.hscroll}px`);
+			for (const name of m.vtTwice ?? [])
+				fail(w, role, path, `two parts named "${name}", so the slide to the next page is dropped`);
 			if (m.wrapGutL != null && m.wrapGutL <= 0)
 				fail(w, role, path, `no gutter: ${m.wrapEl} in page-wrap sits at ${m.wrapGutL}px`);
 			if (role !== 'out' && m.h1left != null && m.h1left <= 0)

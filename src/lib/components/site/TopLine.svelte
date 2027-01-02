@@ -83,7 +83,7 @@
 			<Logo height={34} white={onDark} />
 		</a>
 	</div>
-	<div class="end">
+	<div class="right">
 		<div class="corner extras hides" class:bare={!watch} inert={corners === 'hidden'}>
 			{#if watch}
 				<a href="/watch" class="link watch" aria-label="{watch.label}, open the live stream">
@@ -155,7 +155,9 @@
 			opacity var(--dur-2) var(--ease-out),
 			background-color var(--dur-2) var(--press);
 	}
-	.end {
+	/* Not `end`: the arrow in "Try a Sunday" is `.end` (app.css `.pub-arrow-shift`), and two parts
+	   with one transition name end the whole slide. ui:walk holds it. */
+	.right {
 		display: flex;
 		align-items: flex-start;
 		justify-content: flex-end;
@@ -165,7 +167,7 @@
 	.left {
 		view-transition-name: topline-left;
 	}
-	.end {
+	.right {
 		view-transition-name: topline-right;
 	}
 	/* Hidden on the way down; back as frosted pills on the way up. Never the sign-in. */
