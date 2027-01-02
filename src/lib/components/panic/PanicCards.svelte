@@ -12,7 +12,7 @@
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import { ActionBar, Button, EmptyState } from '#lib/components/ui/index.js';
-	import { jobWords } from '#lib/gear.js';
+	import { jobWords as cardJob } from '#lib/gear.js';
 	import { expand, prefersReducedMotion, rise } from '#lib/motion.js';
 	import type { PanicCardView, PanicDeck, PanicOutcome } from '#lib/panic.js';
 	import Icon from '../Icon.svelte';
@@ -86,12 +86,12 @@
 	const folded = $derived(folding ? deck.cards.filter((c) => !own.includes(c)) : []);
 	/** Which jobs are in the fold: somebody on the slides who hears nothing looks for "Sound". */
 	const foldedJobs = $derived(
-		[...new Set(folded.flatMap((c) => (c.job ? [jobWords(c.job)] : [])))].join(', ')
+		[...new Set(folded.flatMap((c) => (c.job ? [cardJob(c.job)] : [])))].join(', ')
 	);
 	const others = $derived(folding ? [] : deck.cards.filter((c) => !own.includes(c)));
 	const groups = $derived(
 		[
-			{ title: `Your job: ${deck.jobs.map(jobWords).join(' and ')}`, cards: own },
+			{ title: `Your job: ${deck.jobs.map(cardJob).join(' and ')}`, cards: own },
 			{ title: own.length ? 'Everything else' : 'What is wrong?', cards: others }
 		].filter((g) => g.cards.length)
 	);
@@ -180,7 +180,7 @@
 		>
 			<span class="words">
 				<span class="t">{c.title}</span>
-				{#if c.job}<span class="j">{jobWords(c.job)}</span>{/if}
+				{#if c.job}<span class="j">{cardJob(c.job)}</span>{/if}
 			</span>
 			<Icon name="chevron" size={22} />
 		</button>

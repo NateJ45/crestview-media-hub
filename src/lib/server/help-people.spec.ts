@@ -3,6 +3,7 @@
 // directory shows them, or a message Chat would open). Placeholder names only.
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { AnyRole } from '#lib/capabilities.js';
+import { SPECIAL_SERVICE } from '#lib/catalog.js';
 import { HUB_SETTINGS_DEFAULTS, type HubSettings } from '#lib/hub-settings.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { openDm, saveChatPrefs, type ChatViewer } from './chat';
@@ -75,6 +76,34 @@ describe('who is named', () => {
 		};
 		const { by } = await who(sam, '09:10', { ...run, serviceId: id.id });
 		expect(by.sound[0].name).toBe('Jordan');
+	});
+
+	it('on Christmas Eve names who is at the service that is next, and never calls it Traditional', async () => {
+		// Two services of one name that day, both on the Traditional seats: Pat then Robin on sound.
+		const eve = (time: string) =>
+			helpPeople(db, sam, { salt: SALT, now: new Date(`2026-12-24T${time}:00-05:00`) });
+		const early = await eve('16:30');
+		expect(rows(early.by.sound)).toEqual([
+			'Pat: On Sound at 5:00 pm',
+			'Morgan: Leader, on Stream at 5:00 pm',
+			'Alex: Leader'
+		]);
+		expect(rows(early.by.cam)[0]).toBe('Lee: On Camera at 5:00 pm');
+		const late = await eve('22:30');
+		expect(rows(late.by.sound)).toEqual([
+			'Robin: On Sound at 11:00 pm',
+			'Morgan: Leader',
+			'Alex: Leader'
+		]);
+		// A live run of the late one, still at half past four: its own people.
+		const run = { serviceId: '2026-12-24#2', service: SPECIAL_SERVICE };
+		const live = await helpPeople(db, sam, {
+			salt: SALT,
+			now: new Date('2026-12-24T16:30:00-05:00'),
+			run
+		});
+		expect(live.by.sound[0].name).toBe('Robin');
+		expect(JSON.stringify([early, late, live])).not.toMatch(/Traditional|Contemporary/);
 	});
 
 	it('names only the leaders once the day is over, and on a day with no service', async () => {
