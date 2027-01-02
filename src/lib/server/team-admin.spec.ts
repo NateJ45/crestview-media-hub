@@ -141,7 +141,7 @@ describe('adding by name and email tells a lead nothing about the Roster', () =>
 	it('answers in the typed name whether or not the address is on the Roster', async () => {
 		const onRoster = await add('Whoever', 'jordan@example.com');
 		const offRoster = await add('Riley Example', 'riley@example.org');
-		expect(onRoster.ok && onRoster.message).toMatch(/^Whoever is now on /);
+		expect(onRoster.ok && onRoster.message).toBe('Whoever is on the Creative team now.');
 		expect(offRoster.ok && offRoster.message).toContain('Riley Example');
 		expect(JSON.stringify(onRoster)).not.toContain('Jordan');
 	});

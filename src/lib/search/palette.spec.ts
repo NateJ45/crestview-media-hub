@@ -88,7 +88,9 @@ describe('searchItems', () => {
 			}),
 			item('screen', 'screen:plan', 'Camera plan'),
 			item('screen', 'screen:camera', 'Camera'),
-			item('screen', 'screen:phones', 'Phone notices')
+			item('screen', 'screen:phones', 'Phone notices'),
+			item('screen', 'screen:desk', 'Sound desk trainer', { keywords: ['sound', 'desk'] }),
+			item('screen', 'screen:sound', 'Sound', { keywords: ['sound', 'job'] })
 		];
 		expect(searchItems(rows, 'camera').map((h) => h.title)).toEqual([
 			'Camera',
@@ -96,6 +98,8 @@ describe('searchItems', () => {
 			'Camera plan'
 		]);
 		expect(searchItems(rows, 'phone notices')[0].title).toBe('Phone notices');
+		// Also before a longer name that starts with the word and has it as a keyword.
+		expect(searchItems(rows, 'sound').map((h) => h.title)).toEqual(['Sound', 'Sound desk trainer']);
 		// Half typed, the names that start with it come before one that has the word elsewhere.
 		expect(searchItems(rows, 'cam').map((h) => h.title)).toEqual([
 			'Camera plan',

@@ -111,7 +111,7 @@ export async function addMember(
 			return {
 				ok: false,
 				status: 400,
-				message: `Someone on the Roster is called ${name}. Add a surname so the two are easy to tell apart.`
+				message: `Somebody here is called ${name} already. Add a last name so the two are easy to tell apart.`
 			};
 		} else {
 			target = { subject: email, kind: 'email', name, shown: name };
@@ -127,10 +127,8 @@ export async function addMember(
 			? { ok: false, status: 409, message: `${target.shown} is already on that team.` }
 			: TRY_AGAIN;
 	}
-	return {
-		ok: true,
-		message: `${target.shown} is now on ${TEAM_LABELS[team]} as ${LEVEL_LABELS[level].toLowerCase()}.`
-	};
+	const on = `${target.shown} is on the ${TEAM_LABELS[team]} team now`;
+	return { ok: true, message: level === 'lead' ? `${on}, as a leader.` : `${on}.` };
 }
 
 /** Take a stored member off a team (archive: the row stays as history). */
