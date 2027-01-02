@@ -64,6 +64,7 @@
 				{start}
 				foldOthers
 				dockOutcome
+				names
 				onselect={(slug) => (open = slug)}
 				walkHref={(slug) => `/my/help/walk/${encodeURIComponent(slug)}`}
 			/>

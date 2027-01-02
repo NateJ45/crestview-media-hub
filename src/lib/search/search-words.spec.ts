@@ -144,6 +144,15 @@ describe('ranking weights', () => {
 		expect(help + 40).toBeGreaterThan(guide);
 	});
 
+	it('keeps a card about the stream behind the room, until the stream is what they mean', () => {
+		const card = (jobs: string[], c: Partial<RankContext> = {}) =>
+			of({ kind: 'help', jobs }, {}, { symptom: true, jobs: [], nextJobs: ['pro'], ...c });
+		expect(card(['stream'])).toBe(card(['sound']) + WEIGHTS.streamUnsaid);
+		expect(card(['stream'], { stream: true })).toBe(card(['sound'], { stream: true }));
+		const streamer = { nextJobs: ['stream'] };
+		expect(card(['stream'], streamer)).toBe(card(['sound'], streamer) + WEIGHTS.nextJob);
+	});
+
 	it('says why', () => {
 		const why = score(row, { ...signals, pinned: true }, ctx).why.map((w) => w.reason);
 		expect(why).toContain('pinned by a leader');
