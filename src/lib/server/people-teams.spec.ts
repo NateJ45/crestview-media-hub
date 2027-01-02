@@ -128,8 +128,10 @@ afterEach(() => {
 describe('what each person sees', () => {
 	it.each(WHO)('%s gets the directory as it was, and nothing more about anyone', async (who) => {
 		const moderate = ['av', 'admin'].includes(who);
-		const before = await loadDirectory(db, { person: 'Sam', moderate }, TODAY);
+		const before = await loadDirectory(db, { person: 'Sam', moderate, all: moderate }, TODAY);
 		const after = (await load(who)).people;
+		// Somebody off the schedule is sent to the leaders who can put them on it, and to nobody else.
+		expect(after.some((p) => p.off)).toBe(moderate);
 		const four = ['av', 'creative', 'worship', 'youth'];
 		const cut = (p: DirectoryPerson) => {
 			const { rows: _rows, ...rest } = p;
@@ -163,7 +165,7 @@ describe('what each person sees', () => {
 				add: teams.filter((t) => t.add).map((t) => t.id),
 				each: teams.filter((t) => t.each !== null).map((t) => t.id),
 				jobs: teams.filter((t) => t.jobsHref).map((t) => t.id),
-				roster: teams.filter((t) => t.addHref).map((t) => t.id),
+				roster: teams.filter((t) => t.addPerson).map((t) => t.id),
 				off: [...new Set(people.flatMap((p) => Object.keys(p.rows ?? {})))].sort()
 			};
 		};

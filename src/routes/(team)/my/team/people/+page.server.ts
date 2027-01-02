@@ -72,7 +72,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			person: me,
 			moderate: can(locals.roles, 'profiles.moderate'),
 			added: shownAddedTeams(locals.roles),
-			manages: managedTeams(locals.roles, youthOn)
+			manages: managedTeams(locals.roles, youthOn),
+			all: mayRoster
 		}),
 		peopleTeams(env.DB, locals.roles, { salt: pickSalt(), youthOn }),
 		getProfile(env.DB, me),

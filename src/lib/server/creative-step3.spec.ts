@@ -10,7 +10,8 @@ import { modulesFor, type HomeInput } from '#lib/home/index.js';
 import { creativeOnly, creativeRows, type CreativeFacts } from '#lib/home/creative.js';
 import { firstJob } from '#lib/training-paths.js';
 import { sortForBell, type NoticeItem } from '#lib/notices.js';
-import { filterPeople, sortPeople, type DirectoryPerson } from '#lib/profiles.js';
+import { filterPeople, sortPeople } from '#lib/people-list.js';
+import type { DirectoryPerson } from '#lib/profiles.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
 

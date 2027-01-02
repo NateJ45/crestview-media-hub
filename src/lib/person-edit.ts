@@ -40,8 +40,6 @@ export interface EditTeam {
 }
 
 export interface PersonEdit {
-	/** On the training list, where AV and Creative marks are kept (made when they first go on a rota). */
-	onList: boolean;
 	teams: EditTeam[];
 	/** On the Creative rota (Photo and Video), for a Creative leader; null for anyone else. */
 	creative: boolean | null;

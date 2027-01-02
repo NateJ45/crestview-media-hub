@@ -5,6 +5,7 @@
 import { liveJobNames } from '#lib/job-names.js';
 import { pageDocks } from '#lib/content/hub.js';
 import { BAND_JOBS, BAND_JOB_WORDS } from '#lib/band-jobs.js';
+import { teamOfJob, type PublicTeam } from '#lib/content/teams.js';
 
 /** The jobs a /try?job= link may name (the same keys as the form's radios). */
 export const TRY_JOBS = [
@@ -73,6 +74,29 @@ export function tryReceipt(
 		{ label: jobs.length > 1 ? 'Jobs' : 'Job', value: words },
 		{ label: 'Sunday', value: sunday && isSunday(sunday) ? sundayWords(sunday) : 'Any Sunday' }
 	];
+}
+
+/** Names the way the hub says them: "Pat", "Pat and Sam", "Pat, Sam and Lee". */
+export const andList = (names: readonly string[]): string =>
+	names.length < 2
+		? (names[0] ?? '')
+		: `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+
+/**
+ * "It has gone to Pat, Sam and Lee.": who a sent form went to, by the jobs asked for
+ * (hub-mail.ts `enquiryRecipients`). One team: its leaders by name, so a visitor knows who to look
+ * for. Several teams, or "Not sure yet": no names, because it went to more than one list.
+ */
+export function goneTo(
+	job: string | null | undefined,
+	leaders: Record<PublicTeam, readonly string[]>
+): string {
+	const asked = TRY_JOBS.filter((j) => (job ?? '').split(',').includes(j));
+	const teams = [...new Set(asked.map(teamOfJob))];
+	const names = teams.length === 1 && teams[0] ? leaders[teams[0]] : [];
+	if (!names.length)
+		return `It has gone to the ${teams.length > 1 ? 'leaders of each team you chose' : 'team leaders'}.`;
+	return `It has gone to ${andList(names)}.`;
 }
 
 export interface ClickLike {

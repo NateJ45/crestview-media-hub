@@ -581,7 +581,8 @@ export type ActionResult =
 	/** `rota`: addRosterPerson's answer, the rota name the Sheet settled on. */
 	/** `ids`: the rows `addServiceDates` made. `undo`, `message`: `changeService` and its undo. */
 	| { ok: true; version: string; rota?: string; ids?: string[]; undo?: number; message?: string }
-	| { ok: false; reason: ActionReason; message?: string; current?: unknown };
+	/** `field`: which box of the form an `invalid` answer is about, where it is not the one sent. */
+	| { ok: false; reason: ActionReason; message?: string; current?: unknown; field?: string };
 
 /** What the realtime room sends to every open screen. */
 export interface ChangedMessage {

@@ -221,6 +221,9 @@ export interface DirectoryPerson {
 	hidden: { picture: boolean; text: boolean } | null;
 	/** For coordinators only: there is something that could be hidden. */
 	has: { picture: boolean; text: boolean } | null;
+	/** On the hub's list of people but on no team and not on the schedule: sent only to somebody who
+	 * reads that list (`rota.read`), and shown only when looked for. */
+	off?: true;
 	/** Listed from a team row or grant, with no Roster row: `rota` is their shown name, numbered
 	 * ("Jordan Lee (2)") when somebody else already has it. */
 	offRoster?: true;
@@ -238,72 +241,6 @@ export interface PeopleTeam {
 	jobsHref: string;
 	/** Who could be added, behind opaque keys; null when this person may not add anyone. */
 	add: { value: string; label: string }[] | null;
-	/** Where people are added when that is the Roster's business (AV); '' otherwise. */
-	addHref: string;
+	/** AV, for `roster.edit`: "Add someone" is a new person with their jobs (`AddPerson`). */
+	addPerson: boolean;
 }
-
-/** One list, nobody twice, by name. With a team picked, that team's leads come first. */
-export function sortPeople(
-	people: readonly DirectoryPerson[],
-	team: TeamId | null = null
-): DirectoryPerson[] {
-	const rank = (p: DirectoryPerson) => (team && p.leads.includes(team) ? 0 : 1);
-	return [...people].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'en-US'));
-}
-
-/** The People page's "Status" filter: what a person's jobs already say on the page. */
-export const PEOPLE_STATUS = {
-	trained: 'Trained',
-	training: 'In training',
-	none: 'No jobs yet'
-} as const;
-export type PeopleStatus = keyof typeof PEOPLE_STATUS;
-
-/** With a job picked the status is about that job ("in training on Sound"), else about any job. */
-const hasStatus = (p: DirectoryPerson, status: PeopleStatus, job: string) =>
-	status === 'none'
-		? !p.jobs.length
-		: p.jobs.some((j) => j.level === status && (!job || j.job === job));
-
-/** The directory's one filter: a team (null = everyone) and a name. */
-export function filterPeople(
-	people: readonly DirectoryPerson[],
-	team: TeamId | null,
-	query: string,
-	job = '',
-	status: PeopleStatus | '' = ''
-): DirectoryPerson[] {
-	const q = query.trim().toLowerCase();
-	return people.filter(
-		(p) =>
-			(!team || p.teams.includes(team)) &&
-			(!job || p.jobs.some((j) => j.job === job)) &&
-			(!status || hasStatus(p, status, job)) &&
-			(!q || p.name.toLowerCase().includes(q) || p.rota.toLowerCase().includes(q))
-	);
-}
-
-/** A name as lowercase words, punctuation dropped ("Mary-Ann O'Neil" gives mary ann oneil). */
-export const nameWords = (name: string) =>
-	name
-		.toLowerCase()
-		.replace(/['’.]/g, '')
-		.split(/[^\p{L}\p{N}]+/u)
-		.filter(Boolean);
-
-/**
- * The name the team sees: what they go by (display name or rota name) plus the Roster surname
- * (the last word of the full name), unless that name already has it. "Jess" + "Jessica Sams"
- * gives "Jess Sams". No full name, or a one-word one, leaves the name as it is.
- */
-export function withSurname(name: string, full: string): string {
-	const words = full.trim().split(/\s+/).filter(Boolean);
-	if (words.length < 2) return name;
-	const surname = words[words.length - 1];
-	const last = nameWords(surname).join('');
-	if (!last || nameWords(name).includes(last)) return name;
-	return `${name} ${surname}`;
-}
-
-export const byDirectoryOrder = (a: DirectoryPerson, b: DirectoryPerson) =>
-	Number(b.coordinator) - Number(a.coordinator) || a.name.localeCompare(b.name, 'en-US');
