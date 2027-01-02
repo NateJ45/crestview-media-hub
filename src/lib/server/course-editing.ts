@@ -119,6 +119,8 @@ export async function lessonsToPublish(
 	course: string,
 	lessons: readonly CourseLesson[]
 ): Promise<{ ok: true; drafts: LessonGuide[] } | { ok: false; message: string }> {
+	if (!lessons.length)
+		return { ok: false, message: 'Add a lesson first, then publish the course.' };
 	const guides = await lessonGuides(db);
 	const drafts: LessonGuide[] = [];
 	for (const [i, l] of lessons.entries()) {

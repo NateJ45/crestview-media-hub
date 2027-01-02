@@ -120,6 +120,13 @@ describe('publishing a course', () => {
 		expect(await says([lesson('one', 'sound/one'), own])).toBe('fine');
 	});
 
+	it('never goes out with no lessons', async () => {
+		expect(await lessonsToPublish(db, 'desk', [])).toEqual({
+			ok: false,
+			message: 'Add a lesson first, then publish the course.'
+		});
+	});
+
 	it('takes the new lessons with it', async () => {
 		const r = await start('Turn the desk on');
 		await write(r.ok ? r.page : '', 'Press the button.');

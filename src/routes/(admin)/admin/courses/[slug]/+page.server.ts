@@ -84,7 +84,11 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		},
 		meta,
 		/** What the saved course still needs before it can go live, in words; '' when nothing. */
-		needs: m.ok ? '' : COURSE_PROBLEM_WORDS[m.problem],
+		needs: !m.ok
+			? COURSE_PROBLEM_WORDS[m.problem]
+			: m.meta.lessons.length
+				? ''
+				: 'It has no lessons yet.',
 		guides: pages.filter((g) => g.stand === 'live' || g.stand === 'changes' || mine.has(g.id)),
 		/** May they write a lesson's words (a guide in the course area)? */
 		mayWrite: canEditGuideIn(locals.roles, 'course')

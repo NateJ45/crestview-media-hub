@@ -85,7 +85,7 @@
 					maxlength={WIKI_LIMITS.title}
 					autocomplete="off"
 					data-autofocus
-					error={missing || problem}
+					error={(typed ? '' : missing) || problem}
 				/>
 				{#if askSummary}
 					<Field
