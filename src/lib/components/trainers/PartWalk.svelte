@@ -115,11 +115,12 @@
 		const top = parseFloat(page.scrollPaddingTop) || 0;
 		const tabs = parseFloat(page.scrollPaddingBottom) || 0;
 		const gap = 12;
+		const wide = beside();
 		const foot =
-			gap + (beside() ? tabs : card.offsetHeight + parseFloat(getComputedStyle(card).bottom));
+			gap + (wide ? tabs : card.offsetHeight + parseFloat(getComputedStyle(card).bottom));
 		const room = innerHeight - top - gap - foot;
-		// A photo is marked as a whole and again at the exact spot: the whole of it when there is
-		// room, else the spot. In 3D the whole view is the place: the model turns by itself.
+		// A part can be marked more than once, from the most there is to see to the exact spot: the
+		// first that fits the room. In 3D the whole view is the place: the model turns by itself.
 		const marks = [
 			...(frame?.querySelectorAll<HTMLElement>(
 				`[data-region="${part.key}"], [data-control="${part.key}"]`
@@ -129,14 +130,22 @@
 			marks.find((m) => m.offsetHeight <= room) ??
 			marks.at(-1) ??
 			frame?.querySelector<HTMLElement>('canvas');
-		if (!at) return;
-		at.style.scrollMarginBlock = `${gap}px ${foot - tabs}px`;
-		at.scrollIntoView({
-			block: at.offsetHeight <= room ? 'nearest' : 'start',
-			// A panel wider than the phone scrolls inside its own box.
-			inline: 'center',
-			behavior: prefersReducedMotion() ? 'auto' : 'smooth'
-		});
+		if (!at || !frame) return;
+		const r = at.getBoundingClientRect();
+		const over = r.top - top - gap;
+		const under = r.bottom - (innerHeight - foot);
+		let by = over < 0 || r.height > room ? over : Math.max(0, under);
+		// Past the picture's end the card comes to rest and its foot moves with the words: stop
+		// short of that, so Next keeps its place under the thumb.
+		if (!wide) by = Math.min(by, frame.getBoundingClientRect().bottom - (innerHeight - foot));
+		const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
+		scrollBy({ top: by, behavior });
+		// A panel wider than the screen scrolls sideways inside its own box.
+		for (let box = at.parentElement; box && box !== frame; box = box.parentElement) {
+			if (box.scrollWidth <= box.clientWidth) continue;
+			const b = box.getBoundingClientRect();
+			box.scrollBy({ left: r.left + r.width / 2 - b.left - b.width / 2, behavior });
+		}
 	}
 
 	async function listKey(e: KeyboardEvent & { currentTarget: HTMLElement }) {

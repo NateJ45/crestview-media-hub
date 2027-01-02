@@ -72,7 +72,7 @@ describe('Explore, one control at a time', () => {
 	it('lists every control of the desk, the picture holding the one showing', () => {
 		const html = render(DeskExplore, { props: { set: null } }).body;
 		const { picture, words } = split(html);
-		expect(keys(picture, 'data-control')).toEqual([DESK_CONTROLS[0].key]);
+		expect([...new Set(keys(picture, 'data-control'))]).toEqual([DESK_CONTROLS[0].key]);
 		expect(keys(words, 'data-key')).toEqual(DESK_CONTROLS.map((d) => d.key).sort());
 		expect(words).toContain(DESK_CONTROLS[0].sunday);
 		expect(waits(html)).toBe(true);

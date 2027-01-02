@@ -215,169 +215,174 @@
 					</div>
 				{/if}
 
-				{#if in3d && set}
-					{#await within(import('./Desk3D.svelte'), PART_LIMIT_MS)}
-						<p class="wait3d" role="status">Loading the 3D desk</p>
-					{:then { default: Desk3D }}
-						<Desk3D
-							version={set.version}
-							ids={ctrl.ids}
-							name={ctrl.name}
-							best={ctrl.view}
-							{views}
-							{owner}
-							onpick={(key) => tapOn(key, pick)}
-							onfallback={(sentence) => {
-								in3d = false;
-								why3d = sentence;
-							}}
-						/>
-					{:catch}
-						<p class="why3d" role="status">
-							<Icon name="info" size={16} />The 3D view did not load. Press "Back to pictures".
-						</p>
-					{/await}
-				{/if}
+				<!-- The picture with its signal line: a phone with room for both keeps both in sight. -->
+				<div class="whole" data-control={in3d ? undefined : lit}>
+					{#if in3d && set}
+						{#await within(import('./Desk3D.svelte'), PART_LIMIT_MS)}
+							<p class="wait3d" role="status">Loading the 3D desk</p>
+						{:then { default: Desk3D }}
+							<Desk3D
+								version={set.version}
+								ids={ctrl.ids}
+								name={ctrl.name}
+								best={ctrl.view}
+								{views}
+								{owner}
+								onpick={(key) => tapOn(key, pick)}
+								onfallback={(sentence) => {
+									in3d = false;
+									why3d = sentence;
+								}}
+							/>
+						{:catch}
+							<p class="why3d" role="status">
+								<Icon name="info" size={16} />The 3D view did not load. Press "Back to pictures".
+							</p>
+						{/await}
+					{/if}
 
-				{#if in3d && set}
-					<!-- The 3D view above stands in for the picture. -->
-				{:else if pictures && set}
-					<figure class="pic">
-						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-						<!-- The list of controls is the keyboard path; a tap here is a shortcut for pointers. -->
-						<div class="frame" data-control={lit} bind:this={frame} onclick={(e) => tap(e, pick)}>
-							{#key `${view}-${booth}`}
-								{#if booth}
-									<img
-										src={deskImageUrl(set.version, view, 'booth')}
-										alt="{viewInfo.alt} The room is dim and the desk's own lights are on, as on a Sunday."
-										width="1600"
-										height="1067"
-										decoding="async"
-										onerror={() => (broken = { ...broken, [`${view}-booth`]: true })}
-									/>
-								{:else}
-									<!-- The studio picture for the dark theme; its light-backdrop twin for the light
-									     theme (same camera, same boxes). Only one is displayed, by the shared switch. -->
-									<img
-										class="studio"
-										class:paired={hasLight}
-										src={deskImageUrl(set.version, view)}
-										alt={viewInfo.alt}
-										width="1600"
-										height="1067"
-										decoding="async"
-										onerror={() => (broken = { ...broken, [view]: true })}
-									/>
-									{#if hasLight}
+					{#if in3d && set}
+						<!-- The 3D view above stands in for the picture. -->
+					{:else if pictures && set}
+						<figure class="pic">
+							<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+							<!-- The list of controls is the keyboard path; a tap here is a shortcut for pointers. -->
+							<div class="frame" data-control={lit} bind:this={frame} onclick={(e) => tap(e, pick)}>
+								{#key `${view}-${booth}`}
+									{#if booth}
 										<img
-											class="lightpic"
-											src={deskImageUrl(set.version, view, 'light')}
+											src={deskImageUrl(set.version, view, 'booth')}
+											alt="{viewInfo.alt} The room is dim and the desk's own lights are on, as on a Sunday."
+											width="1600"
+											height="1067"
+											decoding="async"
+											onerror={() => (broken = { ...broken, [`${view}-booth`]: true })}
+										/>
+									{:else}
+										<!-- The studio picture for the dark theme; its light-backdrop twin for the light
+									     theme (same camera, same boxes). Only one is displayed, by the shared switch. -->
+										<img
+											class="studio"
+											class:paired={hasLight}
+											src={deskImageUrl(set.version, view)}
 											alt={viewInfo.alt}
 											width="1600"
 											height="1067"
 											decoding="async"
-											onerror={() => (broken = { ...broken, [`${view}-light`]: true })}
+											onerror={() => (broken = { ...broken, [view]: true })}
 										/>
+										{#if hasLight}
+											<img
+												class="lightpic"
+												src={deskImageUrl(set.version, view, 'light')}
+												alt={viewInfo.alt}
+												width="1600"
+												height="1067"
+												decoding="async"
+												onerror={() => (broken = { ...broken, [`${view}-light`]: true })}
+											/>
+										{/if}
 									{/if}
-								{/if}
-							{/key}
-							{#each spots as s (s.key)}
-								{#if s.key !== ctrl.key}
-									<span
-										class="dot"
-										aria-hidden="true"
-										style:left="{(s.box.x + s.box.w / 2) * 100}%"
-										style:top="{(s.box.y + s.box.h / 2) * 100}%"
-									></span>
-								{/if}
-							{/each}
-							{#if ring}
-								<!-- The same place twice: the ring glides to it, and the walk scrolls to the mark
-								     under it when the whole picture is too tall for the window. -->
-								{#each ['mark', 'ring'] as place (place)}
-									<span
-										class={place}
-										aria-hidden="true"
-										data-control={place === 'mark' ? lit : undefined}
-										style:left="{ring.cx}%"
-										style:top="{ring.cy}%"
-										style:width="max(1.5rem, {ring.w}%)"
-										style:height="max(1.5rem, {ring.h}%)"
-									></span>
+								{/key}
+								{#each spots as s (s.key)}
+									{#if s.key !== ctrl.key}
+										<span
+											class="dot"
+											aria-hidden="true"
+											style:left="{(s.box.x + s.box.w / 2) * 100}%"
+											style:top="{(s.box.y + s.box.h / 2) * 100}%"
+										></span>
+									{/if}
 								{/each}
-								<span
-									class="tag"
-									class:below={tagBelow}
-									aria-hidden="true"
-									style:left="{tagPlace.left}%"
-									style:--tx={tagPlace.x}
-									style:top="{tagBelow ? ring.cy + ring.h / 2 : ring.cy - ring.h / 2}%"
+								{#if ring}
+									<!-- The same place twice: the ring glides to it, and the walk scrolls to the mark
+								     under it when there is no room for the whole picture. -->
+									{#each ['mark', 'ring'] as place (place)}
+										<span
+											class={place}
+											aria-hidden="true"
+											data-control={place === 'mark' ? lit : undefined}
+											style:left="{ring.cx}%"
+											style:top="{ring.cy}%"
+											style:width="max(1.5rem, {ring.w}%)"
+											style:height="max(1.5rem, {ring.h}%)"
+										></span>
+									{/each}
+									<span
+										class="tag"
+										class:below={tagBelow}
+										aria-hidden="true"
+										style:left="{tagPlace.left}%"
+										style:--tx={tagPlace.x}
+										style:top="{tagBelow ? ring.cy + ring.h / 2 : ring.cy - ring.h / 2}%"
+									>
+										{ctrl.name}
+									</span>
+								{/if}
+							</div>
+							{#if boothHere}
+								<!-- Over the picture's corner, so it never moves the page when a view lacks it. -->
+								<button
+									type="button"
+									class="booth"
+									aria-pressed={boothOn}
+									onclick={() => (boothOn = !boothOn)}
 								>
-									{ctrl.name}
-								</span>
-							{/if}
-						</div>
-						{#if boothHere}
-							<!-- Over the picture's corner, so it never moves the page when a view lacks it. -->
-							<button
-								type="button"
-								class="booth"
-								aria-pressed={boothOn}
-								onclick={() => (boothOn = !boothOn)}
-							>
-								<Icon name="bulb" size={16} />Booth lights
-							</button>
-						{/if}
-						<figcaption class="visually-hidden">
-							{ring ? `${ctrl.name} is lit in this picture.` : `${ctrl.name} is not in this view.`}
-						</figcaption>
-					</figure>
-					{#if !ring}
-						{@const better = viewFor(ctrl.ids, set.boxes, set.views, ctrl.view, ctrl.view)}
-						<p class="missing">
-							<Icon name="info" size={16} />
-							<span>{ctrl.name} is not in this view.</span>
-							{#if better}
-								<button type="button" class="link" onclick={() => (view = better as DeskViewId)}>
-									Show {DESK_VIEWS.find((v) => v.id === better)?.label.toLowerCase()} view
+									<Icon name="bulb" size={16} />Booth lights
 								</button>
 							{/if}
-						</p>
-					{/if}
-				{:else}
-					<figure class="pic sketch">
-						<div class="sketch-frame" data-control={lit}><DeskSketch /></div>
-						<figcaption>
-							The pictures of the desk are not here yet, so this is a simple drawing of one channel
-							strip and the main fader. The words below are the same.
-						</figcaption>
-					</figure>
-				{/if}
-
-				<div class="signal">
-					<p class="signal-head">
-						<Icon name="route" size={16} />
-						{#if ctrl.step}
-							Where it sits on the signal line
-						{:else}
-							{ctrl.name} is not on the signal line: it helps you find, hear or set things.
+							<figcaption class="visually-hidden">
+								{ring
+									? `${ctrl.name} is lit in this picture.`
+									: `${ctrl.name} is not in this view.`}
+							</figcaption>
+						</figure>
+						{#if !ring}
+							{@const better = viewFor(ctrl.ids, set.boxes, set.views, ctrl.view, ctrl.view)}
+							<p class="missing">
+								<Icon name="info" size={16} />
+								<span>{ctrl.name} is not in this view.</span>
+								{#if better}
+									<button type="button" class="link" onclick={() => (view = better as DeskViewId)}>
+										Show {DESK_VIEWS.find((v) => v.id === better)?.label.toLowerCase()} view
+									</button>
+								{/if}
+							</p>
 						{/if}
-					</p>
-					<ol aria-label="Signal line, from the microphone to the room and the stream">
-						{#each SIGNAL_STEPS as s (s.id)}
-							<li
-								class:on={s.id === ctrl.step}
-								aria-current={s.id === ctrl.step ? 'step' : undefined}
-							>
-								<span class="pip" aria-hidden="true">
-									{#if s.id === ctrl.step}<Icon name="arrow-down" size={12} />{/if}
-								</span>
-								<span class="word">{s.label}</span>
-								{#if s.id === ctrl.step}<span class="visually-hidden">(this control)</span>{/if}
-							</li>
-						{/each}
-					</ol>
+					{:else}
+						<figure class="pic sketch">
+							<div class="sketch-frame" data-control={lit}><DeskSketch /></div>
+							<figcaption>
+								The pictures of the desk are not here yet, so this is a simple drawing of one
+								channel strip and the main fader. The words below are the same.
+							</figcaption>
+						</figure>
+					{/if}
+
+					<div class="signal">
+						<p class="signal-head">
+							<Icon name="route" size={16} />
+							{#if ctrl.step}
+								Where it sits on the signal line
+							{:else}
+								{ctrl.name} is not on the signal line: it helps you find, hear or set things.
+							{/if}
+						</p>
+						<ol aria-label="Signal line, from the microphone to the room and the stream">
+							{#each SIGNAL_STEPS as s (s.id)}
+								<li
+									class:on={s.id === ctrl.step}
+									aria-current={s.id === ctrl.step ? 'step' : undefined}
+								>
+									<span class="pip" aria-hidden="true">
+										{#if s.id === ctrl.step}<Icon name="arrow-down" size={12} />{/if}
+									</span>
+									<span class="word">{s.label}</span>
+									{#if s.id === ctrl.step}<span class="visually-hidden">(this control)</span>{/if}
+								</li>
+							{/each}
+						</ol>
+					</div>
 				</div>
 			</section>
 		{/snippet}
@@ -441,12 +446,15 @@
 		--booth-bg: rgb(16 20 28 / 0.78);
 		--frame-bg: #24272c;
 	}
-	.stage {
-		container: stage / inline-size;
+	.stage,
+	.whole {
 		display: grid;
 		gap: var(--s-3);
 		align-content: start;
 		min-width: 0;
+	}
+	.stage {
+		container: stage / inline-size;
 	}
 	/* Before Start a phone's picture is the whole desk, nothing lit yet. */
 	@media (max-width: 1023.98px) and (scripting: enabled) {
