@@ -2,10 +2,11 @@
 	// Who could take a place, in one list (DESIGN.md "Service page"). With one place (open, or held
 	// and being changed) each person has "Put on" and, where an ask exists, "Ask". With several open
 	// places of the same job each person has a tick, as many ticks as there are places, and one
-	// button puts them all on. People who are free and trained come first, then those free and still
-	// learning it, each under its own words; everyone else on the team is under them with the reason
-	// in words (away, busy, said no), still a leader's to choose. A short list shows them all at once;
-	// a long one folds the last part and gets a field to find a name.
+	// button puts them all on. People who are free and trained come first (or a line that says nobody
+	// is), then those free and still learning; everyone else on the team is under them with the reason
+	// in words (away, busy, said no), still a leader's to choose. A person is two lines: the name, then
+	// "Learning. Last on Dec 24". A short list shows them all at once; a long one folds the last part
+	// and gets a field to find a name.
 	// Every button posts a write that already exists (`fillNow`, `slot`, `bandSlot`, `ask`,
 	// `withdraw`, `putOn`) with the person the page saw as `expected`, and every change has an Undo
 	// that is the same write back. Used by the service page's panel, Many weeks', the Services list's
@@ -197,7 +198,7 @@
 		<h3 class="head" id="{uid}-{id}">{words}</h3>
 		<ul class="people" aria-labelledby="{uid}-{id}">
 			{#each people as c (c.name)}
-				{@render row(c, [...c.why, ...c.warnings].join(', '), false)}
+				{@render row(c, [...c.why, ...c.warnings].join('. '), false)}
 			{/each}
 		</ul>
 	</section>
@@ -228,9 +229,11 @@
 	{/if}
 	{#if ready.length}
 		{@render group('free', seat.band ? 'Free, and plays this' : 'Free and trained', ready)}
+	{:else if learning.length && !find.trim()}
+		<p class="none">{seat.band ? 'Nobody who plays this is free.' : 'Nobody trained is free.'}</p>
 	{/if}
 	{#if learning.length}
-		{@render group('learn', 'Free, still learning it', learning)}
+		{@render group('learn', 'Free, still learning', learning)}
 	{/if}
 	{#if !ready.length && !learning.length}
 		<p class="none">
