@@ -137,7 +137,7 @@ export function worshipPage(): PageMeta {
 				id: 'first',
 				type: 'steps',
 				variant: 'process',
-				title: 'From hello to the rota',
+				title: 'From hello to the team',
 				items: [
 					step({
 						title: 'Say hello',
@@ -152,12 +152,12 @@ export function worshipPage(): PageMeta {
 						text: 'Beside someone who knows the set, so you see how a service runs.'
 					}),
 					step({
-						title: 'Join the rota',
+						title: 'Get on the schedule',
 						text: 'You pick the Sundays you can do. You will not be asked for every one.'
 					})
 				],
 				...stepsExtras,
-				note: 'Four steps from your first message to the rota.'
+				note: 'Four steps from your first message to a place on the team.'
 			},
 			{
 				id: 'faq',

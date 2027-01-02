@@ -96,7 +96,7 @@
 </script>
 
 {#if frames.length}
-	<section class="fs pub-on-stage" id={block.id} aria-labelledby={headId}>
+	<section class="fs pub-on-stage" id={block.id} aria-labelledby={headId} data-ground="stage">
 		<div class="top">
 			{#if block.eyebrow}<p class="eyebrow">{block.eyebrow}</p>{/if}
 			<h2 class="pub-display-2" id={headId}>{block.title}</h2>

@@ -191,7 +191,7 @@ export function avPage(): PageMeta {
 				datesTitle: 'Sundays you could shadow',
 				count: 4,
 				emptyText:
-					'The next dates are not on the rota yet. Send the form and a leader will find a Sunday that suits you.',
+					'The next dates are not set yet. Send the form and a leader will find a Sunday that suits you.',
 				button: { label: 'Any Sunday works too', href: tryHref },
 				pathTitle: 'Then your path',
 				path: [
@@ -227,15 +227,15 @@ export function avPage(): PageMeta {
 				items: [
 					{
 						title: 'Real skills on real gear',
-						text: 'Sound, live camera, streaming and slides, on the same kind of kit theatres use.'
+						text: 'Sound, live camera, streaming and slides, on the same kind of gear theaters use.'
 					},
 					{
 						title: 'Volunteer hours',
 						text: 'Every Sunday you serve is volunteer time. Need your hours written down for school or an award? Ask a leader.'
 					},
 					{
-						title: 'Something for a CV',
-						text: 'Running sound or a camera for a room full of people is a real thing to put on a CV or a college form.'
+						title: 'Something for your résumé',
+						text: 'Running sound or a camera for a room full of people is a real thing to put on a résumé or a college application.'
 					},
 					{
 						title: 'Steady under pressure',

@@ -1,6 +1,6 @@
 <script lang="ts">
 	// "What you get": what a volunteer takes away, written for teenagers and their parents (skills,
-	// service hours, something for a CV or a college form). Polish pass (2026-12-05, after Vanta's
+	// service hours, something for a résumé or a college application). Polish pass (2026-12-05, after Vanta's
 	// and Dropbox's benefits sections on Mobbin): one composition, not a bento of boxes. The first
 	// item is the lead, a dark panel with its title at statement size; the rest are a ruled list
 	// beside it (two columns from 1024px, one under it on phones), each a title and a sentence
