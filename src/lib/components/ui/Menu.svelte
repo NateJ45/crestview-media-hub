@@ -75,8 +75,9 @@
 	function place() {
 		if (!btn) return;
 		const r = btn.getBoundingClientRect();
-		const w = Math.max(r.width, 208);
-		// The open list's own height (CSS caps it at the window, and it scrolls past that).
+		const min = Math.max(r.width, 208);
+		// The open list's own size (CSS caps it at the window, and it scrolls past that).
+		const w = Math.max(min, list?.offsetWidth ?? 0);
 		const h = list?.offsetHeight || items.length * 48 + 12;
 		const edge = align === 'start' ? r.left : r.right - w;
 		const left = Math.min(Math.max(8, edge), window.innerWidth - w - 8);
@@ -89,7 +90,7 @@
 				: above >= 8
 					? above
 					: Math.max(8, window.innerHeight - 8 - h);
-		pos = { top, left, minWidth: w };
+		pos = { top, left, minWidth: min };
 		origin = `${top < r.top ? 'bottom' : 'top'} ${align === 'start' ? 'left' : 'right'}`;
 	}
 
@@ -356,7 +357,9 @@
 		background: var(--sf);
 		color: var(--ink);
 		box-shadow: var(--e-3);
-		max-width: calc(100vw - 16px);
+		/* As wide as its longest item wherever it stands, so `place` can line it up by its edge. */
+		width: max-content;
+		max-width: min(calc(100vw - 16px), 24rem);
 		max-height: calc(100dvh - var(--s-4));
 		overflow: auto;
 		overscroll-behavior: contain;
@@ -393,7 +396,7 @@
 		align-items: center;
 		width: 100%;
 		min-height: var(--btn-h-lg);
-		padding: 0 var(--s-4);
+		padding: var(--s-1h) var(--s-4);
 		border: 0;
 		border-radius: var(--r-sm);
 		background: transparent;
