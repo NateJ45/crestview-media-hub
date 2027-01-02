@@ -364,7 +364,7 @@ export const BADGES: readonly Badge[] = [
 	{
 		id: 'year-1',
 		name: 'A year on the team',
-		how: 'Be a year on from your first Sunday on the rota.',
+		how: 'Be a year on from your first Sunday on the schedule.',
 		tier: 'gold',
 		group: 'service',
 		glyph: 'calendar',

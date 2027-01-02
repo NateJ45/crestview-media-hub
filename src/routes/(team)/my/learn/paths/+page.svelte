@@ -45,7 +45,8 @@
 		type PathStep,
 		type StepDoor
 	} from '#lib/training-paths.js';
-	import { longDate } from '#lib/team.js';
+	import { LEVEL_WORDS, levelOf } from '#lib/person-edit.js';
+	import { dayDate } from '#lib/team.js';
 	import { plural } from '#lib/format.js';
 	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import type { PageProps } from './$types';
@@ -156,8 +157,8 @@
 		if (STEP_INFO[s.kind].who === 'coordinator' && day)
 			return {
 				href: `/my/schedule/${day}`,
-				label: `Open ${longDate(day)}`,
-				note: `You are down for ${path.label} that day.`
+				label: `Open ${dayDate(day)}`,
+				note: `You are on ${path.label} that day.`
 			};
 		return null;
 	}
@@ -448,8 +449,8 @@
 					<div class="pa-words">
 						<strong>{path.level === 'Trained' ? 'Trained' : stepsLeftWords(needs.left)}</strong>
 						<span class="pa-flex">
-							Your level on the rota:
-							<Badge tone={levelTone(path.level)}>{path.level || 'Not filled in yet'}</Badge>
+							How far along you are:
+							<Badge tone={levelTone(path.level)}>{LEVEL_WORDS[levelOf(path.level)]}</Badge>
 						</span>
 					</div>
 					<!-- Folded, the step itself is the next thing on the page. -->
