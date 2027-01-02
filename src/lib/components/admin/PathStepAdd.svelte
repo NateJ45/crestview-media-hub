@@ -83,9 +83,9 @@
 	}
 </script>
 
-{#snippet one(s: NewStep, label: string, sub: string)}
+{#snippet one(s: NewStep, label: string, line: string)}
 	<QuickRow {label}>
-		{#snippet sub()}{sub}{/snippet}
+		{#snippet sub()}{line}{/snippet}
 		<Button type="button" size="sm" variant="secondary" icon="plus" onclick={() => add(s)}>
 			Add<span class="visually-hidden">: {label}</span>
 		</Button>
