@@ -82,7 +82,7 @@
 	{/each}
 </nav>
 
-<div class="jobs">
+<div class="jobs" id={block.id}>
 	{#each jobDetails as j, i (j.key)}
 		{#if heads(i)}
 			<h2 class="team" id="team-{teamOf(j.key)}">{teamNames[teamOf(j.key)]}</h2>

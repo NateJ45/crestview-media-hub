@@ -273,7 +273,7 @@
 	const posterSizes = '(min-resolution: 2.5dppx) 67vw, 100vw';
 </script>
 
-<div class="film-wrap" bind:this={wrap}>
+<div class="film-wrap" id={block.id} bind:this={wrap}>
 	<section class="film" bind:this={root} aria-labelledby="{uid}-h">
 		<div class="media" bind:this={media} aria-hidden="true">
 			{#if still}

@@ -15,6 +15,7 @@
 <section
 	class="story {block.span ?? ''}"
 	class:big={!block.span}
+	id={block.id}
 	aria-labelledby={headId}
 	use:reveal={{ index: 0 }}
 >

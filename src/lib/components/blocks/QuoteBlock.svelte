@@ -6,7 +6,7 @@
 	let { block }: { block: QuoteBlock } = $props();
 </script>
 
-<figure class="quote {block.span ?? ''}" class:big={!block.span}>
+<figure class="quote {block.span ?? ''}" class:big={!block.span} id={block.id}>
 	<blockquote>
 		<p use:lineReveal={{ skip: !!block.span }}>{block.text}</p>
 	</blockquote>

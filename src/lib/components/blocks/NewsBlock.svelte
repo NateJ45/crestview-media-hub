@@ -9,7 +9,7 @@
 </script>
 
 <Card class={block.span ?? ''} title={block.title} pad="flush">
-	<ul class="ui-list">
+	<ul class="ui-list" id={block.id}>
 		{#each block.items as item (item.when)}
 			<li>
 				<div class="news">

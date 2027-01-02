@@ -21,7 +21,7 @@
 	const toneOf = (key: string) => (key === 'Traditional' ? 'svcT' : 'svcC');
 </script>
 
-<section class="hero" aria-labelledby="hero-h">
+<section class="hero" id={block.id} aria-labelledby="hero-h">
 	{#if photo}
 		<img
 			class="hero-img"
