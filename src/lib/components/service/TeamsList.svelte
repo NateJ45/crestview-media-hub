@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The Teams section of the service page's column: each team on the day, counted over every
-	// service, with what is still needed in words. A row goes to that team's card in the middle.
+	// service, with what is still needed in words. A row goes to that team's card in the middle: the
+	// first one that is short of somebody, where there is one.
 	import { neededWords, ofWords, type ServiceBlock } from '#lib/service-page.js';
 
 	let {
@@ -16,12 +17,9 @@
 		const by: Record<string, { label: string; filled: number; total: number; ids: string[] }> = {};
 		for (const b of services)
 			for (const c of b.cards) {
-				const t = (by[c.team] ??= {
-					label: c.label,
-					filled: 0,
-					total: 0,
-					ids: [`t-${b.id}-${c.team}`, `svc-${b.id}`]
-				});
+				const t = (by[c.team] ??= { label: c.label, filled: 0, total: 0, ids: [] });
+				if (!t.ids.length || (t.filled === t.total && c.filled < c.total))
+					t.ids = [`t-${b.id}-${c.team}`, `svc-${b.id}`];
 				t.filled += c.filled;
 				t.total += c.total;
 			}

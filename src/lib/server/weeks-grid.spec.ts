@@ -20,6 +20,7 @@ import { memoryD1 } from './d1-sqlite.testutil';
 import { saveHubSettings } from './hub-settings';
 import { seedRota } from './rota-seed.testutil';
 import { startServiceOrder, shareServiceOrder } from './service-orders';
+import { openJobsFor } from './slot-offers';
 import { leadOn, loadServicePage } from './service-page/index';
 import type { ServiceViewer } from './service-page/context';
 import { loadWeeks } from './weeks-grid';
@@ -201,6 +202,30 @@ describe('what a viewer may not see', () => {
 		const page = await loadServicePage(db, admin, '2026-12-06', TODAY);
 		expect(Object.keys(part!.seats)).toEqual(Object.keys((await page.lead)!.seats));
 		expect(await leadOn(db, admin, '2026-11-22', TODAY)).toBeNull();
+	});
+});
+
+describe('the places somebody may take themselves', () => {
+	it('are the ones My Schedule offers them, for the days shown', async () => {
+		const first = (fixture as Snapshot).people.map((p) => p.rota);
+		const offered = await Promise.all(first.map((rota) => openJobsFor(db, rota, TODAY)));
+		const who = first[offered.findIndex((jobs) => new Set(jobs.map((j) => j.date)).size > 1)];
+		const jobs = offered[first.indexOf(who)];
+		const wide = await loadWeeks(db, as(['volunteer'], who), all, TODAY);
+		expect(wide.offers).toEqual(jobs);
+		const day = jobs[0].date;
+		const one = await loadWeeks(db, as(['volunteer'], who), { from: day, to: day }, TODAY);
+		expect(one.offers).toEqual(jobs.filter((j) => j.date === day));
+		// Each is a gap of the grid: pressing that gap finds it.
+		for (const j of one.offers!) {
+			const s = on(one.dates, j.date).services.filter((x) => x.rowId === j.serviceId);
+			const seats = s.flatMap((x) => x.teams.flatMap((t) => t.seats));
+			expect(seats.find((x) => x.key === j.slot)?.mark).toBe('open');
+		}
+		// A guardian looking at their hub, and whoever fills both rotas anyway, is offered nothing.
+		const child = { ...as(['volunteer'], who), acting: true };
+		expect((await loadWeeks(db, child, all, TODAY)).offers).toEqual([]);
+		expect((await loadWeeks(db, as(['admin'], who), all, TODAY)).offers).toEqual([]);
 	});
 });
 

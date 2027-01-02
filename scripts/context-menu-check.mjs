@@ -400,7 +400,7 @@ try {
 		);
 		await page.keyboard.press('Escape');
 
-		// Public pages: an editor gets "Edit this page" on the page, never on a link.
+		// Public pages: an editor gets "Edit these words" on the page, never on a link.
 		await page.goto(`${base}/`, { waitUntil: 'load' });
 		const heading = page.locator('main h2').locator('visible=true').first();
 		await heading.waitFor({ timeout: 10000 });
@@ -412,8 +412,8 @@ try {
 			.waitFor({ timeout: 3000 })
 			.catch(() => {});
 		ok(
-			(await labels()).includes('Edit this page'),
-			'an editor gets "Edit this page" on a public page'
+			(await labels()).includes('Edit these words'),
+			'an editor gets "Edit these words" on a public page'
 		);
 		await page.keyboard.press('Escape');
 

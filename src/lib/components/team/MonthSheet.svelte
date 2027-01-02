@@ -3,7 +3,7 @@
 	import { Button, PageHeader } from '#lib/components/ui/index.js';
 	import type { RotaDay } from '#lib/full-rota.js';
 	import { servicePath } from '#lib/service-page.js';
-	import { monthGrid, type Mark } from '#lib/home/my-home.js';
+	import { monthGrid, type Mark } from '#lib/month-grid.js';
 	import { longDate } from '#lib/team.js';
 
 	let {

@@ -6,7 +6,7 @@
 	import { Button } from '#lib/components/ui/index.js';
 	import type { ServiceMusic } from '#lib/music.js';
 	import { servicePanel, type PanelContent } from '../service/service-panel.svelte.js';
-	import MusicEdit from './MusicEdit.svelte';
+	import type MusicEdit from './MusicEdit.svelte';
 	import MusicList from './MusicList.svelte';
 
 	let {
@@ -15,7 +15,7 @@
 		service,
 		words,
 		date,
-		manage = false,
+		manage = null,
 		editing = false
 	}: {
 		music: ServiceMusic;
@@ -25,8 +25,8 @@
 		/** "Contemporary, 9:00 am". */
 		words: string;
 		date: string;
-		/** May add music. */
-		manage?: boolean;
+		/** May add music: the form for it, which only a leader's page brings. */
+		manage?: typeof MusicEdit | null;
 		/** The order is open to change, so a song can take files. */
 		editing?: boolean;
 	} = $props();
@@ -49,13 +49,16 @@
 </script>
 
 {#snippet body()}
-	<MusicEdit
-		{date}
-		serviceId={service.serviceId}
-		service={service.service}
-		name={words}
-		files={music.whole}
-	/>
+	{#if manage}
+		{@const Edit = manage}
+		<Edit
+			{date}
+			serviceId={service.serviceId}
+			service={service.service}
+			name={words}
+			files={music.whole}
+		/>
+	{/if}
 {/snippet}
 
 {#if any || manage}

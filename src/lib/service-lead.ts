@@ -127,14 +127,17 @@ export function canStep(seat: Pick<LeadSeat, 'slot' | 'band'>, date: string): bo
 
 const isSunday = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00Z`).getUTCDay() === 0;
 
+/** What a changed number says: "One more needed.", "3 fewer needed." */
+export const stepWords = (by: number): string =>
+	`${Math.abs(by) === 1 ? 'One' : Math.abs(by)} ${by > 0 ? 'more' : 'fewer'} needed.`;
+
 /**
- * Whether one fewer is possible: some place is open, and for the band it is the last one, since its
- * places are numbered and a held one is never taken away.
+ * How low the number of places can go: a held one is never taken away. The band's are numbered and
+ * go from the last one down, so its number is that of the highest one held.
  */
-export function canStepDown(seats: readonly LeadSeat[]): boolean {
-	if (!seats.length) return false;
-	if (!seats[0].band) return seats.some((s) => !s.person);
-	return !seats.reduce((a, b) => (b.band!.seat > a.band!.seat ? b : a)).person;
+export function fewestOf(seats: readonly LeadSeat[]): number {
+	const held = seats.filter((s) => s.person);
+	return seats[0]?.band ? Math.max(0, ...held.map((s) => s.band!.seat)) : held.length;
 }
 
 /** One open place in the suggestion sheet: the seat and its words ("Camera, Contemporary"). */

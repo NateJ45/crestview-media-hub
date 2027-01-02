@@ -26,8 +26,6 @@
 	import { withCallTimes } from '#lib/your-day.js';
 	import type { YourPart } from '#lib/your-part.js';
 	import { Button, Segmented, Streamed, Tabs, ViewMenu } from '#lib/components/ui/index.js';
-	import AddFile from '#lib/components/service/AddFile.svelte';
-	import DayHistory from '#lib/components/service/DayHistory.svelte';
 	import ServiceHeader from '#lib/components/service/ServiceHeader.svelte';
 	import DeletedServices from '#lib/components/service/DeletedServices.svelte';
 	import EmptyDate from '#lib/components/service/EmptyDate.svelte';
@@ -41,7 +39,8 @@
 	import Section from '#lib/components/service/Section.svelte';
 	import ServiceLayout from '#lib/components/service/ServiceLayout.svelte';
 	import ShootsTab from '#lib/components/service/ShootsTab.svelte';
-	import PartPanel from '#lib/components/service/PartPanel.svelte';
+	import LatePart from '#lib/components/service/LatePart.svelte';
+	import { dayPanels, partPanel } from '#lib/components/service/late-parts.js';
 	import { chosenOpen, keepOpen } from '#lib/components/service/column-folds.svelte.js';
 	import { servicePanel } from '#lib/components/service/service-panel.svelte.js';
 	import type { PageProps } from './$types';
@@ -166,6 +165,11 @@
 	};
 	const addFile = () =>
 		servicePanel.show({ title: 'Add a file', subtitle: dayShort(data.date), body: fileBody });
+	// Once the page is idle, and only for the people who can open them.
+	$effect(() => {
+		if (data.header.you.length) partPanel.soon();
+		if (histories.length || data.files?.canAddFile) dayPanels.soon();
+	});
 
 	const done = () => servicePanel.close();
 	/** A panel whose code did not come: an old tab after a new version needs the page itself again. */
@@ -272,7 +276,11 @@
 </svelte:head>
 
 {#snippet partBody()}
-	{#key cant}<PartPanel {yours} {cant} />{/key}
+	<LatePart late={partPanel}>
+		{#snippet children(m)}
+			{#key cant}<m.default {yours} {cant} />{/key}
+		{/snippet}
+	</LatePart>
 {/snippet}
 <!-- The leaders' own panels are seldom opened, so their code comes when they are. -->
 {#snippet changeBody()}
@@ -334,7 +342,12 @@
 		/>
 	{/if}
 	{#if what !== 'order'}
-		{#key what}<DayHistory {date} {what} canUndo={!!data.mayMake} />{/key}
+		{@const of = what}
+		<LatePart late={dayPanels}>
+			{#snippet children(m)}
+				{#key of}<m.DayHistory {date} what={of} canUndo={!!data.mayMake} />{/key}
+			{/snippet}
+		</LatePart>
 	{:else if order}
 		{@render order()}
 	{/if}
@@ -343,11 +356,15 @@
 	{@render historyFrame()}
 {/snippet}
 {#snippet fileBody()}
-	<AddFile
-		date={data.date}
-		services={data.files?.fileServices ?? []}
-		ondone={() => servicePanel.close()}
-	/>
+	<LatePart late={dayPanels}>
+		{#snippet children(m)}
+			<m.AddFile
+				date={data.date}
+				services={data.files?.fileServices ?? []}
+				ondone={() => servicePanel.close()}
+			/>
+		{/snippet}
+	</LatePart>
 {/snippet}
 
 <div class="page-wrap">
@@ -472,6 +489,8 @@
 				people={data.people}
 				lead={data.lead}
 				date={data.date}
+				past={data.date < data.today}
+				offers={partNow?.open}
 				onpart={() => openPart()}
 				profiles={can(page.data.myRoles, 'rota.read')}
 			/>
@@ -495,6 +514,7 @@
 			bind:shown={orderShown}
 			{historyFrame}
 			part={data.order}
+			lead={data.orderLead}
 			date={data.date}
 			today={data.today}
 			mine={data.header.you.map((c) => c.service)}

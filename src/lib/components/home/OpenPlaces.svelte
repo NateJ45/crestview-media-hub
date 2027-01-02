@@ -2,12 +2,11 @@
 	// "Open to take": jobs nobody holds that the person is trained for, on days they are free
 	// (`openJobsFor`). "I'll do it" is the existing `take` action (the rota at once, nobody emailed)
 	// with Undo in the toast, which posts `giveBack`. Shown only when there are some.
-	import { postAction } from '#lib/forms/enhance.js';
-	import { toast } from '#lib/toast.svelte.js';
 	import { Button } from '#lib/components/ui/index.js';
 	import { serviceName } from '#lib/catalog.js';
 	import { dateTile, dayDate, withAmPm } from '#lib/team.js';
 	import type { OpenJob } from '#lib/server/slot-offers.js';
+	import { takeJob } from '#lib/take-job.js';
 	import HomeSection from './HomeSection.svelte';
 
 	let { jobs }: { jobs: OpenJob[] } = $props();
@@ -23,17 +22,7 @@
 	async function take(j: OpenJob) {
 		if (busy) return;
 		busy = keyOf(j);
-		const fields = { id: j.serviceId, slot: j.slot };
-		try {
-			await postAction('/my?/take', fields);
-			toast.show({
-				message: `Thank you! You're on ${j.job} on ${dayDate(j.date)}.`,
-				tone: 'ok',
-				undo: () => postAction('/my?/giveBack', fields)
-			});
-		} catch (e) {
-			toast.show({ message: (e as Error).message, tone: 'error' });
-		}
+		await takeJob(j);
 		busy = null;
 	}
 </script>

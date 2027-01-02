@@ -230,7 +230,4 @@ export function spotWords(name: string, s: SpotDetails): string {
 		.join('. ');
 }
 
-export const spotsListHref = '/my/shoots/spots';
-export const spotMapHref = (id: string, pick: string[] = []) =>
-	`/my/shoots/spots/${id}${pick.length ? `?spots=${pick.join(',')}` : ''}`;
-export const spotEditHref = (id: string) => `/admin/shoots/spots/${id}`;
+export { spotEditHref, spotMapHref, spotsListHref } from './spot-links.js';

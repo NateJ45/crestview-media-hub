@@ -6,8 +6,6 @@
 	// person answers Yes or No in For you). Every button posts to the board's own writes (`shoots-actions.ts`).
 	import { jobName } from '#lib/catalog.js';
 	import { Button, Field, Menu } from '#lib/components/ui/index.js';
-	import ShotChecklist from '#lib/components/shoots/ShotChecklist.svelte';
-	import ShootFields from '#lib/components/shoots/ShootFields.svelte';
 	import {
 		emptyShoot,
 		fieldsOf,
@@ -22,14 +20,22 @@
 	} from '#lib/service-shoots.js';
 	import { progressWords, shotProgress } from '#lib/shot-list.js';
 	import { dayShort } from '#lib/service-page.js';
-	import { spotMapHref } from '#lib/shot-spots.js';
+	import { spotMapHref } from '#lib/spot-links.js';
 	import { shortDate } from '#lib/team.js';
 	import { toast } from '#lib/toast.svelte.js';
+	import LatePart from './LatePart.svelte';
+	import { dayPanels, shotList } from './late-parts.js';
 	import { postLead } from './lead-post.js';
 	import PanelFoot from './PanelFoot.svelte';
 	import { servicePanel } from './service-panel.svelte.js';
 
 	let { shoots, date }: { shoots: ShootsPart; date: string } = $props();
+
+	const shots = (s: ServiceShoot) => (s.brief ? shotProgress(s.brief, s.ticks) : null);
+	$effect(() => {
+		if (shoots.canAdd || shoots.list.some((s) => s.edit)) dayPanels.soon();
+		if (shoots.list.some((s) => shots(s)?.total)) shotList.soon();
+	});
 
 	let values = $state<ShootValues>(emptyShoot());
 	let editing = $state<{ id: string; seen: string; was: ShootValues } | null>(null);
@@ -178,15 +184,19 @@
 						: 'The people with a spot on this shoot tick the shots off.'}
 				</p>
 			{/if}
-			<ShotChecklist
-				id={listShoot.id}
-				brief={listShoot.brief}
-				today={date === shoots.today}
-				job={me?.job ?? null}
-				ticks={listShoot.ticks}
-				canTick={!!me && shoots.canClaim}
-				label="Shot list for {listShoot.title}"
-			/>
+			<LatePart late={shotList}>
+				{#snippet children(m)}
+					<m.default
+						id={listShoot.id}
+						brief={listShoot.brief}
+						today={date === shoots.today}
+						job={me?.job ?? null}
+						ticks={listShoot.ticks}
+						canTick={!!me && shoots.canClaim}
+						label="Shot list for {listShoot.title}"
+					/>
+				{/snippet}
+			</LatePart>
 		</div>
 	{/if}
 {/snippet}
@@ -281,13 +291,17 @@
 
 {#snippet form()}
 	<form id="sv-shoot-form" class="form" onsubmit={save}>
-		<ShootFields
-			bind:values
-			isNew={!editing}
-			templates={shoots.templates}
-			idPrefix="sv-shoot-"
-			tight
-		/>
+		<LatePart late={dayPanels}>
+			{#snippet children(m)}
+				<m.ShootFields
+					bind:values
+					isNew={!editing}
+					templates={shoots.templates}
+					idPrefix="sv-shoot-"
+					tight
+				/>
+			{/snippet}
+		</LatePart>
 	</form>
 	<PanelFoot>
 		{#if problem}<p class="problem line" role="alert">{problem}</p>{/if}
@@ -301,6 +315,7 @@
 <div class="shoots">
 	{#each shoots.list as s (s.id)}
 		{@const need = crewNeeded(s)}
+		{@const list = shots(s)}
 		<article aria-labelledby="sh-{s.id}">
 			<header>
 				<h3 id="sh-{s.id}">
@@ -351,7 +366,7 @@
 					</dd>
 				</div>
 			</dl>
-			{#if s.brief && shotProgress(s.brief, s.ticks).total}
+			{#if list?.total}
 				<div class="list">
 					<Button
 						variant={mine(s) && date === shoots.today ? 'primary' : 'secondary'}
@@ -361,7 +376,7 @@
 					>
 						Shot list
 					</Button>
-					<span class="sub">{progressWords(shotProgress(s.brief, s.ticks))}</span>
+					<span class="sub">{progressWords(list)}</span>
 				</div>
 			{/if}
 			{#if shoots.canClaim && mine(s) && s.open}
