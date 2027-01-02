@@ -354,13 +354,16 @@ describe('two misses in a row, and it shows the moment', () => {
 		expect(catchUp(right, steps[second].expect)).toBe(right);
 	});
 
-	it.each(FOLLOW_PARTS.map((p) => p.id))('names one press that is right, all through "%s"', (id) => {
-		const script = buildScript(id);
-		let screen = startScreen(FOLLOW_PARTS.find((p) => p.id === id)!);
-		for (const c of changeSteps(script)) {
-			const press = pressFor(screen, script[c].expect);
-			screen = act(screen, press);
-			expect(matches(liveOf(screen), script[c].expect), `${id}, line ${c}`).toBe(true);
+	it.each(FOLLOW_PARTS.map((p) => p.id))(
+		'names one press that is right, all through "%s"',
+		(id) => {
+			const script = buildScript(id);
+			let screen = startScreen(FOLLOW_PARTS.find((p) => p.id === id)!);
+			for (const c of changeSteps(script)) {
+				const press = pressFor(screen, script[c].expect);
+				screen = act(screen, press);
+				expect(matches(liveOf(screen), script[c].expect), `${id}, line ${c}`).toBe(true);
+			}
 		}
-	});
+	);
 });
