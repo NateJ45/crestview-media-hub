@@ -1,6 +1,6 @@
 <script lang="ts">
-	// Practice (docs/REFERENCE.md "Practice", DESIGN.md "Practice drills" and "Trainers"): the
-	// practice screens and the drills on one shelf per job, with your own rounds beside them.
+	// Practice (docs/REFERENCE.md "Practice", DESIGN.md "Practice drills" and "Trainers"): a shelf a
+	// job with its practice screens and quick rounds, the job you are on next first.
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import PracticeHub from '#lib/components/practice/PracticeHub.svelte';
 	import Seo from '#lib/components/Seo.svelte';
@@ -13,5 +13,5 @@
 
 <div class="page-wrap page-col fill">
 	<AcademyHeader title="Practice" deep />
-	<PracticeHub results={data.results} />
+	<PracticeHub results={data.results} panels={data.panels} next={data.railSunday} />
 </div>
