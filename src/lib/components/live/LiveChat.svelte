@@ -73,6 +73,7 @@
 </script>
 
 {#if room && feed}
+	{@const crewRoom = room}
 	<span class="lchat">
 		<Button
 			variant="secondary"
@@ -104,7 +105,7 @@
 					{#snippet outline()}
 						<Skeleton variant="rows" lines={6} delay={0} label="Opening crew chat" />
 					{/snippet}
-					{#snippet children(m)}<m.default {room} shared={feed} embedded />{/snippet}
+					{#snippet children(m)}<m.default room={crewRoom} shared={feed} embedded />{/snippet}
 				</Streamed>
 			{/if}
 		</div>
