@@ -5,7 +5,6 @@
 import { jobName } from '#lib/catalog.js';
 import { serviceName } from '#lib/catalog.js';
 import { BAND_JOB_WORDS, isBandJob } from '#lib/band-jobs.js';
-import { asRead } from '#lib/editor/find-words.js';
 import { inlinePlain } from './inline';
 import { BLOCKS, type Field } from './registry';
 import type { Block, BlockType, PageMeta } from './types';
@@ -56,26 +55,6 @@ export function newBlockId(type: BlockType, taken: Iterable<string>): string {
 /** A new section of this type with today's empty fields. */
 export function emptyBlock(type: BlockType, taken: Iterable<string>): Block {
 	return { id: newBlockId(type, taken), type, ...emptyItem(BLOCKS[type].fields) } as Block;
-}
-
-/**
- * "Edit these words" on a live page, when the words are kept in an editor of their own (a job's, in
- * Job wording): that editor's address, else null. `meta` is the page as visitors read it.
- */
-export function wordsHome(meta: PageMeta, section: string, words: string): string | null {
-	const want = asRead(words);
-	const block = meta.blocks.find((b) => b.id === section);
-	if (!block || !want) return null;
-	for (const f of BLOCKS[block.type].fields) {
-		const list = (block as unknown as Record<string, unknown>)[f.name];
-		if (!f.home || !Array.isArray(list)) continue;
-		const kept = (f.of ?? []).filter((x) => x.elsewhere);
-		const item = (list as Record<string, unknown>[]).find((it) =>
-			kept.some((x) => asRead(String(it[x.name] ?? '')).includes(want))
-		);
-		if (item) return f.home.href + String(item[f.home.by]);
-	}
-	return null;
 }
 
 /** The list with item `i` moved by `by` places (unchanged at either end). */

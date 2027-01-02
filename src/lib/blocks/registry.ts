@@ -143,6 +143,9 @@ const jobItems = (label: string, of: Field[]): Field => ({
 const styled = (styles: readonly string[], f: Field): Field => ({ ...f, styles });
 const span = sel('span', 'How wide on the home page', SPANS, true);
 const fact = [t('title', 'Label'), long('text', 'Sentence')];
+/** The guide styles that can fold to one row, and every style that is a plain list with a heading. */
+const FOLDED_GUIDES = ['byJob', 'creative', 'general'];
+const LISTED_GUIDES = [...FOLDED_GUIDES, 'startHere', 'index'];
 
 export const BLOCKS: Record<BlockType, BlockSpec> = {
 	hero: {
@@ -246,7 +249,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			),
 			long('lede', 'Words under the heading'),
 			link('link', 'Link beside the heading', true),
-			t('timeNote', 'Said after the time it asks (tabs style only)'),
+			styled(['tabs'], t('timeNote', 'Said after the time it asks')),
 			jobItems('Jobs', [
 				sel('key', 'Job', JOB_KEYS),
 				t('name', 'Name'),
@@ -259,19 +262,25 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				kept(later(long('why', 'Why people do it (story style)', 'One or two sentences.'))),
 				kept(later(long('learn', 'What you learn (story style)', 'One or two sentences.'))),
 				later(
-					media(
-						'clip',
-						'Short clip over the picture',
-						'A video from Pictures with its release. Leave out to show the picture.'
+					styled(
+						['cards', 'story', 'carousel'],
+						media(
+							'clip',
+							'Short clip over the picture',
+							'A video from Pictures with its release. Leave out to show the picture.'
+						)
 					)
 				)
 			]),
 			later(
-				items(
-					'panels',
-					'Solid panels between the cards (fan style)',
-					[t('big', 'Big figure'), t('text', 'Short phrase')],
-					6
+				styled(
+					['fan'],
+					items(
+						'panels',
+						'Solid panels between the cards',
+						[t('big', 'Big figure'), t('text', 'Short phrase')],
+						6
+					)
 				)
 			),
 			span
@@ -438,17 +447,19 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			sel('team', 'Whose jobs the form offers', FORM_TEAMS, true),
 			t('title', 'Heading'),
 			long('lede', 'Words under the heading'),
-			items('items', 'Facts (home) or steps (page)', fact),
-			photo('photo', 'Picture (page)'),
-			t('formTitle', 'Form heading (page)'),
-			{
-				...media(
-					'backdrop',
-					'Picture or clip behind the closing form',
-					'Closing style only. Leave empty for a picture of church life; one without its release shows the plain panel.'
-				),
-				leaveOut: true
-			}
+			{ ...items('items', 'Facts', fact), labels: { page: 'Steps' } },
+			styled(['page'], photo('photo', 'Picture')),
+			styled(['page'], t('formTitle', 'Form heading')),
+			later(
+				styled(
+					['closing'],
+					media(
+						'backdrop',
+						'Picture or clip behind the form',
+						'Leave empty for a picture of church life; one without its release shows the plain panel.'
+					)
+				)
+			)
 		]
 	},
 	video: {
@@ -482,18 +493,26 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				'index'
 			]),
 			t('title', 'Heading'),
-			long('lede', 'Words under the heading'),
-			t('figure', 'Beside the heading (starters)'),
-			link('link', 'Link beside the heading', true),
+			styled(LISTED_GUIDES, long('lede', 'Words under the heading')),
+			styled(['starters'], t('figure', 'Beside the heading')),
+			styled(['starters', ...LISTED_GUIDES], link('link', 'Link beside the heading', true)),
 			later(
-				t(
-					'statement',
-					'Centred statement (flying cards style)',
-					'Holds in the middle of the screen, then fades as the video cards fly in. Empty = the usual words.'
+				styled(
+					['fly'],
+					t(
+						'statement',
+						'Centred statement',
+						'Holds in the middle of the screen, then fades as the video cards fly in. Empty shows the usual words.'
+					)
 				)
 			),
-			later(sel('fold', 'How it shows', GUIDE_FOLDS, true)),
-			later(photo('photo', 'Picture (row with its picture; empty = the usual one)')),
+			later(styled(FOLDED_GUIDES, sel('fold', 'How it shows', GUIDE_FOLDS, true))),
+			later(
+				styled(
+					FOLDED_GUIDES,
+					photo('photo', 'Picture, when it shows as a row with its picture (empty: the usual one)')
+				)
+			),
 			span
 		]
 	},
@@ -608,9 +627,10 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 					}),
 					later({
 						name: 'points',
-						label: 'What you get (cards style, up to 3 short lines)',
+						label: 'What you get (up to 3 short lines)',
 						kind: 'lines',
-						max: 3
+						max: 3,
+						styles: ['cards']
 					})
 				],
 				3
@@ -621,26 +641,27 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				[sel('screen', 'Which screen', HUB_SCREENS), t('caption', 'Caption')],
 				4
 			),
-			later(t('tourTitle', 'Heading over "Inside the app" (cards style)')),
+			later(styled(['cards'], t('tourTitle', 'Heading over "Inside the app"'))),
 			later(
-				items(
-					'tour',
-					'Inside the app (cards style, up to 6)',
-					[
-						sel('screen', 'Which screen', HUB_SCREENS),
-						t('title', 'Name'),
-						long('text', 'What it does')
-					],
-					6
+				styled(
+					['cards'],
+					items(
+						'tour',
+						'Inside the app (up to 6)',
+						[
+							sel('screen', 'Which screen', HUB_SCREENS),
+							t('title', 'Name'),
+							long('text', 'What it does')
+						],
+						6
+					)
 				)
 			),
 			t('note', 'Small note below'),
 			later(
-				items(
-					'photos',
-					'Pictures behind the cards (cards style, up to 3)',
-					[photo('photo', 'Picture')],
-					3
+				styled(
+					['cards'],
+					items('photos', 'Pictures behind the cards (up to 3)', [photo('photo', 'Picture')], 3)
 				)
 			)
 		]

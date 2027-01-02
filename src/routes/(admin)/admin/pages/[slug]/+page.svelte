@@ -9,6 +9,7 @@
 	// Publish (now or at a planned time) makes it what visitors see. Home can only be published
 	// by an admin.
 	import { onMount, tick, untrack } from 'svelte';
+	import { backLink } from '#lib/back-link.js';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { reloadPage } from '#lib/reload.js';
 	import {
@@ -370,7 +371,11 @@
 	title={label}
 	back={fromSite
 		? { href: `${data.info.path}${current ? `#${current.id}` : ''}`, label: 'Back to the page' }
-		: { href: '/admin/content?show=pages', label: 'All pages' }}
+		: backLink(
+				route.url,
+				{ href: '/admin/content?show=pages', label: 'All pages' },
+				'Back to your search'
+			)}
 	bar={{
 		state: dstate,
 		actions: acts,

@@ -14,10 +14,12 @@
 	import { dockFor } from '#lib/content/hub.js';
 	import { backHref, rememberHub } from './hub-return.js';
 	import {
+		editHref,
 		editSlugFor,
 		isFilmPage,
 		jobFromHref,
 		pagePath,
+		pickedWords,
 		shouldOpenTry,
 		sundayFromHref,
 		type TryJob

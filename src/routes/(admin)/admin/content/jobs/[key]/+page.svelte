@@ -138,7 +138,9 @@
 	back={backLink(
 		page.url,
 		{ href: '/admin/content?show=jobs', label: 'All jobs' },
-		'Back to the page'
+		page.url.searchParams.get('from')?.startsWith('/admin/content')
+			? 'Back to your search'
+			: 'Back to the page'
 	)}
 	bar={{
 		state: doc,

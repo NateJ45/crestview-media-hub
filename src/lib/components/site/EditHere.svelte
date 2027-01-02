@@ -22,9 +22,14 @@
 	/** Words the editor has highlighted on the page, and the section they are in. */
 	let picked = $state<{ words: string; section: string } | null>(null);
 
+	/** The closing is on screen: on a phone the pill would lie over its words, and it is not a section. */
+	let closing = $state(false);
+
 	let frame = 0;
 	function measure() {
 		frame = 0;
+		const foot = document.querySelector('footer.foot');
+		closing = !!foot && foot.getBoundingClientRect().top < innerHeight / 2;
 		const tops = ids.flatMap((id) => {
 			const el = document.getElementById(id);
 			return el ? [{ id, top: el.getBoundingClientRect().top }] : [];
@@ -56,6 +61,7 @@
 <!-- Pressing it must not clear the highlight before the link is followed. -->
 <a
 	class="here"
+	class:closing
 	href={picked ? editHref(slug, picked.section, picked.words) : editHref(slug, here)}
 	onpointerdown={(e) => picked && e.preventDefault()}
 >
@@ -99,9 +105,12 @@
 		outline-offset: 2px;
 	}
 	/* Beside the Dock there is no room: above it, and short. The name still says the section. */
-	@media (max-width: 1099.98px) {
+	@media (max-width: 1023.98px) {
 		.here {
 			bottom: var(--dock-clear);
+		}
+		.here.closing:not(:focus-visible) {
+			visibility: hidden;
 		}
 		.of {
 			position: absolute;

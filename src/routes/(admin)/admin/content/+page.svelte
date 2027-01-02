@@ -7,6 +7,7 @@
 	// toolbar row above the first group (the Show menu, search and a Status menu) narrows rows in place;
 	// what is in force shows as removable chips with Clear and a count. A row shows its one-line
 	// description only while searching, or in a view of its own. DESIGN.md "Lists and tables".
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { EmptyState, FilterBar, ViewMenu } from '#lib/components/ui/index.js';
@@ -24,6 +25,7 @@
 	import { viewParam } from '#lib/view-param.js';
 	import PagesView from '#lib/components/content/words/PagesView.svelte';
 	import WordGroups from '#lib/components/content/words/WordGroups.svelte';
+	import WordsOnPages from '#lib/components/content/words/WordsOnPages.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
@@ -34,7 +36,9 @@
 			!(page.data.myRoles ?? []).some((r: string) => r === 'coordinator' || r === 'admin')
 	);
 
-	let q = $state('');
+	// The search is in the address when an editor's back link returns to it.
+	let q = $state(untrack(() => page.url.searchParams.get('q') ?? ''));
+	let said = $state(0);
 	let status = $state<RowState | ''>('');
 
 	const sems: Record<string, string> = {
@@ -128,13 +132,15 @@
 		count={applied.length ? `${count} of ${total}` : undefined}
 	/>
 
+	{#if page.data.canEditPages && !status}<WordsOnPages {q} bind:count={said} />{/if}
+
 	{#if shown.length}
 		{#if show === 'pages' && data.pageOutlines}
 			<PagesView rows={shown[0].rows} outlines={data.pageOutlines} />
 		{:else}
 			<WordGroups groups={shown} searching={Boolean(q.trim())} detail={ofKind} {sems} />
 		{/if}
-	{:else}
+	{:else if !said}
 		<EmptyState title="Nothing matches" icon="search">
 			Try other words, or clear the filters to see everything you can change.
 		</EmptyState>

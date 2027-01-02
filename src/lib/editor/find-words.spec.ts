@@ -1,6 +1,6 @@
 // "Edit these words": what counts as the same words, and where they lead.
 import { describe, expect, it } from 'vitest';
-import { wordsHome } from '#lib/blocks/edit.js';
+import { findOnPages, wordsHome } from '#lib/blocks/find.js';
 import { editHref, pickedWords } from '#lib/components/site/helpers.js';
 import { defaultPage } from '#lib/content/pages/index.js';
 import { applyJobWording } from '#lib/job-wording.js';
@@ -41,6 +41,49 @@ describe('wordsHome', () => {
 	it("leaves the page's own words in the page editor", () => {
 		expect(wordsHome(av, deck.id, 'words that are on no job')).toBeNull();
 		expect(wordsHome(av, 'nowhere', sound!.text)).toBeNull();
+	});
+});
+
+describe('findOnPages', () => {
+	const pages = (['home', 'av', 'learn'] as const).map((slug) => ({
+		slug,
+		label: slug,
+		meta: defaultPage(slug)
+	}));
+	it('finds a phrase past its curly quotes and opens the editor on its field', () => {
+		const { hits } = findOnPages(pages, 'do i need experience');
+		expect(hits[0]).toMatchObject({ page: 'home', section: 'Questions' });
+		expect(hits[0].href).toBe('/admin/pages/home?section=questions&words=do+i+need+experience');
+	});
+	it('takes words in any order, and sends a job to its own editor once', () => {
+		const sound = defaultPage('av').blocks.find((b) => b.type === 'controlRoom')!;
+		const text = sound.type === 'controlRoom' ? sound.jobs[0].text : '';
+		const [one, two] = text.match(/[a-z]{6,}/g)!.slice(0, 2);
+		const { hits } = findOnPages(pages, `${two} ${one}`);
+		const jobs = hits.filter((h) => h.href.startsWith('/admin/content/jobs/'));
+		expect(jobs).toHaveLength(1);
+		expect(text.toLowerCase()).toContain(
+			new URLSearchParams(jobs[0].href.split('?')[1]).get('words')
+		);
+	});
+	it('says how many more there are, and waits for three letters', () => {
+		const { hits, more } = findOnPages(pages, 'the');
+		expect(hits).toHaveLength(8);
+		expect(more).toBeGreaterThan(0);
+		expect(findOnPages(pages, 'th').hits).toEqual([]);
+	});
+	it('cuts long words at a space, around what was typed', () => {
+		const long = `${'word '.repeat(60)}needle ${'word '.repeat(60)}`;
+		const meta = defaultPage('home');
+		const blocks = [
+			{ id: 'x', type: 'text', variant: 'tint', text: long } as (typeof meta.blocks)[0]
+		];
+		const { hits } = findOnPages(
+			[{ slug: 'home', label: 'Home', meta: { ...meta, blocks } }],
+			'needle'
+		);
+		expect(hits[0].text).toMatch(/^… word.* needle .*word …$/);
+		expect(hits[0].text.length).toBeLessThan(120);
 	});
 });
 
