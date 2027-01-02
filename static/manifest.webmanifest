@@ -2,7 +2,7 @@
 	"id": "/my",
 	"name": "Crestview Media & Worship",
 	"short_name": "Crestview",
-	"description": "Your Sundays, your checklist and your team rota.",
+	"description": "Your Sundays, your checklist and your team's schedule.",
 	"lang": "en-US",
 	"start_url": "/my",
 	"scope": "/",

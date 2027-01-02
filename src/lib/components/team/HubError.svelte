@@ -40,7 +40,7 @@
 						title: admin ? 'Not open to you' : 'For leaders only',
 						lede: admin
 							? 'This part of the hub is not open to your role.'
-							: 'This part of the hub is for the rota leaders.',
+							: 'This part of the hub is for the leaders who plan the schedule.',
 						body: `If you think you should have it, ask ${coordinatorList(page.data.coordinators)}.`
 					}
 			: page.status === 404

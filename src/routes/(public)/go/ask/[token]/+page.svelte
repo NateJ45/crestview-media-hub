@@ -40,7 +40,7 @@
 			? `Can you sing on ${data.day}?`
 			: `Can you cover ${data.job} on ${data.day}?`}
 		lede="Either answer is fine.{data.facts
-			? ' You are only on the rota if you say yes or a leader puts you on.'
+			? ' You are only on the schedule if you say yes or a leader puts you on.'
 			: ''}"
 	>
 		{#if form?.message}<p class="note-bad" role="alert">{form.message}</p>{/if}

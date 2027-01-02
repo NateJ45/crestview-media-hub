@@ -51,7 +51,7 @@
 					}
 				: {
 						title: 'For leaders only',
-						lede: 'This part of the hub is for the rota leaders.',
+						lede: 'This part of the hub is for the leaders who plan the schedule.',
 						body: `If you think you should have it, ask ${who}.`
 					}
 			: page.status === 404
