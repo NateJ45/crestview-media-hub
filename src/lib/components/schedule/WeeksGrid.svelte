@@ -9,6 +9,8 @@
 	// in the cells, one Sunday's two services fill the width, and the scroll stops at each date.
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { Button, EmptyState, Skeleton, StatusChip, StatusKey } from '#lib/components/ui/index.js';
+	import LeadWait from '#lib/components/service/LeadWait.svelte';
+	import { LeadReader } from '#lib/components/service/lead-reader.svelte.js';
 	import PersonPanel from '#lib/components/service/PersonPanel.svelte';
 	import PickPeople from '#lib/components/service/PickPeople.svelte';
 	import ServiceLayout from '#lib/components/service/ServiceLayout.svelte';
@@ -25,7 +27,6 @@
 		type WeekService,
 		type WeeksData
 	} from '#lib/many-weeks.js';
-	import type { LeadPart, LeadSeat } from '#lib/service-lead.js';
 	import {
 		dayTitle,
 		neededWords,
@@ -170,7 +171,8 @@
 			if (before === undefined) void open();
 			else if (s !== before) {
 				void refresh();
-				if (picked && servicePanel.open) void readLead(picked.date);
+				lead.stale();
+				if (picked && servicePanel.open) void lead.read();
 			}
 		});
 	});
@@ -184,35 +186,20 @@
 		job: string;
 		seats: PersonSeat[];
 	} | null>(null);
-	let lead = $state.raw<LeadPart | null>(null);
-	let leadPhase = $state<'loading' | 'ready' | 'failed'>('loading');
-	let leadTurn = 0;
+	const lead = new LeadReader();
 	const path = $derived(picked ? servicePath(picked.date) : '');
-
-	async function readLead(date: string) {
-		const mine = ++leadTurn;
-		try {
-			const l = await getJson<LeadPart | null>(`${servicePath(date)}/lead`);
-			if (mine !== leadTurn) return;
-			lead = l;
-			leadPhase = 'ready';
-		} catch {
-			if (mine === leadTurn && leadPhase === 'loading') leadPhase = 'failed';
-		}
-	}
-	const seatOf = (rowId: string, key: string): LeadSeat | null =>
-		lead?.seats[`${rowId}|${key}`] ?? null;
 	const first = (n: string) => n.trim().split(/\s+/)[0] ?? '';
 	const where = (d: string, s: WeekService) => `${dayDateIn(d, today)}, ${columnWords(s)}`;
 
 	let drew = false;
-	const done = () => servicePanel.close();
+	function done() {
+		lead.drop();
+		servicePanel.close();
+	}
 	onDestroy(() => drew && servicePanel.close());
 	function show(d: WeekDate, team: CardTeam, job: string, c: WeekCell, one?: PersonSeat) {
 		const seats = one ? [one] : [...c.open, ...c.optional];
 		picked = { date: d.date, service: c.service, team, job, seats };
-		lead = null;
-		leadPhase = 'loading';
 		drew = true;
 		const at = where(d.date, c.service);
 		servicePanel.show({
@@ -222,19 +209,19 @@
 				: `${at}, ${c.open.length ? neededWords(c.open.length) : 'optional'}`,
 			body: one ? personBody : pickBody
 		});
-		void readLead(d.date);
+		void lead.open(d.date);
 	}
 
 	/** Every open place of the job at once; one that someone said no to is handled by itself. */
 	const pickSeats = $derived.by(() => {
 		const p = picked;
 		if (!p) return [];
-		const all = p.seats.flatMap((s) => seatOf(p.service.rowId, s.key) ?? []);
+		const all = p.seats.flatMap((s) => lead.seat(p.service.rowId, s.key) ?? []);
 		const free = all.filter((s) => !s.person);
 		return free.length ? free : all.slice(0, 1);
 	});
 	const person = $derived(
-		picked?.seats.length === 1 ? seatOf(picked.service.rowId, picked.seats[0].key) : null
+		picked?.seats.length === 1 ? lead.seat(picked.service.rowId, picked.seats[0].key) : null
 	);
 	const also = $derived.by(() => {
 		const p = picked;
@@ -244,7 +231,7 @@
 			s.teams.flatMap((t) =>
 				t.seats
 					.filter((x) => {
-						const l = seatOf(s.rowId, x.key);
+						const l = lead.seat(s.rowId, x.key);
 						return l && l.key !== person?.key && l.person === held && x.mark !== 'open';
 					})
 					.map((x) => `${x.job}, ${columnWords(s)}`)
@@ -274,36 +261,18 @@
 	);
 </script>
 
-{#snippet waiting()}
-	{#if leadPhase === 'loading'}
-		<Skeleton variant="rows" lines={5} label="Getting the names" />
-	{:else if leadPhase === 'failed'}
-		<p role="alert">The names did not come. Check your connection, then try again.</p>
-		<Button
-			variant="secondary"
-			onclick={() => {
-				leadPhase = 'loading';
-				if (picked) void readLead(picked.date);
-			}}
-		>
-			Try again
-		</Button>
-	{:else}
-		<p>There is nothing to change here now.</p>
-	{/if}
-{/snippet}
 {#snippet pickBody()}
 	{#if pickSeats.length}
-		<PickPeople seats={pickSeats} all={lead?.seats} {path} ondone={done} />
+		<PickPeople seats={pickSeats} all={lead.part?.seats} {path} ondone={done} />
 	{:else}
-		{@render waiting()}
+		<LeadWait reader={lead} />
 	{/if}
 {/snippet}
 {#snippet changeBody()}
 	{#if person}
 		<PickPeople seats={[person]} {path} ondone={done} />
 	{:else}
-		{@render waiting()}
+		<LeadWait reader={lead} />
 	{/if}
 {/snippet}
 {#snippet personBody()}
@@ -313,7 +282,7 @@
 			name={first(person.saidNo) || picked.seats[0].name}
 			mark={picked.seats[0].mark}
 			cant={!!person.saidNo}
-			askedAt={lead?.cards[`${picked.service.rowId}|${picked.team}`]?.nudgedAt}
+			askedAt={lead.part?.cards[`${picked.service.rowId}|${picked.team}`]?.nudgedAt}
 			{also}
 			{path}
 			profile={profiles && !person.band && person.person
@@ -323,7 +292,7 @@
 			ondone={done}
 		/>
 	{:else}
-		{@render waiting()}
+		<LeadWait reader={lead} />
 	{/if}
 {/snippet}
 

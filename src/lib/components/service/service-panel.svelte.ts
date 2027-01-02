@@ -15,7 +15,8 @@ class ServicePanelState {
 	content = $state.raw<PanelContent | null>(null);
 	/** Where focus goes back to. */
 	opener: HTMLElement | null = null;
-	/** The card the opener was in: a save can take the button away, and the card is still there. */
+	/** The card (or `data-panel-back` row) the opener was in: a save can take the button away, and
+	 *  that is still there. */
 	private card: HTMLElement | null = null;
 	/** Goes up with every opening, so the panel starts at the top with a fresh body. */
 	turn = $state(0);
@@ -29,7 +30,7 @@ class ServicePanelState {
 		if (!this.open && at instanceof HTMLElement) {
 			// Opened by a single key with nothing in focus: there is nothing to go back to.
 			this.opener = at === document.body ? null : at;
-			this.card = at.closest('article');
+			this.card = at.closest<HTMLElement>('article, [data-panel-back]');
 		}
 		this.content = content;
 		this.turn++;
@@ -42,6 +43,11 @@ class ServicePanelState {
 	}
 	close() {
 		if (framePanels.open === 'service') framePanels.open = null;
+	}
+	/** The page's new data landed after a save had closed the panel. Where it took the opener away
+	 *  ("1 needed" is a name now), focus goes to its card, not to the top of the page. */
+	settle() {
+		if (!this.open && this.card && document.activeElement === document.body) this.giveBack();
 	}
 }
 
