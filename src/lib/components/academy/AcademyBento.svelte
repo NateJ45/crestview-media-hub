@@ -144,6 +144,11 @@
 	.next :global(.bento) {
 		height: 100%;
 	}
+	/* With something under it in the same column it takes what is left of the height. */
+	.next:not(:last-child) {
+		flex: 1;
+		height: auto;
+	}
 	.lead {
 		display: flex;
 		flex-direction: column;

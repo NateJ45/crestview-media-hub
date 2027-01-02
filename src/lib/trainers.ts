@@ -197,6 +197,10 @@ export const mayOpenTrainers = (roles: readonly AnyRole[] | undefined): boolean 
 export const trainerForJob = (job: string): Trainer | null =>
 	TRAINERS.find((t) => t.jobs.includes(job)) ?? null;
 
+/** A button that says what it does, for somebody who already holds the job: "Practice the desk". */
+export const practiceWords = (t: Trainer, job: string): string =>
+	job === 'camera' && t.id === 'stream' ? 'Practice camera shots' : `Practice the ${t.id}`;
+
 /** The Camera path starts the stream trainer at its shots part. */
 export const pathStartHref = (t: Trainer, job: string): string =>
 	t.id === 'stream' && job === 'camera' ? `${t.href}?mode=try&part=shots` : t.href;

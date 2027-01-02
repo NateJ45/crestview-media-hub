@@ -189,6 +189,9 @@ export interface AcademyJob {
 	level: string;
 	done: number;
 	total: number;
+	/** The next step's title and its place in the path; '' and 0 when every step is ticked. */
+	next: string;
+	at: number;
 	/** On the Training tab as learning or trained, or a step already ticked. */
 	mine: boolean;
 	guideHref: string | null;
@@ -234,6 +237,8 @@ export function jobsFrom(
 			level: p.level,
 			done: p.done,
 			total: p.total,
+			next: p.steps.find((s) => s.id === p.nextId)?.title ?? '',
+			at: p.steps.findIndex((s) => s.id === p.nextId) + 1,
 			mine: p.level === 'Training' || p.level === 'Trained' || p.done > 0,
 			guideHref: slugs.has(GUIDE_SECTION[p.job]) ? `/wiki/${GUIDE_SECTION[p.job]}` : null,
 			courses: coursesForJob(courses, p.job).map((c) => ({
@@ -243,6 +248,37 @@ export function jobsFrom(
 			}))
 		}))
 		.sort((a, b) => Number(b.mine) - Number(a.mine));
+}
+
+/** What a passed exam leads on to: one line, and the button that goes there. */
+export interface AfterPass {
+	line: string;
+	go: string;
+	href: string;
+}
+
+/**
+ * The next step of the learning path this course belongs to (a path they are on first, never one
+ * they are Trained on), else another course for the same job they have not passed, else null. Pure.
+ */
+export function afterPass(slug: string, jobs: readonly AcademyJob[]): AfterPass | null {
+	const on = jobs.filter((j) => j.courses.some((c) => c.slug === slug));
+	const open = on.filter((j) => j.level !== 'Trained' && j.next);
+	const step = open.find((j) => j.mine) ?? open[0];
+	if (step)
+		return {
+			line: `Next on ${step.mine ? 'your' : 'the'} ${step.label} path: ${step.next}`,
+			go: `Open step ${step.at} of ${step.total}`,
+			href: `/my/learn/paths?job=${step.job}`
+		};
+	const more = on.flatMap((j) => j.courses).find((c) => !c.passed && c.slug !== slug);
+	return more
+		? {
+				line: `Next course: ${more.title}`,
+				go: 'Open the course',
+				href: `/my/learn/c/${more.slug}`
+			}
+		: null;
 }
 
 /**

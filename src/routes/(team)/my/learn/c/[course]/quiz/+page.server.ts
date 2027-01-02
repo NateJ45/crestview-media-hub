@@ -2,7 +2,9 @@
 // the reasons come back only from the submit action, marked on the server and kept.
 import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
+import { can } from '#lib/capabilities.js';
 import { answersFrom, beingChecked, doneParam, lessonsToRead, publicQuiz } from '#lib/courses.js';
+import { academyJobs, afterPass, loadCourses } from '#lib/server/academy.js';
 import { requireAcademy, requireNotActing } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import {
@@ -89,6 +91,15 @@ export const actions: Actions = {
 				count
 			};
 		});
-		return { marked: r.marked, xp, asked, look };
+		// After a pass: the next step of their path, or the next course. Team members only, and never a
+		// reason for the result not to show.
+		const next =
+			r.marked.passed && locals.rota && can(locals.roles, 'team.enter')
+				? await loadCourses(env.DB, locals.roles, rota)
+						.then((c) => academyJobs(env.DB, locals.rota!, [], c.list))
+						.then((jobs) => afterPass(params.course, jobs))
+						.catch(() => null)
+				: null;
+		return { marked: r.marked, xp, asked, look, next };
 	}
 };

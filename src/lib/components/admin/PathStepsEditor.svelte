@@ -1,291 +1,243 @@
 <script lang="ts">
-	// The step list editor for one learning path: one row per step, one open at a time, with
-	// kind, wording and target fields, move up and down, remove, and an add row (20 steps at
-	// most). It edits the `steps` array in place; the page owns saving.
+	// The steps of one job's learning path, in order: a row says what to do and what it opens, and
+	// folds its form away (`courses/FoldItem`, as in the course editor). "Add a step" picks the thing
+	// itself and the words follow. It edits `steps` in place; the page owns saving, so opening a
+	// guide's words asks the page first (`onwords`).
 	import { tick } from 'svelte';
-	import { expand } from '#lib/motion.js';
-	import { Button, Card, Field } from '#lib/components/ui/index.js';
-	import { STEP_INFO, STEP_KINDS, type PathStep, type StepKind } from '#lib/training-paths.js';
+	import FoldItem from '#lib/components/courses/FoldItem.svelte';
+	import { Button, Card, EmptyState, Field, StatusChip } from '#lib/components/ui/index.js';
+	import { GAP_WORDS, stepGap, stepOpens, type NewStep, type PathCourse } from '#lib/path-edit.js';
+	import { toast } from '#lib/toast.svelte.js';
+	import { STEP_INFO, STEP_KINDS, signedOff, type PathStep } from '#lib/training-paths.js';
+	import type { LessonGuide } from '#lib/course-lessons.js';
+	import type { TrainingJob } from '#lib/admin-info.js';
+	import PathStepAdd from './PathStepAdd.svelte';
 
 	let {
 		steps = $bindable(),
+		job,
 		guides,
 		courses,
-		videos
+		videos,
+		wordsAt,
+		onwords
 	}: {
 		steps: PathStep[];
-		guides: { slug: string; title: string }[];
-		courses: { slug: string; title: string }[];
+		job: TrainingJob;
+		guides: LessonGuide[];
+		courses: PathCourse[];
 		videos: { href: string; title: string }[];
+		/** Where a guide's words are changed; null for somebody who may not change that one. */
+		wordsAt: (g: LessonGuide) => string | null;
+		/** Pressed on the way there: the page keeps what is not saved yet first. */
+		onwords: (e: MouseEvent, href: string) => void;
 	} = $props();
 
-	let addKind = $state<StepKind>('guide');
-	// One step open at a time.
-	let openId = $state('');
+	const MAX = 20;
+	let openStep = $state<Record<string, boolean>>({});
+	let adding = $state(false);
+	const guideOf = (s: PathStep) =>
+		s.kind === 'guide' ? guides.find((g) => g.slug === s.ref) : undefined;
+	/** A guide somebody can open, and the one the step has now. */
+	const guideChoices = (s: PathStep) => [
+		{ value: '', label: 'The guides for this job' },
+		...guides
+			.filter((g) => g.stand === 'live' || g.stand === 'changes' || g.slug === s.ref)
+			.map((g) => ({ value: g.slug, label: g.title })),
+		...(s.ref && !guides.some((g) => g.slug === s.ref)
+			? [{ value: s.ref, label: `${s.ref} (not there any more)` }]
+			: [])
+	];
+	const courseChoices = (s: PathStep) => [
+		{ value: '', label: 'Choose a course' },
+		...courses
+			.filter((c) => c.live || c.slug === s.ref)
+			.map((c) => ({ value: c.slug, label: c.title }))
+	];
 
-	const newId = (kind: StepKind) => `${kind}-${Math.random().toString(36).slice(2, 7)}`;
-	async function add() {
-		const id = newId(addKind);
-		steps.push({ id, kind: addKind, title: '', ref: '' });
-		openId = id;
-		await tick();
-		document.getElementById(`title-${id}`)?.focus();
+	function add(s: NewStep) {
+		const id = `${s.kind}-${Math.random().toString(36).slice(2, 7)}`;
+		steps.push({ id, kind: s.kind, title: s.title, ref: s.ref });
+		toast.show({
+			message: `${s.title} is step ${steps.length}.`,
+			tone: 'ok',
+			undo: () => {
+				const i = steps.findIndex((x) => x.id === id);
+				if (i >= 0) steps.splice(i, 1);
+			}
+		});
+		void tick().then(() =>
+			document.getElementById(`path-step-${id}`)?.scrollIntoView({ block: 'nearest' })
+		);
 	}
-	function removeStep(i: number) {
-		if (steps[i]?.id === openId) openId = '';
+	function takeOut(i: number) {
+		const gone = steps[i];
 		steps.splice(i, 1);
-	}
-	// What a closed row says about where the step points.
-	function refSummary(s: PathStep): string {
-		if (!s.ref) return '';
-		if (s.kind === 'guide') return guides.find((g) => g.slug === s.ref)?.title ?? s.ref;
-		if (s.kind === 'course') return courses.find((c) => c.slug === s.ref)?.title ?? s.ref;
-		if (s.kind === 'video') return 'Video link';
-		return '';
+		toast.show({
+			message: `Step ${i + 1} is out of the path. Ticks people have for it are kept.`,
+			tone: 'ok',
+			undo: () => void steps.splice(Math.min(i, steps.length), 0, gone)
+		});
 	}
 	function move(i: number, by: -1 | 1) {
 		const j = i + by;
 		if (j < 0 || j >= steps.length) return;
 		[steps[i], steps[j]] = [steps[j], steps[i]];
 	}
+	/** Another kind of step opens another sort of thing: what it opened before goes. */
+	function kindChanged(s: PathStep) {
+		s.ref = '';
+	}
 </script>
 
-<Card tour="path-edit-steps" title="Steps" figure={`${steps.length}`}>
-	<p class="adm-muted">Volunteers tick guides and videos; a leader signs off the Sunday steps.</p>
-	<ol class="edit-steps">
-		{#each steps as s, i (s.id)}
-			{@const open = openId === s.id}
-			{@const info = STEP_INFO[s.kind]}
-			{@const refText = refSummary(s)}
-			<li class="edit-step" class:open>
-				<button
-					type="button"
-					class="row"
-					aria-expanded={open}
-					aria-controls={`panel-${s.id}`}
-					onclick={() => (openId = open ? '' : s.id)}
-				>
-					<span class="n" aria-hidden="true">{i + 1}</span>
-					<span class="main">
-						<span class="line1">
-							<span class="kind">{info.label}</span>
-							{#if info.who === 'coordinator'}
-								<span class="who">Signed off by a leader</span>
+<Card tour="path-edit-steps" title="Steps" figure={steps.length || undefined}>
+	{#if steps.length}
+		<ol class="steps">
+			{#each steps as s, i (s.id)}
+				{@const gap = stepGap(s, guides, courses)}
+				{@const g = guideOf(s)}
+				{@const words = g ? wordsAt(g) : null}
+				<li id="path-step-{s.id}">
+					<FoldItem
+						n={i + 1}
+						title={s.title}
+						empty="Say what to do"
+						meta={stepOpens(s, guides, courses)}
+						noun="step"
+						bind:open={() => !!openStep[s.id], (v) => (openStep[s.id] = v)}
+						first={i === 0}
+						last={i === steps.length - 1}
+						onup={() => move(i, -1)}
+						ondown={() => move(i, 1)}
+						onremove={() => takeOut(i)}
+					>
+						{#snippet marks()}
+							{#if gap && !(gap === 'none' && s.kind === 'guide')}
+								<StatusChip
+									label={GAP_WORDS[gap]}
+									tone="neutral"
+									icon={gap === 'draft' ? 'edit' : 'alert'}
+									variant="text"
+								/>
 							{/if}
-							{#if refText}<span class="ref">{refText}</span>{/if}
-						</span>
-						<span class="ttl" class:muted={!s.title.trim()}>
-							<span class="visually-hidden">Step {i + 1}: </span>{s.title.trim() || 'Untitled step'}
-						</span>
-					</span>
-					<span class="act">{open ? 'Close' : 'Edit'}</span>
-				</button>
-				{#if open}
-					<div class="panel" id={`panel-${s.id}`} transition:expand>
-						<div class="fields">
+						{/snippet}
+						{#snippet action()}
+							{#if g && words}
+								<Button
+									size="sm"
+									variant="quiet"
+									icon="edit"
+									href={words}
+									onclick={(e: MouseEvent) => onwords(e, words)}
+								>
+									Edit the words<span class="visually-hidden">: {g.title}</span>
+								</Button>
+							{/if}
+						{/snippet}
+						<div class="form">
 							<Field
-								type="select"
-								id={`kind-${s.id}`}
-								label="Kind of step"
-								bind:value={s.kind}
-								options={STEP_KINDS.map((k) => ({ value: k, label: STEP_INFO[k].label }))}
+								id="title-{s.id}"
+								label="What to do"
+								bind:value={steps[i].title}
+								maxlength={120}
 							/>
-							<Field id={`title-${s.id}`} label="What to do" bind:value={s.title} maxlength={120} />
-							{#if s.kind === 'guide'}
+							<div class="pair">
 								<Field
 									type="select"
-									id={`ref-${s.id}`}
-									label="Which guide"
-									bind:value={s.ref}
-									options={[
-										{ value: '', label: 'Choose a guide' },
-										...guides.map((g) => ({ value: g.slug, label: g.title }))
-									]}
+									id="kind-{s.id}"
+									label="Kind of step"
+									bind:value={steps[i].kind}
+									onchange={() => kindChanged(steps[i])}
+									options={STEP_KINDS.map((k) => ({ value: k, label: STEP_INFO[k].label }))}
 								/>
-							{:else if s.kind === 'course'}
-								<Field
-									type="select"
-									id={`ref-${s.id}`}
-									label="Which course"
-									bind:value={s.ref}
-									options={[
-										{ value: '', label: 'Choose a course' },
-										...courses.map((c) => ({ value: c.slug, label: c.title }))
-									]}
-								/>
-							{:else if s.kind === 'video'}
-								<Field
-									id={`ref-${s.id}`}
-									label="Video address"
-									bind:value={s.ref}
-									list="videos"
-									placeholder="https://"
-									inputmode="url"
-								/>
+								{#if s.kind === 'guide'}
+									<Field
+										type="select"
+										id="ref-{s.id}"
+										label="What it opens"
+										bind:value={steps[i].ref}
+										options={guideChoices(s)}
+									/>
+								{:else if s.kind === 'course'}
+									<Field
+										type="select"
+										id="ref-{s.id}"
+										label="Which course"
+										bind:value={steps[i].ref}
+										options={courseChoices(s)}
+									/>
+								{:else if s.kind === 'video'}
+									<Field
+										id="ref-{s.id}"
+										label="The address of the video"
+										bind:value={steps[i].ref}
+										list="path-videos"
+										placeholder="https://"
+										inputmode="url"
+									/>
+								{/if}
+							</div>
+							{#if signedOff(s.kind)}
+								<p class="adm-muted">
+									A leader signs this one off in Team training. That makes them {s.kind === 'alone'
+										? 'Trained'
+										: 'Learning'}.
+								</p>
 							{/if}
 						</div>
-						<div class="tools">
-							<Button
-								type="button"
-								variant="secondary"
-								icon="arrow-up"
-								onclick={() => move(i, -1)}
-								disabled={i === 0}
-							>
-								Move up<span class="visually-hidden"> (step {i + 1})</span>
-							</Button>
-							<Button
-								type="button"
-								variant="secondary"
-								icon="arrow-down"
-								onclick={() => move(i, 1)}
-								disabled={i === steps.length - 1}
-							>
-								Move down<span class="visually-hidden"> (step {i + 1})</span>
-							</Button>
-							<Button type="button" variant="quiet" onclick={() => removeStep(i)}>
-								Remove<span class="visually-hidden"> step {i + 1}</span>
-							</Button>
-							<span class="grow"></span>
-							<Button type="button" variant="primary" onclick={() => (openId = '')}>Done</Button>
-						</div>
-					</div>
-				{/if}
-			</li>
-		{/each}
-	</ol>
-	<datalist id="videos">
-		{#each videos as v (v.href)}<option value={v.href}>{v.title}</option>{/each}
-	</datalist>
-	<div class="add">
-		<Field
-			type="select"
-			id="add-kind"
-			label="Add a step"
-			bind:value={addKind}
-			options={STEP_KINDS.map((k) => ({ value: k, label: STEP_INFO[k].label }))}
-		/>
-		<Button
-			type="button"
-			variant="secondary"
-			icon="plus"
-			onclick={add}
-			disabled={steps.length >= 20}
-		>
-			Add step
-		</Button>
-	</div>
+					</FoldItem>
+				</li>
+			{/each}
+		</ol>
+		<datalist id="path-videos">
+			{#each videos as v (v.href)}<option value={v.href}>{v.title}</option>{/each}
+		</datalist>
+		<div class="add">
+			<Button
+				type="button"
+				variant="secondary"
+				icon="plus"
+				onclick={() => (adding = true)}
+				disabled={steps.length >= MAX}
+			>
+				Add a step
+			</Button>
+		</div>
+	{:else}
+		<EmptyState title="No steps yet" icon="list">
+			A guide to read, a video, a course, then a Sunday beside somebody.
+			{#snippet action()}
+				<Button type="button" icon="plus" onclick={() => (adding = true)}>
+					Add the first step
+				</Button>
+			{/snippet}
+		</EmptyState>
+	{/if}
 </Card>
 
+<PathStepAdd bind:open={adding} {job} {steps} {guides} {courses} {videos} onadd={add} />
+
 <style>
-	.edit-steps {
+	.steps {
 		list-style: none;
-		margin: var(--s-3) 0 0;
+		margin: 0;
 		padding: 0;
 		display: grid;
 		gap: var(--s-2);
 	}
-	.edit-step {
-		border: 1px solid var(--ln);
-		border-radius: var(--r-lg);
+	li {
 		min-width: 0;
 	}
-	.edit-step.open {
-		background: var(--sf2);
-		border-left-width: 3px;
-	}
-	.row {
-		display: grid;
-		grid-template-columns: 2rem minmax(0, 1fr) auto;
-		align-items: center;
-		gap: var(--s-3);
-		width: 100%;
-		min-height: var(--row-list);
-		padding: var(--s-2) var(--s-3);
-		background: none;
-		border: 0;
-		border-radius: var(--r-lg);
-		color: inherit;
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-	}
-	.n {
-		font-weight: var(--w-bold);
-		color: var(--ink2);
-		text-align: center;
-	}
-	/* Every row is two lines: what kind and where it points, then what to do. */
-	.main {
-		display: grid;
-		gap: var(--s-h);
-		min-width: 0;
-	}
-	.line1 {
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: var(--s-1) var(--s-2);
-		font-size: var(--t-xs);
-		color: var(--ink2);
-	}
-	.who {
-		border: 1px solid var(--ln);
-		border-radius: var(--r-lg);
-		padding: 0 var(--s-2);
-	}
-	.ttl {
-		font-weight: var(--w-semi);
-		overflow-wrap: anywhere;
-	}
-	.ttl.muted {
-		color: var(--ink3);
-		font-weight: var(--w-regular);
-	}
-	.ref {
-		font-size: var(--t-xs);
-		color: var(--ink2);
-		overflow-wrap: anywhere;
-	}
-	.act {
-		font-size: var(--t-sm);
-		color: var(--ink2);
-		text-decoration: underline;
-	}
-	.panel {
-		padding: var(--s-3) var(--s-4) var(--s-4);
-		display: grid;
-		gap: var(--s-4);
-		border-top: 1px solid var(--ln);
-	}
-	.fields {
+	.form {
 		display: grid;
 		gap: var(--s-3);
 	}
-	.tools {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-2);
-	}
-	.grow {
-		flex: 1 1 0;
+	.pair {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+		gap: var(--s-3);
 	}
 	.add {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: end;
-		gap: var(--s-3);
-		margin-top: var(--s-4);
-	}
-	@media (min-width: 1024px) {
-		.fields {
-			grid-template-columns: 1fr 1fr;
-		}
-	}
-	@media (pointer: coarse) {
-		.row {
-			min-height: calc(var(--row-list) + 0.25rem);
-		}
+		margin-top: var(--s-3);
 	}
 </style>

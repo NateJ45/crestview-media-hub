@@ -60,6 +60,7 @@
 		{marked}
 		xp={form && 'xp' in form ? (form.xp ?? 0) : 0}
 		look={form && 'look' in form ? (form.look ?? []) : []}
+		next={form && 'next' in form ? (form.next ?? null) : null}
 		message={form && 'message' in form ? form.message : ''}
 		onagain={() => {
 			tried = true;
