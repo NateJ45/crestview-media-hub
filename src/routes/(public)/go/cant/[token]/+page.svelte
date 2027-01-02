@@ -36,7 +36,11 @@
 			: 'have'} it, with who could cover. {asked} Your job that day now shows as needed."
 	/>
 {:else if data.state !== 'ok'}
-	<GoNotice kind={data.state} current={data.state === 'gone' ? data.words : null} viewer={data.viewer} />
+	<GoNotice
+		kind={data.state}
+		current={data.state === 'gone' ? data.words : null}
+		viewer={data.viewer}
+	/>
 {:else}
 	{@const c = data.card}
 	<GoPage

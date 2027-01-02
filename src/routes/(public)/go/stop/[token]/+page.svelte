@@ -35,12 +35,7 @@
 	>
 		{#if problem}<p class="note-bad" role="alert">{problem}</p>{/if}
 		<form method="POST" action={stopped ? '?/start' : '?/stop'} use:busyEnhance={{ busy }}>
-			<Button
-				type="submit"
-				size="lg"
-				variant={stopped ? 'secondary' : 'primary'}
-				busy={saving}
-			>
+			<Button type="submit" size="lg" variant={stopped ? 'secondary' : 'primary'} busy={saving}>
 				{stopped ? `Start ${data.what} again` : `Stop ${data.what}`}
 			</Button>
 		</form>
