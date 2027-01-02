@@ -320,7 +320,7 @@
 					<dt>Email</dt>
 					<dd>
 						{#if canEdit}
-							<div class="reach">
+							<div class="line">
 								<QuickEdit
 									type="email"
 									value={data.person.email ?? ''}
@@ -468,7 +468,7 @@
 							options={data.paths.map((p) => ({ value: p.job, label: p.label }))}
 						/>
 					</div>
-					<p class="lvl">
+					<p class="line">
 						<JobCell
 							job={path.tone as 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video'}
 							name={path.label}
@@ -680,13 +680,7 @@
 		margin: 0;
 		overflow-wrap: anywhere;
 	}
-	.reach {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-2) var(--s-4);
-	}
-	.lvl {
+	.line {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-2) var(--s-3);
