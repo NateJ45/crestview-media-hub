@@ -288,7 +288,7 @@
 		<div class="send">
 			<Turnstile bind:this={check} bind:asking bind:stuck action="signup" eager={eagerCheck} />
 			<Button type="submit" size="lg" iconEnd="arrow-right" full busy={sending || checking}>
-				{checking && asking ? 'Tick the box above to send' : 'Send it'}
+				{checking && asking ? 'Check the box above to send' : 'Send it'}
 			</Button>
 			<p class="small">
 				We only use this to get in touch about joining a team. Nothing to sign, and no pressure to
@@ -378,7 +378,7 @@
 			<Turnstile bind:this={check} bind:asking bind:stuck action="signup" eager={eagerCheck} />
 			{#if !dock}
 				<Button type="submit" size="lg" iconEnd="arrow-right" full busy={sending || checking}>
-					{checking && asking ? 'Tick the box above to send' : 'Send it'}
+					{checking && asking ? 'Check the box above to send' : 'Send it'}
 				</Button>
 				<p class="small">
 					We only use this to get in touch about joining a team. Nothing to sign, and no pressure to

@@ -97,6 +97,7 @@ jobs:
           r() { node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"; }
           {
             echo "BETTER_AUTH_SECRET=$(r)"
+            echo "LINK_SECRET=$(r)"
             echo "NOTIFY_SECRET=$(r)"
             echo "ADMIN_EMAILS=pat@example.com"
             echo "ROTA_SEED=fixture"
