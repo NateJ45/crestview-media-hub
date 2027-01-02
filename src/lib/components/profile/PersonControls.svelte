@@ -385,6 +385,7 @@
 		gap: var(--s-3);
 		flex-basis: 100%;
 		min-width: 0;
+		scroll-margin-block: var(--s-4);
 	}
 	.acts {
 		display: flex;

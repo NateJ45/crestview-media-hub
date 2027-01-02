@@ -362,6 +362,10 @@
 	.panel {
 		gap: var(--s-5);
 	}
+	/* It scrolls itself into view as it opens: never flush with the panel's edge. */
+	.stop {
+		scroll-margin-block: var(--s-4);
+	}
 	p {
 		margin: 0;
 		color: var(--ink2);
