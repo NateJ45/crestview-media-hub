@@ -194,6 +194,7 @@
 		/* The buttons drop under the words, so the question keeps the row's width. */
 		.head {
 			flex-wrap: wrap;
+			column-gap: 0;
 			padding-inline-end: 0;
 		}
 		.row {
