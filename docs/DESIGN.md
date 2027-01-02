@@ -1812,6 +1812,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `ConfirmSheet`      | `bind:open`, `title`, `body?`, `rows?`, `confirmLabel`, `cancelLabel?`, `tone?`, `busy?`, `busyLabel?`, `onconfirm`, `oncancel?`                                                                                                                                                                                                                                                                                                                                                                                    |
 | `StatusChip`        | `state?` (a `state-*` key), `label?`, `tone?`, `icon?`, `variant? chip\|text\|dashed`, `detail?`                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `BulkBar`           | `count`, `noun`, `nouns?`, `actions: Action[]`, `onclear`, `total?`, `onselectall?`                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `WhoCan`            | `can` (a key of `WHO_CAN`), `team?`, `about?`, `names?`                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `Withheld`          | `dd?`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `ChipRow`           | `label`, `kind? filter\|views`, `wrap?`, `tour?`                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `Tabs`              | `items`, `current`, `label`, `stay?`, `phone? underline\|chips`                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -2212,6 +2213,32 @@ that emails people, removes something for good or needs two answers together kee
   view switch or a filter stays a `Segmented`. `off` shows a choice that could not be saved.
 - `label` names whose fact it is ("Jordan on Sound"); the row's own words are what people see.
 - One that asks something first (jobs still ahead) opens that question in its own row, never a second sheet.
+
+### Who can (`ui/WhoCan`, `writeToLeads`; 2027-01-02)
+
+A screen that shows something its reader may not change says so, says who can, by first name, and lets them
+write to those people from where they stand. One part and one list of words, for every page:
+
+> Only the AV team's leader can change who is on: **Morgan**. [Ask the leaders]
+
+- **The line:** `<WhoCan can="on" team="av" about="Camera, Sunday, January 10" />`, where the control would
+  have been. It draws nothing for somebody who may do it, and takes the names from the frame, so it needs no
+  `{#if}` and no data. Once per card or panel, never on every row of a list. `names={false}` where the
+  leaders are named right above it.
+- **Something that looks pressable** ("1 needed", a name in a schedule) opens the same answer on a press:
+  `writeToLeads({ can: 'on', team, about, from: e.currentTarget })` (`src/lib/write-leads.svelte.ts`).
+- **`can` is a key of `WHO_CAN`** (`src/lib/who-can.ts`): `on`, `people`, `myJobs`, `jobs`, `signOff`,
+  `signUps`, `service`, `order`, `guide`, `leads`. A new thing gets a line there (its words, its quick
+  first words, and `lead` or its capability), never a sentence of its own in a page. Who can is read from
+  the capability map, so the sentence cannot drift from the check.
+- **A team with no leader to name** says so and names the hub's admin to somebody who leads a team ("Jordan,
+  the hub's admin, can too."), and the note goes there, so no line is a dead end.
+- **`about`** is what is on screen in a few words, as a person would say it. The note starts with it.
+- **The note** (`frame/WriteLeads`, one sheet, over any page or panel; the first press puts it on the page, so
+  the frame does not carry it) says who can and who will read it before anything is typed. Quick words fill the field and never send. Most people's note goes to
+  their own "Ask the leaders" conversation; somebody who leads a team writes to the other leaders directly.
+  Where chat is not open to the reader, the line stands without a button.
+- `whoCanWords(team, can, page.data.whoLeads)` is the sentence alone, for a tooltip or a label.
 
 ### Bulk selection (`DataTable selectable`, `BulkBar`)
 
@@ -2740,7 +2767,9 @@ One layout for an order of service, for everyone (`service/order/`). It replaced
 - **Changing it** (`OrderEditor`): the same list with a grip and a menu on each row. A heading is a button that becomes a field where it stands (the pencil shows on hover, focus and touch). Nothing opens a second sheet.
 - **The ready row** (`ReadyRow`) is always last: a kind menu, one field ("Add an item, like 5:00 Welcome"), Add, and one line of help. A typed code turns into the kind at once; the length shows beside the field. It moves like any row, with "Back to the end" when it has.
 - **History** (`OrderHistory`): a list of changes in the panel, one sentence each, the order as it was behind a fold, and one `secondary` button. The version that is the order now has words in place of the button.
-- **Print** (`OrderPrint`): always black on white, a sheet a service.
+- **Print** (`OrderPrint`): always black on white, a sheet a service. Opened from the email
+  (`/go/order/<token>`) it is a sheet on the navy page (`go/PaperPage`): the page is outside the public
+  frame, so it brings its own paper, in the look's own card colour and ink.
 - **Could not be placed** (`WaitingLines`, leaders): the document's own words in a card beside the list from 720px of list width, above it when narrower. Each line has a grip, "Add" and "Leave out": the drag is never the only way.
 - **A newer document** (`NewerDocument`, leaders): a card over the list, one sentence a difference with "Use this" and "Keep ours", and "Use all" and "Keep ours" in its head. It always says the order has not been changed.
 - **Changed late** (`LateNote`): the warning tint with a clock and the words, what changed as a list, and one solid "Seen it" for a person on the service. Leaders see "Seen by 1 of 4" and the names. The lines themselves wear a "Changed late" chip. Never red, and never in the way of the list.
