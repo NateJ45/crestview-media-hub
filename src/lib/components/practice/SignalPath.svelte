@@ -1,6 +1,7 @@
 <script lang="ts">
 	// "Signal path": put the stages in order. Drag a stage (mouse or finger) or use its arrow
 	// buttons, then check. No clock. Learn mode shows what each stage does.
+	import { untrack } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import { Button, IconButton } from '../ui/index.js';
 	import {
@@ -23,9 +24,11 @@
 
 	let at = $state(0);
 	const path = $derived(PATHS[at % PATHS.length]);
-	let order = $state<Stage[]>([]);
+	const shuffled = () => startOrder(path, round * 31 + at + 11);
+	// The first list is there from the first paint: an effect does not run on the server.
+	let order = $state<Stage[]>(untrack(shuffled));
 	$effect.pre(() => {
-		order = startOrder(path, round * 31 + at + 11);
+		order = shuffled();
 	});
 	let marks = $state<boolean[] | null>(null);
 	let checks = 0;
