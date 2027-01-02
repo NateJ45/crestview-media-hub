@@ -18,6 +18,8 @@ export type TeamInfo = {
 	name: string;
 	/** One short line: what the team does. */
 	line: string;
+	/** The same in a few words, where a row has to fit a phone (the home hero). */
+	short: string;
 	icon: IconName;
 	/** The team's public page. */
 	path: string;
@@ -31,6 +33,7 @@ export const TEAM_INFO: Record<PublicTeam, TeamInfo> = {
 		id: 'av',
 		name: 'AV Team',
 		line: 'Sound, slides, the live stream and the cameras',
+		short: 'Sound, slides, stream, camera',
 		icon: 'jobs',
 		path: '/av',
 		tone: 'sound',
@@ -40,6 +43,7 @@ export const TEAM_INFO: Record<PublicTeam, TeamInfo> = {
 		id: 'creative',
 		name: 'Creative team',
 		line: 'Photos and short films of church life',
+		short: 'Photos and short films',
 		icon: 'camera',
 		path: '/creative',
 		tone: 'video',
@@ -49,6 +53,7 @@ export const TEAM_INFO: Record<PublicTeam, TeamInfo> = {
 		id: 'worship',
 		name: 'Worship',
 		line: 'Sing or play in the band, or join the choir',
+		short: 'The band and the choir',
 		icon: 'music',
 		path: '/worship',
 		tone: 'worship',
