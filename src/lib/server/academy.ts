@@ -84,6 +84,8 @@ export async function loadCourses(db: D1Database, roles: readonly AnyRole[], per
 		? {
 				slug: going.slug,
 				title: going.title,
+				/** The course's job, for its drawing (none: a course for everyone). */
+				tone: going.tone,
 				/** When it was last touched, so "Hop back in" can pick it or a guide, newest first. */
 				at: lastTouch(going.slug),
 				done: going.progress.done,

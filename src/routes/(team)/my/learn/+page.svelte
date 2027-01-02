@@ -14,6 +14,7 @@
 	import LearnSunday from '#lib/components/learning/LearnSunday.svelte';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { can } from '#lib/capabilities.js';
+	import { JOB_SKETCH } from '#lib/sketches.js';
 	import { mayOpenTrainers } from '#lib/trainers.js';
 	import type { PageProps } from './$types';
 
@@ -39,7 +40,7 @@
 		data.guide
 			? {
 					heading: 'Hop back in',
-					sem: 'guides',
+					art: 'book' as const,
 					facts: ['Guide'],
 					kicker: 'Guide',
 					title: data.guide.title,
@@ -56,13 +57,17 @@
 			: data.resume
 				? {
 						heading: 'Hop back in',
-						sem: 'courses',
+						art: !data.resume.nextTitle
+							? ('certificate' as const)
+							: data.resume.tone
+								? JOB_SKETCH[data.resume.tone]
+								: ('book' as const),
 						facts: data.resume.nextTitle
 							? [
 									`Lesson ${data.resume.done + 1} of ${data.resume.total}`,
 									...(data.resume.nextMinutes ? [`${data.resume.nextMinutes} min`] : [])
 								]
-							: ['Every lesson done', 'Final exam'],
+							: [],
 						kicker: data.resume.title,
 						title: data.resume.nextTitle ?? 'The final exam',
 						note: data.resume.nextSummary,
@@ -81,7 +86,7 @@
 				: data.step
 					? {
 							heading: 'Your next step',
-							sem: `job-${data.step.tone}`,
+							art: JOB_SKETCH[data.step.tone],
 							facts: [`Step ${data.step.done + 1} of ${data.step.total}`],
 							kicker: `${data.step.label} path`,
 							title: data.step.title,
@@ -100,7 +105,7 @@
 					: data.start
 						? {
 								heading: 'Your next step',
-								sem: 'courses',
+								art: 'map' as const,
 								facts: ['Course'],
 								kicker: 'First course',
 								title: data.start.title,
