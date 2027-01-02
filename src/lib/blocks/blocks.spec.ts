@@ -584,6 +584,8 @@ describe('public redesign, second schema stage', () => {
 		expect(ok({ ...perks, link: null })).toBe(true);
 		expect(ok({ ...perks, items: Array.from({ length: 7 }, () => perks.items[0]) })).toBe(false);
 		expect(ok({ ...perks, items: [{ title: 'Skills' }] })).toBe(false);
+		expect(ok({ ...perks, art: 'booth' })).toBe(true);
+		expect(ok({ ...perks, art: 'the moon' })).toBe(false);
 
 		const stage = {
 			id: 'l',
