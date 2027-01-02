@@ -393,7 +393,7 @@ const LEAD_PLACES: {
 }[] = [
 	{
 		id: 'people-av',
-		label: 'People and the roster',
+		label: 'People and scheduling',
 		href: '/my/team/people',
 		view: 'team=av&view=roster',
 		cap: 'rota.read',
@@ -401,7 +401,7 @@ const LEAD_PLACES: {
 	},
 	{
 		id: 'people-creative',
-		label: 'People and the rota',
+		label: 'People and scheduling',
 		href: '/my/team/people',
 		view: 'team=creative&view=roster',
 		cap: 'rota.read',

@@ -418,8 +418,12 @@
 		flex-wrap: wrap;
 		gap: var(--s-2);
 	}
-	/* Phone: the lead (view switch) and the Filter button share the first row, then search. */
+	/* Phone: the lead (view switch) and the Filter button share the first row, then search. The row
+	   of dropdowns is in the page until the script runs, so it is hidden here, not only in script. */
 	@media (max-width: 639.98px) {
+		.flt {
+			display: none;
+		}
 		.fbtn {
 			display: inline-flex;
 			order: 2;

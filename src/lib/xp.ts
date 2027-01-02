@@ -103,7 +103,7 @@ export const XP_SOURCES: Record<
 		points: 20,
 		icon: 'calendar',
 		hue: 'slate',
-		how: 'Each Sunday you were on the rota'
+		how: 'Each Sunday you were on the schedule'
 	},
 	shoot: {
 		label: 'Shoot uploaded',

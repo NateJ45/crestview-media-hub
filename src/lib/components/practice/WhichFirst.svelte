@@ -57,7 +57,7 @@
 <svelte:window onkeydown={key} />
 
 {#if !q}
-	<EmptyState title="No help cards to practise with yet" icon="help" />
+	<EmptyState title="No help cards to practice with yet" icon="help" />
 {:else}
 	<div class="which">
 		<div class="top">

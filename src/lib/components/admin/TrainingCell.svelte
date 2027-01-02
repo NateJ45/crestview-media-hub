@@ -68,7 +68,7 @@
 			     ("Learning") is in the name (WCAG 2.5.3). -->
 			<span class="visually-hidden">{label}: </span>
 			{#if level === 'none'}
-				<span class="visually-hidden">Not trained</span>
+				<span class="visually-hidden">Not yet</span>
 				<span aria-hidden="true"><TrainingChip {level} words="–" /></span>
 			{:else}
 				<TrainingChip {level} short />

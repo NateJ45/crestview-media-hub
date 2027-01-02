@@ -100,7 +100,7 @@
 			test: (r) => !!(EXTRA_ROLES.some((k) => r.extras[k]) || r.legacy.length)
 		},
 		{ key: 'waiting', label: 'Not signed in yet', test: (r) => !r.lastSignIn },
-		{ key: 'off', label: 'Not on the rota', test: (r) => !r.onRota },
+		{ key: 'off', label: 'Not on the schedule', test: (r) => !r.onRota },
 		{ key: 'emails', label: 'Emails off', test: (r) => heldOf(r).length > 0 }
 	];
 	const shown = $derived.by(() => {
@@ -403,7 +403,7 @@
 						hint={p.teams[t].floor
 							? `${p.teams[t].from.join('. ')}, so it stays at Member at least.`
 							: t === 'av' && !p.onRoster
-								? 'Only Roster people can lead AV.'
+								? 'Add them on People first, then they can lead AV.'
 								: undefined}
 					>
 						<AccessSelect
@@ -467,8 +467,8 @@
 					{:else}
 						<p class="adm-muted" role="status">
 							{first(p.name)} cannot sign in right now{view.reason === 'no-email'
-								? ': their Roster row has no email address.'
-								: ': they are not On rota, a leader or an admin, and have nothing that lets them in.'}
+								? ': there is no email address for them.'
+								: ': they are not on the schedule, a leader or an admin, and nothing else lets them in.'}
 						</p>
 					{/if}
 				{:else}
@@ -500,7 +500,7 @@
 
 <Sheet
 	bind:open={addOpen}
-	title="Add someone not on the rota"
+	title="Add someone who is not on the schedule"
 	subtitle="Pastors, other church staff, band members"
 	size="tall"
 	dirty={!!(addName.trim() || addEmail.trim())}

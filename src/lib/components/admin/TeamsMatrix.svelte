@@ -142,7 +142,7 @@
 				</Badge>
 				{#if chip.derivedFrom.length}
 					<span class="src">
-						Rota<span class="visually-hidden">: {chip.derivedFrom.join(' and ')}</span>
+						Schedule<span class="visually-hidden">: {chip.derivedFrom.join(' and ')}</span>
 					</span>
 				{/if}
 			</span>
