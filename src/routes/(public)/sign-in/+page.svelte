@@ -122,7 +122,7 @@
 		<div class="si-actions">
 			<Button type="submit" size="lg" iconEnd="arrow-right" busy={sending || checking}>
 				{checking && asking
-					? 'Tick the box above to send'
+					? 'Check the box above to send'
 					: sending || checking
 						? 'Sending…'
 						: 'Email me a code'}
