@@ -96,7 +96,7 @@
 			<ul>
 				{#if back || !quiet}
 					<li>
-						<a href={back ?? '/sign-in'}>
+						<a href={back ?? '/sign-in'} data-signin-twin>
 							<span>
 								<Icon name={back ? 'arrow-left' : 'user'} size={20} />{back
 									? 'Back to the hub'
