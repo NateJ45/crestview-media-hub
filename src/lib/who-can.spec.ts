@@ -56,15 +56,29 @@ describe('the sentence', () => {
 		expect(whoCanWords('creative', 'guide', w)).toBe(
 			'Only AV and Creative leaders and editors can change a guide. Casey and Jo lead the Creative team.'
 		);
-		// Creative's leaders cannot change the order, so they are not named as people to ask.
+		// Creative's leaders cannot change the order, so a team's that can are the ones to ask.
 		expect(whoCanWords('creative', 'order', w)).toBe(
-			'Only AV and Worship leaders and editors can change the order.'
+			'Only AV and Worship leaders and editors can change the order. Morgan leads the AV team.'
 		);
+		expect(writeTeam('creative', 'order', w)).toBe('av');
 		expect(whoCanWords('av', 'leads', w)).toBe(
 			"Only the hub's admin can choose who leads a team: Jordan."
 		);
 		expect(whoCanWords('av', 'leads', who({}))).toBe(
 			'Only a hub admin can choose who leads a team.'
+		);
+	});
+
+	it('names the admins where a team has no leader to name, to a reader who may hear them', () => {
+		const w = who({ av: ['Morgan'], admin: ['Jordan'] }, { write: 'direct', direct: ['admin'] });
+		expect(whoCanWords('creative', 'people', w)).toBe(
+			"Only a leader of the Creative team can add people or change their jobs. Jordan, the hub's admin, can too."
+		);
+		expect(writeTeam('creative', 'people', w)).toBe('admin');
+		expect(writeWords('creative', 'people', w)).toBe('Write to Jordan');
+		expect(mayWrite('creative', 'people', w)).toBe(true);
+		expect(whoCanWords('worship', 'service', { ...w, names: { admin: ['Jordan', 'Lee'] } })).toBe(
+			"Only leaders can add or change a service. Jordan and Lee, the hub's admins, can too."
 		);
 	});
 
@@ -111,7 +125,7 @@ describe('who it is said to, and how they can write', () => {
 		expect(mayWrite('av', 'on', { ...direct, direct: ['av'] })).toBe(true);
 		expect(mayWrite('av', 'on', { ...ask, write: null })).toBe(false);
 		expect(mayWrite('av', 'on', undefined)).toBe(false);
-		expect(writeTeam('av', 'leads')).toBe('admin');
+		expect(writeTeam('av', 'leads', ask)).toBe('admin');
 	});
 
 	it('starts the note with what it is about, and always leaves room to write', () => {
@@ -128,7 +142,7 @@ describe('the line on a page', () => {
 	beforeEach(() => {
 		shown.data = { myRoles: sam, whoLeads: who({ av: ['Morgan'] }) };
 	});
-	const html = (props: { can: WhoCanWhat; team?: string } = { can: 'on' }) =>
+	const html = (props: { can: WhoCanWhat; team?: string; names?: boolean } = { can: 'on' }) =>
 		render(WhoCan, { props }).body.replace(/<!--.*?-->/g, '');
 
 	it('says who can, with the button', () => {
@@ -142,6 +156,13 @@ describe('the line on a page', () => {
 		expect(html({ can: 'on', team: 'creative' })).toContain('Only a leader of the Creative team');
 		shown.data = {};
 		expect(html()).not.toContain('Only');
+	});
+
+	it('leaves the names out where they stand above it, and still writes to them', () => {
+		const line = html({ can: 'people', names: false });
+		expect(line).toContain('Only a leader of the AV team can add people or change their jobs.');
+		expect(line).not.toContain('Morgan');
+		expect(line).toContain(ASK_LABEL);
 	});
 
 	it('keeps the sentence and drops the button where chat is not open to them', () => {

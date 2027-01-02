@@ -22,15 +22,15 @@
 	} from '#lib/who-can.js';
 	import { writeLeads, type LeadNote } from '#lib/write-leads.svelte.js';
 
-	// Kept while the sheet slides away.
-	let note = $state.raw<LeadNote>({ can: 'on', team: 'av', about: '', from: null });
+	// Kept while the sheet slides away. Read, never copied in an effect: the sheet gives the field its
+	// first focus as it opens, so the field has to be there by then.
+	let kept: LeadNote = { can: 'on', team: 'av', about: '', from: null };
+	const note = $derived((kept = writeLeads.note ?? kept));
 	let words = $state('');
 	let problem = $state('');
 	let busy = $state(false);
-	$effect(() => {
-		if (!writeLeads.note) return;
-		note = writeLeads.note;
-		words = problem = '';
+	$effect.pre(() => {
+		if (writeLeads.note) words = problem = '';
 	});
 
 	const who = $derived(page.data.whoLeads);
@@ -64,7 +64,7 @@
 			const body = noteBody(note.about, words);
 			const to = await sendTo(
 				direct ? '/my/chat/dm?/lead' : '/my/chat/ask?/start',
-				direct ? { team: writeTeam(note.can, note.team), body } : { body },
+				direct ? { team: writeTeam(note.team, note.can, who), body } : { body },
 				'That did not send. Please try again.'
 			);
 			words = '';

@@ -143,7 +143,7 @@
 			<Switch label="Different people at each service" checked={team.each} disabled={saving} />
 		</form>
 	{/if}
-	<WhoCan can="people" team={team.id} />
+	<WhoCan can="people" team={team.id} names={!leaders.length} />
 </section>
 
 <style>

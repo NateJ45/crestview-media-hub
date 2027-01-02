@@ -88,7 +88,7 @@ describe('who is named to whom', () => {
 		});
 	});
 
-	it('somebody without the directory hears the AV leaders, who are on the public site', async () => {
+	it('somebody without the directory hears only the AV leaders, who are on the public site', async () => {
 		expect(await told(v('guest:1', ['guest', 'viewer']))).toEqual({ av: ['Morgan', 'Lee'] });
 		expect(await told(v('Sam', ['volunteer', 'av:member', 'acting']))).toEqual({
 			av: ['Morgan', 'Lee']
@@ -107,6 +107,12 @@ describe('who is named to whom', () => {
 		await lead('Casey Hill', 'creative');
 		await lead('casey@example.com', 'creative', 'Casey Fox');
 		expect((await told(sam)).creative).toEqual(['Casey Hill', 'Casey Fox']);
+	});
+
+	it('somebody taken off the Roster is no longer named', async () => {
+		await lead('Casey Hill', 'creative');
+		db.raw.prepare(`DELETE FROM people WHERE rota = 'Casey Hill'`).run();
+		expect((await told(sam)).creative).toEqual(['Casey']);
 	});
 
 	it('an error names nobody and never breaks the page', async () => {
@@ -152,7 +158,7 @@ describe('how they may write', () => {
 		const send = async (who: ChatViewer, role: string, team: string, body: string) => {
 			try {
 				const r = await dm.actions.lead({
-					locals: { user: { id: who.key }, person: { rota: who.rota }, role, roles: who.roles },
+					locals: { user: { id: who.key }, rota: who.rota, role, roles: who.roles },
 					url: new URL('https://hub.example/my/chat/dm'),
 					request: new Request('https://hub.example/my/chat/dm?/lead', {
 						method: 'POST',

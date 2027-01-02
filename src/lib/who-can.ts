@@ -122,16 +122,21 @@ export function teamInWords(team: string): string {
 	return /\bteam$/i.test(label) ? label : `${label} team`;
 }
 
-/** Whose names the sentence ends with: the one team's leaders, or the hub's admins. */
-const namesKey = (what: WhoCanWhat, team: string): string => {
-	const { teams } = holders(what, team);
-	return teams.length ? (teams.length === 1 ? teams[0] : team) : 'admin';
-};
+/**
+ * Whose names to say and who a note goes to: this team's leaders, else a team's that can. Where it has
+ * no leader to name, the hub's admins, who can too (told only to somebody who leads a team).
+ */
+function whom(team: string, what: WhoCanWhat, who: WhoLeads | null | undefined) {
+	const { teams, editors } = holders(what, team);
+	const own = teams.includes(team) ? team : (teams[0] ?? 'admin');
+	const key = !who?.names[own]?.length && who?.names.admin?.length ? 'admin' : own;
+	return { teams, editors, own, key, list: who?.names[key] ?? [] };
+}
 export const leadNames = (
 	team: string,
 	what: WhoCanWhat,
 	who: WhoLeads | null | undefined
-): readonly string[] => who?.names[namesKey(what, team)] ?? [];
+): readonly string[] => whom(team, what, who).list;
 
 /** The sentence in parts, so the names can stand out. `names` is '' when nobody can be named. */
 export function whoCanParts(
@@ -140,28 +145,28 @@ export function whoCanParts(
 	who: WhoLeads | null | undefined
 ): { says: string; names: string; after: string } {
 	const { does } = WHO_CAN[what];
-	const { teams, editors } = holders(what, team);
-	const list = leadNames(team, what, who);
+	const { teams, editors, own, key, list } = whom(team, what, who);
 	const names = namesInWords(list);
 	const many = list.length > 1;
+	// Nobody of its own to name, and the admins may be: "Jordan, the hub's admin, can too."
+	const help = `, the hub's ${many ? 'admins' : 'admin'}, can too.`;
 	if (teams.length > 1) {
 		const all = teams.length === LEAD_TEAMS.length;
 		const leaders = all
 			? 'leaders'
 			: `${namesInWords(teams.map((t) => TEAM_LABELS[t] ?? t))} leaders`;
 		const says = `Only ${leaders}${editors ? ' and editors' : ''} can ${does}.`;
-		if (!names || !teams.includes(team)) return { says, names: '', after: '' };
-		return { says, names, after: ` ${many ? 'lead' : 'leads'} the ${teamInWords(team)}.` };
+		if (!names) return { says, names, after: '' };
+		const lead = ` ${many ? 'lead' : 'leads'} the ${teamInWords(own)}.`;
+		return { says, names, after: key === own ? lead : help };
 	}
 	const [one] = teams;
 	const whose = one ? `the ${teamInWords(one)}'s` : "the hub's";
 	const word = one ? 'leader' : 'admin';
-	if (!names)
-		return {
-			says: `Only ${one ? `a leader of the ${teamInWords(one)}` : 'a hub admin'} can ${does}.`,
-			names,
-			after: ''
-		};
+	if (!names || key !== own) {
+		const says = `Only ${one ? `a leader of the ${teamInWords(one)}` : 'a hub admin'} can ${does}.`;
+		return { says, names, after: names ? help : '' };
+	}
 	return { says: `Only ${whose} ${word}${many ? 's' : ''} can ${does}:`, names, after: '.' };
 }
 
@@ -181,7 +186,7 @@ export function mayWrite(
 	what: WhoCanWhat,
 	who: WhoLeads | null | undefined
 ): boolean {
-	if (who?.write === 'direct') return who.direct.includes(namesKey(what, team));
+	if (who?.write === 'direct') return who.direct.includes(whom(team, what, who).key);
 	return who?.write === 'ask';
 }
 
@@ -197,7 +202,11 @@ export function writeWords(
 }
 
 /** The key `?/lead` takes: which leaders a direct note is for. */
-export const writeTeam = namesKey;
+export const writeTeam = (
+	team: string,
+	what: WhoCanWhat,
+	who: WhoLeads | null | undefined
+): string => whom(team, what, who).key;
 
 /** The message as it is posted: what it is about on a line of its own, then the person's words. */
 export const noteBody = (about: string, words: string): string =>

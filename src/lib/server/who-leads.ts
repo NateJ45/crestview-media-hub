@@ -49,19 +49,22 @@ async function readLeaders(db: D1Database, adminEmails: string | undefined): Pro
 		always = false
 	) => {
 		const p = (who.kind === 'rota' ? byRota : byEmail).get(key(who.subject));
-		const name = (p?.rota ?? who.name ?? (who.kind === 'rota' ? who.subject : '')).trim();
+		// A Roster name no longer on the Roster leads nothing, unless the public site still says so.
+		const typed = who.kind === 'email' ? who.name : always ? who.subject : '';
+		const name = (p?.rota ?? typed ?? '').trim();
 		const list = (out[team] ??= []);
 		if (!name || list.some((l) => key(l.name) === key(name))) return;
 		const reached = !!p?.email.trim() && (always || isEligible(p) || p.creativeRota || p.bandRota);
 		list.push({ name, chat: p && reached ? p.rota : null });
 	};
+	// AV's leaders are the Setup list, the one sign-in and the public site read (av-access.ts).
 	for (const rota of splitCoordinators(meta?.setup?.coordinators))
 		add('av', { kind: 'rota', subject: rota }, true);
-	for (const m of members) if (m.level === 'lead') add(m.team, m);
+	for (const m of members) if (m.level === 'lead' && m.team !== 'av') add(m.team, m);
 	for (const g of grants) {
 		const role = g.revokedAt ? null : teamRoleOf(g.role);
 		const held = role ? parseTeamRole(role) : null;
-		if (held?.level === 'lead') add(held.team, g);
+		if (held?.level === 'lead' && held.team !== 'av') add(held.team, g);
 	}
 	for (const email of parseEmails(adminEmails))
 		add('admin', { kind: 'email', subject: email }, true);
@@ -76,14 +79,12 @@ const leadsAny = (roles: readonly AnyRole[]) =>
 
 /** The teams (and `admin`) whose leaders this reader may be told by name. */
 function shownTo(roles: readonly AnyRole[]): Set<string> {
-	const acting = roles.includes(ACTING_ROLE);
+	const inside = can(roles, 'team.directory');
 	return new Set<string>([
 		'av',
-		...(can(roles, 'team.directory')
-			? activeTeamIds().filter((t) => isBuiltInTeam(t) && t !== 'youth')
-			: []),
+		...(inside ? activeTeamIds().filter((t) => isBuiltInTeam(t) && t !== 'youth') : []),
 		...shownAddedTeams(roles),
-		...(!acting && leadsAny(roles) ? ['admin'] : [])
+		...(!roles.includes(ACTING_ROLE) && leadsAny(roles) ? ['admin'] : [])
 	]);
 }
 

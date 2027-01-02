@@ -10,7 +10,8 @@
 	let {
 		can,
 		team = 'av',
-		about = ''
+		about = '',
+		names = true
 	}: {
 		/** The thing they may not do: a key of WHO_CAN (#lib/who-can.ts). */
 		can: WhoCanWhat;
@@ -18,10 +19,12 @@
 		team?: string;
 		/** What is on screen, in a few words: the note starts with it ("Camera, Sunday, January 10"). */
 		about?: string;
+		/** False where the team's leaders are named right above it. */
+		names?: boolean;
 	} = $props();
 
 	const who = $derived(page.data.whoLeads);
-	const says = $derived(whoCanParts(team, can, who));
+	const says = $derived(whoCanParts(team, can, names ? who : null));
 	const ready = () => void writeSheet().catch(() => {});
 </script>
 
