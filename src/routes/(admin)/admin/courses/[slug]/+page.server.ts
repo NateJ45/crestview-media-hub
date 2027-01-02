@@ -7,7 +7,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { withFrom } from '#lib/back-link.js';
 import { can } from '#lib/capabilities.js';
 import { COURSE_PROBLEM_WORDS, cleanCourseMeta } from '#lib/courses.js';
-import { pageOf } from '#lib/course-lessons.js';
+import { courseNeeds, pageOf } from '#lib/course-lessons.js';
 import {
 	COURSE_CONFLICT,
 	lessonGuides,
@@ -84,11 +84,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		},
 		meta,
 		/** What the saved course still needs before it can go live, in words; '' when nothing. */
-		needs: !m.ok
-			? COURSE_PROBLEM_WORDS[m.problem]
-			: m.meta.lessons.length
-				? ''
-				: 'It has no lessons yet.',
+		needs: m.ok ? courseNeeds(m.meta, doc.status === 'published') : COURSE_PROBLEM_WORDS[m.problem],
 		guides: pages.filter((g) => g.stand === 'live' || g.stand === 'changes' || mine.has(g.id)),
 		/** May they write a lesson's words (a guide in the course area)? */
 		mayWrite: canEditGuideIn(locals.roles, 'course')
@@ -145,6 +141,8 @@ export const actions: Actions = {
 		// Only a working copy that checks out goes live.
 		const meta = cleanCourseMeta(doc.meta);
 		if (!meta.ok) return fail(400, { message: COURSE_PROBLEM_WORDS[meta.problem] });
+		const needs = courseNeeds(meta.meta, doc.status === 'published');
+		if (needs) return fail(400, { message: `Saved, but not published. ${needs}` });
 		// Every lesson needs a page a volunteer can open. New ones go out with the course.
 		const out = await lessonsToPublish(env.DB, doc.slug, meta.meta.lessons);
 		if (!out.ok) return fail(400, { message: out.message });

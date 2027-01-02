@@ -286,8 +286,6 @@
 
 {#if form?.message && !form.ok}
 	<p class="adm-problem" role="alert" tabindex="-1" bind:this={problemEl}>{form.message}</p>
-{:else if data.needs && !data.doc.archived}
-	<p class="adm-muted">Not ready to publish yet. {data.needs}</p>
 {/if}
 
 <form id="course-form" method="POST" action="?/save" use:enhance={submit}>
@@ -399,7 +397,7 @@
 				</div>
 			{:else}
 				<p class="adm-muted">
-					No questions yet. Until there are some, nobody can pass this course.
+					No questions yet. It needs at least one, or nobody could pass this course.
 				</p>
 			{/if}
 			{#if rulesOpen && questions.length}
