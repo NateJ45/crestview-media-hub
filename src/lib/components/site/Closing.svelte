@@ -7,7 +7,6 @@
 	// motion, Save-Data or no script: no shrink, everything in place. Top band: who the team is and
 	// the quiet links (the team's way in, the church's site, and Privacy once that page is published). Bottom band: the wordmark,
 	// then Appearance and Text size. It repeats neither the Dock nor the Menu. DESIGN.md "Public shell".
-	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { footPose } from '#lib/blocks/footer.js';
 	import ThemeChoice from '#lib/components/ThemeChoice.svelte';
@@ -23,7 +22,10 @@
 
 	let foot = $state<HTMLElement>();
 
-	onMount(() => {
+	// The words drift into place as the foot comes up. Not under a page that asks one question: it is
+	// short, so its foot is already on screen, and the drift would leave the first links cut off.
+	$effect(() => {
+		if (quiet) return;
 		const el = foot;
 		const main = el?.parentElement?.querySelector<HTMLElement>(':scope > main');
 		if (!el || !main) return;
