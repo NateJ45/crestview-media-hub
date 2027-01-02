@@ -8,7 +8,8 @@
 	import { flip } from 'svelte/animate';
 	import Icon from '../Icon.svelte';
 	import { Badge, Button, Card, EmptyState, Menu, ViewMenu } from '../ui/index.js';
-	import { FEEDBACK_STATES, fixDoor, kindInfo, type FeedbackState } from '#lib/feedback.js';
+	import { FEEDBACK_STATES, kindInfo, type FeedbackState } from '#lib/feedback.js';
+	import { fixDoor } from '#lib/guide-fix.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { prefersReducedMotion, rise } from '#lib/motion.js';
 	import type { Feedback } from '#lib/server/feedback.js';
