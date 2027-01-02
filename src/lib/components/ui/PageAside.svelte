@@ -13,7 +13,8 @@
 	// too narrow to centre the text and still fit the aside, the text slides left first. "Centre"
 	// means the centre of the window, not of the panel: the panel sits right of the sidebar (and a
 	// guide's tree), so the page measures how far its own centre is from the window's (`--screen-shift`, `src/lib/screen-centre.ts`)
-	// and the left track takes that off. Without script the shift is 0 (centred in the panel).
+	// and the left track takes that off. Until the script has measured, `--screen-early` (app.css) is
+	// the frame's own share of it, so the text does not slide sideways when the page wakes.
 	// The snippet bits that only make sense in one state can use the global classes
 	// `pa-beside-only` and `pa-folded-only`.
 	// docs/DESIGN.md "Page aside".
@@ -26,7 +27,8 @@
 		label = 'About this page',
 		first = false,
 		compact = false,
-		measure
+		measure,
+		pair = false
 	}: {
 		children: Snippet;
 		aside: Snippet;
@@ -38,10 +40,20 @@
 		compact?: boolean;
 		/** A reading measure for the page beside the aside ("50rem"); omit for the full width. */
 		measure?: string;
+		/** With a `measure` and `compact`: the words and the aside sit next to each other, centred
+		 *  together, instead of the words in the middle and the aside at the panel's far edge. */
+		pair?: boolean;
 	} = $props();
 </script>
 
-<div class="pa" class:compact class:doc={!!measure} style:--pa-measure={measure} use:screenShift>
+<div
+	class="pa"
+	class:compact
+	class:pair
+	class:doc={!!measure}
+	style:--pa-measure={measure}
+	use:screenShift
+>
 	<div class="grid" class:first>
 		<div class="main">{@render children()}</div>
 		<aside class="side" aria-label={label}>
@@ -117,14 +129,14 @@
 	.doc {
 		--pa-left: clamp(
 			0px,
-			50% - var(--screen-shift, 0px) - var(--pa-measure) / 2 - var(--gutter),
+			50% - var(--screen-shift, var(--screen-early, 0px)) - var(--pa-measure) / 2 - var(--gutter),
 			100% - var(--pa-measure) - var(--aside-w, 20rem) - 2 * var(--gutter)
 		);
 	}
 	.doc.compact {
 		--pa-left: clamp(
 			0px,
-			50% - var(--screen-shift, 0px) - var(--pa-measure) / 2 - var(--gutter),
+			50% - var(--screen-shift, var(--screen-early, 0px)) - var(--pa-measure) / 2 - var(--gutter),
 			100% - var(--pa-measure) - var(--aside-w, 17rem) - 2 * var(--gutter)
 		);
 	}
@@ -162,6 +174,19 @@
 			grid-row: 1;
 			justify-self: end;
 			width: var(--aside-w, 17rem);
+		}
+	}
+	@container pa (min-width: 54rem) {
+		.compact.doc.pair .grid {
+			grid-template-columns: minmax(0, var(--pa-measure)) var(--aside-w, 17rem);
+			justify-content: center;
+			column-gap: var(--s-8);
+		}
+		.compact.doc.pair .main {
+			grid-column: 1;
+		}
+		.compact.doc.pair .side {
+			grid-column: 2;
 		}
 	}
 	/* Folded: an aside whose every block is beside-only has nothing to say, so no empty landmark. */

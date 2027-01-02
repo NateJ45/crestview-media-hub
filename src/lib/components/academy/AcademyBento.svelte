@@ -15,8 +15,14 @@
 		art: SketchName;
 		/** Short facts beside the button: "Lesson 2 of 5", "A leader signs this off". */
 		facts?: string[];
-		/** A course's steps in order (lessons, then the final exam): "This course". */
+		/** The way ahead in order: a course's lessons and its exam, or a job's steps. */
 		outline?: { title: string; minutes: number; state: 'done' | 'next' | 'todo' }[];
+		/** What the list is ("This course" when not said). */
+		outlineTitle?: string;
+		/** Something else they have on the go, as one quiet link under the button. */
+		also?: { text: string; href: string };
+		/** The note is the reason this comes first, so a phone never cuts it to one line. */
+		whole?: boolean;
 	}
 </script>
 
@@ -68,14 +74,14 @@
 		>
 			<div class="lead">
 				{#if lead}
-					<div class="art"><Sketch name={lead.art} size={120} /></div>
+					<div class="art"><Sketch name={lead.art} size={120} now /></div>
 					<div class="words">
 						<p class="title">{lead.title}</p>
-						{#if lead.note}<p class="sub">{lead.note}</p>{/if}
+						{#if lead.note}<p class="sub" class:whole={lead.whole}>{lead.note}</p>{/if}
 					</div>
 					{#if steps.length}
 						<div class="after">
-							<p class="after-head">This course</p>
+							<p class="after-head">{lead.outlineTitle ?? 'This course'}</p>
 							<ol class="after-list">
 								{#each steps as a, i (i)}
 									<li class="st-{a.state}" aria-current={a.state === 'next' ? 'step' : undefined}>
@@ -115,9 +121,12 @@
 								<p class="facts">{lead.facts.join(' · ')}</p>
 							{/if}
 						</div>
+						{#if lead.also}
+							<p class="also">Or carry on with <a href={lead.also.href}>{lead.also.text}</a></p>
+						{/if}
 					</div>
 				{:else}
-					<div class="art"><Sketch name="book" size={120} /></div>
+					<div class="art"><Sketch name="book" size={120} now /></div>
 					<p class="sub words">Nothing waiting for you. Browse a guide whenever you like.</p>
 					<div class="acts">
 						<Button href="/wiki" iconEnd="arrow-right">Read the guides</Button>
@@ -179,6 +188,11 @@
 			border-radius: var(--r-sm);
 			background: color-mix(in srgb, var(--sf) 70%, transparent);
 		}
+		/* As big as its panel allows: at 120px it stood lost in the middle of it. */
+		.art :global(img) {
+			width: clamp(7.5rem, 15vw, 11.5rem);
+			height: auto;
+		}
 	}
 	/* The home's one moment: the drawing is drawn in once, left to right, as the card arrives, and
 	   tips a little under the pointer. With reduced motion it is simply there. */
@@ -228,6 +242,18 @@
 		margin: 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
+	}
+	/* What else is on the go: one line, never a second button. */
+	.also {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.also a {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+		overflow-wrap: anywhere;
 	}
 	/* "Still to go": the course's later lessons, quiet, on the title's left edge. */
 	.after {
@@ -297,7 +323,7 @@
 			font-size: var(--t-xl);
 		}
 	}
-	/* Phone: one line of words, and the one button spans the foot of the card. */
+	/* Phone: two lines of words at most, and the one button spans the foot of the card. */
 	@media (max-width: 639.98px) {
 		/* On a phone the card is not stretched beside anything: the outline stays on the course page. */
 		.after {
@@ -311,9 +337,15 @@
 		.sub {
 			display: -webkit-box;
 			-webkit-box-orient: vertical;
-			-webkit-line-clamp: 1;
-			line-clamp: 1;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
 			overflow: hidden;
+		}
+		.sub.whole {
+			display: block;
+		}
+		.also {
+			text-align: center;
 		}
 		.acts {
 			flex-direction: column;

@@ -6,7 +6,7 @@
 	import PanicCards from '#lib/components/panic/PanicCards.svelte';
 	import PanicList from '#lib/components/panic/PanicList.svelte';
 	import StillStuck from '#lib/components/panic/StillStuck.svelte';
-	import { PageHeader } from '#lib/components/ui/index.js';
+	import { Button, PageHeader } from '#lib/components/ui/index.js';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
@@ -40,6 +40,10 @@
 
 <svelte:head><title>Something's wrong? · Crestview Media &amp; Worship</title></svelte:head>
 
+{#snippet change()}
+	<Button variant="secondary" icon="edit" href="/my/help?view=manage">Change the cards</Button>
+{/snippet}
+
 {#if data.manage}
 	<div class="page-wrap page-col">
 		<PanicList
@@ -52,9 +56,10 @@
 		<div class="panic-head" class:away={!!open}>
 			<PageHeader
 				title="Something's wrong?"
-				menu={data.canEditCards
+				phoneMenu={data.canEditCards
 					? [{ label: 'Change the cards', icon: 'edit', href: '/my/help?view=manage' }]
 					: undefined}
+				actions={data.canEditCards ? change : undefined}
 			/>
 		</div>
 		<section aria-labelledby="fix-now" class="stack" data-tour="help-fix">
@@ -64,6 +69,7 @@
 				{start}
 				foldOthers
 				dockOutcome
+				names
 				onselect={(slug) => (open = slug)}
 				walkHref={(slug) => `/my/help/walk/${encodeURIComponent(slug)}`}
 			/>

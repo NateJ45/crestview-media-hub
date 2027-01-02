@@ -2,9 +2,12 @@
 	// The next date the person is on, as the lead card of home (docs/REFERENCE.md "Home"): the date,
 	// the job, the service and time, when to be there, who else is on, and the two things they may
 	// want next: open that service's page, or say they can't make it (the leaders' form that already
-	// exists, never a new write). Only drawn for a date they said yes to. The one card that
-	// wears the branded band (DESIGN.md "The branded band").
+	// exists, never a new write). Only drawn for a date they said yes to. On the day itself
+	// "Something's wrong?" stands beside "Open this service": five minutes before a service nobody
+	// should have to look for it. The one card that wears the branded band (DESIGN.md "The branded band").
+	import StartHere from './StartHere.svelte';
 	import { BrandBand, Button } from '#lib/components/ui/index.js';
+	import type { HomeStart } from '#lib/home/home-cards.js';
 	import {
 		cardDate,
 		dateHref,
@@ -20,7 +23,9 @@
 		music = 0,
 		shoots = [],
 		oncant,
-		onemail
+		onemail,
+		help = false,
+		start = null
 	}: {
 		row: ComingRow;
 		/** How many charts, recordings and links are on it, when they sing or play that day. */
@@ -30,6 +35,10 @@
 		oncant?: (cardId: string) => void;
 		/** Opens "Email my leader" on this date. */
 		onemail?: (date: string) => void;
+		/** It is today and they may open the help cards: "Something's wrong?" is one press away. */
+		help?: boolean;
+		/** They are not trained on this job yet: its path, as one line ("Start here"). */
+		start?: HomeStart | null;
 	} = $props();
 	const uid = $props.id();
 </script>
@@ -51,8 +60,10 @@
 		{#if row.others.length}
 			<p class="others"><span class="k">On with you</span> {row.others.join(', ')}</p>
 		{/if}
+		{#if start}<StartHere {start} />{/if}
 		<div class="btns">
 			<Button href={dateHref(row.date)}>Open this service</Button>
+			{#if help}<Button variant="secondary" href="/my/help">Something's wrong?</Button>{/if}
 			{#if music}
 				<Button variant="secondary" href={musicAt(row.date)}>
 					Music, {music === 1 ? '1 file' : `${music} files`}

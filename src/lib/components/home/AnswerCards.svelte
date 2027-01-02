@@ -32,6 +32,8 @@
 	} from '#lib/home/my-home.js';
 	import { SvelteSet } from 'svelte/reactivity';
 	import HomeSection from './HomeSection.svelte';
+	import StartHere from './StartHere.svelte';
+	import type { HomeStart } from '#lib/home/home-cards.js';
 
 	let {
 		cards,
@@ -39,9 +41,16 @@
 		music = {},
 		shoots = new Map(),
 		oncant,
-		onemail
+		onemail,
+		helpOn = '',
+		start = null
 	}: {
+		/** They are not trained on a job of one of these dates yet: its path, on that date's card. */
+		start?: HomeStart | null;
 		cards: AnswerCard[];
+		/** Today, for somebody who may open the help cards: that date's card has "Something's wrong?",
+		 *  as the next date's card has (NextDate), answered or not. */
+		helpOn?: string;
 		/** How many charts, recordings and links are on a date this person sings or plays. */
 		music?: Record<string, number>;
 		/** The shoots this person has a spot on, by date. */
@@ -178,6 +187,7 @@
 		{/each}
 	</ul>
 	{#if part && c.when}<p class="when">{c.when}</p>{/if}
+	{#if start?.date === c.date.slice(0, 10) && (!part || c.av)}<StartHere {start} />{/if}
 	<div class="btns">
 		{#if canSplit}
 			<span class="first">
@@ -221,6 +231,8 @@
 			{#each cards as c (key(c))}
 				{@const parts = splitCard(c)}
 				{@const apart = parts.length > 1 && split.has(key(c))}
+				{@const mail = !!onemail && c.items.some((i) => i.kind !== 'cover')}
+				{@const help = !!helpOn && c.date.slice(0, 10) === helpOn}
 				<li class="card" transition:expand>
 					<h3 class="date">
 						{cardDate(c.date)}<span class="visually-hidden"> ({longDate(c.date)})</span>
@@ -238,10 +250,15 @@
 					{#each shoots.get(c.date) ?? [] as s (s.id)}
 						<a class="music" href={shootsAt(c.date)}>Shoot: {s.title}{s.sub ? `, ${s.sub}` : ''}</a>
 					{/each}
-					{#if onemail && c.items.some((i) => i.kind !== 'cover')}
-						<button type="button" class="music mail" onclick={() => onemail(c.date)}>
-							Email my leader<span class="visually-hidden"> about {longDate(c.date)}</span>
-						</button>
+					{#if mail || help}
+						<div class="ways">
+							{#if help}<a class="music" href="/my/help">Something's wrong?</a>{/if}
+							{#if mail}
+								<button type="button" class="music mail" onclick={() => onemail?.(c.date)}>
+									Email my leader<span class="visually-hidden"> about {longDate(c.date)}</span>
+								</button>
+							{/if}
+						</div>
 					{/if}
 					{#if apart}
 						<ul class="parts">
@@ -327,8 +344,12 @@
 		font-size: var(--t-sm);
 		color: var(--acc);
 	}
+	.ways {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 var(--s-5);
+	}
 	.mail {
-		align-self: flex-start;
 		padding: 0;
 		border: 0;
 		background: none;

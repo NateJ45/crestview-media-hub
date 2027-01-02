@@ -7,6 +7,7 @@
 	// a Sheet listing every job as a row (icon tile, name, words, meter), the current one ticked.
 	import Icon from '../Icon.svelte';
 	import { JobCell, ListRow, Sheet, SegMeter } from '../ui/index.js';
+	import { plural } from '#lib/format.js';
 
 	type Job = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	let {
@@ -29,10 +30,11 @@
 	let sheet = $state(false);
 	let from = $state<HTMLElement | null>(null);
 	const current = $derived(paths.find((p) => p.job === value) ?? paths[0]);
-	// Trained on the rota: the path is finished with, so no step count to contradict it.
+	// Trained on the rota: the path is finished with, so no step count to contradict it. Not begun:
+	// how long it is, never a zero.
 	const trained = (p: { level?: string }) => p.level === 'Trained';
 	const steps = (p: { done: number; total: number; level?: string }) =>
-		trained(p) ? 'Trained' : `${p.done} of ${p.total} steps`;
+		trained(p) ? 'Trained' : p.done ? `${p.done} of ${p.total} steps` : plural(p.total, 'step');
 </script>
 
 {#if compact}
@@ -110,7 +112,7 @@
 							thin
 						/>
 					{/if}
-					<span class="words">{trained(p) ? 'Trained' : `${p.done} of ${p.total}`}</span>
+					<span class="words">{steps(p)}</span>
 				</span>
 			</button>
 		{/each}

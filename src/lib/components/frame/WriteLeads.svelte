@@ -24,7 +24,7 @@
 
 	// Kept while the sheet slides away. Read, never copied in an effect: the sheet gives the field its
 	// first focus as it opens, so the field has to be there by then.
-	let kept: LeadNote = { can: 'on', team: 'av', about: '', from: null };
+	let kept: LeadNote = { can: 'on', team: 'av', about: '', link: '', from: null };
 	const note = $derived((kept = writeLeads.note ?? kept));
 	let words = $state('');
 	let problem = $state('');
@@ -41,7 +41,8 @@
 	const title = $derived(
 		!open ? 'Who can change this' : direct ? `Write to ${names}` : 'Ask the leaders'
 	);
-	const room = $derived(MAX_BODY - noteBody(note.about, '').length);
+	const link = $derived(note.link && page.url.origin + note.link);
+	const room = $derived(MAX_BODY - noteBody(note.about, '', link).length);
 
 	const starts = $derived<readonly string[]>(WHO_CAN[note.can].starts);
 	const start = $derived(starts.find((s) => words.startsWith(s)) ?? '');
@@ -62,7 +63,7 @@
 		if (problem) return void document.getElementById('lead-note')?.focus();
 		busy = true;
 		try {
-			const body = noteBody(note.about, words);
+			const body = noteBody(note.about, words, link);
 			const to = await sendTo(
 				direct ? '/my/chat/dm?/lead' : '/my/chat/ask?/start',
 				direct ? { team: writeTeam(note.team, note.can, who), body } : { body },

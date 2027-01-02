@@ -16,6 +16,7 @@
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { can } from '#lib/capabilities.js';
 	import { JOB_SKETCH } from '#lib/sketches.js';
+	import { dayDate } from '#lib/team.js';
 	import { mayOpenTrainers } from '#lib/trainers.js';
 	import type { PageProps } from './$types';
 
@@ -34,88 +35,127 @@
 	const assignedLeft = $derived(assignedOpen ? `${assignedOpen} to do` : 'All done');
 	const stepHref = $derived(data.step ? `/my/learn/paths?job=${data.step.job}` : '');
 
-	// The one thing to do next: the guide or course on the go, else your next path step, else a
-	// course you have not begun. The title is the NEXT THING (the lesson or step) and the caption
-	// names its course or job. A bar shows only once something is done, always with its words.
-	const lead = $derived(
-		data.guide
-			? {
-					heading: 'Hop back in',
-					art: 'book' as const,
-					facts: ['Guide'],
-					kicker: 'Guide',
-					title: data.guide.title,
-					note: 'Pick up where you left off',
-					bar: {
-						value: data.guide.percent,
-						max: 100,
-						label: 'Read so far',
-						count: `${data.guide.percent}% read`
-					},
-					href: `/wiki/${data.guide.slug}`,
-					action: 'Pick up'
-				}
+	// "Where do I start?" (a first-time tester, 2027-01-01): down for a job before they are trained
+	// on it, somebody sees that job's whole path first, with the day it is for. What they already
+	// have on the go waits one line below, unless it IS the step they are on.
+	const start = $derived.by(() => {
+		const s = data.step;
+		if (!s?.on || (s.ref && (s.ref === data.guide?.slug || s.ref === data.resume?.slug)))
+			return null;
+		const other = data.guide
+			? { text: data.guide.title, href: `/wiki/${data.guide.slug}` }
 			: data.resume
+				? { text: data.resume.title, href: data.resume.href }
+				: undefined;
+		return {
+			heading: 'Start here',
+			kicker: s.label,
+			art: JOB_SKETCH[s.tone],
+			title: s.title,
+			note: `You are on ${s.label} on ${dayDate(s.on)}. ${s.done ? 'These are the steps that get you ready.' : `These ${s.total} steps get you ready.`}`,
+			facts: [`Step ${s.done + 1} of ${s.total}`],
+			outline: s.outline.map((o) => ({ ...o, minutes: 0 })),
+			outlineTitle: `Learning ${s.label}`,
+			bar: s.done
+				? {
+						value: s.done,
+						max: s.total,
+						label: `${s.label} path`,
+						count: `${s.done} of ${s.total} steps done`
+					}
+				: null,
+			href: stepHref,
+			action: s.done ? 'Carry on' : 'Start',
+			also: other,
+			whole: true
+		};
+	});
+
+	// The one thing to do next: the job to start on (above), else the guide or course on the go,
+	// else your next path step, else a course you have not begun. The title is the NEXT THING (the
+	// lesson or step) and the caption names its course or job. A bar shows only once something is
+	// done, always with its words.
+	const lead = $derived(
+		start
+			? start
+			: data.guide
 				? {
 						heading: 'Hop back in',
-						art: !data.resume.nextTitle
-							? ('certificate' as const)
-							: data.resume.tone
-								? JOB_SKETCH[data.resume.tone]
-								: ('book' as const),
-						facts: data.resume.nextTitle
-							? [
-									`Lesson ${data.resume.done + 1} of ${data.resume.total}`,
-									...(data.resume.nextMinutes ? [`${data.resume.nextMinutes} min`] : [])
-								]
-							: [],
-						kicker: data.resume.title,
-						title: data.resume.nextTitle ?? 'The final exam',
-						note: data.resume.nextSummary,
-						outline: data.resume.outline,
-						bar: data.resume.done
-							? {
-									value: data.resume.done,
-									max: data.resume.total,
-									label: 'Lessons done',
-									count: `${data.resume.done} of ${data.resume.total}`
-								}
-							: null,
-						href: data.resume.href,
-						action: data.resume.nextTitle ? 'Carry on' : 'Take the exam'
+						art: 'book' as const,
+						facts: ['Guide'],
+						kicker: 'Guide',
+						title: data.guide.title,
+						note: 'Pick up where you left off',
+						bar: {
+							value: data.guide.percent,
+							max: 100,
+							label: 'Read so far',
+							count: `${data.guide.percent}% read`
+						},
+						href: `/wiki/${data.guide.slug}`,
+						action: 'Pick up'
 					}
-				: data.step
+				: data.resume
 					? {
-							heading: 'Your next step',
-							art: JOB_SKETCH[data.step.tone],
-							facts: [`Step ${data.step.done + 1} of ${data.step.total}`],
-							kicker: `${data.step.label} path`,
-							title: data.step.title,
-							note: `${data.step.kind}. ${data.step.who}`,
-							bar: data.step.done
+							heading: 'Hop back in',
+							art: !data.resume.nextTitle
+								? ('certificate' as const)
+								: data.resume.tone
+									? JOB_SKETCH[data.resume.tone]
+									: ('book' as const),
+							facts: data.resume.nextTitle
+								? [
+										`Lesson ${data.resume.done + 1} of ${data.resume.total}`,
+										...(data.resume.nextMinutes ? [`${data.resume.nextMinutes} min`] : [])
+									]
+								: [],
+							kicker: data.resume.title,
+							title: data.resume.nextTitle ?? 'The final exam',
+							note: data.resume.nextSummary,
+							outline: data.resume.outline,
+							bar: data.resume.done
 								? {
-										value: data.step.done,
-										max: data.step.total,
-										label: `${data.step.label} path`,
-										count: `${data.step.done} of ${data.step.total} steps done`
+										value: data.resume.done,
+										max: data.resume.total,
+										label: 'Lessons done',
+										count: `${data.resume.done} of ${data.resume.total}`
 									}
 								: null,
-							href: stepHref,
-							action: 'Start'
+							href: data.resume.href,
+							action: data.resume.nextTitle ? 'Carry on' : 'Take the exam'
 						}
-					: data.start
+					: data.step
 						? {
 								heading: 'Your next step',
-								art: 'map' as const,
-								facts: ['Course'],
-								kicker: 'First course',
-								title: data.start.title,
-								note: data.start.summary,
-								bar: null,
-								href: `/my/learn/c/${data.start.slug}`,
-								action: 'Start the course'
+								art: JOB_SKETCH[data.step.tone],
+								facts: [`Step ${data.step.done + 1} of ${data.step.total}`],
+								kicker: `${data.step.label} path`,
+								title: data.step.title,
+								note: `${data.step.kind}. ${data.step.who}`,
+								bar: data.step.done
+									? {
+											value: data.step.done,
+											max: data.step.total,
+											label: `${data.step.label} path`,
+											count: `${data.step.done} of ${data.step.total} steps done`
+										}
+									: null,
+								href: stepHref,
+								action: 'Start'
 							}
-						: null
+						: data.start
+							? {
+									heading: 'Your next step',
+									art: 'map' as const,
+									facts: ['Course'],
+									kicker: 'First course',
+									title: data.start.title,
+									note: data.start.summary,
+									bar: null,
+									href: `/my/learn/c/${data.start.slug}`,
+									action: 'Start the course'
+								}
+							: null
 	);
 </script>
 
@@ -172,7 +212,10 @@
 
 	<div class="dash">
 		<div class="s-8 m-12 dash-col">
-			<AcademyBento {lead} wash={data.resume || data.guide ? undefined : data.step?.tone} />
+			<AcademyBento
+				{lead}
+				wash={!start && (data.resume || data.guide) ? undefined : data.step?.tone}
+			/>
 			<Earned earned={data.earned} />
 		</div>
 

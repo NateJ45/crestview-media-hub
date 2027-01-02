@@ -8,7 +8,7 @@
 	import { flip } from 'svelte/animate';
 	import Icon from '../Icon.svelte';
 	import { Badge, Button, Card, EmptyState, Menu, ViewMenu } from '../ui/index.js';
-	import { FEEDBACK_STATES, kindInfo, type FeedbackState } from '#lib/feedback.js';
+	import { FEEDBACK_STATES, fixDoor, kindInfo, type FeedbackState } from '#lib/feedback.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { prefersReducedMotion, rise } from '#lib/motion.js';
 	import type { Feedback } from '#lib/server/feedback.js';
@@ -91,6 +91,7 @@
 			<ul class="rows">
 				{#each shown as f (f.id)}
 					{@const next = f.archived ? undefined : NEXT[f.state]}
+					{@const fix = f.archived || f.state === 'done' ? null : fixDoor(f)}
 					<li
 						animate:flip={{ duration: prefersReducedMotion() ? 0 : 200 }}
 						in:rise={{ duration: 180 }}
@@ -105,11 +106,15 @@
 								</Badge>
 								{#if f.sunday}<Badge tone="warn" dot>Sunday's service</Badge>{/if}
 								<span>{f.name}, {when(f.createdAt)}</span>
-								{#if f.path}<a href={f.path}>{f.path}</a>{/if}
+								{#if f.path && !fix}<a href={f.path}>{f.path}</a>{/if}
 							</p>
 							{#if f.doing}<p class="meta">Was doing: {f.doing}</p>{/if}
 						</div>
 						<div class="acts">
+							<!-- About a guide or a lesson: straight to its words, open for editing. -->
+							{#if fix}
+								<Button size="sm" variant="secondary" icon="edit" href={fix}>Put it right</Button>
+							{/if}
 							<form
 								id="fb-state-{f.id}"
 								method="POST"

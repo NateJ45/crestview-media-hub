@@ -4,12 +4,21 @@
 	import { Button } from '#lib/components/ui/index.js';
 	import type { EditHere } from '#lib/wiki/edit-here.svelte.js';
 
-	let { edit, full = false }: { edit: EditHere; full?: boolean } = $props();
+	let {
+		edit,
+		full = false,
+		lead = false
+	}: {
+		edit: EditHere;
+		full?: boolean;
+		/** The main thing to do here (the guide's own card): a solid button. */
+		lead?: boolean;
+	} = $props();
 </script>
 
 <span data-edit>
 	<Button
-		variant="secondary"
+		variant={lead ? 'primary' : 'secondary'}
 		size={full ? 'md' : 'sm'}
 		{full}
 		icon="edit"

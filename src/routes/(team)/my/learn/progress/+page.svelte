@@ -4,6 +4,7 @@
 	// numbers only; there is no one to compare with here. docs/DESIGN.md "Game layer".
 	import { enhance } from '$app/forms';
 	import { plural } from '#lib/format.js';
+	import { dayDate } from '#lib/team.js';
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import BadgeDetail from '#lib/components/game/BadgeDetail.svelte';
 	import BadgeRow from '#lib/components/game/BadgeRow.svelte';
@@ -118,18 +119,13 @@
 			(data.year?.days ?? []).filter((d) => d.state === 'served').map((d) => d.date.slice(0, 7))
 		).size
 	);
-	const monthName = (iso: string) =>
-		new Date(`${iso.slice(0, 7)}-01T12:00:00Z`).toLocaleDateString('en-US', {
-			month: 'long',
-			timeZone: 'UTC'
-		});
 	const yearLine = $derived.by(() => {
 		const y = data.year;
 		if (!y) return '';
-		if (!y.served && !y.ahead) return 'No Sundays on the rota yet this year.';
+		if (!y.served && !y.ahead) return 'No Sundays on the schedule yet this year.';
 		if (!y.served) {
 			const next = y.days.find((d) => d.state === 'ahead');
-			return `No Sundays served yet this year. You have ${y.ahead} in ${monthName(next?.date ?? data.today)}.`;
+			return `No Sundays served yet this year.${next ? ` Your first is ${dayDate(next.date)}.` : ''}`;
 		}
 		return `${plural(y.served, 'Sunday')} served so far this year${y.ahead ? `, ${y.ahead} ahead` : ''}.`;
 	});

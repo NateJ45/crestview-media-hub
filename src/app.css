@@ -2262,11 +2262,17 @@ a {
 /* A narrow column centred on the window instead of the panel (the final exam; 2026-12-03):
    `use:screenShift={'margins'}` (`src/lib/screen-centre.ts`) puts the panel's distance from the
    window's middle in --screen-shift and the left margin takes it off, never below 0 and never
-   past the right edge. Without script it is the panel's middle, like plain `narrow`. */
+   past the right edge. Until the script has measured, --screen-early stands in for it. */
+@media (min-width: 1024px) {
+	:root {
+		--screen-early: calc((var(--frame-side) - var(--frame-rail)) / 2);
+	}
+}
 .page-col.narrow.screen-centre {
 	margin-left: clamp(
 		/* raw-ok: the 720px reading measure */ 0px,
-		(100% - min(100%, 720px + 2 * var(--gutter))) / 2 - var(--screen-shift, 0px),
+		(100% - min(100%, 720px + 2 * var(--gutter))) / 2 -
+			var(--screen-shift, var(--screen-early, 0px)),
 		100% - min(100%, 720px + 2 * var(--gutter))
 	);
 	margin-right: auto;

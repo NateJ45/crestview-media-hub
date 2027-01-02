@@ -23,6 +23,7 @@ import {
 	type ProgressMark
 } from '#lib/training-paths.js';
 import { createDocument, getBySlug, getPublished, isSlug, type Doc } from './documents.js';
+import { passedByPerson } from './courses.js';
 import { audit, getMeta, listPeople, listTraining } from './db.js';
 import { jobTeam, onAnyRota, onTeamRota } from '#lib/rota-teams.js';
 import { getTrainingLinks } from './training-links.js';
@@ -425,8 +426,8 @@ export async function undoSignOff(
 export async function signOffsWaiting(
 	db: D1Database
 ): Promise<{ person: string; job: string; key: TrainingJob }[]> {
-	const marks = await progressFor(db);
-	if (!marks.length) return [];
+	const [marks, passed] = await Promise.all([progressFor(db), passedByPerson(db)]);
+	if (!marks.length && !passed.size) return [];
 	const [paths, people, training] = await Promise.all([
 		livePaths(db),
 		listPeople(db),
@@ -441,8 +442,7 @@ export async function signOffsWaiting(
 		for (const path of paths) {
 			if (!onTeamRota(p, jobTeam(path.job))) continue;
 			const mine = marks.filter((m) => m.person === p.rota && m.job === path.job);
-			if (!mine.length) continue;
-			if (waitingForSignOff(path.steps, mine, row?.[path.job])) {
+			if (waitingForSignOff(path.steps, mine, row?.[path.job], passed.get(p.rota))) {
 				out.push({ person: p.rota, job: TRAINING_INFO[path.job].job, key: path.job });
 			}
 		}

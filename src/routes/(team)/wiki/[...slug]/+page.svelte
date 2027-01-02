@@ -5,7 +5,8 @@
 	// section's cover band and the edited line in the header from 1024px. The end of a guide, in
 	// order: "Did this guide help?", "Suggest a fix", the edited line (phones), source
 	// documents, the guides under it, previous and next, then "Back to search".
-	import GuideCover from '#lib/components/wiki/GuideCover.svelte';
+	import GuideHead from '#lib/components/wiki/GuideHead.svelte';
+	import GuideActs from '#lib/components/wiki/GuideActs.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import BackLink from '#lib/components/ui/BackLink.svelte';
 	import GuideBody from '#lib/editor/BlockBody.svelte';
@@ -16,20 +17,29 @@
 	} from '#lib/components/wiki/search-state.svelte.js';
 	import { wikiUi } from '#lib/components/wiki/wiki-ui.svelte.js';
 	import SuggestFix from '#lib/components/feedback/SuggestFix.svelte';
+	import { guideTeam } from '#lib/feedback.js';
+	import { inWorshipArea } from '#lib/worship-access.js';
+	import { onMount } from 'svelte';
 	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
 	import ReadingTrack from '#lib/components/wiki/ReadingTrack.svelte';
 	import EditArea from '#lib/components/wiki/EditArea.svelte';
 	import EditingCard from '#lib/components/wiki/EditingCard.svelte';
 	import EditLink from '#lib/components/wiki/EditLink.svelte';
+	import GuideDone from '#lib/components/wiki/GuideDone.svelte';
 	import GuideFacts from '#lib/components/wiki/GuideFacts.svelte';
-	import { Badge, Button, Card, ListRow, PageAside, Sheet } from '#lib/components/ui/index.js';
-	import { CHECKING_CHIP, trainerById } from '#lib/trainers.js';
+	import { Button, Card, ListRow, PageAside, Sheet } from '#lib/components/ui/index.js';
+	import { jobName } from '#lib/catalog.js';
+	import { quickSave } from '#lib/forms/quick-save.js';
+	import { toast } from '#lib/toast.svelte.js';
+	import TrainerAsideLink from '#lib/components/trainers/TrainerAsideLink.svelte';
 	import { contentsOf, worthContents } from '#lib/page-aside.js';
+	import { isRead } from '#lib/reading.js';
 	import { editedLine } from '#lib/wiki/reader.js';
 	import { isJobSection, sectionOf } from '#lib/wiki/sections.js';
 	import { JOBS, areaLabel } from '#lib/wiki/types.js';
 	import SourceDocs from '#lib/components/library/SourceDocs.svelte';
 	import SharePanel from '#lib/components/SharePanel.svelte';
+	import { afterNavigate } from '$app/navigation';
 	import { page as route } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import { assignHref } from '#lib/learning-assign.js';
@@ -40,8 +50,25 @@
 	let { data }: PageProps = $props();
 	const p = $derived(data.page);
 	const look = $derived(sectionOf(p));
-	// The one way back (M20): the nearest parent guide, else Guides. Never a slash trail.
+	// The step of their own learning path this guide is (`guideStep`): always for a path they are on,
+	// and for a job they are only looking at when they came here from its path.
+	let cameFrom = $state(false);
+	afterNavigate(({ from, type }) => {
+		// Reading the same guide again (after a tick or a publish) is not a new arrival.
+		if (type !== 'goto' || from?.url.pathname !== route.url.pathname)
+			cameFrom = from?.url.pathname === '/my/learn/paths';
+	});
+	// Ticked or taken back a moment ago: it shows at once, and the page's own data follows.
+	let ticked = $state<{ key: string; done: boolean } | null>(null);
+	const keyOf = (s: { job: string; id: string }) => `${s.job}/${s.id}`;
+	const step = $derived.by(() => {
+		const s = data.step && (data.step.mine || cameFrom) ? data.step : null;
+		return s && ticked?.key === keyOf(s) ? { ...s, done: ticked.done } : s;
+	});
+	// The one way back (M20): the path they came from, the nearest parent guide, else Guides.
 	const up = $derived.by(() => {
+		if (step && cameFrom)
+			return { href: `/my/learn/paths?job=${step.job}`, label: `${jobName(step.job)} path` };
 		const c = data.crumbs.at(-1);
 		return c ? { href: `/wiki/${c.slug}`, label: c.title } : { href: '/wiki', label: 'Guides' };
 	});
@@ -50,7 +77,6 @@
 	const jobs = $derived(JOBS.filter((j) => p.jobs.includes(j.id) && j.tone !== look.tone));
 	const checklist = $derived(isJobSection(p.slug));
 	const headings = $derived(contentsOf(data.doc.headings));
-	const trainer = $derived(data.trainer ? trainerById(data.trainer) : null);
 	// "Assign" opens Assigned learning on this guide (learning.assign; DESIGN.md "Assigned
 	// learning"). A course lesson is given through its course, so it has none.
 	const assign = $derived(
@@ -59,8 +85,32 @@
 			: null
 	);
 
+	// "Mark as read" (wiki/GuideDone): kept as read, and the path step it was opened from ticked.
+	let track = $state<ReturnType<typeof ReadingTrack>>();
+	let marking = $state(false);
+	async function markRead() {
+		if (marking) return;
+		marking = true;
+		const s = step;
+		if (s && !s.done) {
+			const key = keyOf(s);
+			const fields = { job: s.job, step: s.id };
+			ticked = { key, done: true };
+			await track?.markRead();
+			const ok = await quickSave({
+				action: '/my/learn/paths?/tick',
+				fields: { ...fields, done: '1' },
+				said: `Done: ${s.title}.`,
+				undo: { ...fields, done: '0' },
+				after: (undone) => undone && (ticked = { key, done: false })
+			});
+			if (!ok) ticked = null;
+		} else if ((await track?.markRead()) === false)
+			toast.show({ message: 'That did not save. Please try again.', tone: 'error' });
+		marking = false;
+	}
+
 	let helped = $state<'yes' | 'no' | null>(null);
-	const doing = $derived(`Reading the guide "${p.title}"`);
 
 	// A new guide: close the share sheet and forget the answer to "did this help?". By its id, so
 	// reading the same guide again (after a publish) is not a new one.
@@ -69,7 +119,13 @@
 		void pageId;
 		wikiUi.shareOpen = false;
 		helped = null;
+		ticked = null;
 		edit.close();
+	});
+	// The phone's bar has the same way back (wiki/GuideBar).
+	$effect(() => {
+		wikiUi.back = step && cameFrom ? up : null;
+		return () => (wikiUi.back = null);
 	});
 
 	// "Edit" turns the words into the writing area where they stand (wiki/edit-here.svelte.ts,
@@ -79,6 +135,7 @@
 		what: 'guide',
 		full: `/admin/wiki/${p.id}?from=guide`
 	}));
+	onMount(() => void edit.arrive(data.canEdit));
 	// The phone's Contents sheet has the same Edit (wiki/GuideBar).
 	$effect(() => {
 		if (!wikiUi.editAsked) return;
@@ -115,12 +172,32 @@
 	<title>{p.title} · Guides · Crestview Media &amp; Worship</title>
 </svelte:head>
 
+{#snippet yesNo()}
+	<div class="help-acts">
+		<Button variant="secondary" size="sm" icon="thumbs-up" onclick={() => answer('yes')}>
+			Yes
+		</Button>
+		<Button variant="secondary" size="sm" icon="thumbs-down" onclick={() => answer('no')}>
+			No, I'm stuck
+		</Button>
+	</div>
+{/snippet}
+
+{#snippet doneHere(lead: boolean, panel = false)}
+	<GuideDone
+		read={wikiUi.read?.done ?? isRead(data.reading)}
+		{step}
+		next={data.next}
+		{lead}
+		{panel}
+		busy={marking}
+		onread={markRead}
+	/>
+{/snippet}
+
 {#snippet helpBody()}
 	{#if helped === null}
-		<div class="help-acts">
-			<Button variant="secondary" icon="check" onclick={() => answer('yes')}>Yes, it did</Button>
-			<Button variant="secondary" onclick={() => answer('no')}>No, I'm still stuck</Button>
-		</div>
+		{@render yesNo()}
 	{:else if helped === 'yes'}
 		<p class="help-p" role="status">Good. Thank you for checking.</p>
 	{:else}
@@ -137,7 +214,7 @@
 				</Button>
 				<Button variant="secondary" href="/team">See the team</Button>
 			</div>
-			<SuggestFix label="Tell us what was missing" kind="confusing" {doing} />
+			{@render putRight('Tell us what was missing')}
 		</div>
 	{/if}
 	{#if p.ask && helped !== 'no'}
@@ -145,11 +222,29 @@
 	{/if}
 {/snippet}
 
+<!-- Somebody who may edit is offered the words themselves; a reader says what is wrong, and to whom. -->
+{#snippet putRight(label: string, row = false)}
+	{#if data.canEdit}
+		<Button variant="quiet" size="sm" icon="edit" onclick={() => void edit.start()}>
+			Put it right here
+		</Button>
+	{:else}
+		<SuggestFix
+			{label}
+			{row}
+			doing={`Reading the guide "${p.title}"`}
+			about={`the guide "${p.title}"`}
+			team={guideTeam(p.jobs, p.area)}
+			what={inWorshipArea(p.area) ? 'worshipGuide' : 'guide'}
+		/>
+	{/if}
+{/snippet}
+
 <Sheet bind:open={wikiUi.shareOpen} title="Share this guide">
 	<SharePanel url="{route.url.origin}/wiki/{p.slug}" name={p.title} />
 </Sheet>
 
-<PageAside compact measure="44rem" label="About this guide">
+<PageAside compact pair measure="44rem" label="About this guide">
 	<header class="gh">
 		<div class="bar">
 			<BackLink href={up.href} label={up.label} />
@@ -184,13 +279,13 @@
 		{/if}
 
 		{#if !edit.words}
-			<GuideCover
+			<GuideHead
+				title={p.title}
+				summary={p.summary}
 				{look}
 				{section}
 				href={data.crumbs[0] ? `/wiki/${data.crumbs[0].slug}` : '/wiki'}
 			/>
-			<h1>{p.title}</h1>
-			{#if p.summary}<p class="lede">{p.summary}</p>{/if}
 			{#snippet editByTitle()}
 				<!-- By the title while the aside is folded; first in the aside, which stays in view, when
 				     it is beside the guide. -->
@@ -208,6 +303,7 @@
 		<div class="words" bind:this={edit.body}>
 			{#if data.track}
 				<ReadingTrack
+					bind:this={track}
 					page={p.id}
 					reading={data.reading}
 					placement="bar"
@@ -220,27 +316,22 @@
 			{/if}
 		</div>
 
+		{#if step}
+			<div class="pa-folded-only">{@render doneHere(true, true)}</div>
+		{/if}
+
 		<!-- Below the guide while the aside is folded; in the aside (same answer, same state) beside it.
 	     One calm panel (2026-12-05): the question and its two answers on one line, then who to ask,
 	     a fix to suggest and the way back to the search, as quiet links. -->
 		<section class="help pa-folded-only" aria-labelledby="help-h">
 			<div class="help-top">
 				<h2 id="help-h" class="help-h">Did this guide help?</h2>
-				{#if helped === null}
-					<div class="help-acts">
-						<Button variant="secondary" size="sm" icon="thumbs-up" onclick={() => answer('yes')}>
-							Yes
-						</Button>
-						<Button variant="secondary" size="sm" icon="thumbs-down" onclick={() => answer('no')}>
-							No, I'm stuck
-						</Button>
-					</div>
-				{/if}
+				{#if helped === null}{@render yesNo()}{/if}
 			</div>
 			{#if helped !== null}{@render helpBody()}{/if}
 			<div class="help-foot">
 				{#if p.ask && helped === null}<span>Who to ask: <strong>{p.ask}</strong></span>{/if}
-				<SuggestFix kind="confusing" {doing} />
+				{@render putRight('Suggest a fix')}
 				{#if searchState.lastQuery}
 					<Button variant="quiet" size="sm" icon="search" onclick={() => backToSearch()}>
 						Back to search
@@ -306,41 +397,19 @@
 		{#if edit.words}
 			<EditingCard {edit}>Who it is for, symptoms and history are in the full editor.</EditingCard>
 		{:else}
-			<!-- With no trainer link the card holds only the beside-only tools, so it folds away with them. -->
-			<Card class={trainer ? '' : 'pa-beside-only'} title="This guide" pad="md">
-				<!-- Print, share, checklist and edit are in the header tools while folded; the trainer link stays. -->
-				<div class="pa-beside-only">
-					<div class="pa-acts">
-						{#if data.canEdit}<EditLink {edit} full />{/if}
-						<Button variant="secondary" full icon="print" onclick={print}>Print</Button>
-						<Button variant="secondary" full icon="link" onclick={share}>Share</Button>
-						{#if checklist}
-							<Button variant="secondary" full icon="list" href="/my/checklist">
-								My checklist
-							</Button>
-						{/if}
-						{#if assign}
-							<Button variant="secondary" full icon="route" href={assign}>Assign</Button>
-						{/if}
-						{#if searchState.lastQuery}
-							<Button variant="secondary" full icon="search" onclick={() => backToSearch()}>
-								Back to search
-							</Button>
-						{/if}
-						<SuggestFix kind="confusing" {doing} />
-					</div>
-				</div>
-				{#if trainer}
-					<div class="pa-acts trainer">
-						<Button variant="secondary" full iconEnd="arrow-right" href={trainer.href}>
-							{trainer.aside}
-						</Button>
-						{#if !route.data.settings.checked[trainer.id]}
-							<span class="chk"><Badge tone="info">{CHECKING_CHIP}</Badge></span>
-						{/if}
-					</div>
-				{/if}
-			</Card>
+			{#snippet done()}{@render doneHere(!data.canEdit)}{/snippet}
+			{#snippet fix()}{@render putRight('Suggest a fix', true)}{/snippet}
+			<GuideActs
+				{edit}
+				canEdit={data.canEdit}
+				{assign}
+				{checklist}
+				onshare={share}
+				onprint={print}
+				done={data.track && (!data.canEdit || step) ? done : undefined}
+				fix={data.canEdit ? undefined : fix}
+			/>
+			{#if data.trainer}<TrainerAsideLink id={data.trainer} />{/if}
 			{#if worthContents(headings)}
 				<div class="aside-toc">
 					<Card title="On this page" pad="flush">
@@ -423,31 +492,6 @@
 		background: var(--warnbg);
 		box-shadow: inset 4px 0 0 var(--warn);
 		color: var(--ink);
-	}
-	.chk {
-		display: flex;
-	}
-	.trainer {
-		margin-top: var(--s-3);
-	}
-	.trainer:first-child {
-		margin-top: 0;
-	}
-	h1 {
-		margin: 0;
-		font-weight: var(--w-bold);
-		font-size: var(--t-2xl);
-		line-height: var(--lh-tight);
-		letter-spacing: var(--track-head);
-		color: var(--ink);
-		overflow-wrap: anywhere;
-	}
-	.lede {
-		margin: var(--s-3) 0 0;
-		font-size: var(--t-md);
-		line-height: var(--lh-body);
-		color: var(--ink2);
-		max-width: 62ch;
 	}
 	/* Phones: when it was edited waits at the end of the guide (wiki/GuideFacts). */
 	.edited-end {

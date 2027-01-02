@@ -3,6 +3,7 @@
 // already exists: guides keep their /wiki slugs, courses their /my/learn/c addresses. Pure, so
 // the page and the tests share it.
 import { TRAINING_INFO, TRAINING_JOBS, type TrainingJob } from './admin-info.js';
+import { jobKeyOf } from './catalog.js';
 import { DRILLS, drillHref } from './practice/drills.js';
 import { TRAINERS } from './trainers.js';
 import { PANELS } from './panels/index.js';
@@ -59,13 +60,14 @@ const SECTION_JOBS: Record<string, TrainingJob[]> = {
 	creative: ['photo', 'video']
 };
 
-/** The jobs a guide belongs to: its section, else the jobs it is tagged with. */
+/** The jobs a guide belongs to: its section, else the jobs it is tagged with (stored by colour
+ *  stem, so "pp" is the slides and "cam" the cameras). */
 export function guideJobs(page: { slug: string; jobs?: readonly string[] }): TrainingJob[] {
 	const top = page.slug.split('/')[0] ?? '';
 	if (SECTION_JOBS[top]) return SECTION_JOBS[top];
-	return (page.jobs ?? []).filter((j): j is TrainingJob =>
-		(TRAINING_JOBS as readonly string[]).includes(j)
-	);
+	return (page.jobs ?? [])
+		.map(jobKeyOf)
+		.filter((j): j is TrainingJob => (TRAINING_JOBS as readonly string[]).includes(j));
 }
 
 export const isKind = (v: unknown): v is LibraryKind =>

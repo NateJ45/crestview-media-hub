@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The AV training board for one job (Not started, Learning, Trained), on Team training
+	// The AV training board for one job (Not yet, Learning, Trained), on Team training
 	// (?view=board; DESIGN.md "Team training"). Cards move up only, each move asks first, and a move is a
 	// Sunday sign-off that writes the Training tab through the ONE board action on Team training (`boardMove`, over
 	// `signOff`, server/training-board.ts): `action` names it, never a second write path.
@@ -10,7 +10,10 @@
 	import { ConfirmSheet, Field, StageBoard } from '#lib/components/ui/index.js';
 	import { postMove } from '#lib/stage-board-client.js';
 	import { boardConfirmLabel, boardMoveEffect, firstName } from '#lib/signoff-words.js';
+	import { plural } from '#lib/format.js';
 	import { longDate } from '#lib/team.js';
+	import type { LearnerNow } from '#lib/training-now.js';
+	import type { Snippet } from 'svelte';
 	import {
 		TRAINING_STAGES,
 		canMoveUp,
@@ -23,23 +26,27 @@
 		job,
 		training,
 		profiles,
-		progress,
+		learners,
 		signOffSunday,
 		action = '?/board',
 		viewOnly = false,
-		tour = 'training-main'
+		tour = 'training-main',
+		tools
 	}: {
 		job: TrainingJob;
 		training: readonly Row[];
 		/** Training tab name -> rota name (a move needs the Roster person). */
 		profiles: Record<string, string>;
-		progress: Record<string, Record<string, { done: number; total: number }>>;
+		/** Everybody under way, any job (`learnersNow`): the steps on a card, and who is ready. */
+		learners: LearnerNow[];
 		signOffSunday: string;
 		/** The board action: '?/board' on Team training, '/my/learn/team?/board' elsewhere. */
 		action?: string;
 		/** Someone who may only read (the pastor): the board is drawn and no card moves. */
 		viewOnly?: boolean;
 		tour?: string;
+		/** The job menu, beside the bar it changes. */
+		tools?: Snippet;
 	} = $props();
 
 	const jobWord = $derived(TRAINING_INFO[job].job);
@@ -50,26 +57,30 @@
 		name: string;
 		/** The rota name when the Roster has this person (a move needs it). */
 		rota: string | undefined;
-		done: number;
-		total: number;
+		/** Where they are on the path, while they are under way. */
+		on: LearnerNow | undefined;
 	};
+	// Ready first, then the furthest along: whoever needs a leader is at the top of their column.
+	const rank = (c: Card) => (c.on?.ready ? 100 : 0) + (c.on?.done ?? 0);
 	const cards = $derived<Card[]>(
-		training.map((t) => {
-			const rota = profiles[t.name];
-			const p = rota ? progress[rota]?.[job] : undefined;
-			return {
-				id: t.name,
-				stage: stageOfLevel(t[job] ?? ''),
-				name: t.name,
-				rota,
-				done: p?.done ?? 0,
-				total: p?.total ?? 0
-			};
-		})
+		training
+			.map((t) => {
+				const rota = profiles[t.name];
+				return {
+					id: t.name,
+					stage: stageOfLevel(t[job] ?? ''),
+					name: t.name,
+					rota,
+					on: rota ? learners.find((l) => l.person === rota && l.job === job) : undefined
+				};
+			})
+			.sort((a, b) => rank(b) - rank(a))
 	);
-	// The board as it shows (a move counts at once), for the meter above it.
-	let shown = $state<Card[]>([]);
-	const trainedNow = $derived(shown.filter((c) => c.stage === 'trained').length);
+	// The board as it shows (a move counts at once), for the meter above it. Until the board has said
+	// so, it is what the page came with, so the count is true from the first paint.
+	let shown = $state<Card[] | null>(null);
+	const onBoard = $derived(shown ?? cards);
+	const trainedNow = $derived(onBoard.filter((c) => c.stage === 'trained').length);
 	const canMove = (c: Card, to: string) =>
 		!viewOnly && !!c.rota && canMoveUp(c.stage, to as TrainingStage);
 
@@ -93,7 +104,7 @@
 	$effect(() => {
 		if (!askOpen && ask) answer(false);
 	});
-	// Only moves up to Learning or Trained exist (a move to Not started is never offered).
+	// Only moves up to Learning or Trained exist (a move to Not yet is never offered).
 	const toStage = $derived(ask?.to === 'learning' || ask?.to === 'trained' ? ask.to : null);
 	const toWord = $derived(TRAINING_STAGES.find((s) => s.id === ask?.to)?.label ?? '');
 	const sundayWords = (iso: string) =>
@@ -103,8 +114,10 @@
 <BoardBar
 	label="{jobWord} training"
 	value={trainedNow}
-	max={shown.length || cards.length}
+	max={onBoard.length}
 	unit="trained"
+	zero="Nobody yet, {plural(cards.length, 'person', 'people')}"
+	children={tools}
 />
 <StageBoard
 	{tour}
@@ -136,8 +149,7 @@
 			rota={c.rota}
 			job={jobWord}
 			tone={TRAINING_INFO[job].tone as 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video'}
-			done={c.done}
-			total={c.stage === 'trained' && !c.done ? 0 : c.total}
+			on={c.on}
 		/>
 	{/snippet}
 </StageBoard>

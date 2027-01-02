@@ -114,6 +114,8 @@ describe('what is saved', () => {
 			'/my/calendar',
 			'/my/calendar.ics',
 			'/my/checklist/ticks',
+			// Who is on today and how to reach them: names and numbers, never kept on the phone.
+			'/my/help/who',
 			'/my/gear',
 			'/admin/gear/map',
 			'/my/gear/map/mp4k2a/cables/csv',

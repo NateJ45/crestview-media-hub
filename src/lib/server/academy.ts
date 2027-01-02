@@ -4,7 +4,9 @@
 import { TRAINING_INFO, TRAINING_JOBS, type TrainingJob } from '#lib/admin-info.js';
 import type { AnyRole } from '#lib/capabilities.js';
 import { jobInUse } from '#lib/catalog.js';
+import { guideJobs } from '#lib/academy-library.js';
 import { courseTeam, coursesForJob } from '#lib/courses.js';
+import { courseMarks, pathProgress, type GuideStep } from '#lib/training-paths.js';
 import { fixesFor, TROUBLESHOOTING_HREF } from '#lib/team-morning.js';
 import type { JobTone } from '#lib/team.js';
 import type { WikiPageSummary } from '#lib/wiki/types.js';
@@ -19,7 +21,7 @@ import {
 } from './courses.js';
 import { listPeople, listTraining } from './db.js';
 import { jobPaths } from './people-profile.js';
-import { livePaths, progressFor, trainingRow } from './training-paths.js';
+import { livePath, livePaths, progressFor, trainingRow } from './training-paths.js';
 import { listPages } from './wiki.js';
 
 export async function loadCourses(db: D1Database, roles: readonly AnyRole[], person: string) {
@@ -116,6 +118,70 @@ const GUIDE_SECTION: Record<TrainingJob, string> = {
 	video: 'creative'
 };
 
+/**
+ * The guide "Read our ProPresenter guide" means while no leader has picked one: the job's own
+ * guide section, else its only guide that is not a quick fix. '' when there is no one answer.
+ */
+export function jobGuide(job: TrainingJob, pages: readonly WikiPageSummary[]): string {
+	const live = pages.filter((p) => p.area !== 'course' && !p.archivedAt);
+	if (live.some((p) => p.slug === GUIDE_SECTION[job])) return GUIDE_SECTION[job];
+	const own = live.filter((p) => p.area !== 'troubleshooting' && guideJobs(p).includes(job));
+	return own.length === 1 ? own[0].slug : '';
+}
+
+/**
+ * The step of a learning path this guide is, for somebody who is not Trained on that job: reading it
+ * can finish the step, however they came to it. Only the guide's own jobs are looked at, so it is a
+ * small read or two and never every path. `mine` says they are on that path already; anybody else
+ * is offered the step only when they came from the path itself (the page knows).
+ */
+export async function guideStep(
+	db: D1Database,
+	person: string,
+	guide: Pick<WikiPageSummary, 'slug' | 'jobs'>,
+	pages: readonly WikiPageSummary[]
+): Promise<GuideStep | null> {
+	const jobs = guideJobs(guide).filter((j) => jobInUse(j));
+	if (!person || !jobs.length) return null;
+	const [people, training, ticks, passed, paths] = await Promise.all([
+		listPeople(db),
+		listTraining(db),
+		progressFor(db, person),
+		passedCourses(db, person),
+		Promise.all(jobs.map((j) => livePath(db, j)))
+	]);
+	const me = people.find((p) => p.rota === person);
+	const row = me ? trainingRow(training, me) : undefined;
+	const found = paths.flatMap((path): GuideStep[] => {
+		const level = String(row?.[path.job] ?? '')
+			.trim()
+			.toLowerCase();
+		const at = path.steps.findIndex(
+			(s) => s.kind === 'guide' && (s.ref || jobGuide(path.job, pages)) === guide.slug
+		);
+		if (at < 0 || level === 'trained') return [];
+		const { id, title } = path.steps[at];
+		const marks = [...ticks.filter((m) => m.job === path.job), ...courseMarks(path.steps, passed)];
+		return [
+			{
+				job: path.job,
+				id,
+				title,
+				n: at + 1,
+				total: path.steps.length,
+				done: marks.some((m) => m.stepId === id),
+				next: pathProgress(path.steps, [...marks, { stepId: id }]).next?.title ?? '',
+				mine: level === 'training' || marks.length > 0
+			}
+		];
+	});
+	// A path they are on first, then one where this is still to do.
+	return (
+		found.sort((a, b) => Number(b.mine) - Number(a.mine) || Number(a.done) - Number(b.done))[0] ??
+		null
+	);
+}
+
 export interface AcademyJob {
 	job: TrainingJob;
 	label: string;
@@ -123,6 +189,9 @@ export interface AcademyJob {
 	level: string;
 	done: number;
 	total: number;
+	/** The next step's title and its place in the path; '' and 0 when every step is ticked. */
+	next: string;
+	at: number;
 	/** On the Training tab as learning or trained, or a step already ticked. */
 	mine: boolean;
 	guideHref: string | null;
@@ -168,6 +237,8 @@ export function jobsFrom(
 			level: p.level,
 			done: p.done,
 			total: p.total,
+			next: p.steps.find((s) => s.id === p.nextId)?.title ?? '',
+			at: p.steps.findIndex((s) => s.id === p.nextId) + 1,
 			mine: p.level === 'Training' || p.level === 'Trained' || p.done > 0,
 			guideHref: slugs.has(GUIDE_SECTION[p.job]) ? `/wiki/${GUIDE_SECTION[p.job]}` : null,
 			courses: coursesForJob(courses, p.job).map((c) => ({
