@@ -217,6 +217,67 @@ describe('sameBox', () => {
 	});
 });
 
+describe('countUp', () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		vi.resetModules();
+	});
+
+	/** A page with just enough of a browser around it to say when a number is on screen. */
+	async function page() {
+		const win = new EventTarget();
+		let tell: (on: boolean) => void = () => {};
+		vi.stubGlobal('window', win);
+		vi.stubGlobal('Node', { TEXT_NODE: 3 });
+		vi.stubGlobal('getComputedStyle', () => ({ display: 'block' }));
+		vi.stubGlobal('requestAnimationFrame', () => 1);
+		vi.stubGlobal(
+			'MutationObserver',
+			class {
+				observe() {}
+				takeRecords() {}
+			}
+		);
+		vi.stubGlobal(
+			'IntersectionObserver',
+			class {
+				constructor(say: (e: { isIntersecting: boolean }[]) => void) {
+					tell = (on) => say([{ isIntersecting: on }]);
+				}
+				observe() {}
+				disconnect() {}
+			}
+		);
+		vi.resetModules();
+		const { countUp } = await import('./motion.js');
+		return {
+			start: () => win.dispatchEvent(new Event('cv:started')),
+			number: () => {
+				const text = { nodeType: 3, nodeValue: '84%' };
+				countUp({ firstChild: text, style: {} } as unknown as HTMLElement);
+				return { text, onScreen: tell };
+			}
+		};
+	}
+
+	it('leaves a number alone that was on screen before the app started', async () => {
+		const n = (await page()).number();
+		n.onScreen(true);
+		expect(n.text.nodeValue).toBe('84%');
+	});
+	it('counts one that is scrolled to, and one on a page opened later', async () => {
+		const p = await page();
+		const below = p.number();
+		below.onScreen(false);
+		below.onScreen(true);
+		expect(below.text.nodeValue).toBe('0%');
+		p.start();
+		const later = p.number();
+		later.onScreen(true);
+		expect(later.text.nodeValue).toBe('0%');
+	});
+});
+
 describe('ripple', () => {
 	afterEach(() => vi.unstubAllGlobals());
 	it('staggers each box and caps the delay; does nothing under reduced motion', () => {

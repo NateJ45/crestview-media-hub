@@ -465,6 +465,12 @@ export function ripple(boxes: Iterable<Element>): void {
 	}
 }
 
+/** The app is running (`cv:started`, from the root layout). Until then the page on screen is the one
+ *  the server sent. */
+let appStarted = false;
+if (typeof window !== 'undefined')
+	window.addEventListener('cv:started', () => (appStarted = true), { once: true });
+
 /**
  * A number that counts up once, the first time it scrolls into view: `<span use:countUp>{n}</span>`
  * (one text child, a whole number, optionally with a trailing "%"). It runs over `--dur-count`
@@ -473,6 +479,9 @@ export function ripple(boxes: Iterable<Element>): void {
  * shifts while the digits change. When the value later changes it counts from the old number to
  * the new one. Reduced motion, no IntersectionObserver or a value that is not a whole number:
  * does nothing, the number just is.
+ *
+ * A number that came with the page and is on screen before the app starts has been read already:
+ * it stays as it is. Counted, a page opened by its address showed 84%, fell to 3% and climbed back.
  */
 export function countUp(node: HTMLElement) {
 	const text = node.firstChild;
@@ -490,6 +499,8 @@ export function countUp(node: HTMLElement) {
 	let raf = 0;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let started = false;
+	// The first thing the observer says is whether the number is on screen right now.
+	let read = !appStarted;
 	let target = shown;
 	const mo = new MutationObserver(() => {
 		const next = (text.nodeValue ?? '').trim();
@@ -523,7 +534,8 @@ export function countUp(node: HTMLElement) {
 		raf = requestAnimationFrame(step);
 	}
 	const io = new IntersectionObserver((entries) => {
-		if (started || !entries.some((e) => e.isIntersecting)) return;
+		if (started) return;
+		if (!entries.some((e) => e.isIntersecting)) return void (read = false);
 		started = true;
 		io.disconnect();
 		mo.observe(text, { characterData: true });
@@ -531,7 +543,7 @@ export function countUp(node: HTMLElement) {
 		// all once the page has been seen this session.
 		const b = buildState();
 		if (b === 'still' || Number(parse(target)![1]) < 3) return;
-		if (b !== 'in') return run(0, target);
+		if (b !== 'in') return read ? undefined : run(0, target);
 		// Script that arrives after the card has already shown its number (a slow full load)
 		// leaves the number alone: a count from 0 then would be a flicker, not a build.
 		const at = buildDelay(node) + BUILD_DATA_AT;
