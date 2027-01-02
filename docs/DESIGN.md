@@ -1913,6 +1913,17 @@ Lightyear's "Did this answer your question?" at the very end (Mobbin); none copi
   on its own row, the answer under it, and a foot of "Who to ask", "Suggest a fix" and "Back
   to search". The "This guide" aside card shows only beside the guide (`pa-beside-only`) so
   it never folds into an empty card. On touch a heading's copy link is its icon alone.
+  **The words and their card** (2027-01-02) stand next to each other in the middle of the page
+  (`PageAside pair`), not at the two ends of a wide panel, and **one button leads the card**: "Edit
+  this guide" for somebody who may change it, "Mark as read" for everybody else (`wiki/GuideDone`;
+  reading to the end marks it by itself). Assign, Share, Print, the checklist and "Suggest a fix" are
+  one quiet list under it. **A guide that is a step** of the reader's own learning path
+  (`guideStep` in `server/academy.ts`) says "Step 2 of 5, Sound" and its button is "I have read
+  this": one press ticks the step, with Undo, and turns into the next step. On a phone that block is
+  under the words. It looks only at the guide's own jobs, never one they are Trained on, and for a job
+  they are not on yet it shows only when they came from that job's path. Nothing about the step is in
+  the address, so a guide's saved copy keeps one key. A guide about a job has that job's drawing beside
+  its title where there is room (36rem).
 - `BlockBody` text is `--t-read` with `--lh-read`, never a fixed size: Large text enlarges a
   guide. The "Enlarge" tag on a picture is always drawn (touch has no hover).
 
@@ -2397,7 +2408,7 @@ entries. An icon and its hue always sit beside a word. `state-check` ("To check"
 blue and cream, with no ring round them (Nathan). They give a few moments some character; icons still do the
 work everywhere else.
 
-- **Where:** the Academy home's lead card (`academy/AcademyBento`, `lead.art`), the top of a job's sheet (`team/JobGuide`: `JOB_SKETCH`), a whole page or card with nothing in it (`EmptyState` picks the one that goes with its `icon`, or takes `art`; `art={null}` keeps the plain icon where something went wrong), first steps (`door`) and a finished checklist (`clipboard`).
+- **Where:** the Academy home's lead card (`academy/AcademyBento`, `lead.art`), the top of a job's sheet and of a guide about a job (`team/JobGuide`, the guide page: `JOB_SKETCH`), a whole page or card with nothing in it (`EmptyState` picks the one that goes with its `icon`, or takes `art`; `art={null}` keeps the plain icon where something went wrong), first steps (`door`) and a finished checklist (`clipboard`).
   `rest` (the empty chair) is for "nothing needs you", `tray` for a list that has nothing in it yet.
 - **Never** in a menu, row, button, tab, chart, live screen, filtered list, `compact` empty state or
   error, and at most one on a screen at a time beside a job sheet. A drawing always sits with the words

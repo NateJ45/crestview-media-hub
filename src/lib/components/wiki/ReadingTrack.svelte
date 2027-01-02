@@ -61,6 +61,24 @@
 		live = p;
 	}
 
+	/** "Mark as read" on the page: kept now, without reading to the end. False when it did not save. */
+	export async function markRead(): Promise<boolean> {
+		const was = live;
+		live = 100;
+		try {
+			const res = await fetch('/my/learn/reading', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ page, course, percent: 100, block: reading?.atBlock ?? 0 })
+			});
+			if (res.ok) return true;
+		} catch {
+			// Offline: said by the page, and the line goes back.
+		}
+		live = was;
+		return false;
+	}
+
 	function pickUp() {
 		if (body && reading) goToBlock(body, reading.atBlock, prefersReducedMotion());
 		dismissed = true;

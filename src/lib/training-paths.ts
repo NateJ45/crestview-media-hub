@@ -264,6 +264,21 @@ export function siteName(url: string): string | null {
 	return name ? name.charAt(0).toUpperCase() + name.slice(1) : null;
 }
 
+/** The step of a learning path a guide is, as this person has it now (`guideStep` on the server). */
+export interface GuideStep {
+	job: TrainingJob;
+	id: string;
+	title: string;
+	/** "Step 2 of 5". */
+	n: number;
+	total: number;
+	done: boolean;
+	/** The step after it, '' when nothing is left. */
+	next: string;
+	/** They are on that path already: begun, or marked as learning. */
+	mine: boolean;
+}
+
 /** Where a step goes, and the words on its button. */
 export interface StepDoor {
 	href: string;

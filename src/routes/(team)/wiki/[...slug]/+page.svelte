@@ -24,8 +24,13 @@
 	import EditArea from '#lib/components/wiki/EditArea.svelte';
 	import EditingCard from '#lib/components/wiki/EditingCard.svelte';
 	import EditLink from '#lib/components/wiki/EditLink.svelte';
+	import GuideDone from '#lib/components/wiki/GuideDone.svelte';
 	import GuideFacts from '#lib/components/wiki/GuideFacts.svelte';
-	import { Badge, Button, Card, ListRow, PageAside, Sheet } from '#lib/components/ui/index.js';
+	import { Button, Card, ListRow, PageAside, Sheet, Sketch } from '#lib/components/ui/index.js';
+	import { JOB_SKETCH } from '#lib/sketches.js';
+	import { jobName } from '#lib/catalog.js';
+	import { quickSave } from '#lib/forms/quick-save.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { CHECKING_CHIP, trainerById } from '#lib/trainers.js';
 	import { contentsOf, worthContents } from '#lib/page-aside.js';
 	import { editedLine } from '#lib/wiki/reader.js';
@@ -33,6 +38,7 @@
 	import { JOBS, areaLabel } from '#lib/wiki/types.js';
 	import SourceDocs from '#lib/components/library/SourceDocs.svelte';
 	import SharePanel from '#lib/components/SharePanel.svelte';
+	import { afterNavigate } from '$app/navigation';
 	import { page as route } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import { assignHref } from '#lib/learning-assign.js';
@@ -43,8 +49,19 @@
 	let { data }: PageProps = $props();
 	const p = $derived(data.page);
 	const look = $derived(sectionOf(p));
-	// The one way back (M20): the nearest parent guide, else Guides. Never a slash trail.
+	// The step of their own learning path this guide is (`guideStep`): always for a path they are on,
+	// and for a job they are only looking at when they came here from its path.
+	let cameFrom = $state(false);
+	afterNavigate(({ from, type }) => {
+		// Reading the same guide again (after a tick or a publish) is not a new arrival.
+		if (type !== 'goto' || from?.url.pathname !== route.url.pathname)
+			cameFrom = from?.url.pathname === '/my/learn/paths';
+	});
+	const step = $derived(data.step && (data.step.mine || cameFrom) ? data.step : null);
+	// The one way back (M20): the path they came from, the nearest parent guide, else Guides.
 	const up = $derived.by(() => {
+		if (step && cameFrom)
+			return { href: `/my/learn/paths?job=${step.job}`, label: `${jobName(step.job)} path` };
 		const c = data.crumbs.at(-1);
 		return c ? { href: `/wiki/${c.slug}`, label: c.title } : { href: '/wiki', label: 'Guides' };
 	});
@@ -53,6 +70,8 @@
 	const jobs = $derived(JOBS.filter((j) => p.jobs.includes(j.id) && j.tone !== look.tone));
 	const checklist = $derived(isJobSection(p.slug));
 	const headings = $derived(contentsOf(data.doc.headings));
+	// A guide about a job opens with the job's own drawing beside its title.
+	const art = $derived(JOB_SKETCH[look.tone as keyof typeof JOB_SKETCH]);
 	const trainer = $derived(data.trainer ? trainerById(data.trainer) : null);
 	// "Assign" opens Assigned learning on this guide (learning.assign; DESIGN.md "Assigned
 	// learning"). A course lesson is given through its course, so it has none.
@@ -61,6 +80,27 @@
 			? assignHref('guide', p.slug)
 			: null
 	);
+
+	// "Mark as read" (wiki/GuideDone): kept as read, and the path step it was opened from ticked.
+	let track = $state<ReturnType<typeof ReadingTrack>>();
+	let marking = $state(false);
+	async function markRead() {
+		if (marking) return;
+		marking = true;
+		const kept = await track?.markRead();
+		const s = step;
+		if (s && !s.done) {
+			const fields = { job: s.job, step: s.id };
+			await quickSave({
+				action: '/my/learn/paths?/tick',
+				fields: { ...fields, done: '1' },
+				said: `Done: ${s.title}.`,
+				undo: { ...fields, done: '0' }
+			});
+		} else if (kept === false)
+			toast.show({ message: 'That did not save. Please try again.', tone: 'error' });
+		marking = false;
+	}
 
 	let helped = $state<'yes' | 'no' | null>(null);
 
@@ -118,12 +158,31 @@
 	<title>{p.title} · Guides · Crestview Media &amp; Worship</title>
 </svelte:head>
 
+{#snippet yesNo()}
+	<div class="help-acts">
+		<Button variant="secondary" size="sm" icon="thumbs-up" onclick={() => answer('yes')}>
+			Yes
+		</Button>
+		<Button variant="secondary" size="sm" icon="thumbs-down" onclick={() => answer('no')}>
+			No, I'm stuck
+		</Button>
+	</div>
+{/snippet}
+
+{#snippet doneHere(lead: boolean)}
+	<GuideDone
+		read={!!wikiUi.read?.done}
+		{step}
+		next={data.next}
+		{lead}
+		busy={marking}
+		onread={markRead}
+	/>
+{/snippet}
+
 {#snippet helpBody()}
 	{#if helped === null}
-		<div class="help-acts">
-			<Button variant="secondary" icon="check" onclick={() => answer('yes')}>Yes, it did</Button>
-			<Button variant="secondary" onclick={() => answer('no')}>No, I'm still stuck</Button>
-		</div>
+		{@render yesNo()}
 	{:else if helped === 'yes'}
 		<p class="help-p" role="status">Good. Thank you for checking.</p>
 	{:else}
@@ -169,7 +228,7 @@
 	<SharePanel url="{route.url.origin}/wiki/{p.slug}" name={p.title} />
 </Sheet>
 
-<PageAside compact measure="44rem" label="About this guide">
+<PageAside compact pair measure="44rem" label="About this guide">
 	<header class="gh">
 		<div class="bar">
 			<BackLink href={up.href} label={up.label} />
@@ -204,13 +263,18 @@
 		{/if}
 
 		{#if !edit.words}
-			<GuideCover
-				{look}
-				{section}
-				href={data.crumbs[0] ? `/wiki/${data.crumbs[0].slug}` : '/wiki'}
-			/>
-			<h1>{p.title}</h1>
-			{#if p.summary}<p class="lede">{p.summary}</p>{/if}
+			<div class="top">
+				<div class="top-w">
+					<GuideCover
+						{look}
+						{section}
+						href={data.crumbs[0] ? `/wiki/${data.crumbs[0].slug}` : '/wiki'}
+					/>
+					<h1>{p.title}</h1>
+					{#if p.summary}<p class="lede">{p.summary}</p>{/if}
+				</div>
+				{#if art}<div class="art"><Sketch name={art} size={112} now /></div>{/if}
+			</div>
 			{#snippet editByTitle()}
 				<!-- By the title while the aside is folded; first in the aside, which stays in view, when
 				     it is beside the guide. -->
@@ -228,6 +292,7 @@
 		<div class="words" bind:this={edit.body}>
 			{#if data.track}
 				<ReadingTrack
+					bind:this={track}
 					page={p.id}
 					reading={data.reading}
 					placement="bar"
@@ -240,22 +305,17 @@
 			{/if}
 		</div>
 
+		{#if step}
+			<div class="step pa-folded-only">{@render doneHere(true)}</div>
+		{/if}
+
 		<!-- Below the guide while the aside is folded; in the aside (same answer, same state) beside it.
 	     One calm panel (2026-12-05): the question and its two answers on one line, then who to ask,
 	     a fix to suggest and the way back to the search, as quiet links. -->
 		<section class="help pa-folded-only" aria-labelledby="help-h">
 			<div class="help-top">
 				<h2 id="help-h" class="help-h">Did this guide help?</h2>
-				{#if helped === null}
-					<div class="help-acts">
-						<Button variant="secondary" size="sm" icon="thumbs-up" onclick={() => answer('yes')}>
-							Yes
-						</Button>
-						<Button variant="secondary" size="sm" icon="thumbs-down" onclick={() => answer('no')}>
-							No, I'm stuck
-						</Button>
-					</div>
-				{/if}
+				{#if helped === null}{@render yesNo()}{/if}
 			</div>
 			{#if helped !== null}{@render helpBody()}{/if}
 			<div class="help-foot">
@@ -330,20 +390,23 @@
 			<Card class={trainer ? '' : 'pa-beside-only'} title="This guide" pad="md">
 				<!-- Print, share, checklist and edit are in the header tools while folded; the trainer link stays. -->
 				<div class="pa-beside-only">
+					<!-- One button leads: the words for somebody who may change them, "Mark as read" for
+					     everybody else. The rest is one quiet list. -->
 					<div class="pa-acts">
-						{#if data.canEdit}<EditLink {edit} full />{/if}
-						<Button variant="secondary" full icon="print" onclick={print}>Print</Button>
-						<Button variant="secondary" full icon="link" onclick={share}>Share</Button>
-						{#if checklist}
-							<Button variant="secondary" full icon="list" href="/my/checklist">
-								My checklist
-							</Button>
+						{#if data.canEdit}<EditLink {edit} full lead />{/if}
+						{#if data.track && (!data.canEdit || step)}
+							{@render doneHere(!data.canEdit)}
 						{/if}
-						{#if assign}
-							<Button variant="secondary" full icon="route" href={assign}>Assign</Button>
+					</div>
+					<div class="more">
+						{#if assign}<Button variant="quiet" icon="route" href={assign}>Assign</Button>{/if}
+						<Button variant="quiet" icon="link" onclick={share}>Share</Button>
+						<Button variant="quiet" icon="print" onclick={print}>Print</Button>
+						{#if checklist}
+							<Button variant="quiet" icon="list" href="/my/checklist">My checklist</Button>
 						{/if}
 						{#if searchState.lastQuery}
-							<Button variant="secondary" full icon="search" onclick={() => backToSearch()}>
+							<Button variant="quiet" icon="search" onclick={() => backToSearch()}>
 								Back to search
 							</Button>
 						{/if}
@@ -356,7 +419,7 @@
 							{trainer.aside}
 						</Button>
 						{#if !route.data.settings.checked[trainer.id]}
-							<span class="chk"><Badge tone="info">{CHECKING_CHIP}</Badge></span>
+							<span class="chk">{CHECKING_CHIP}</span>
 						{/if}
 					</div>
 				{/if}
@@ -445,7 +508,47 @@
 		color: var(--ink);
 	}
 	.chk {
-		display: flex;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	/* The title and the job's drawing beside it, where there is room for both. */
+	.top {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-items: center;
+		gap: var(--s-6);
+		min-width: 0;
+	}
+	.top-w {
+		min-width: 0;
+	}
+	.art {
+		display: none;
+	}
+	@container guide (min-width: 36rem) {
+		.top:has(.art) {
+			grid-template-columns: minmax(0, 1fr) auto;
+		}
+		.art {
+			display: block;
+		}
+	}
+	/* Finishing the step it was opened from, under the words on a phone. */
+	.step {
+		padding: var(--s-4);
+		border-radius: var(--r-lg);
+		background: var(--skybg);
+	}
+	/* Everything else you can do with a guide: one quiet list under the button that leads. */
+	.more {
+		display: grid;
+		margin-top: var(--s-3);
+		padding-top: var(--s-2);
+		border-top: 1px solid var(--ln);
+	}
+	.more > :global(*) {
+		justify-content: flex-start;
+		min-height: var(--tap);
 	}
 	.trainer {
 		margin-top: var(--s-3);
