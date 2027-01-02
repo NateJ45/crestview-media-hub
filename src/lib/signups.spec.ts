@@ -1,15 +1,17 @@
 // The sign-ups list's words (docs/DESIGN.md "Sign-ups list"). Placeholder names only.
 import { describe, expect, it } from 'vitest';
-import { rolesOf } from './capabilities.js';
+import { rolesOf, type AnyRole } from './capabilities.js';
 import { onWords, sinceWords } from './since.js';
 import {
 	MOVES,
 	REPLY_SUBJECT,
 	addHref,
 	elsewhereWords,
+	mayAnswer,
 	replyLink,
 	replyWords,
-	stageWords
+	stageWords,
+	type SignupTeam
 } from './signups.js';
 
 // Saturday, January 2, 2027, 3:00 pm at church.
@@ -103,6 +105,23 @@ describe('where somebody can get to', () => {
 			'Quinn is waiting for an answer again.'
 		]);
 		expect(stageWords('contacted')).toBe('Answered');
+	});
+});
+
+describe('who may answer', () => {
+	it('whoever leads a team the sign-up is for, and nobody who only reads it', () => {
+		const may = (roles: AnyRole[], ...teams: SignupTeam[]) => mayAnswer(roles, teams);
+		const creative = rolesOf('volunteer', [], ['creative:member', 'creative:lead']);
+		const worship = rolesOf('volunteer', [], ['worship:member', 'worship:lead']);
+		expect(may(rolesOf('coordinator'), 'av')).toBe(true);
+		expect(may(rolesOf('coordinator'), 'creative')).toBe(false);
+		expect(may(creative, 'av')).toBe(false);
+		// "Not sure yet" is both desks': either answers.
+		expect(may(creative, 'av', 'creative')).toBe(true);
+		expect(may(worship, 'worship')).toBe(true);
+		expect(may(rolesOf('admin'), 'av') && may(rolesOf('admin'), 'worship')).toBe(true);
+		for (const roles of [['guest', 'pastor'], rolesOf('volunteer', ['pastor'])] as AnyRole[][])
+			expect(may(roles, 'av', 'creative', 'worship')).toBe(false);
 	});
 });
 

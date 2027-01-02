@@ -4,8 +4,8 @@
 	import { Button, DetailPanel, Menu, WhoCan } from '../ui/index.js';
 	import BringIn from './BringIn.svelte';
 	import EnquiryTodo from './EnquiryTodo.svelte';
+	import SignupFacts from './SignupFacts.svelte';
 	import SignupSent from './SignupSent.svelte';
-	import { contactHref } from '#lib/contact-link.js';
 	import { MOVES, firstWord, stageWords, type SignupWay } from '#lib/signups.js';
 	import type { EnquiryStage } from '#lib/server/enquiries.js';
 	import type { SignupRows } from '#lib/server/enquiries-route.js';
@@ -34,8 +34,6 @@
 		onmove?: (to: EnquiryStage) => void;
 	} = $props();
 
-	// The bare address or the digits only, never anything typed after them.
-	const href = $derived(contactHref(s.contact));
 	const first = $derived(firstWord(s.name));
 	const waiting = $derived(s.stage === 'new');
 	const going = $derived(s.stage !== 'joined' && s.stage !== 'closed');
@@ -81,26 +79,23 @@
 			/>
 		</div>
 	{/if}
-	<dl class="facts">
-		<dt>Reach them</dt>
-		<dd>
-			{#if href}<a {href}>{s.contact}</a>{:else}{s.contact}{/if}
-		</dd>
-		<dt>Signed up for</dt>
-		<dd>{s.job}</dd>
-		{#if s.question}
-			<dt>They asked</dt>
-			<dd class="q">{s.question}</dd>
-		{/if}
-		<dt>Signed up</dt>
-		<dd>{fmtStamp(s.when)}</dd>
-		<dt>Where they are</dt>
-		<dd>{stageWords(s.stage)}{s.movedAt && !waiting ? `, ${fmtStamp(s.movedAt)}` : ''}</dd>
-		{#if s.emailed === 'failed'}
-			<dt>Email to the leaders</dt>
-			<dd>Did not go, so nobody was told by email.</dd>
-		{/if}
-	</dl>
+	<div class="block">
+		<SignupFacts
+			contact={s.contact}
+			job={s.job}
+			question={s.question}
+			more={[
+				['Signed up', fmtStamp(s.when)],
+				[
+					'Where they are',
+					stageWords(s.stage) + (s.movedAt && !waiting ? `, ${fmtStamp(s.movedAt)}` : '')
+				],
+				...(s.emailed === 'failed'
+					? ([['Email to the leaders', 'Did not go, so nobody was told by email.']] as const)
+					: [])
+			]}
+		/>
+	</div>
 	{#if s.bring && s.stage !== 'closed'}<BringIn id={s.id} name={s.name} {...s.bring} />{/if}
 	{#if todo}
 		<div class="block">
@@ -124,23 +119,6 @@
 </DetailPanel>
 
 <style>
-	.facts {
-		display: grid;
-		grid-template-columns: max-content 1fr;
-		gap: var(--s-2) var(--s-4);
-		margin: 0 0 var(--s-4);
-	}
-	.facts dt {
-		color: var(--ink2);
-		font-weight: var(--w-semi);
-	}
-	.facts .q {
-		white-space: pre-line;
-	}
-	.facts dd {
-		margin: 0;
-		overflow-wrap: anywhere;
-	}
 	.block {
 		margin-bottom: var(--s-4);
 	}

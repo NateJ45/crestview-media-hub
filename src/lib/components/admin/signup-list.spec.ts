@@ -118,15 +118,32 @@ describe('the sign-ups list', () => {
 		).not.toContain('no leader yet');
 	});
 
-	it('offers a pastor nothing the hub would refuse: they read along', () => {
-		const html = draw([row({ id: '9', name: 'Quinn New', question: 'Is there parking?' })], {
-			roles: ['guest', 'pastor']
-		});
-		expect(words(html)).toContain('Quinn New');
-		expect(words(html)).toContain('Waiting since yesterday');
-		expect(html).not.toContain('mailto:');
-		expect(html).not.toContain('from=9');
-		expect(words(html)).not.toMatch(/Reply|They joined|Put back to waiting/);
+	it('offers a pastor nothing the hub would refuse, on a team of their own or not', () => {
+		for (const roles of [['guest', 'pastor'], rolesOf('volunteer', ['pastor'])] as AnyRole[][]) {
+			const html = draw([row({ id: '9', name: 'Quinn New', question: 'Is there parking?' })], {
+				roles
+			});
+			expect(words(html)).toContain('Quinn New');
+			expect(words(html)).toContain('Waiting since yesterday');
+			expect(html).not.toContain('mailto:');
+			expect(html).not.toContain('from=9');
+			expect(words(html)).not.toMatch(/Reply|They joined|Put back to waiting/);
+		}
+	});
+
+	it('a pastor who leads a team answers that team, and reads the others', () => {
+		const html = draw(
+			[
+				row({ id: '1', name: 'Quinn Camera' }),
+				row({ id: '2', name: 'Avery Photo', teams: ['creative'] })
+			],
+			{
+				roles: rolesOf('volunteer', ['pastor'], ['creative:member', 'creative:lead']),
+				teams: ['av', 'creative']
+			}
+		);
+		expect(html).toContain('mailto:avery@example.com');
+		expect(html).not.toContain('mailto:quinn@example.com');
 	});
 
 	it('an old link to one team narrows the list, and never to a team they do not read', () => {

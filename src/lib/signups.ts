@@ -15,6 +15,13 @@ export const SIGNUP_TEAM_WORDS: Record<SignupTeam, string> = {
 	worship: 'Band and choir'
 };
 
+/**
+ * May answer this sign-up and say where they are: whoever leads a team it is for. A pastor reads every
+ * team's, on a team of their own or not, and answers none they do not lead.
+ */
+export const mayAnswer = (roles: readonly AnyRole[], teams: readonly SignupTeam[]): boolean =>
+	teams.some((t) => (t === 'worship' ? can(roles, 'band.enquiries') : mayLead(roles, t)));
+
 /** The first word of a name, for a button or a sentence. */
 export const firstWord = (name: string): string => name.trim().split(/\s+/)[0] || 'them';
 

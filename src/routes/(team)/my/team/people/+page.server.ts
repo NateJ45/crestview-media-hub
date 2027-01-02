@@ -86,7 +86,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	]);
 	return {
 		directory,
-		people,
+		// Who leads Youth is said on no card (people-list.ts `leaderTags`), so the data leaves it out.
+		people: people.map((p) => ({ ...p, leads: p.leads.filter((t) => t !== 'youth') })),
 		teams,
 		staff,
 		mineEmpty: isEmptyProfile(mine),

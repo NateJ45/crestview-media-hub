@@ -85,7 +85,7 @@ export const creativeNeedsActions = {
 	},
 	// "Answered": out of the "to answer" list. Kept, never deleted; the same write as the AV desk.
 	enquiryDone: async ({ request, locals, url }) => {
-		const { rota } = requireLead(locals, 'creative', url, 'enquiries.read');
+		const { rota } = requireLead(locals, 'creative', url);
 		const id = await ownEnquiry(await request.formData());
 		if (!id) return fail(404, { message: 'That sign-up is not there any more.' });
 		await setEnquiryStatus(env.DB, id, 'contacted', rota || personKey(locals));
@@ -107,7 +107,7 @@ export const creativeNeedsActions = {
 	},
 	// Undo for "Answered": back to New.
 	enquiryBack: async ({ request, locals, url }) => {
-		const { rota } = requireLead(locals, 'creative', url, 'enquiries.read');
+		const { rota } = requireLead(locals, 'creative', url);
 		const id = await ownEnquiry(await request.formData());
 		if (!id) return fail(404, { message: 'That sign-up is not there any more.' });
 		await setEnquiryStatus(env.DB, id, 'new', rota || personKey(locals));

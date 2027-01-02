@@ -6,8 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { render } from 'svelte/server';
 import fixture from '../../../fixtures/snapshot.json';
-import { rolesOf, type AnyRole } from '#lib/capabilities.js';
+import { ACTING_ROLE, rolesOf, type AnyRole } from '#lib/capabilities.js';
 import { catalog, setCatalog } from '#lib/catalog.js';
+import type { PersonEdit } from '#lib/person-edit.js';
 import type { DirectoryPerson } from '#lib/profiles.js';
 import type { Action, Snapshot } from '#lib/rota-types.js';
 import {
@@ -49,6 +50,7 @@ const { loadServicePage } = await import('./service-page/index');
 const { leadActionsWith } = await import('./service-page/lead-actions');
 const { personKeyOf } = await import('./teams-screen');
 const page = await import('../../routes/(team)/my/team/people/+page.server');
+const leaderPart = await import('../../routes/(team)/my/team/leader/+server');
 const TeamCard = (await import('#lib/components/profile/TeamCard.svelte')).default;
 const PickPeople = (await import('#lib/components/service/PickPeople.svelte')).default;
 
@@ -452,6 +454,53 @@ it('a job added in the hub shows on whoever can do it, in the list and in the ta
 	const desk = await rosterDesk({ roles: ROLES.av, rota: 'Pat' } as App.Locals);
 	expect(desk!.jobs.Sam).toEqual(now.jobs);
 	expect(desk!.jobList).toContainEqual({ value: job, label: 'Lights' });
+});
+
+it('who leads Youth is in nobody’s data', async () => {
+	const lead = {
+		subject: 'Riley',
+		kind: 'rota',
+		team: 'youth',
+		level: 'lead',
+		name: null
+	} as const;
+	await addTeamMember(db, lead, 'Pat');
+	for (const who of WHO) {
+		const riley = (await load(who)).people.find((p) => p.rota === 'Riley');
+		expect(riley, who).toBeDefined();
+		expect(riley!.leads, who).not.toContain('youth');
+	}
+});
+
+it('the leaders’ part of a panel opens for the people a leader leads, and for no other name', async () => {
+	const gone = (await load('av')).people.find((p) => p.off)!.rota;
+	const ask = async (who: string, name: string, more: Record<string, unknown> = {}) => {
+		const url = new URL(`https://hub.example/my/team/leader?who=${encodeURIComponent(name)}`);
+		try {
+			const r = (await leaderPart.GET({
+				url,
+				locals: { ...locals(who), ...more }
+			} as never)) as Response;
+			return ((await r.json()) as { edit: PersonEdit }).edit;
+		} catch (e) {
+			if (isHttpError(e)) return `${e.status} ${e.body.message}`;
+			throw e;
+		}
+	};
+	const nobody = await ask('admin', 'Nobody At All');
+	expect(nobody).toMatch(/^404/);
+	// Welcome's leader: Riley is on that team, Sam is on the schedule and not on it.
+	expect(await ask('xyz', 'Riley')).toMatchObject({ roster: null, creative: null, access: null });
+	expect(await ask('xyz', 'Sam')).toBe(nobody);
+	expect(await ask('xyz', gone)).toBe(nobody);
+	// Creative's leader picks from everybody on the schedule.
+	expect(await ask('creative', 'Sam')).toMatchObject({ roster: null, creative: false });
+	expect(await ask('creative', gone)).toBe(nobody);
+	// The list is an AV leader's own, whoever is on it.
+	expect(await ask('av', gone)).toMatchObject({ roster: { status: 'Not on rota' } });
+	// A guardian on a child's hub changes nobody, whatever the child leads.
+	const acting = { roles: [...ROLES.xyz, ACTING_ROLE], actor: { name: 'Lee' } };
+	expect(await ask('xyz', 'Riley', acting)).toMatch(/^403/);
 });
 
 it('every team has the same card, and a volunteer’s has no controls', async () => {

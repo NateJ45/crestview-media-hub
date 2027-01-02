@@ -9,11 +9,12 @@
 // addresses keep exporting their own actions from this module, because a tab left open on the old build
 // still posts to them.
 import { env } from 'cloudflare:workers';
-import { fail, type RequestEvent } from '@sveltejs/kit';
+import { error, fail, type RequestEvent } from '@sveltejs/kit';
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { bringIn } from '#lib/server/bring-in.js';
 import { todayIso } from '#lib/server/db.js';
 import {
+	answerDesks,
 	enquiryDesks,
 	moveOnDesk,
 	moveOnDesks,
@@ -65,10 +66,13 @@ export async function signupsLoad({ locals, url }: Pick<RequestEvent, 'locals' |
 /** The name a card is moved under: a lead off the Roster has no rota name, so their person key. */
 const by = (locals: App.Locals) => locals.rota || personKey(locals);
 
-/** The list's move (`?/move`): any sign-up this person may read, whichever team it is for. */
+/** The list's move (`?/move`): any sign-up for a team this person leads, never one they only read. */
 export async function signupMove({ request, locals, url }: RequestEvent) {
-	const desks = signupDesks(locals.roles);
-	if (!desks.length) requireCan(locals, 'enquiries.read', url);
+	const desks = answerDesks(locals.roles);
+	if (!desks.length) {
+		requireCan(locals, 'enquiries.read', url);
+		error(403, 'You can see this but not change it. Ask a leader.');
+	}
 	const r = await moveOnDesks(desks, await request.formData(), by(locals));
 	return r.ok ? { ok: true } : fail(r.status, { message: r.message });
 }
