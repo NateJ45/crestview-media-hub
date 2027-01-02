@@ -25,6 +25,7 @@
 		FIRST_JOB_STEM,
 		HUE_WORDS,
 		JOB_ICON_CHOICES,
+		JOB_ICON_WORDS,
 		jobHues,
 		onSundayRota,
 		type Catalog,
@@ -71,16 +72,6 @@
 		team === 'av' || team === 'creative' ? mine[team] : added.some((t) => t.team === team);
 	const unseenOf = (team: Team) => added.find((t) => t.team === team)?.unseen ?? [];
 	const peopleOf = (team: Team) => added.find((t) => t.team === team)?.people ?? people;
-	const ICON_WORDS: Record<JobIconName, string> = {
-		mic: 'Microphone',
-		slides: 'Slides',
-		live: 'Broadcast',
-		camera: 'Camera',
-		image: 'Picture',
-		video: 'Video',
-		sliders: 'Sliders',
-		music: 'Music'
-	};
 	const MINUTES = [0, 15, 30, 45, 60, 75, 90];
 
 	// Your own team first.
@@ -384,7 +375,7 @@
 				id="job-icon"
 				name="icon"
 				type="select"
-				options={JOB_ICON_CHOICES.map((i) => ({ value: i, label: ICON_WORDS[i] }))}
+				options={JOB_ICON_CHOICES.map((i) => ({ value: i, label: JOB_ICON_WORDS[i] }))}
 				bind:value={draft.icon}
 			/>
 			{#if !fixed}

@@ -26,6 +26,8 @@ export { default as Table } from './Table.svelte';
 export { default as Sheet } from './Sheet.svelte';
 export { default as Tabs } from './Tabs.svelte';
 // Saved the moment they are used (docs/DESIGN.md "Quick controls"), with `quickSave`.
+export { default as QuickRows } from './QuickRows.svelte';
+export { default as QuickRow } from './QuickRow.svelte';
 export { default as QuickPick } from './QuickPick.svelte';
 export { default as QuickSelect } from './QuickSelect.svelte';
 export { default as QuickEdit } from './QuickEdit.svelte';
