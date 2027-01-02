@@ -35,7 +35,7 @@ import { DIGEST_PATH, kitPath, SWAP_PATH, sundayPath, YEAR_PATH } from './hub-pa
 import { seeDay, weekdayOf } from './mail-words.js';
 
 export const THANKS = {
-	rota: 'Thanks for checking. It helps everyone when people keep an eye on the rota.',
+	rota: 'Thanks for checking. It helps everyone when people keep an eye on the schedule.',
 	ask: 'Thank you for considering it. A quick answer helps either way.',
 	covered: 'Thanks for saying early. It made this easy.',
 	notNeeded: 'Thanks for letting us know.',
@@ -135,7 +135,7 @@ export function suggestedAskBlocks(i: {
 		details(i.rows),
 		button('Yes, I can', i.yes),
 		button('No, not this time', i.no, { quiet: true, follows: true }),
-		para('You are only on the rota if you say yes or a leader puts you on.'),
+		para('You are only on the schedule if you say yes or a leader puts you on.'),
 		thanks(THANKS.ask)
 	];
 }
@@ -550,9 +550,9 @@ const WAITING: Record<string, string> = {
 	Social: 'Posts to check',
 	Video: 'Videos to review',
 	'Youth post': 'Youth pictures to decide on',
-	Rota: 'Rota check to look at',
-	'rota-names': 'Names not on the Roster',
-	'rota-jobs': 'Rota jobs to check',
+	Rota: 'Schedule check to look at',
+	'rota-names': 'Names on the schedule that are not in People',
+	'rota-jobs': 'Jobs on the schedule to check',
 	'rota-emails': 'Email addresses to check',
 	'rota-no-time': 'Special services with no time',
 	'rota-specials': 'Special services list to fix'
@@ -605,7 +605,7 @@ export function datesBlocks(i: {
 export function awayBlocks(i: { origin: string }): MailBlock[] {
 	return [
 		para(
-			'Press the days you are away on the month on My Schedule, and the leaders see them when they plan the rota.'
+			'Press the days you are away on the month on My Schedule, and the leaders see them when they plan the schedule.'
 		),
 		button('Add away dates', hub(i.origin, '/my')),
 		thanks(THANKS.away)

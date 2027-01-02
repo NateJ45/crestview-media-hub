@@ -44,7 +44,7 @@ import {
 // Kept here for the files that have always imported them from this one.
 export { CHURCH_NAME, EMAIL_LOGO_PATH, TEAM_NAME, esc, firstName, monthDay } from './email-kit.js';
 
-const FOOTER = "You get this because you're on a Crestview team rota.";
+const FOOTER = "You get this because you're on a Crestview team's schedule.";
 
 export interface EmailPreview {
 	subject: string;
@@ -482,16 +482,16 @@ export function buildMonthly(i: MonthlyInput): EmailPreview {
 		])
 	);
 	if (s && s.fillRate !== null) {
-		blocks.push(bar('Team rota', s.fillRate, `${s.fillRate}% of the next eight weeks filled`));
+		blocks.push(bar('Team schedule', s.fillRate, `${s.fillRate}% of the next eight weeks filled`));
 	}
 	const slotLine = creativeOnly ? creativeLine(i.creative) : null;
 	if (slotLine) blocks.push(para(slotLine));
 	if (s) {
 		blocks.push({
 			...para(
-				`${s.onRota} people are on the rota, and ${s.trained} are trained on at least one job.`
+				`${s.onRota} people are on the schedule, and ${s.trained} are trained on at least one job.`
 			),
-			text: `People on the rota: ${s.onRota}\nPeople trained on a job: ${s.trained}`
+			text: `People on the schedule: ${s.onRota}\nPeople trained on a job: ${s.trained}`
 		});
 	}
 	if (mine) {

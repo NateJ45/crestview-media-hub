@@ -297,7 +297,7 @@ function drawSample(
 					upcoming: SAMPLE_WEEKS,
 					news: [
 						{ title: 'New in-ear packs in the booth', href: `${origin}/my/news` },
-						{ title: 'Christmas Eve rota is up', href: `${origin}/my/news` }
+						{ title: 'Christmas Eve schedule is up', href: `${origin}/my/news` }
 					],
 					newsHref: `${origin}/my/news`,
 					origin,

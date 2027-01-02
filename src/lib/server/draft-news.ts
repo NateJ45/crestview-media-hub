@@ -4,8 +4,9 @@
 import { createAnnouncement } from './announcements.js';
 import { saveDraft, type DocResult } from './documents.js';
 
-export const DRAFT_NEWS_TITLE = 'The rota for the next quarter';
-export const DRAFT_NEWS_BODY = 'The rota for the next quarter is in. Have a look at your Sundays.';
+export const DRAFT_NEWS_TITLE = 'The schedule for the next quarter';
+export const DRAFT_NEWS_BODY =
+	'The schedule for the next quarter is in. Have a look at your Sundays.';
 
 /** Makes the draft for everyone, with the starting words. The caller checks `news.edit`. */
 export async function draftRotaNews(
