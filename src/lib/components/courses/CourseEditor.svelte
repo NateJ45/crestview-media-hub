@@ -12,7 +12,13 @@
 	import { Button, Card, EmptyState, Field, StatusChip } from '#lib/components/ui/index.js';
 	import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
 	import { withFrom } from '#lib/back-link.js';
-	import { isShelf, lessonIdFrom, pageOf, type LessonGuide } from '#lib/course-lessons.js';
+	import {
+		courseNeeds,
+		isShelf,
+		lessonIdFrom,
+		pageOf,
+		type LessonGuide
+	} from '#lib/course-lessons.js';
 	import { COURSE_LEVELS, DEFAULT_PASS_MARK, MAX_LESSONS, MAX_QUESTIONS } from '#lib/courses.js';
 	import { useUnsavedGuard } from '#lib/editor/index.js';
 	import { barActions, docState } from '#lib/editor/doc-state.js';
@@ -207,11 +213,17 @@
 			hasBuiltIn: false
 		})
 	);
+	/** What it still needs before it can go out: as it stands on screen, or as the hub has it. */
+	const needs = $derived(
+		dirty
+			? courseNeeds({ lessons, quiz: { questions } }, data.doc.status === 'published')
+			: data.needs
+	);
 	const acts = $derived(
 		barActions(dstate.key, {
 			canPublish: true,
 			hasPreview: false,
-			publishBlocked: data.needs && !dirty ? data.needs : undefined
+			publishBlocked: needs || undefined
 		})
 	);
 	const sendForm = (id: string) => (document.getElementById(id) as HTMLFormElement).requestSubmit();

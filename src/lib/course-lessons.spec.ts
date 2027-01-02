@@ -2,16 +2,12 @@
 // that narrows to what was typed.
 import { describe, expect, it } from 'vitest';
 import { courseNeeds, guidesLike, isShelf, lessonIdFrom } from './course-lessons';
-import type { CourseLesson, QuizQuestion } from './courses';
 
 const none = new Set<string>();
 
 describe('courseNeeds', () => {
-	const lessons = [{ id: 'one', guide: 'sound/one', minutes: 4, links: [] }] as CourseLesson[];
-	const quiz = (n: number) => ({
-		passMark: 85,
-		questions: Array.from({ length: n }, (_, i) => ({ id: `q${i}` }) as QuizQuestion)
-	});
+	const lessons = [{ id: 'one' }];
+	const quiz = (n: number) => ({ questions: Array.from({ length: n }, (_, i) => `q${i}`) });
 	it('names the first thing that is missing', () => {
 		expect(courseNeeds({ lessons: [], quiz: quiz(0) }, false)).toBe('It has no lessons yet.');
 		expect(courseNeeds({ lessons, quiz: quiz(0) }, false)).toBe('Its exam has no questions yet.');

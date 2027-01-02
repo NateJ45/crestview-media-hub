@@ -1,7 +1,7 @@
 // Naming and finding a lesson in the course editor (docs/DESIGN.md "Course editor"). Pure: the
 // sheet uses it while somebody types, the server when the lesson is made.
 
-import { lessonSlug, type CourseMeta } from './courses.js';
+import { lessonSlug } from './courses.js';
 
 /** Where the page behind a lesson stands, for the person putting the course together. */
 export type LessonStand = 'live' | 'changes' | 'draft' | 'empty';
@@ -30,7 +30,10 @@ export function pageOf<T extends { slug: string }>(
  * What a course still needs before volunteers may have it, in words; '' when nothing. One that is
  * live already is never held back for its exam.
  */
-export function courseNeeds(meta: Pick<CourseMeta, 'lessons' | 'quiz'>, live: boolean): string {
+export function courseNeeds(
+	meta: { lessons: readonly unknown[]; quiz: { questions: readonly unknown[] } },
+	live: boolean
+): string {
 	if (!meta.lessons.length) return 'It has no lessons yet.';
 	if (!live && !meta.quiz.questions.length) return 'Its exam has no questions yet.';
 	return '';
