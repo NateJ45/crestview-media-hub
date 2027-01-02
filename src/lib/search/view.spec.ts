@@ -59,6 +59,25 @@ describe('viewGroups', () => {
 		}
 	});
 
+	it('leads with a job typed by its name and the word job, on both searches', () => {
+		const people = '/my/team/people?team=av&open=camera';
+		const sunday: HitGroup = {
+			kind: 'sunday',
+			count: 1,
+			hits: [hit('sunday', 'Sun, Jan 3', '/my/schedule')]
+		};
+		const job = { ...hit('screen', 'Camera', people), note: 'AV job' };
+		const quick: Group[] = [
+			{ kind: 'screen', hits: [{ ...result('screen', 'Camera', people), where: 'AV job' }] }
+		];
+		const kinds = (query: string, server: HitGroup[], local: Group[] = []) =>
+			viewGroups(server, local, query).map((g) => g.kind);
+		const full: HitGroup[] = [sunday, { kind: 'screen', count: 1, hits: [job] }];
+		expect(kinds('camera job', full)).toEqual(['screen', 'sunday']);
+		expect(kinds('camera job', [sunday], quick)).toEqual(['screen', 'sunday']);
+		expect(kinds('camera times', full)).toEqual(['sunday', 'screen']);
+	});
+
 	it('drops a gear item from Pages when Gear lists it, and an empty Pages group goes', () => {
 		const server: HitGroup[] = [
 			{ kind: 'gear', count: 1, hits: [hit('gear', 'Pulpit mic', '/my/gear/mic-1')] }

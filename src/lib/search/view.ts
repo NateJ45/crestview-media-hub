@@ -56,9 +56,9 @@ const localGroup = (g: Group): ViewGroup => ({
 	hits: g.hits.slice(0, 5).map(fromLocal)
 });
 
-/** Does this row's title hold every word typed? */
-const named = (title: string, query: string) => {
-	const words = queryWords(title);
+/** Does this row's title, with the line that says what or where it is, hold every word typed? */
+const named = (h: ViewHit, query: string) => {
+	const words = queryWords(`${h.title} ${h.where || h.note}`);
 	return queryWords(query).every((q) => words.some((w) => w.startsWith(q)));
 };
 
@@ -107,9 +107,10 @@ function mergedGroups(server: HitGroup[] | null, local: Group[], query: string):
 			if (into.hits.length < 5 && !into.hits.some((x) => x.href === h.href)) into.hits.push(h);
 		into.count = Math.max(into.count, into.hits.length);
 	}
-	// Someone typing the name of a place or an action wants it first, unless something is wrong.
+	// Someone typing the name of a place, a job ("camera job") or an action wants it first, unless
+	// something is wrong.
 	const wrong = out.some((g) => g.kind === 'wrong');
-	const first = quick.filter((g) => !wrong && g.hits[0] && named(g.hits[0].title, query));
+	const first = quick.filter((g) => !wrong && g.hits[0] && named(g.hits[0], query));
 	return [...first, ...out, ...quick.filter((g) => !first.includes(g))].filter(
 		(g) => g.hits.length
 	);

@@ -28,6 +28,11 @@ export const ASK_DAYS = 7;
 export const REMIND_DAYS = 2;
 const FROM_HOUR = 9;
 const TO_HOUR = 20;
+/** These emails go by day only; one held overnight goes with the first run of the morning. */
+export const emailHours = (now: Date): boolean => {
+	const { hour } = churchTime(now);
+	return hour >= FROM_HOUR && hour < TO_HOUR;
+};
 /** New emails in one run; the rest go with the next, five minutes on. */
 const PER_RUN = 20;
 
@@ -188,7 +193,7 @@ export async function runTeamPlaceMail(
 	if (!kindOn(env, env.MAIL_ROTA) || !addedJobTeams().length) return 0;
 	try {
 		const t = churchTime(now);
-		if (t.hour < FROM_HOUR || t.hour >= TO_HOUR) return 0;
+		if (!emailHours(now)) return 0;
 		const run = await startRun(db, env, now, deps);
 		if (!run?.controls['team-place'].enabled) return 0;
 		const [plain, puts, meta] = await Promise.all([

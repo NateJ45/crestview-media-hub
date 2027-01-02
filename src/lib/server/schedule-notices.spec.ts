@@ -227,6 +227,15 @@ describe('storing', () => {
 		expect((await stored()).map((r) => r.person)).toEqual(['Jordan', 'Pat', 'Robin']);
 	});
 
+	it('tells the same change again when another came between: moved, undone, moved after all', async () => {
+		const at = (seconds: number) => new Date(NOW.getTime() + seconds * 1000);
+		await recordScheduleNotices(db, side(base()), swapped(), NOW);
+		await recordScheduleNotices(db, side(swapped()), base(), at(8));
+		await recordScheduleNotices(db, side(base()), swapped(), at(60));
+		await recordScheduleNotices(db, side(base()), swapped(), at(61));
+		expect((await stored()).filter((r) => r.person === 'Pat')).toHaveLength(3);
+	});
+
 	it('never throws', async () => {
 		const broken = {
 			prepare: () => {

@@ -13,6 +13,7 @@ import type { LeaderTeam } from '#lib/capabilities.js';
 import { queuePush } from './push-run.js';
 import { askToCover, withdrawRequest } from './requests.js';
 import { startCascade, stopCascade } from './cover-cascade.js';
+import { seatTold } from './told.js';
 
 interface ActionEvent {
 	request: Request;
@@ -107,7 +108,14 @@ export function gapActions(deps: (rota: string) => EditDeps, desk: LeaderTeam = 
 				person: field(f, 'person')
 			});
 			if (!r.ok) return fail(r.status, { key, message: r.message });
-			return { key, message: `${field(f, 'person')} is on the rota for it now.` };
+			const person = field(f, 'person');
+			const told = await seatTold(d, rota, {
+				id: field(f, 'id'),
+				slot: field(f, 'slot'),
+				was: '',
+				now: person
+			});
+			return { key, message: `${person} is on it now.`, told };
 		}
 	};
 }

@@ -178,7 +178,9 @@ names a kind ("lapel mics checklist", "sound guides") gives that kind `namedKind
 (`NAMED_KINDS` in `weights.ts`).
 
 The quick list in the browser ranks by itself (`rank.ts`): a row named exactly what was typed
-leads its group, and so that group leads the palette, unless the words are about something wrong.
+leads its group. In the palette and on `/search` alike, Pages (or Actions) comes first when its
+first row's name, with the line that says what it is ("Camera, AV job"), holds every word typed,
+unless the words are about something wrong (`view.ts`).
 
 The golden set (`golden.spec.ts`, 47 queries) must put the right thing in the top three.
 A change that breaks one is a change somebody in the booth would notice.

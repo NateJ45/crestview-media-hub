@@ -11,6 +11,7 @@ import { requireCan, requireLead } from './guards.js';
 import { EDIT_KINDS, parseEdit, runEdit, type EditDeps, type EditKind } from './admin-actions.js';
 import { sheetByFor } from './sheet-by.js';
 import { personKey } from './person-key.js';
+import { seatTold } from './told.js';
 
 interface ActionEvent {
 	request: Request;
@@ -98,7 +99,15 @@ export function editActions(
 				const { status, ...data } = outcome;
 				return fail(status, data);
 			}
-			return outcome;
+			if (kind !== 'slot') return outcome;
+			const field = (k: string) => String(form.get(k) ?? '');
+			const told = await seatTold(d, rota, {
+				id: field('id'),
+				slot: field('slot'),
+				was: field('expected'),
+				now: value
+			});
+			return { ...outcome, told };
 		};
 	}
 	return out;
