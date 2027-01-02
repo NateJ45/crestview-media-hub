@@ -55,7 +55,7 @@ const fromModules: Record<PageSlug, string[]> = {
 	av: [...storyCopy, ...facts],
 	learn: facts,
 	watch: facts,
-	try: ['A leader from your team will find a Sunday'],
+	try: ['A leader writes back', 'to find a Sunday that suits you'],
 	creative: creativeCopy,
 	// Page words live in the page itself; the leaders come from the token, never a typed name.
 	worship: ['{worshipLeads} will help you find the right fit']

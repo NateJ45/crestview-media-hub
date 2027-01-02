@@ -10,21 +10,16 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import Button from '#lib/components/ui/Button.svelte';
-	import { dockItems, morePages } from '#lib/content/hub.js';
+	import { morePages } from '#lib/content/hub.js';
 	import { coordinatorList, tryHref } from '#lib/content/involved.js';
 
 	type Place = { href: string; label: string; blurb?: string };
 
 	const signedIn = $derived(Boolean(page.data.signedIn));
 	const who = $derived(coordinatorList(page.data.coordinators) || 'a leader');
-	// The public places: home's sections from the Dock (Join is the form, which "Try a Sunday"
-	// opens), the Menu's pages, then the form and sign in.
-	const publicPlaces: Place[] = [
-		...dockItems.filter((d) => d.section !== 'join').map(({ href, label }) => ({ href, label })),
-		...morePages,
-		{ href: tryHref, label: 'Try a Sunday' },
-		{ href: '/sign-in', label: 'Team sign in' }
-	];
+	// The public places: the Menu's pages, each with a few words. The form is a button beside
+	// them, and sign in is in the corner, so neither is listed again.
+	const publicPlaces: readonly Place[] = morePages;
 	// The person's real home (hub-home.ts): My Sundays on the rota, their own page off it (the
 	// Worship workspace, Church overview, the social desk...), never a page that bounces them.
 	const home = $derived((page.data.hubHome as string | null | undefined) ?? '/my');
@@ -42,7 +37,9 @@
 					{ href: '/wiki', label: 'Guides', blurb: 'How to do each job' }
 				]
 	);
-	const places = $derived(page.status === 404 ? (signedIn ? hubPlaces : publicPlaces) : []);
+	const places = $derived<readonly Place[]>(
+		page.status === 404 ? (signedIn ? hubPlaces : publicPlaces) : []
+	);
 
 	const words = $derived(
 		page.status === 403
@@ -92,6 +89,9 @@
 				<Button href="/" variant="secondary" size="lg">Back to home</Button>
 			{:else}
 				<Button href="/" size="lg">Back to home</Button>
+				{#if page.status === 404}
+					<Button href={tryHref} variant="secondary" size="lg">Try a Sunday</Button>
+				{/if}
 			{/if}
 		</div>
 	</div>

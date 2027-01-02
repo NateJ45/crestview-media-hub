@@ -11,11 +11,13 @@
 	import Dock from './Dock.svelte';
 	import TopLine from './TopLine.svelte';
 	import TryDialog from './TryDialog.svelte';
+	import { dockFor } from '#lib/content/hub.js';
 	import { backHref, rememberHub } from './hub-return.js';
 	import {
 		editSlugFor,
 		isFilmPage,
 		jobFromHref,
+		pagePath,
 		shouldOpenTry,
 		sundayFromHref,
 		type TryJob
@@ -59,6 +61,9 @@
 	// (wave 2.9). The leaders' preview of those pages (`/preview/<slug>`, with the preview strip up)
 	// draws the same hero, so its corners take the same on-photo colours.
 	const onDark = $derived(isFilmPage(page.url.pathname));
+	// A page with no sections of its own (sign in, /try, a /go page, privacy, errors) has no Dock:
+	// the corner holds its Menu, and nothing floats over the one thing to do.
+	const nodock = $derived(!dockFor(pagePath(page.url.pathname)).items.length);
 
 	// Any plain click on a link to /try opens the dialog instead. One listener for the whole
 	// public shell, so a block, the Menu and the footer all work without knowing about it.
@@ -114,15 +119,14 @@
 {#if editSlug}<ContextMenu links={false} />{/if}
 
 <a href="#main" class="skip">Skip to the page</a>
-<div class="shell" data-frame="public">
-	<TopLine {onDark} {back} />
+<div class="shell" class:nodock data-frame="public">
+	<TopLine {onDark} {back} menu={nodock} bind:menuOpen />
 	<main id="main" tabindex="-1" class:home={onDark}>
 		{@render children()}
 	</main>
 	<Closing {back} />
 </div>
-<!-- A one-tap /go page is one task, with its own docked bar on the bottom edge: no Dock over it. -->
-{#if !page.url.pathname.startsWith('/go/')}<Dock bind:menuOpen {back} />{/if}
+<Dock bind:menuOpen {back} />
 <TryDialog bind:open={tryOpen} job={tryJob} sunday={trySunday} />
 <ShortcutHelp />
 
@@ -135,8 +139,12 @@
 		}
 	}
 	/* A field or anchor scrolled into view stops above the Dock, never under it. */
-	:global(html:has(.shell)) {
+	:global(html:has(.shell:not(.nodock))) {
 		scroll-padding-bottom: var(--dock-clear);
+	}
+	/* No Dock on the page: nothing keeps room for one. */
+	.nodock {
+		--dock-clear: var(--s-6);
 	}
 	.skip {
 		position: absolute;
@@ -196,20 +204,26 @@
 		gap: 0;
 		padding-block: 0;
 	}
-	main > :global(.page-wrap:first-child),
-	main > :global(.pub-closing-band:first-child) {
+	main > :global(.page-wrap:first-child) {
 		padding-top: calc(var(--topline-h) + var(--pub-section-tight));
+	}
+	/* The sign-up form as the whole page (/try): its panel starts right under the corners, as the
+	   sign-in panel does. */
+	main > :global(.pub-closing-band:first-child) {
+		padding-top: var(--topline-h);
 	}
 	/* Phones: while the Watch lamp or an editor's "Edit this page" sits under the brand, a light
 	   page starts below it. */
 	@media (max-width: 479.98px) {
 		.shell:has(:global(header.top:not(.dark) :is(a.watch, a.edit)))
 			> main
-			> :global(.page-wrap:first-child),
+			> :global(.page-wrap:first-child) {
+			padding-top: calc(var(--topline-h) + var(--tap) + var(--pub-section-tight));
+		}
 		.shell:has(:global(header.top:not(.dark) :is(a.watch, a.edit)))
 			> main
 			> :global(.pub-closing-band:first-child) {
-			padding-top: calc(var(--topline-h) + var(--tap) + var(--pub-section-tight));
+			padding-top: calc(var(--topline-h) + var(--tap) + var(--s-3));
 		}
 	}
 	/* The footer sits at the foot of a short page. */
