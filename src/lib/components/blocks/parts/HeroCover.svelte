@@ -174,7 +174,9 @@
 		width: 100%;
 		max-width: 34rem;
 	}
+	/* The line sits between two targets 9px apart (ui:space), not against either. */
 	.ways li {
+		padding-block: var(--s-1);
 		border-top: var(--ring-w-1) solid color-mix(in srgb, var(--pub-on-stage) 30%, transparent);
 	}
 	.ways li:last-child {
@@ -186,7 +188,7 @@
 		column-gap: var(--s-4);
 		row-gap: var(--s-1);
 		min-height: var(--tap);
-		padding-block: var(--s-3);
+		padding-block: var(--s-2);
 		color: inherit;
 		text-decoration: none;
 	}

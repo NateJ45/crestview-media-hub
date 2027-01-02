@@ -113,7 +113,9 @@
 		width: 100%;
 		max-width: 34rem;
 	}
+	/* The line sits between two targets 9px apart (ui:space), not against either. */
 	.marks li {
+		padding-block: var(--s-1);
 		border-top: var(--ring-w-1) solid color-mix(in srgb, var(--pub-on-stage) 24%, transparent);
 	}
 	.marks li:last-child {
@@ -125,7 +127,7 @@
 		column-gap: var(--s-3);
 		align-items: baseline;
 		min-height: var(--tap);
-		padding-block: var(--s-3);
+		padding-block: var(--s-2);
 		color: inherit;
 		text-decoration: none;
 	}
