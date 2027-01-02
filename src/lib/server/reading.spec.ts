@@ -227,7 +227,7 @@ describe('reading in the game layer and the Library', () => {
 		expect(guideState({ percent: 42, readAt: null })).toBe('42% read');
 		expect(guideState({ percent: 50, readAt: '2026-12-01' })).toBe('Read');
 		const guides = [
-			{ id: 'a', slug: 'a', title: 'A' },
+			{ id: 'a', slug: 'a', title: 'A', summary: 'What A is for.' },
 			{ id: 'b', slug: 'b', title: 'B' }
 		];
 		const r = (
@@ -244,7 +244,7 @@ describe('reading in the game layer and the Library', () => {
 		});
 		expect(
 			guideToResume([r('a', 30, '2026-12-01'), r('b', 60, '2026-12-02', 'x')], guides)
-		).toMatchObject({ slug: 'a', percent: 30 });
+		).toMatchObject({ slug: 'a', summary: 'What A is for.', percent: 30 });
 		expect(guideToResume([r('zzz', 30, '2026-12-03')], guides)).toBeNull();
 	});
 });

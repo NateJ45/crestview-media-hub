@@ -84,10 +84,10 @@
 				? {
 						heading: 'Hop back in',
 						art: 'book' as const,
-						facts: ['Guide'],
 						kicker: 'Guide',
 						title: data.guide.title,
-						note: 'Pick up where you left off',
+						// What the guide is for, as its row in the library says it.
+						note: data.guide.summary || 'Pick up where you left off',
 						bar: {
 							value: data.guide.percent,
 							max: 100,
@@ -95,7 +95,7 @@
 							count: `${data.guide.percent}% read`
 						},
 						href: `/wiki/${data.guide.slug}`,
-						action: 'Pick up'
+						action: 'Carry on'
 					}
 				: data.resume
 					? {
@@ -149,7 +149,6 @@
 							? {
 									heading: 'Your next step',
 									art: 'map' as const,
-									facts: ['Course'],
 									kicker: 'First course',
 									title: data.start.title,
 									note: data.start.summary,

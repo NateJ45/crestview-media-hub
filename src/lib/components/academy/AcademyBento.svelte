@@ -72,7 +72,7 @@
 					: lead.heading
 				: "You're up to date"}
 		>
-			<div class="lead">
+			<div class="lead" class:plain={!steps.length}>
 				{#if lead}
 					<div class="art"><Sketch name={lead.art} size={120} now /></div>
 					<div class="words">
@@ -180,6 +180,11 @@
 		}
 		.lead > .foot {
 			grid-column: 1 / -1;
+		}
+		/* With no steps to list, the bar and the button sit under the words, beside the drawing:
+		   across the foot of the card they left a hole above them. */
+		.plain > .foot {
+			grid-column: 1;
 		}
 		.lead > .art {
 			grid-column: 2;

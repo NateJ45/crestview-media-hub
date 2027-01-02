@@ -47,7 +47,8 @@
 	const isNext = (item: number, slide: number) => next?.item === item && next.slide === slide;
 	const itemLive = (item: number) => screen.live === 'slide' && screen.cursor?.item === item;
 
-	// Explore: which regions a part lights.
+	// Explore: which regions a part lights. `data-region` is where each one is on the screen, so the
+	// walk round can bring it into view on a phone.
 	const dim = (...keys: PartKey[]) => (lit ? !keys.includes(lit) : false);
 	const on = (...keys: PartKey[]) => (lit ? keys.includes(lit) : false);
 
@@ -96,6 +97,7 @@
 			class="playlist region"
 			class:dim={dim('playlist')}
 			class:on={on('playlist')}
+			data-region="playlist"
 			aria-label="Playlist"
 		>
 			<h3 class="rh"><Icon name="list" size={16} /> Playlist</h3>
@@ -133,6 +135,7 @@
 			class="grid region"
 			class:dim={dim('grid', 'group')}
 			class:on={on('grid', 'group')}
+			data-region="grid"
 			aria-label="Slides: {viewItem.title}"
 		>
 			<h3 class="rh"><Icon name="slides" size={16} /> {viewItem.title}</h3>
@@ -146,13 +149,16 @@
 							class:point={pointsTile(screen.view, j)}
 							onclick={() => run({ type: 'pick', item: screen.view, slide: j })}
 						>
-							<!-- Named by what the tile shows (number, words, group, Live or Next), never an
+							<!-- Named by what the tile shows (words, number, group, Live or Next), never an
 							     aria-label, so voice control can say what it sees (WCAG 2.5.3). -->
-							<span class="num">{j + 1}</span>
 							<span class="visually-hidden">{sl.lines.join(' ')},</span>
 							{@render face(screen.view, j, 'slide')}
-							<span class="group" class:on={on('group')}>
-								{sl.group}
+							<span
+								class="group"
+								class:on={on('group')}
+								data-region={j === 0 ? 'group' : undefined}
+							>
+								<span class="name"><span class="num">{j + 1}</span> {sl.group}</span>
 								{#if isLive(screen.view, j)}<span class="tag live-tag">
 										<Icon name="live" size={14} /> Live
 									</span>
@@ -166,7 +172,12 @@
 		</section>
 
 		<section class="outputs" aria-label="Next up and Live">
-			<div class="out region" class:dim={dim('next-up')} class:on={on('next-up')}>
+			<div
+				class="out region"
+				class:dim={dim('next-up')}
+				class:on={on('next-up')}
+				data-region="next-up"
+			>
 				<h3 class="rh"><Icon name="arrow-right" size={16} /> Next up</h3>
 				{#if next}
 					{@render face(next.item, next.slide, 'slide')}
@@ -178,7 +189,12 @@
 					<p class="cap">Nothing after this slide</p>
 				{/if}
 			</div>
-			<div class="out region live-out" class:dim={dim('live')} class:on={on('live')}>
+			<div
+				class="out region live-out"
+				class:dim={dim('live')}
+				class:on={on('live')}
+				data-region="live"
+			>
 				<h3 class="rh"><Icon name="live" size={16} /> Live</h3>
 				{@render face(
 					live.kind === 'slide' ? screen.cursor!.item : null,
@@ -200,6 +216,7 @@
 					class:dim={dim(b.key)}
 					class:on={on(b.key)}
 					class:point={pointsAt(b.key)}
+					data-region={b.key}
 					aria-keyshortcuts={b.key === 'next'
 						? 'ArrowRight Space'
 						: b.key === 'previous'
@@ -415,7 +432,6 @@
 		gap: var(--s-2);
 	}
 	.tile {
-		position: relative;
 		display: grid;
 		width: 100%;
 		padding: 0;
@@ -451,20 +467,18 @@
 		--own-shadow: 0 0 0 4px var(--btn);
 		box-shadow: var(--own-shadow);
 	}
+	/* The number sits with the group's name: over the picture it ran into the words. */
 	.num {
-		position: absolute;
-		top: var(--s-1);
-		left: var(--s-1h);
-		font-size: var(--t-xs);
-		font-weight: var(--w-bold);
-		color: var(--faceink);
-		opacity: 0.8;
+		margin-inline-end: var(--s-h);
+		color: var(--ink2);
+		font-weight: var(--w-medium);
 	}
 	.group {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: var(--s-2);
+		gap: var(--s-h) var(--s-2);
 		min-height: 2rem;
 		padding: var(--s-h) var(--s-2);
 		border-top: 4px solid var(--pp);

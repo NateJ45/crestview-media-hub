@@ -15,7 +15,13 @@ import { memoryD1 } from '../d1-sqlite.testutil';
 import { servicesInRange } from '../db';
 import { saveHubSettings } from '../hub-settings';
 import { seedRota } from '../rota-seed.testutil';
-import { nudgedToday, recordNudge, remindedAt, unansweredFor } from '../service-nudges';
+import {
+	nudgedToday,
+	recordNudge,
+	remindedAt,
+	takeBackNudge,
+	unansweredFor
+} from '../service-nudges';
 import { refreshMirror } from '../sync';
 import type { EditDeps } from '../admin-actions';
 import type { ServiceDay, ServiceViewer } from './context';
@@ -404,6 +410,28 @@ describe('Remind: people who have not answered', () => {
 			people: JSON.stringify([one])
 		});
 		expect(again.asked).toBe(1);
+	});
+
+	it('keeps presses in the same thousandth of a second apart, so Undo takes back one', async () => {
+		const db = await ready();
+		const row = (await servicesInRange(db, SUNDAY, SUNDAY))[0];
+		const waiting = (await unansweredFor(db, row, { band: false })).av;
+		const at: string[] = [];
+		for (const person of waiting) {
+			const pressed = await recordNudge(db, {
+				rowId: SUNDAY,
+				team: 'av',
+				by: 'Pat',
+				today: TODAY,
+				band: false,
+				people: [person],
+				now: new Date(`${TODAY}T14:00:00Z`)
+			});
+			at.push(pressed.at);
+		}
+		expect(new Set(at).size).toBe(waiting.length);
+		await takeBackNudge(db, { rowId: SUNDAY, team: 'av', by: 'Pat', at: at[0] });
+		expect((await asked(db)).sort()).toEqual(waiting.slice(1).sort());
 	});
 
 	it('is a new note on another day, and still shows a whole team asked before 0254', async () => {

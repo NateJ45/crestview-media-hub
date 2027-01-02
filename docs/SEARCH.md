@@ -47,18 +47,18 @@ shoot, a course, a path step, a Sunday, a screen, a video, a public page, a page
 library document, a glossary term (`term`, `team.enter`, opening `/my/learn/terms#t-<id>`;
 added 2026-12-02 with `INDEX_VERSION` 4).
 
-| Column                                 | Meaning                                                                                               |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `uid`                                  | unique and stable, `<source>:<thing>:<part>`                                                          |
-| `ref`                                  | the thing it belongs to; at most two units of one thing show (one help card)                          |
-| `seq`                                  | order inside the thing, for "the next two steps"                                                      |
-| `title`, `heading`, `body`, `keywords` | searched; keywords are never shown                                                                    |
-| `href`                                 | the exact unit: heading anchor, step id, card id, PDF page                                            |
-| `cap`                                  | capability needed                                                                                     |
-| `aud`                                  | tokens the viewer must ALL hold (`has:`/`lacks:` a capability, `news:x`, `meeting:x`, `event:<team>`) |
-| `owner`                                | one person only (their own Sundays)                                                                   |
-| `room`, `jobs`, `status`, `date`       | chips, filters and ranking                                                                            |
-| `until`                                | hidden after this day                                                                                 |
+| Column                                 | Meaning                                                                                                              |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `uid`                                  | unique and stable, `<source>:<thing>:<part>`                                                                         |
+| `ref`                                  | the thing it belongs to; at most two units of one thing show (one help card)                                         |
+| `seq`                                  | order inside the thing, for "the next two steps"                                                                     |
+| `title`, `heading`, `body`, `keywords` | searched; keywords are never shown                                                                                   |
+| `href`                                 | the exact unit: heading anchor, step id, card id, PDF page                                                           |
+| `cap`                                  | capability needed                                                                                                    |
+| `aud`                                  | tokens the viewer must ALL hold (`has:`/`lacks:` a capability, `news:x`, `meeting:x`, `event:<team>`, `lead:<team>`) |
+| `owner`                                | one person only (their own Sundays)                                                                                  |
+| `room`, `jobs`, `status`, `date`       | chips, filters and ranking                                                                                           |
+| `until`                                | hidden after this day                                                                                                |
 
 **Privacy.** Every SQL read (results, counts, snippets, the answer card, spelling
 corrections, the AI retrieval step) goes through `visibleUnit` in `viewer.ts`. Emails and
@@ -176,6 +176,9 @@ short definition never pushes a guide or trainer out of the top three. Asking "w
 DCA" still finds the term, because its keywords carry "what is" and "meaning". A query that
 names a kind ("lapel mics checklist", "sound guides") gives that kind `namedKind` points
 (`NAMED_KINDS` in `weights.ts`).
+
+The quick list in the browser ranks by itself (`rank.ts`): a row named exactly what was typed
+leads its group, and so that group leads the palette, unless the words are about something wrong.
 
 The golden set (`golden.spec.ts`, 47 queries) must put the right thing in the top three.
 A change that breaks one is a change somebody in the booth would notice.

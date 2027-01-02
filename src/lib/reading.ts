@@ -50,15 +50,21 @@ export const offerResume = (r: Reading | null | undefined): boolean =>
  */
 export function guideToResume(
 	reading: readonly Reading[],
-	guides: readonly { id: string; slug: string; title: string }[]
-): { slug: string; title: string; percent: number; at: string } | null {
+	guides: readonly { id: string; slug: string; title: string; summary?: string }[]
+): { slug: string; title: string; summary: string; percent: number; at: string } | null {
 	const byId = new Map(guides.map((g) => [g.id, g]));
 	const r = [...reading]
 		.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 		.find((x) => byId.has(x.pageId) && x.percent > 0 && !isRead(x));
 	if (!r) return null;
 	const g = byId.get(r.pageId)!;
-	return { slug: g.slug, title: g.title, percent: r.percent, at: r.updatedAt };
+	return {
+		slug: g.slug,
+		title: g.title,
+		summary: g.summary ?? '',
+		percent: r.percent,
+		at: r.updatedAt
+	};
 }
 
 export interface KindTotal {

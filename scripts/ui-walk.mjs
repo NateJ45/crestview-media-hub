@@ -17,7 +17,9 @@
 //   5. a page that stops answering after two letters in its own search box. The walk ends there: a
 //      frozen page eats the machine's memory,
 //   6. two drawn parts with one `view-transition-name`: the browser then drops the whole slide to
-//      the next page, and only says so in the log of the page being left.
+//      the next page, and only says so in the log of the page being left,
+//   7. a press made while one page turns into the next that does nothing, with a mouse or with a
+//      finger (`--only press` runs just this).
 // A finding that is written up and waiting for a fix goes in scripts/ui-walk-allow.json with a
 // dated reason: it is still printed, as "known", and no longer fails the run.
 // --out keeps every measurement as <dir>/walk.json (read it with ui-walk-report.mjs) and, with
@@ -479,6 +481,60 @@ for (const [role, listed] of people) {
 	if (traceDir) await ctx.tracing.stop({ path: join(traceDir, `ui-walk-${role}.zip`) });
 	await ctx.close();
 }
+
+// Every change is made slow and the next place is pressed half way through it, there and back: the
+// person must end up where they pressed last (DESIGN.md "A press is never lost"). What counts and what
+// does not is in press-through.spec.ts.
+async function pressHalfWay(phone) {
+	const ctx = await browser.newContext({
+		viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 },
+		hasTouch: phone,
+		isMobile: phone,
+		reducedMotion: 'no-preference'
+	});
+	await ctx.addCookies([
+		{ name: 'better-auth.session_token', value: cookies.volunteer, url: base }
+	]);
+	const page = await ctx.newPage();
+	const press = async (path) => {
+		const box = await page.locator(`a[href="${path}"]:not(main a):visible`).first().boundingBox();
+		const at = [box.x + box.width / 2, box.y + box.height / 2];
+		await (phone ? page.touchscreen.tap(...at) : page.mouse.click(...at));
+	};
+	try {
+		await page.goto(base + '/my', { waitUntil: 'load', timeout: 40000 });
+		await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {});
+		await page.evaluate(() => {
+			for (const t of ['--dur-2', '--dur-3', '--dur-page', '--dur-page-in', '--dur-swap'])
+				document.documentElement.style.setProperty(t, '6000ms');
+		});
+		for (const path of ['/my/schedule', '/my/learn', '/my/schedule']) {
+			await press(path);
+			// The page is there and its change still runs, so the next press is half way.
+			await page.waitForFunction(
+				(path) =>
+					location.pathname === path &&
+					document
+						.getAnimations()
+						.some((a) => a.effect?.pseudoElement?.startsWith('::view-transition')),
+				path,
+				{ timeout: 15000 }
+			);
+			await page.waitForTimeout(300);
+		}
+	} catch (e) {
+		const at = new URL(page.url()).pathname;
+		fail(
+			phone ? 390 : 1280,
+			'volunteer',
+			'/my',
+			`pressed Schedule, Learn and Schedule, each half way through a change (${phone ? 'a finger' : 'a mouse'}), and stopped at ${at}: ${String(e).split('\n')[0].slice(0, 90)}`
+		);
+	}
+	await ctx.close();
+}
+if (!crawl && cookies.volunteer && (!only.length || only.includes('press')))
+	for (const phone of [false, true]) await pressHalfWay(phone);
 await browser.close();
 save(rows);
 if (crawl) {
