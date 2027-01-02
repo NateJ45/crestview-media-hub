@@ -21,7 +21,8 @@
 		FormLayout,
 		SectionHeader,
 		Segmented,
-		Sheet
+		Sheet,
+		WhoCan
 	} from '#lib/components/ui/index.js';
 	import TeamPicker from '#lib/components/admin/TeamPicker.svelte';
 	import TeamsMatrix from '#lib/components/admin/TeamsMatrix.svelte';
@@ -113,10 +114,7 @@
 	const names = $derived(data.teams.map((t) => TEAM_LABELS[t]).join(' and '));
 </script>
 
-{@render head({
-	status: data.teams.length ? `You lead ${names}` : '',
-	lede: 'Leads are set by an admin.'
-})}
+{@render head({ status: data.teams.length ? `You lead ${names}` : '' })}
 
 <div class="stack">
 	{#if data.teams.length === 0}
@@ -142,6 +140,7 @@
 			held={data.holds}
 			emptyWords="Nobody is on your team yet. Add the first person below."
 		/>
+		<WhoCan can="leads" team={data.teams[0]} />
 		{#if form?.message}
 			<p class={form.ok ? 'adm-saved' : 'adm-problem'} role={form.ok ? 'status' : 'alert'}>
 				{form.message}

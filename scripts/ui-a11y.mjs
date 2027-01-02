@@ -57,7 +57,17 @@ const VIEWS = {
 const views = (arg('views') ?? Object.keys(VIEWS).join(',')).split(',');
 for (const v of views) if (!VIEWS[v]) throw new Error(`unknown view ${v}`);
 
-const PUBLIC = ['/', '/creative', '/watch', '/learn', '/try', '/sign-in'];
+// A link that has run out is a page too: the print sheet was once dark ink on navy (2027-01-02).
+const PUBLIC = [
+	'/',
+	'/creative',
+	'/watch',
+	'/learn',
+	'/try',
+	'/sign-in',
+	'/go/order/run-out',
+	'/go/confirm/run-out'
+];
 const people = [
 	['public', PUBLIC],
 	...Object.entries(SIGNED_IN_ROUTES).filter(([r]) => cookies[r])

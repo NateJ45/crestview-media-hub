@@ -171,7 +171,7 @@
 {#if block.variant === 'cards'}
 	<HubPreviewCards {block} />
 {:else}
-	<section class="band edge-both-before" id={block.id} aria-labelledby={headId}>
+	<section class="band edge-both-before" id={block.id} aria-labelledby={headId} data-ground="stage">
 		<div class="in">
 			<!-- Both layouts are in the server render and CSS picks one from first paint (html.js and
 		     .calm come from app.html): .desk (script on, motion allowed, from 1024px) or .flat (the

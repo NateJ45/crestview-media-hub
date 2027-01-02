@@ -88,7 +88,7 @@ export const guides: Guide[] = [
 		account: false,
 		level: 'next',
 		jobs: ['sound'],
-		blurb: 'A walk round the X32, the same desk we use, made with church volunteers in mind.',
+		blurb: 'A walk around the X32, the same desk we use, made with church volunteers in mind.',
 		ours: true
 	},
 	{

@@ -2,7 +2,10 @@
 	// The Turnstile bot check for the two forms that can cause an email: "Try a Sunday" (action
 	// signup) and the sign-in email form (action signin). docs/REFERENCE.md "Bot check (Turnstile)".
 	// Managed mode, drawn only when Cloudflare needs the visitor to press something
-	// (appearance "interaction-only"), so almost everyone sees nothing and nothing moves. The
+	// (appearance "interaction-only"), so almost everyone sees nothing. For the few it asks, the box
+	// waits out of sight until they press the form's own button, then takes its place above it: it
+	// used to arrive seconds after the page and push the button away from a thumb on its way there
+	// (2027-01-02; `npm run ui:space` holds the button still). The
 	// widget puts its token in a hidden `cf-turnstile-response` field inside the form.
 	// Nothing at all while the site key is unset (local dev, CI): the server skips the check too.
 	// `eager` renders on mount (sign-in, and the Try form's `page` layout); otherwise the script
@@ -32,8 +35,11 @@
 	let api: TurnstileApi | null = null;
 	let widgetId: string | null = null;
 	let token = '';
-	/** Cloudflare wants a press: the widget joins the form's flow. Otherwise it takes no room. */
-	let shown = $state(false);
+	/** Cloudflare wants a press. */
+	let needed = $state(false);
+	/** The person has pressed the form's button, so the form may make room for the box. */
+	let pressed = $state(false);
+	const shown = $derived(needed && pressed);
 	/** Drawn as Cloudflare's plain visible box after a stuck try: the way it works everywhere. */
 	let visible = false;
 	let started = false;
@@ -79,7 +85,7 @@
 				},
 				'expired-callback': () => (token = ''),
 				'before-interactive-callback': () => {
-					shown = true;
+					needed = true;
 					asking = true;
 				},
 				'after-interactive-callback': () => (asking = false),
@@ -116,8 +122,8 @@
 		if (!siteKey) return Promise.resolve(null);
 		if (token) return Promise.resolve(token);
 		stuck = false;
+		pressed = true;
 		void start();
-		if (asking) showBox();
 		const began = Date.now();
 		return new Promise((resolve) => {
 			waiters.push(resolve);
@@ -139,8 +145,8 @@
 	}
 
 	$effect(() => {
-		// The box appeared while a send is waiting on it: show it rather than leave it below the fold.
-		if (asking && waiters.length) showBox();
+		// A send is waiting on the box: bring it into view rather than leave it below the fold.
+		if (asking && shown && waiters.length) showBox();
 	});
 
 	/**
@@ -158,7 +164,7 @@
 		widgetId = null;
 		token = '';
 		visible = true;
-		shown = true;
+		needed = true;
 		started = false;
 		void start();
 	}
@@ -198,16 +204,20 @@
 </script>
 
 {#if siteKey}
-	<div class="ts" class:shown bind:this={box}></div>
+	<div class="ts" class:held={needed && !pressed} class:shown bind:this={box}></div>
 {/if}
 
 <style>
 	/* Out of the flow (no room, no grid gap) for almost everyone; when Cloudflare asks for a
-	   press the widget takes its place in the form, above the button. Never clipped or shrunk to
+	   press the widget waits unseen, and takes its place in the form, above the button, once the
+	   button is pressed. Never clipped or shrunk to
 	   hide it (Cloudflare hides it itself): on Chrome for Android a check drawn in a clipped 1px box
 	   started and never finished (2026-12-08). */
 	.ts {
 		position: absolute;
+	}
+	.ts.held {
+		visibility: hidden;
 	}
 	.ts.shown {
 		position: static;

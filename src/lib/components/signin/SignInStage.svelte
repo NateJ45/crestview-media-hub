@@ -166,6 +166,14 @@
 		flex: 1 1 100%;
 		justify-content: center;
 	}
+	/* A button this device may not have: unseen until it is known, its room kept, so nothing under a
+	   thumb moves when it arrives (2027-01-02). */
+	.band :global(.si-later) {
+		flex: 1 1 100%;
+	}
+	.band :global(.si-later:not(.here)) {
+		visibility: hidden;
+	}
 	/* The code boxes end where the buttons under them do. */
 	.band :global(.code) {
 		max-width: none;
