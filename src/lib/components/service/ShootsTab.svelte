@@ -411,7 +411,7 @@
 		min-width: 0;
 		padding: var(--s-3);
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-lg);
 		background: var(--sf);
 	}
 	header {

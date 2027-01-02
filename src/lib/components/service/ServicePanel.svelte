@@ -102,7 +102,7 @@
 		max-height: calc(100dvh - var(--rail-h) - 2 * var(--frame) - 2 * var(--gutter) - var(--s-6));
 		min-width: 0;
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-lg);
 		background: var(--sf);
 		animation: side-in var(--dur-move) var(--ease-out);
 	}

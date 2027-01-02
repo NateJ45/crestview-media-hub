@@ -283,7 +283,7 @@
 		margin: 0 0 var(--s-2);
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
-		color: var(--tx2);
+		color: var(--ink2);
 	}
 	.ports ul {
 		display: grid;
@@ -301,7 +301,7 @@
 	}
 	.kind {
 		font-size: var(--t-sm);
-		color: var(--tx2);
+		color: var(--ink2);
 	}
 	/* The lead card: tile, the state and its sentence, then two readouts at the right. */
 	.lead {
@@ -353,7 +353,7 @@
 		gap: var(--s-h);
 		min-width: 0;
 		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 	}
 	dt {
