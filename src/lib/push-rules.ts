@@ -245,10 +245,10 @@ function words(item: NoticeItem): PushMessage {
 		}
 		case 'email-failed':
 			return {
-				title: 'A new enquiry is waiting',
-				body: "Its email didn't send, so nobody has been told yet.",
+				title: 'Somebody signed up and is waiting',
+				body: "The email about it didn't send, so nobody has been told yet.",
 				url: ownPage(item),
-				action: 'See enquiries'
+				action: 'See sign-ups'
 			};
 		case 'fault':
 			return {

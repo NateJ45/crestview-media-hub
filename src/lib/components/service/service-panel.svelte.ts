@@ -6,7 +6,8 @@ import { framePanels } from '#lib/frame-panels.svelte.js';
 
 export interface PanelContent {
 	title: string;
-	subtitle?: string;
+	/** One quiet line under the title; a function where it changes while the panel is open. */
+	subtitle?: string | (() => string);
 	body: Snippet;
 }
 

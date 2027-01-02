@@ -1,4 +1,4 @@
-// The enquiries board's writes over the real migrations (node:sqlite). Placeholder people only.
+// The sign-ups page's writes over the real migrations (node:sqlite). Placeholder people only.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { memoryD1 } from './d1-sqlite.testutil';
 import {
@@ -57,13 +57,14 @@ describe('stage', () => {
 		expect(await countNewEnquiries(db)).toBe(1);
 	});
 
-	it('the overview "Answered" button moves a new card to Contacted but never lowers one', async () => {
+	it('an answer given on the Lead page says who and when, and never takes somebody back', async () => {
 		const e = await one();
+		const moved = { stageChangedBy: 'Alex', stageChangedAt: NOW.toISOString() };
 		await setEnquiryStatus(db, e.id, 'contacted', 'Alex', NOW);
-		expect((await listEnquiries(db))[0].stage).toBe('contacted');
+		expect((await listEnquiries(db))[0]).toMatchObject({ stage: 'contacted', ...moved });
 		await setEnquiryStage(db, e.id, 'joined', 'Alex', NOW);
-		await setEnquiryStatus(db, e.id, 'contacted', 'Pat', NOW);
-		expect((await listEnquiries(db))[0].stage).toBe('joined');
+		await setEnquiryStatus(db, e.id, 'contacted', 'Pat', new Date(NOW.getTime() + 60_000));
+		expect((await listEnquiries(db))[0]).toMatchObject({ stage: 'joined', ...moved });
 	});
 
 	it('never deletes: closed keeps the row and its contact', async () => {
@@ -93,11 +94,11 @@ describe('moveEnquiry', () => {
 		expect((await listEnquiries(db))[0].stage).toBe('new');
 	});
 
-	it('says plainly when the enquiry is gone', async () => {
+	it('says plainly when the sign-up is gone', async () => {
 		expect(await moveEnquiry(db, { id: 999, stage: 'joined' }, 'Alex')).toEqual({
 			ok: false,
 			status: 404,
-			message: 'That enquiry is not there any more.'
+			message: 'That sign-up is not there any more.'
 		});
 	});
 

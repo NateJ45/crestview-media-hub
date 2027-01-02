@@ -11,7 +11,7 @@
 //    link must never lead to a 404.
 //  - only `/...` paths, never an outside address; never a record (a person, a Sunday, a fault).
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
-import { splitTerms, type GlossaryTerm, type TermMatcher } from '#lib/glossary.js';
+import { splitTerms, type GlossaryTerm, type TermMatcher } from '#lib/glossary-match.js';
 import type { Block, Inline, ParsedDoc } from '#lib/editor/types.js';
 
 export interface HubPlace {

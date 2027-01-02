@@ -120,6 +120,8 @@ describe('worshipQueue', () => {
 			['band', 'sunday'],
 			['band', 'later']
 		]);
+		expect(q[0]).toMatchObject({ title: 'Taylor signed up', href: '/admin/enquiries?open=4' });
+		expect(q[0].detail).toMatch(/^Band\. Waiting since /);
 		expect(q[1].title).toBe("Jordan can't make Sun, Dec 13");
 		expect(q.every((r) => r.decide === null)).toBe(true);
 	});

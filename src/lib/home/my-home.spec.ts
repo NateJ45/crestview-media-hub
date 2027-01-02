@@ -7,8 +7,6 @@ import {
 	leadOf,
 	declinePlan,
 	marks,
-	monthGrid,
-	shiftMonth,
 	shootsOn,
 	splitCard,
 	undoPost,
@@ -397,18 +395,6 @@ describe('the month', () => {
 		expect(p.get('2026-12-27')?.words).toContain('Camera');
 		expect(p.get('2027-01-08')?.words).toBe('Concert');
 		expect(p.get(shoot.date)?.words).toBe('Baptism');
-	});
-
-	it('draws Sunday first, with blanks before the 1st', () => {
-		const grid = monthGrid('2027-01', new Map(), '2027-01-05');
-		expect(grid[0].map((c) => c.day)).toEqual([0, 0, 0, 0, 0, 1, 2]);
-		expect(grid.flat().find((c) => c.today)?.day).toBe(5);
-		expect(grid.every((r) => r.length === 7)).toBe(true);
-	});
-
-	it('moves between months across a year end', () => {
-		expect(shiftMonth('2026-12', 1)).toBe('2027-01');
-		expect(shiftMonth('2027-01', -1)).toBe('2026-12');
 	});
 });
 

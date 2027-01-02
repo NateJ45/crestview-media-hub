@@ -306,7 +306,7 @@ export const EMAIL_CONTROLS = {
 		FIXED
 	),
 	enquiry: row(
-		'Try a Sunday enquiry',
+		'Somebody signed up',
 		'Always fixed',
 		'When the form is sent',
 		'MAIL_API_KEY',

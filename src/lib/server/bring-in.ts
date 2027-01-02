@@ -1,6 +1,6 @@
-// Bringing a worship sign-up in (flow audit package 6, docs/REFERENCE.md "Worship band rota"): a
-// worship leader's "Bring them in" on a Joined card on the Sign-ups board does what used to take
-// three pages. It gives the worship role (the same write as a lead's "Your team", team-admin.ts
+// Adding a worship sign-up to the band or the choir (flow audit package 6, docs/REFERENCE.md "Worship
+// band rota"): a worship leader's "Add to the band" on the sign-ups page does what used to take three
+// pages. It gives the worship role (the same write as a lead's "Your team", team-admin.ts
 // addMember, so the same checks apply), then puts them in the band or choir they asked for. Someone
 // off the Roster has no key until they sign in (`guest:<sign-in id>`), so the place waits in
 // `bring_ins` and is made at their first sign-in (auth.ts session hook) or the next time a leader
@@ -19,6 +19,7 @@ import {
 	enquiryIsBand,
 	getEnquiry,
 	jobListWords,
+	moveEnquiry,
 	type Enquiry,
 	type EnquiryJob
 } from './enquiries.js';
@@ -83,7 +84,7 @@ export interface BringState {
 	placed: boolean;
 }
 
-/** What "Bring them in" has done for these enquiries, by id (the board's cards). */
+/** What "Add to the band" has done for these sign-ups, by id. */
 export async function bringStates(db: D1Database): Promise<Map<number, BringState>> {
 	const { results } = await db
 		.prepare(`SELECT enquiry_id, place, placed_at FROM bring_ins`)
@@ -101,7 +102,7 @@ export type BringResult =
 const norm = (s: string) => s.trim().toLowerCase();
 
 /**
- * "Bring them in". `band.enquiries` to press it; the role write is a team lead's own (addMember
+ * "Add to the band" (or the choir). `band.enquiries` to press it; the role write is a team lead's own (addMember
  * checks `teams.lead` and the worship team), and the place needs `band.people` (band) or
  * `choir.manage` (choir), checked here so nobody makes a place they could not make by hand.
  */
@@ -113,13 +114,17 @@ export async function bringIn(
 	now = new Date()
 ): Promise<BringResult> {
 	if (!can(actor.roles, 'band.enquiries'))
-		return { ok: false, status: 403, message: 'Only worship leaders can bring someone in.' };
+		return {
+			ok: false,
+			status: 403,
+			message: 'Only the worship leaders can add somebody from here.'
+		};
 	const id = Number(input.id);
 	const e = Number.isInteger(id) && id > 0 ? await getEnquiry(db, id) : null;
 	if (!e || !enquiryIsBand(e))
-		return { ok: false, status: 404, message: 'That sign-up is not on this board any more.' };
-	if (e.stage !== 'joined')
-		return { ok: false, status: 400, message: 'Move them to Joined first, then bring them in.' };
+		return { ok: false, status: 404, message: 'That sign-up is not there any more.' };
+	if (e.stage === 'closed')
+		return { ok: false, status: 400, message: 'They are not going ahead, so they were not added.' };
 	const place = placeOf(e);
 	const mayPlace =
 		(place !== 'choir' ? can(actor.roles, 'band.people') : true) &&
@@ -128,7 +133,7 @@ export async function bringIn(
 		return {
 			ok: false,
 			status: 403,
-			message: `Only a worship leader who keeps ${PLACE_WORDS[place]} can bring them in.`
+			message: `Only a leader who keeps ${PLACE_WORDS[place]} can add them.`
 		};
 	const email = cleanEmail(contactKind(e.contact) === 'email' ? e.contact : input.email);
 	if (!email)
@@ -159,6 +164,8 @@ export async function bringIn(
 		.bind(e.id, email, place, at, actor.by)
 		.run();
 	await audit(db, actor.by, 'bring-in', { enquiry: e.id, place });
+	// They are on the team, so their sign-up is done: nobody has to say so a second time.
+	if (e.stage !== 'joined') await moveEnquiry(db, { id: e.id, stage: 'joined' }, actor.by, now);
 	const placed = await settleBringIn(db, email, salt, now);
 	const first = e.name.trim().split(/\s+/)[0] || 'They';
 	return {

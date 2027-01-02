@@ -7,16 +7,23 @@
 	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { reloadPage } from '#lib/reload.js';
-	import { Button, EmptyState, IconButton, Menu, StatusChip } from '#lib/components/ui/index.js';
+	import {
+		Button,
+		EmptyState,
+		IconButton,
+		LoadProblem,
+		Menu,
+		StatusChip,
+		WhoCan
+	} from '#lib/components/ui/index.js';
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import MusicSection from '#lib/components/music/MusicSection.svelte';
-	import SendMusic from '#lib/components/music/SendMusic.svelte';
-	import PlannerDocs from '#lib/components/team/PlannerDocs.svelte';
-	import OrderEditor from './order/OrderEditor.svelte';
-	import OrderHistory from './order/OrderHistory.svelte';
+	import type OrderEditor from './order/OrderEditor.svelte';
 	import OrderItemView from './order/OrderItemView.svelte';
 	import OrderList from './order/OrderList.svelte';
 	import LateNote from './order/LateNote.svelte';
+	import LatePart from './LatePart.svelte';
+	import { plannerDocs } from './late-parts.js';
 	import { postOrder, whyNot } from './order/order-post.js';
 	import { servicePanel, type PanelContent } from './service-panel.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
@@ -26,7 +33,7 @@
 	import { expand, rise } from '#lib/motion.js';
 	import { linesOf, orderTotal, viewWords, type OrderView } from '#lib/order-rows.js';
 	import type { UsageKey } from '#lib/order-use.js';
-	import { serviceFromParam, type OrderPart } from '#lib/service-page.js';
+	import { dayTitle, serviceFromParam, type OrderPart } from '#lib/service-page.js';
 	import type { StartSource } from '#lib/service-order-edit.js';
 	import type { ServiceName } from '#lib/team.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -39,6 +46,7 @@
 		today,
 		mine = [],
 		shown = $bindable(''),
+		lead = null,
 		historyFrame
 	}: {
 		part: OrderPart;
@@ -48,6 +56,8 @@
 		mine?: string[];
 		/** The key of the service on screen. */
 		shown?: string;
+		/** The editor and its panels, for somebody who may change the order; null when they did not come. */
+		lead?: typeof import('./order/order-lead.js') | null;
 		/** Drawn around the order's history: the page's switch to People and Times. */
 		historyFrame?: Snippet<[Snippet]>;
 	} = $props();
@@ -69,7 +79,9 @@
 	// svelte-ignore state_referenced_locally
 	let mode = $state<Mode>(viewParam<Mode>(page.url, 'mode', ['plan', 'read'], 'plan'));
 	const service = $derived(part.editor?.services.find((s) => s.key === view.key) ?? null);
-	const editing = $derived(!!service?.order && mode === 'plan');
+	/** The editor did not come: the order is still here to read, and says so. */
+	const stuck = $derived(!!part.editor && !lead);
+	const editing = $derived(!!service?.order && mode === 'plan' && !stuck);
 
 	const lines = $derived(linesOf(view.order, view.startAt));
 	const total = $derived(orderTotal(view.order, view.startAt));
@@ -169,6 +181,9 @@
 	};
 	$effect(() => {
 		if (!servicePanel.open || servicePanel.content !== itemPanel) openId = null;
+	});
+	$effect(() => {
+		if (view.docs.length) plannerDocs.soon();
 	});
 	onDestroy(() => {
 		if ([itemPanel, docPanel, historyPanel].some((c) => c === servicePanel.content))
@@ -278,8 +293,8 @@
 	{/if}
 {/snippet}
 {#snippet sendMusic()}
-	{#if service && (service.order?.items.some((i) => i.kind === 'song' && !i.archived) || countMusic(music))}
-		<SendMusic
+	{#if lead && service && (service.order?.items.some((i) => i.kind === 'song' && !i.archived) || countMusic(music))}
+		<lead.SendMusic
 			{service}
 			{date}
 			on={part.musicOn}
@@ -289,22 +304,30 @@
 	{/if}
 {/snippet}
 {#snippet docBody()}
-	<PlannerDocs docs={view.docs} service={view.service as ServiceName} />
+	<LatePart late={plannerDocs}>
+		{#snippet children(m)}
+			<m.default docs={view.docs} service={view.service as ServiceName} />
+		{/snippet}
+	</LatePart>
 {/snippet}
 {#snippet historyBody()}
 	{#if historyFrame}{@render historyFrame(orderHistory)}{:else}{@render orderHistory()}{/if}
 {/snippet}
 {#snippet orderHistory()}
 	{#if part.views.length > 1}<p class="of">{viewWords(view)}</p>{/if}
-	{#key view.key}
-		<OrderHistory
-			{date}
-			serviceId={view.serviceId}
-			service={view.service}
-			canRestore={date >= today}
-			settle={async () => (!editor ? 0 : (await editor.flush()) ? editor.savedVersion() : null)}
-		/>
-	{/key}
+	{#if lead}
+		{#key view.key}
+			<lead.OrderHistory
+				{date}
+				serviceId={view.serviceId}
+				service={view.service}
+				canRestore={date >= today}
+				settle={async () => (!editor ? 0 : (await editor.flush()) ? editor.savedVersion() : null)}
+			/>
+		{/key}
+	{:else}
+		<LoadProblem retry={() => location.reload()} />
+	{/if}
 {/snippet}
 
 <div class="order">
@@ -324,7 +347,7 @@
 		{:else}
 			<p class="one">{viewWords(view)}</p>
 		{/if}
-		{#if !editing}
+		{#if !editing && !stuck}
 			{#if service?.order}
 				<Button variant="secondary" icon="edit" onclick={() => (mode = 'plan')}>
 					Back to changing it
@@ -365,13 +388,19 @@
 		{/if}
 	</div>
 
+	{#if stuck}
+		<LoadProblem
+			words="The part that changes the order did not load."
+			retry={() => location.reload()}
+		/>
+	{/if}
 	{#if late}
 		{#key late.alertId}<LateNote {late} busy={seeing} onseen={seenIt} />{/key}
 	{/if}
 
-	{#if editing && service && part.editor}
+	{#if editing && service && part.editor && lead}
 		{#key service.key}
-			<OrderEditor
+			<lead.OrderEditor
 				bind:this={editor}
 				{service}
 				data={part.editor}
@@ -428,8 +457,15 @@
 					<EmptyState art="service" title="No order for this service yet" icon="list">
 						{view.docs.length
 							? "This week's document is in the hub, but its items could not be picked out of it."
-							: 'It shows here when the leaders plan it.'}
+							: 'It shows here as soon as it is planned.'}
 					</EmptyState>
+				{/if}
+				{#if date >= today}
+					<WhoCan
+						can="order"
+						team="worship"
+						about="The order, {viewWords(view)}, {dayTitle(date)}"
+					/>
 				{/if}
 			</div>
 		{/key}
@@ -441,7 +477,7 @@
 		service={view}
 		words={viewWords(view)}
 		{date}
-		manage={!!part.editor}
+		manage={part.editor ? lead?.MusicEdit : null}
 		{editing}
 	/>
 

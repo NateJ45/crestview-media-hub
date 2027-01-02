@@ -55,7 +55,7 @@ describe('the overview queue', () => {
 		expect(by.sync).toEqual(['today', 'Rota']);
 		expect(by.cant).toEqual(['sunday', 'Cover']);
 		expect(by.open).toEqual(['sunday', 'Gap']);
-		expect(by.enquiries).toEqual(['later', 'Enquiry']);
+		expect(by.enquiries).toEqual(['later', 'Sign-up']);
 		expect(by.flags).toEqual(['later', 'Document']);
 		expect(by.clips).toEqual(['later', 'Clip']);
 		expect(items.find((i) => i.key === 'clips')).toMatchObject({
@@ -184,7 +184,7 @@ describe('the overview queue', () => {
 				{ person: 'Pat', job: 'Sound' }
 			]
 		});
-		expect(items.map((i) => i.title)).toEqual(['2 new enquiries', '2 sign-offs coming up']);
+		expect(items.map((i) => i.title)).toEqual(['2 new sign-ups', '2 sign-offs coming up']);
 		expect(items[1].href).toBe('/my/learn/team?view=board');
 	});
 });
@@ -360,7 +360,7 @@ describe('one row per piece of work', () => {
 		]);
 	});
 
-	it('swaps, faults and enquiries are a row each, decided in place', () => {
+	it('swaps, faults and sign-ups are a row each, decided in place', () => {
 		const items = from(
 			{
 				swaps: [
@@ -379,7 +379,7 @@ describe('one row per piece of work', () => {
 			},
 			[{ id: '7', name: 'Jordan', job: 'Camera', when: ago(60 * 26) }]
 		);
-		// A new enquiry is a person waiting, in the top group for its first days (flow audit
+		// A new sign-up is a person waiting, in the top group for its first days (flow audit
 		// package 5): first in Today, before the faults.
 		expect(items.map((i) => [i.key, i.ref, i.decide, i.when])).toEqual([
 			['enquiries', '7', 'enquiry', 'today'],
@@ -396,11 +396,12 @@ describe('one row per piece of work', () => {
 		expect(items[2].title).toBe('A fault is stopping someone');
 		expect(items[3].detail).toBe('Agreed 2 days ago. Lapses 2026-12-05.');
 		expect(items[4].detail).toBe('Approve it to change the rota.');
-		// The job and the age only: no contact on the row.
+		// What for and how long only: no contact on the row. Its link opens that person.
 		expect(items[0]).toMatchObject({
-			title: 'Jordan asked to try a Sunday',
-			detail: 'Camera. Yesterday.',
-			ago: '1d'
+			title: 'Jordan signed up',
+			detail: 'Camera. Waiting since yesterday.',
+			ago: '1d',
+			href: '/admin/enquiries?open=7'
 		});
 	});
 

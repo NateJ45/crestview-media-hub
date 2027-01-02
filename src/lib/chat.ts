@@ -272,8 +272,8 @@ const DEFAULT_TOPICS: Record<string, string> = {
 	'team:creative': 'Photo and video: shoots, edits, uploads and social posts.',
 	'team:worship': 'Band and choir: setlists, rehearsals, parts and Sunday plans.',
 	'team:youth': 'Learning the kit and serving on Sundays, with a leader alongside.',
-	leaders: 'Rota gaps, new enquiries and plans for the AV team. Leaders only.',
-	'leaders:creative': 'Shoot requests, enquiries and plans for the Creative team. Leaders only.',
+	leaders: 'Open jobs, new sign-ups and plans for the AV team. Leaders only.',
+	'leaders:creative': 'Shoot requests, sign-ups and plans for the Creative team. Leaders only.',
 	'leaders:worship': 'Setlists, the band rota and plans for the Worship team. Leaders only.'
 };
 export const defaultTopic = (roomId: string): string => DEFAULT_TOPICS[roomId] ?? '';
@@ -330,7 +330,7 @@ export function welcomePrompts(r: {
 	if (r.kind === 'leaders')
 		return [
 			'Share what is coming up this month',
-			'Ask who can follow up a new enquiry',
+			'Ask who can answer a new sign-up',
 			'Note a gap on the rota'
 		];
 	if (r.kind === 'ask')
@@ -397,7 +397,7 @@ const PROMPT_DRAFTS: Record<string, string> = {
 	'Say thanks for Sunday': 'Thanks for Sunday, ',
 	'Share what this room is for': 'This room is for ',
 	'Share what is coming up this month': 'Coming up this month: ',
-	'Ask who can follow up a new enquiry': 'Can someone follow up a new enquiry? ',
+	'Ask who can answer a new sign-up': 'Can someone answer a new sign-up? ',
 	'Note a gap on the rota': 'Gap on the rota: ',
 	'I have a question about Sunday': 'I have a question about Sunday: ',
 	'Something has been on my mind': 'Something has been on my mind. ',

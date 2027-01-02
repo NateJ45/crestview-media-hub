@@ -12,8 +12,8 @@
 	import { filesByService, kindName, receivedLabel } from '#lib/worship.js';
 	import { fileDetail, type ListFile } from '#lib/worship-files.js';
 	import { fileMenu } from './file-post.js';
-	import MoveFile from './MoveFile.svelte';
-	import PrepNeedForm from './PrepNeedForm.svelte';
+	import LatePart from './LatePart.svelte';
+	import { dayPanels } from './late-parts.js';
 	import { servicePanel } from './service-panel.svelte.js';
 
 	let {
@@ -32,6 +32,9 @@
 	const archived = $derived((files.manage?.files ?? []).filter((f) => f.status === 'archived'));
 	const menuOf = (f: ListFile) => [[{ label: 'Move', onselect: () => move(f) }, ...fileMenu(f)]];
 
+	$effect(() => {
+		if (files.manage || files.prepEdit) dayPanels.soon();
+	});
 	let moving = $state<ListFile | null>(null);
 	let editing = $state<FilesNeed | null>(null);
 	function move(f: ListFile) {
@@ -275,21 +278,33 @@
 </div>
 
 {#snippet moveBody()}
-	{#if moving && files.manage}
-		{#key moving.id}
-			<MoveFile file={moving} targets={files.manage.targets} ondone={() => servicePanel.close()} />
-		{/key}
-	{/if}
+	<LatePart late={dayPanels}>
+		{#snippet children(m)}
+			{#if moving && files.manage}
+				{#key moving.id}
+					<m.MoveFile
+						file={moving}
+						targets={files.manage.targets}
+						ondone={() => servicePanel.close()}
+					/>
+				{/key}
+			{/if}
+		{/snippet}
+	</LatePart>
 {/snippet}
 {#snippet needBody()}
-	{#key editing?.id ?? 'new'}
-		<PrepNeedForm
-			{date}
-			need={editing}
-			services={files.prepServices}
-			ondone={() => servicePanel.close()}
-		/>
-	{/key}
+	<LatePart late={dayPanels}>
+		{#snippet children(m)}
+			{#key editing?.id ?? 'new'}
+				<m.PrepNeedForm
+					{date}
+					need={editing}
+					services={files.prepServices}
+					ondone={() => servicePanel.close()}
+				/>
+			{/key}
+		{/snippet}
+	</LatePart>
 {/snippet}
 
 <style>

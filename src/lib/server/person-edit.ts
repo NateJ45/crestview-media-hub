@@ -7,11 +7,14 @@
 //   the Roster row     `roster.edit`            /my/team/people?/rosterPerson
 //   Creative rota      `roster.edit` (creative) /my/team/people?/creativeRota
 //   teams and leading  `roles.manage`           /admin/people/roles?/set
-// A part the viewer could not save is left out of the answer, never sent and hidden.
+// A part the viewer could not save is left out of the answer, never sent and hidden. Whoever does
+// not read the whole list (`rota.read`) is answered about their own people only: null for anybody
+// else, as for a name nobody has.
 import { can, mayLead } from '#lib/capabilities.js';
 import { catalog, onSundayRota, type Job } from '#lib/catalog.js';
-import type { EditTeam, PersonEdit } from '#lib/person-edit.js';
+import { levelOf, type EditTeam, type PersonEdit } from '#lib/person-edit.js';
 import { isCreativeSlot, type Person } from '#lib/rota-types.js';
+import { onTeamRota } from '#lib/rota-teams.js';
 import { addedJobTeams } from '#lib/team-reach.js';
 import { activeTeamIds, TEAM_LABELS, type TeamId } from '#lib/teams.js';
 import { addedTeamPeople } from './added-team-people.js';
@@ -53,10 +56,11 @@ export async function personEdit(
 	const marksAv = marks.includes('av');
 	const marksCreative = marks.includes('creative');
 	const own = ownTeams(roles);
+	const readsAll = can(roles, 'rota.read');
 	const editsRoster = can(roles, 'roster.edit');
 	const [training, members, added, meta, future, locked, access] = await Promise.all([
 		marksAv || marksCreative || own.length ? listTraining(db) : [],
-		addedTeamPeople(db, own),
+		addedTeamPeople(db, marksCreative && !readsAll ? ['creative', ...own] : own),
 		own.length ? addedMarks(db) : () => '',
 		editsRoster ? getMeta(db) : null,
 		editsRoster ? futureJobs(db, today) : null,
@@ -65,6 +69,16 @@ export async function personEdit(
 	]);
 	const row = trainingRow(training, person);
 	const jobs = catalog().jobs.filter((j) => !j.retired);
+	// Theirs: on a team they lead. For Creative also whoever is on the AV or Creative schedule, whom
+	// they pick from, or already does Photo or Video.
+	const theirs =
+		readsAll ||
+		Object.values(members).some((m) => m.includes(person.full)) ||
+		(marksCreative &&
+			(onTeamRota(person, 'av') ||
+				onTeamRota(person, 'creative') ||
+				jobs.some((j) => j.team === 'creative' && levelOf(row?.[j.key]) !== 'Not trained')));
+	if (!theirs) return null;
 	const team = (id: TeamId, via: 'av' | 'creative' | 'team', list: Job[]): EditTeam[] =>
 		list.length
 			? [

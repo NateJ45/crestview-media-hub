@@ -4,14 +4,14 @@
 	// page's own action here; "I can't make it" opens Your part with that form ready, so the cover
 	// picker lives in one place. The jobs are drawn from the header at once; the arrive time and the
 	// buttons come with Your part (streamed), in a space kept for them so nothing moves.
-	import { busyEnhance, postAction } from '#lib/forms/enhance.js';
+	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import { Button, Hidden, LoadProblem, StatusChip } from '#lib/components/ui/index.js';
 	import { expand } from '#lib/motion.js';
 	import { serviceName } from '#lib/catalog.js';
 	import { withAmPm } from '#lib/team.js';
 	import { reloadPage } from '#lib/reload.js';
-	import { toast } from '#lib/toast.svelte.js';
+	import { takeJob } from '#lib/take-job.js';
 	import { dayShort, servicePath, type ServiceHeader } from '#lib/service-page.js';
 	import type { OpenJob } from '#lib/server/slot-offers.js';
 	import { asksNow, dayFromChips, dayFromPart, dayHeadline, type DayAsk } from '#lib/your-day.js';
@@ -80,17 +80,7 @@
 	async function take(j: OpenJob) {
 		if (taking) return;
 		taking = j.slot;
-		const fields = { id: j.serviceId, slot: j.slot };
-		try {
-			await postAction('/my?/take', fields);
-			toast.show({
-				message: `Thank you! You're on ${j.job} on ${dayShort(j.date)}.`,
-				tone: 'ok',
-				undo: () => postAction('/my?/giveBack', fields)
-			});
-		} catch (e) {
-			toast.show({ message: (e as Error).message, tone: 'error' });
-		}
+		await takeJob(j);
 		taking = null;
 	}
 </script>

@@ -2,6 +2,7 @@
 // shared, pure side: what one span of dates holds and how its rows are worked out. Everything is
 // keyed by a rota row and a service (`<row id>:<service>`), never by a date, so two special services
 // on one day are two columns.
+import type { OpenJob } from './server/slot-offers.js';
 import { parseSlot } from './slots.js';
 import { dayTitle, orderCards, type CardTeam, type PersonSeat } from './service-page.js';
 
@@ -57,6 +58,8 @@ export interface WeeksData {
 	later: boolean;
 	/** Teams this person may fill places for. */
 	leads: CardTeam[];
+	/** Open places on these days that they may take themselves ("I'll do it"). */
+	offers?: OpenJob[];
 }
 
 /** How many service days open first, and how many each press adds. */

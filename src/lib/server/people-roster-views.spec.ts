@@ -129,21 +129,104 @@ describe('what each kind of person is given', () => {
 		expect(creative.canEdit).toBe(false);
 		expect(creative.canRoster).toBe(false);
 	});
+});
 
-	it('an enquiry prefill reaches only someone who may add people and read enquiries', async () => {
-		await env.DB.prepare(
-			`INSERT INTO enquiries (created_at, name, contact, job, jobs, ip_hash) VALUES (?, 'Sound Sam', 'sam@example.org', 'sound', ?, 'h')`
+describe('"Add to the team" on a sign-up', () => {
+	const signUp = (name: string, jobs: string[]) =>
+		env.DB.prepare(
+			`INSERT INTO enquiries (created_at, name, contact, job, jobs, ip_hash) VALUES (?, ?, ?, ?, ?, 'h')`
 		)
-			.bind(new Date().toISOString(), JSON.stringify(['sound']))
+			.bind(
+				new Date().toISOString(),
+				name,
+				`${name.split(' ')[0].toLowerCase()}.new@example.org`,
+				jobs[0],
+				jobs.join(',')
+			)
 			.run();
-		const asked = `${PEOPLE}&from=1`;
-		expect((await (await open(avLead, asked)).roster).prefill).toMatchObject({
-			name: 'Sound Sam',
+	const stageOf = async (id: number) =>
+		(await env.DB.prepare('SELECT stage FROM enquiries WHERE id = ?')
+			.bind(id)
+			.first<{ stage: string }>())!.stage;
+	beforeEach(async () => {
+		await signUp('Quinn Newcomer', ['sound']);
+		await signUp('Avery Lens', ['photo']);
+		await signUp('Jules Singer', ['vocals']);
+	});
+	const from = (id: number, team = 'av') => `/my/team/people?team=${team}&from=${id}`;
+
+	it('fills the form in for a leader who reads that sign-up and may add people', async () => {
+		expect((await open(avLead, from(1))).signup).toMatchObject({
+			id: '1',
+			name: 'Quinn Newcomer',
+			email: 'quinn.new@example.org',
 			jobKeys: ['sound'],
 			creative: false
 		});
-		expect((await (await open(pastor, asked)).roster).prefill).toBeNull();
-		expect((await (await open(avLead, PEOPLE)).roster).prefill).toBeNull();
+		expect((await open(creativeLead, from(2, 'creative'))).signup).toMatchObject({
+			name: 'Avery Lens',
+			creative: true
+		});
+	});
+
+	it('gives nothing of a sign-up to anybody else, whatever the address asks', async () => {
+		const never: [AnyRole[], number][] = [
+			[avLead, 2],
+			[avLead, 3],
+			[creativeLead, 1],
+			[pastor, 1],
+			[member, 1],
+			[worshipLead, 1],
+			[avLead, 99]
+		];
+		for (const [roles, id] of never) {
+			const d = await open(roles, from(id));
+			expect(d.signup, `${roles} ${id}`).toBeUndefined();
+			expect(JSON.stringify(d)).not.toMatch(/\.new@example\.org/);
+		}
+		expect((await open(avLead, PEOPLE)).signup).toBeUndefined();
+	});
+
+	it('says they joined once they are saved, in the same press', async () => {
+		const r = await act(page.actions, 'rosterAdd', avLead, {
+			name: 'Quinn Newcomer',
+			email: 'quinn.new@example.org',
+			onRota: 'on',
+			level_sound: 'Training',
+			enquiry: '1'
+		});
+		expect(r).toMatchObject({ ok: true });
+		expect(r.message).toMatch(/Their sign-up says Joined\.$/);
+		expect(await stageOf(1)).toBe('joined');
+	});
+
+	it('leaves the sign-up alone when nobody was added, or when it is another team\u2019s', async () => {
+		await act(page.actions, 'rosterAdd', avLead, {
+			name: 'Quinn Newcomer',
+			email: '',
+			enquiry: '1'
+		});
+		expect(await stageOf(1)).toBe('new');
+		const r = await act(page.actions, 'rosterAdd', avLead, {
+			name: 'Robin Other',
+			email: 'robin.other@example.org',
+			enquiry: '2'
+		});
+		expect(r).toMatchObject({ ok: true });
+		expect(r.message).not.toMatch(/sign-up/);
+		expect(await stageOf(2)).toBe('new');
+	});
+
+	it('does the same on Creative, whose people are added to the team alone', async () => {
+		const r = await act(page.actions, 'teamAdd', creativeLead, {
+			team: 'creative',
+			level: 'member',
+			name: 'Avery Lens',
+			email: 'avery.new@example.org',
+			enquiry: '2'
+		});
+		expect(r).toMatchObject({ ok: true });
+		expect(await stageOf(2)).toBe('joined');
 	});
 });
 

@@ -7,7 +7,7 @@ import { noAvNeeds } from '#lib/server/needs-empty.js';
 import { mayView } from '#lib/capabilities.js';
 import { enquiriesFor, eventDesk } from '#lib/server/creative-desk.js';
 import { openFlagCount } from '#lib/server/library-flags.js';
-import { enquiryJobLine, newEnquiries } from '#lib/server/enquiries.js';
+import { askedParts, enquiryJobLine, newEnquiries } from '#lib/server/enquiries.js';
 import { stoppingFaults } from '#lib/server/faults.js';
 import { loadOrderAlerts } from '#lib/server/worship-watch.js';
 import { addDays, getMeta, servicesInRange, todayIso } from '#lib/server/db.js';
@@ -205,6 +205,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 			name: e.name,
 			contact: e.contact,
 			job: enquiryJobLine(e),
+			asked: askedParts(e),
+			team: 'av' as const,
 			// Their optional question, as typed (leaders only, like the contact).
 			question: e.question,
 			when: e.createdAt,

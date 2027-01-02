@@ -91,8 +91,8 @@ export const adminPages: AdminPage[] = [
 		or: ['band.enquiries', 'newcomers.manage'],
 		label: 'Sign-ups',
 		title: 'Sign-ups',
-		lede: 'Enquiries from people who asked to try a Sunday, the band or the choir, and everyone in their first eight weeks.',
-		note: 'Moving a card emails nobody.'
+		lede: 'Whoever signed up on the website, for a Sunday, the band or the choir, and everyone in their first eight weeks.',
+		note: 'Nothing here emails anybody by itself.'
 	},
 	{
 		href: '/admin/people',

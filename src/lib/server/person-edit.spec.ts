@@ -98,6 +98,12 @@ describe('who is given what', () => {
 		const mark = { action: 'setTraining', by: 'Pat', job: 'sound', value: 'Training' } as const;
 		expect(await act({ ...mark, name: 'Dana Newcomer', expected: '' })).toMatchObject({ ok: true });
 		expect((await sound())?.mark).toBe('Training');
+		// A Creative leader's from the day they do Photo or Video, and "not found" until then.
+		expect(await ask(creativeLead, 'Dana')).toBe(404);
+		expect(await act({ ...mark, job: 'photo', name: 'Dana Newcomer', expected: '' })).toMatchObject(
+			{ ok: true }
+		);
+		expect(jobs((await asked(creativeLead, 'Dana')).edit, 'creative')).toContain('photo');
 		// Nobody on the list by that name: nothing is made for them.
 		expect(await act({ ...mark, name: 'Nobody At All' })).toMatchObject({ ok: false });
 	});

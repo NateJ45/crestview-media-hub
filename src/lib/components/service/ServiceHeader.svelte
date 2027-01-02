@@ -9,7 +9,7 @@
 	import { Button, Menu, PageHeader } from '#lib/components/ui/index.js';
 	import DateButton from './DateButton.svelte';
 	import YourDay from './YourDay.svelte';
-	import YourPartView from './YourPart.svelte';
+	import HereStrip from './HereStrip.svelte';
 	import type { YourPart } from '#lib/your-part.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import {
@@ -92,7 +92,12 @@
 							<span class="flip"><Icon name="chevron" size={18} /></span>
 						</a>
 					{:else}
-						<span class="arrow off" aria-disabled="true" aria-label="No earlier service day">
+						<span
+							class="arrow off"
+							role="link"
+							aria-disabled="true"
+							aria-label="No earlier service day"
+						>
 							<span class="flip"><Icon name="chevron" size={18} /></span>
 						</span>
 					{/if}
@@ -106,7 +111,12 @@
 							<Icon name="chevron" size={18} />
 						</a>
 					{:else}
-						<span class="arrow off" aria-disabled="true" aria-label="No later service day">
+						<span
+							class="arrow off"
+							role="link"
+							aria-disabled="true"
+							aria-label="No later service day"
+						>
 							<Icon name="chevron" size={18} />
 						</span>
 					{/if}
@@ -117,7 +127,7 @@
 				{#if header.line}<p class="line">{header.line}</p>{/if}
 			</div>
 			<YourDay {header} {today} {part} {lost} {onpart} />
-			{#if part}<YourPartView {part} strip />{/if}
+			{#if part}<HereStrip {part} />{/if}
 		</div>
 	{/snippet}
 </PageHeader>
