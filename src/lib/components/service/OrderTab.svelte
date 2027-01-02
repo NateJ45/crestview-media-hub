@@ -7,7 +7,7 @@
 	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { reloadPage } from '#lib/reload.js';
-	import { Button, EmptyState, Menu, StatusChip } from '#lib/components/ui/index.js';
+	import { Button, EmptyState, IconButton, Menu, StatusChip } from '#lib/components/ui/index.js';
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import MusicSection from '#lib/components/music/MusicSection.svelte';
 	import SendMusic from '#lib/components/music/SendMusic.svelte';
@@ -23,7 +23,7 @@
 	import { countMusic, noMusic } from '#lib/music.js';
 	import { can } from '#lib/capabilities.js';
 	import { editLinkFor } from '#lib/content-registry.js';
-	import { rise } from '#lib/motion.js';
+	import { expand, rise } from '#lib/motion.js';
 	import { linesOf, orderTotal, viewWords, type OrderView } from '#lib/order-rows.js';
 	import type { UsageKey } from '#lib/order-use.js';
 	import { serviceFromParam, type OrderPart } from '#lib/service-page.js';
@@ -93,8 +93,9 @@
 		if (v.from === 'planning-center')
 			return `From this week's Planning Center plan, changed ${at}.`;
 		if (v.from === 'document') return `From this week's order of worship, received ${at}.`;
-		return "The usual order, not this week's. On the day, the person leading wins.";
+		return "The usual order, not this week's.";
 	}
+	/** What is wrong with this one in particular: always on the page beside where it came from. */
 	const notes = $derived([
 		...(view.byAi
 			? ['A computer picked these items out of the document. Check them against it.']
@@ -113,11 +114,19 @@
 			: []),
 		...(view.from === 'usual' && view.changed
 			? [`Changed: ${view.changed}${/[.!?]$/.test(view.changed) ? '' : '.'}`]
-			: []),
-		...(view.from === 'usual' && !page.data.settings.checked.order
-			? ['Still being checked by the leaders.']
 			: [])
 	]);
+	/** True of every order like this one, so it waits behind the "?". */
+	const about = $derived([
+		...(view.from === 'usual' ? ['On the day, the person leading wins.'] : []),
+		...(view.from === 'usual' && !page.data.settings.checked.order
+			? ['Still being checked by the leaders.']
+			: []),
+		...(service && !service.order
+			? ['Change it here and only leaders see your changes until you show them on the page.']
+			: [])
+	]);
+	let asked = $state(false);
 	const editUsual = $derived(editLinkFor('order', page.data.myRoles ?? []));
 
 	// ---------- the side panel: an item, the planner's document, the history ----------
@@ -386,6 +395,15 @@
 				{#if view.order}
 					<div class="from">
 						<p>{[sourceWords(view), ...notes].join(' ')}</p>
+						{#if about.length}
+							<IconButton
+								icon="help"
+								label="About this order"
+								aria-expanded={asked}
+								aria-controls="about-order"
+								onclick={() => (asked = !asked)}
+							/>
+						{/if}
 						{#if view.from === 'usual' && editUsual}
 							<EditThis
 								href="{editUsual}/{view.service.toLowerCase()}"
@@ -393,10 +411,8 @@
 							/>
 						{/if}
 					</div>
-					{#if service && !service.order}
-						<p class="from">
-							Change it here and only leaders see your changes until you show them on the page.
-						</p>
+					{#if asked && about.length}
+						<p class="from" id="about-order" transition:expand>{about.join(' ')}</p>
 					{/if}
 					<OrderList
 						{lines}

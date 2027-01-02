@@ -6,10 +6,8 @@
 	// eight weeks, as a button that opens the people who could take it (`OpenJobs`, `FillPlace`).
 	// Below 1024px the month is behind one button. No other person's name is here, except to their own
 	// leader who can't or was asked: Many weeks and By person hold those. People who may read shoots
-	// get one quiet "Shoots" button under the month, to the team's Shoots page.
+	// get one row under the kinds of service, "Shoots, 2 coming up", to the team's Shoots page.
 	import { tick } from 'svelte';
-	import { page } from '$app/state';
-	import { can } from '#lib/capabilities.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button, EmptyState } from '#lib/components/ui/index.js';
 	import { serviceName } from '#lib/catalog.js';
@@ -131,10 +129,14 @@
 				{/each}
 			</ul>
 		{/if}
-		{#if can(page.data.myRoles, 'shoots.read')}
-			<span class="shoots">
-				<Button variant="quiet" size="sm" icon="camera" href="/my/shoots">Shoots</Button>
-			</span>
+		{#if data.shoots != null}
+			<div class="jump">
+				<a class="shoots" href="/my/shoots">
+					<span>Shoots</span>
+					<span class="n">{data.shoots ? `${data.shoots} coming up` : 'None planned'}</span>
+					<Icon name="chevron" size={16} />
+				</a>
+			</div>
 		{/if}
 	</div>
 {/snippet}
@@ -212,11 +214,6 @@
 		display: grid;
 		gap: var(--s-4);
 	}
-	/* A quiet button's words line up with the text over it. */
-	.shoots {
-		justify-self: start;
-		margin-inline-start: calc(-1 * var(--s-4));
-	}
 	ul,
 	h2 {
 		margin: 0;
@@ -259,6 +256,17 @@
 	}
 	.jump button:hover {
 		background: var(--sf2);
+	}
+	/* The one row here that leaves the page, so it has the arrow the dates have. */
+	.jump .shoots {
+		display: flex;
+		gap: var(--s-2);
+	}
+	.shoots .n {
+		margin-inline-start: auto;
+	}
+	.shoots :global(svg) {
+		color: var(--ink3);
 	}
 	.n {
 		color: var(--ink2);
