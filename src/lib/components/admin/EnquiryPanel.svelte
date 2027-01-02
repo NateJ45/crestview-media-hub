@@ -30,7 +30,8 @@
 		firstSunday?: { days: string[]; onRota: string[] } | null;
 		onreply: () => void;
 		onnot: () => void;
-		onmove: (to: EnquiryStage) => void;
+		/** Left out for whoever only reads (a pastor): the panel then names who answers. */
+		onmove?: (to: EnquiryStage) => void;
 	} = $props();
 
 	// The bare address or the digits only, never anything typed after them.
@@ -50,13 +51,14 @@
 		items={MOVES.map((m) => ({
 			label: m.label,
 			selected: m.to === s.stage,
-			onselect: () => m.to !== s.stage && onmove(m.to)
+			onselect: () => m.to !== s.stage && onmove?.(m.to)
 		}))}
 	/>
 	{#if waiting && way.reply}
 		<Button
 			href={way.reply.href}
 			icon={way.reply.by === 'email' ? 'mail' : 'chat'}
+			variant={asking ? 'secondary' : 'primary'}
 			onclick={onreply}
 		>
 			{way.reply.by === 'email' ? 'Reply' : 'Text'}
@@ -66,7 +68,7 @@
 	{/if}
 {/snippet}
 
-<DetailPanel bind:open title={s.name} footer={foot}>
+<DetailPanel bind:open title={s.name} footer={onmove ? foot : undefined}>
 	{#if asking && waiting && way.reply}
 		<div class="block">
 			<SignupSent
@@ -74,7 +76,7 @@
 				by={way.reply.by}
 				contact={s.contact}
 				note={way.note}
-				onsent={() => onmove('contacted')}
+				onsent={() => onmove?.('contacted')}
 				{onnot}
 			/>
 		</div>
@@ -114,7 +116,9 @@
 			/>
 		</div>
 	{/if}
-	{#if going && !way.add && !s.bring}
+	{#if going && !onmove}
+		<WhoCan can="signUps" team={s.teams[0]} about={s.name} />
+	{:else if going && !way.add && !s.bring}
 		<WhoCan can="people" team={s.teams[0]} about="{s.name}, who signed up" />
 	{/if}
 </DetailPanel>

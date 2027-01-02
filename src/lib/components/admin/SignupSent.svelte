@@ -35,18 +35,26 @@
 	</div>
 	<div class="acts">
 		<span class="sub">Nothing opened?</span>
-		<Button
-			type="button"
-			size="sm"
-			variant="quiet"
-			icon="copy"
-			onclick={() => void copyText(contact)}
-		>
-			Copy {by === 'email' ? 'their address' : 'their number'}
-		</Button>
-		<Button type="button" size="sm" variant="quiet" icon="copy" onclick={() => void copyText(note)}>
-			Copy the note
-		</Button>
+		<span class="pair">
+			<Button
+				type="button"
+				size="sm"
+				variant="quiet"
+				icon="copy"
+				onclick={() => void copyText(contact)}
+			>
+				Copy {by === 'email' ? 'address' : 'number'}
+			</Button>
+			<Button
+				type="button"
+				size="sm"
+				variant="quiet"
+				icon="copy"
+				onclick={() => void copyText(note)}
+			>
+				Copy note
+			</Button>
+		</span>
 	</div>
 </div>
 
@@ -66,6 +74,12 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--s-1) var(--s-2);
+	}
+	/* Both on one line; on a line of their own their icons start where the words do. */
+	.pair {
+		display: flex;
+		flex-wrap: wrap;
+		margin-inline-start: calc(var(--s-4) * -1);
 	}
 	.sub {
 		color: var(--ink2);

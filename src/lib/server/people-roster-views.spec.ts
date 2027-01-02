@@ -141,7 +141,7 @@ describe('"Add to the team" on a sign-up', () => {
 				name,
 				`${name.split(' ')[0].toLowerCase()}.new@example.org`,
 				jobs[0],
-				JSON.stringify(jobs)
+				jobs.join(',')
 			)
 			.run();
 	const stageOf = async (id: number) =>

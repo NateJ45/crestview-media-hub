@@ -3,11 +3,13 @@
 	// answer first, the longest wait on top, each with "Reply" and "Add to the team"; then whoever has
 	// an answer; whoever joined or is not going ahead is folded. Nothing here emails anybody: Reply
 	// opens the leader's own mail, and a move only says where somebody has got to, at once, with Undo.
+	import { tick } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { Button, Card, EmptyState, ViewMenu } from '../ui/index.js';
 	import EnquiryPanel from './EnquiryPanel.svelte';
 	import SignupRow from './SignupRow.svelte';
+	import { isPastorOnly } from '#lib/capabilities.js';
 	import { expand } from '#lib/motion.js';
 	import { quickSave } from '#lib/forms/quick-save.js';
 	import { plural } from '#lib/format.js';
@@ -44,6 +46,8 @@
 	type Row = SignupRows[number];
 
 	const roles = $derived(page.data.myRoles ?? []);
+	// A pastor reads along: the hub refuses their writes, so none is offered (hooks.server.ts).
+	const reads = $derived(isPastorOnly(roles));
 	const who = $derived(page.data.whoLeads);
 	const me = $derived(String(page.data.rota || page.data.user?.name || '').split(' ')[0]);
 
@@ -59,9 +63,13 @@
 	};
 	const pick = (v: string) => go(['team', 'view'], v ? { team: v } : {});
 
-	// A move shows at once; the page's own data follows.
-	let moved = $state<Record<string, EnquiryStage>>({});
-	const all = $derived(signups.map((s): Row => (moved[s.id] ? { ...s, stage: moved[s.id] } : s)));
+	// A move and its Undo show at once. They hold until the page has read itself again, and no longer:
+	// a `$derived` that is written to keeps that value until `signups` is new.
+	let moved = $derived.by((): Record<string, Partial<Row>> => {
+		void signups;
+		return {};
+	});
+	const all = $derived(signups.map((s): Row => ({ ...s, ...moved[s.id] })));
 	const rows = $derived(all.filter((s) => !team || s.teams.includes(team)));
 	const last = (s: Row) => s.movedAt ?? s.when;
 	const waiting = $derived(
@@ -84,16 +92,27 @@
 	async function move(s: Row, to: EnquiryStage) {
 		if (to === s.stage) return;
 		if (asking === s.id) asking = null;
-		const back = { ...moved, [s.id]: s.stage };
-		moved = { ...moved, [s.id]: to };
+		const { stage, mine, movedBy, movedAt } = s;
+		const put = (now: Partial<Row>) => (moved = { ...moved, [s.id]: now });
+		const back = () => put({ stage, mine, movedBy, movedAt });
+		put({ stage: to, mine: true, movedAt: new Date().toISOString() });
+		void follow(s.id);
 		const saved = await quickSave({
 			action: '?/move',
 			fields: { id: s.id, stage: to },
 			said: MOVES.find((m) => m.to === to)?.said(firstWord(s.name)),
-			undo: { id: s.id, stage: s.stage },
-			after: () => (moved = {})
+			undo: { id: s.id, stage },
+			after: (undone) => undone && back()
 		});
-		if (!saved) moved = back;
+		if (!saved) back();
+	}
+
+	/** The button that was pressed left with its row, so the keyboard goes on from the person's name. */
+	async function follow(id: string) {
+		await tick();
+		if (document.activeElement && document.activeElement !== document.body) return;
+		const at = document.getElementById(`signup-${id}`) ?? document.getElementById('signups-past');
+		at?.focus({ preventScroll: true });
 	}
 
 	// The panel: opened by a name, or by a link to one person (`?open=`, home's "Needs you").
@@ -116,7 +135,7 @@
 		const about = { ...s, ...s.asked };
 		const from = { name: me, team: s.teams.find((t) => !team || t === team) ?? 'av' };
 		return {
-			reply: replyLink(about, from),
+			reply: reads ? null : replyLink(about, from),
 			note: replyWords(about, from),
 			add: addHref(s, roles),
 			// With more than one team in the list, each row says whose it is.
@@ -143,7 +162,7 @@
 				onopen={() => (openId = s.id)}
 				onreply={() => (asking = s.id)}
 				onnot={() => (asking = null)}
-				onmove={(to) => void move(s, to)}
+				onmove={reads ? undefined : (to) => void move(s, to)}
 			/>
 		{/each}
 	</ul>
@@ -170,47 +189,49 @@
 		pad="flush"
 		tour="enquiry-board"
 	>
-		{#if waiting.length}
-			{@render list(waiting, true)}
-		{:else}
-			<div class="none">
-				<EmptyState
-					compact
-					kind="done"
-					icon={rows.length ? 'check' : 'mail'}
-					title={rows.length ? 'Nobody is waiting' : `None for ${noneFor}`}
-				>
-					{rows.length
-						? 'Everybody who signed up has an answer.'
-						: 'Whoever fills in the form on the website shows up here right away.'}
-				</EmptyState>
-			</div>
-		{/if}
-		{#each away as o (o.team)}
-			<!-- Somebody is waiting, only not for this leader: how many, and who has them. -->
-			<div class="away">
-				<p>{elsewhereWords([o], who)}</p>
-				{#if mayWrite(o.team, 'signUps', who)}
-					<Button
-						type="button"
-						variant="secondary"
-						size="sm"
-						icon="chat"
-						onpointerenter={ready}
-						onfocus={ready}
-						onclick={(e) =>
-							writeToLeads({
-								can: 'signUps',
-								team: o.team,
-								about: `${plural(o.waiting, 'sign-up')} waiting for an answer`,
-								from: e.currentTarget as HTMLElement
-							})}
+		<div>
+			{#if waiting.length}
+				{@render list(waiting, true)}
+			{:else}
+				<div class="none">
+					<EmptyState
+						compact
+						kind="done"
+						icon={rows.length ? 'check' : 'mail'}
+						title={rows.length ? 'Nobody is waiting' : `None for ${noneFor}`}
 					>
-						{writeWords(o.team, 'signUps', who)}
-					</Button>
-				{/if}
-			</div>
-		{/each}
+						{rows.length
+							? 'Everybody who signed up has an answer.'
+							: 'Whoever fills in the form on the website shows up here right away.'}
+					</EmptyState>
+				</div>
+			{/if}
+			{#each away as o (o.team)}
+				<!-- Somebody is waiting, only not for this leader: how many, and who has them. -->
+				<div class="away">
+					<p>{elsewhereWords([o], who)}</p>
+					{#if mayWrite(o.team, 'signUps', who)}
+						<Button
+							type="button"
+							variant="secondary"
+							size="sm"
+							icon="chat"
+							onpointerenter={ready}
+							onfocus={ready}
+							onclick={(e) =>
+								writeToLeads({
+									can: 'signUps',
+									team: o.team,
+									about: `${plural(o.waiting, 'sign-up')} waiting for an answer`,
+									from: e.currentTarget as HTMLElement
+								})}
+						>
+							{writeWords(o.team, 'signUps', who)}
+						</Button>
+					{/if}
+				</div>
+			{/each}
+		</div>
 	</Card>
 
 	{#if answered.length}
@@ -223,13 +244,14 @@
 		<div class="done">
 			<Button
 				type="button"
+				id="signups-past"
 				variant="quiet"
 				icon="history"
 				aria-expanded={showDone}
 				aria-controls="signups-done"
 				onclick={() => (showDone = !showDone)}
 			>
-				{showDone ? 'Hide' : 'Show'} who joined or is not going ahead ({done.length})
+				{showDone ? 'Hide' : 'Show'} past sign-ups ({done.length})
 			</Button>
 			{#if showDone}
 				<div id="signups-done" transition:expand>
@@ -252,7 +274,7 @@
 		{firstSunday}
 		onreply={() => (asking = s.id)}
 		onnot={() => (asking = null)}
-		onmove={(to) => void move(s, to)}
+		onmove={reads ? undefined : (to) => void move(s, to)}
 	/>
 {/if}
 
@@ -269,6 +291,12 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+	@media (min-width: 1024px) {
+		.rows {
+			display: grid;
+			grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) auto auto;
+		}
 	}
 	.none {
 		padding: var(--s-4);

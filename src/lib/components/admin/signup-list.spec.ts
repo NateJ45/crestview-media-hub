@@ -118,6 +118,17 @@ describe('the sign-ups list', () => {
 		).not.toContain('no leader yet');
 	});
 
+	it('offers a pastor nothing the hub would refuse: they read along', () => {
+		const html = draw([row({ id: '9', name: 'Quinn New', question: 'Is there parking?' })], {
+			roles: ['guest', 'pastor']
+		});
+		expect(words(html)).toContain('Quinn New');
+		expect(words(html)).toContain('Waiting since yesterday');
+		expect(html).not.toContain('mailto:');
+		expect(html).not.toContain('from=9');
+		expect(words(html)).not.toMatch(/Reply|They joined|Put back to waiting/);
+	});
+
 	it('an old link to one team narrows the list, and never to a team they do not read', () => {
 		const signups = [
 			row({ id: '1', name: 'Alex Camera' }),

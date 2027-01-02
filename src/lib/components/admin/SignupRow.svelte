@@ -30,7 +30,8 @@
 		onopen: () => void;
 		onreply: () => void;
 		onnot: () => void;
-		onmove: (to: EnquiryStage) => void;
+		/** Left out for whoever only reads: then nothing that changes the sign-up is offered. */
+		onmove?: (to: EnquiryStage) => void;
 	} = $props();
 
 	const first = $derived(firstWord(s.name));
@@ -50,9 +51,9 @@
 	const items = $derived([
 		{ label: 'Open', onselect: onopen },
 		...(way.reply && !waiting ? [{ label: 'Write to them', href: way.reply.href }] : []),
-		...MOVES.filter((m) => m.to !== s.stage).map((m) => ({
+		...MOVES.filter((m) => onmove && m.to !== s.stage).map((m) => ({
 			label: m.press,
-			onselect: () => onmove(m.to)
+			onselect: () => onmove?.(m.to)
 		}))
 	]);
 </script>
@@ -63,7 +64,7 @@
 	use:contextMenu={() => ({ label: s.name, groups: [items] })}
 >
 	<div class="who">
-		<button type="button" class="name" onclick={onopen}>{s.name}</button>
+		<button type="button" class="name" id="signup-{s.id}" onclick={onopen}>{s.name}</button>
 		<p class="meta">{[s.job, way.whose].filter(Boolean).join(' · ')}</p>
 		<p class="state" class:waiting>{state.trim()}</p>
 		{#if s.todo && (s.stage === 'tried' || s.stage === 'joined')}
@@ -79,13 +80,13 @@
 			<Button
 				href={way.reply.href}
 				icon={way.reply.by === 'email' ? 'mail' : 'chat'}
-				variant={lead ? 'primary' : 'secondary'}
+				variant={lead && !asking ? 'primary' : 'secondary'}
 				onclick={onreply}
 			>
 				{way.reply.by === 'email' ? 'Reply' : 'Text'}<span class="visually-hidden"> {first}</span>
 			</Button>
 		{/if}
-		{#if open && s.todo?.rota}
+		{#if open && onmove && s.todo?.rota}
 			<Button type="button" variant="secondary" onclick={() => onmove('joined')}>
 				They joined
 			</Button>
@@ -98,8 +99,8 @@
 				Add to the {s.bring.place === 'choir' ? 'choir' : 'band'}
 			</Button>
 		{/if}
-		<Menu icon="more" label="More for {s.name}" {items} />
 	</div>
+	<div class="more"><Menu icon="more" label="More for {s.name}" {items} /></div>
 	{#if asking && waiting && way.reply}
 		<div class="under">
 			<SignupSent
@@ -107,7 +108,7 @@
 				by={way.reply.by}
 				contact={s.contact}
 				note={way.note}
-				onsent={() => onmove('contacted')}
+				onsent={() => onmove?.('contacted')}
 				{onnot}
 			/>
 		</div>
@@ -115,15 +116,23 @@
 </li>
 
 <style>
+	/* On a phone the menu stands by the name and the buttons have a line of their own. */
 	.row {
 		display: grid;
-		gap: var(--s-2) var(--s-5);
+		grid-template-areas:
+			'who more'
+			'ask ask'
+			'acts acts'
+			'under under';
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 0 var(--s-5);
 		padding: var(--s-3) var(--s-4);
 	}
 	.row:not(:first-child) {
 		border-top: 1px solid var(--ln);
 	}
 	.who {
+		grid-area: who;
 		display: grid;
 		gap: var(--s-1);
 		justify-items: start;
@@ -164,6 +173,8 @@
 	}
 	/* Three lines at most; the panel has all of it. */
 	.ask {
+		grid-area: ask;
+		margin-top: var(--s-2);
 		display: -webkit-box;
 		overflow: hidden;
 		overflow-wrap: anywhere;
@@ -175,21 +186,35 @@
 		display: none;
 	}
 	.acts {
+		grid-area: acts;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--s-2);
+		margin-top: var(--s-2);
 	}
+	.acts:empty {
+		display: none;
+	}
+	.more {
+		grid-area: more;
+		margin-right: calc(var(--s-2) * -1);
+	}
+	.under {
+		grid-area: under;
+		margin-top: var(--s-3);
+	}
+	/* The list's own columns (SignupList), so the buttons of every row start in one line. */
 	@media (min-width: 1024px) {
 		.row {
-			grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) auto;
+			grid-column: 1 / -1;
+			grid-template-areas: 'who ask acts more' 'under under under under';
+			grid-template-columns: subgrid;
 			align-items: center;
 		}
-		.ask:empty {
-			display: block;
-		}
-		.under {
-			grid-column: 1 / -1;
+		.ask,
+		.acts {
+			margin-top: 0;
 		}
 	}
 </style>
