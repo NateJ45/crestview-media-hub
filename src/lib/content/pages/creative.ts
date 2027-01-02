@@ -58,7 +58,7 @@ const frame = (id: string, caption: string): FrameItem => ({ media: `media:${id}
 export const contactSheet: FrameItem[] = [
 	frame('creative-clip-stained-glass', 'Light through the stained glass'),
 	frame('life-clip-helper-laugh', 'A helper laughing'),
-	frame('life-clip-craft-marker', 'Colouring at the craft table'),
+	frame('life-clip-craft-marker', 'Coloring at the craft table'),
 	frame('life-clip-church-sign', 'The church sign'),
 	frame('life-clip-water-cooler', 'The water cooler'),
 	frame('life-clip-winter-hats', 'Winter hats on the rack'),
@@ -74,7 +74,7 @@ const doColumn = (key: 'photo' | 'video', heading: string, cta?: string) => {
 		text: j.text,
 		facts: [
 			{ label: 'A shoot', text: j.when },
-			{ label: 'The kit', text: j.need },
+			{ label: 'The gear', text: j.need },
 			{ label: 'What you learn', text: jobLearn[key] },
 			{ label: 'Time it asks', text: jobTime[key] }
 		],
@@ -183,7 +183,7 @@ export function creativePage(): PageMeta {
 					}),
 					step({
 						title: 'Will I get in the way of worship?',
-						text: "Not if you follow the team's rules. You stay at the back or side, use a silent shutter, never use flash and stay still during prayer and communion. We practise this together first."
+						text: "Not if you follow the team's rules. You stay at the back or side, use a silent shutter, never use flash and stay still during prayer and communion. We go over this together first."
 					}),
 					step({
 						title: 'What about photos of children?',

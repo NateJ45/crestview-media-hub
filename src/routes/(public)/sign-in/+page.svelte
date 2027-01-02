@@ -122,15 +122,18 @@
 		<div class="si-actions">
 			<Button type="submit" size="lg" iconEnd="arrow-right" busy={sending || checking}>
 				{checking && asking
-					? 'Tick the box above to send'
+					? 'Check the box above to send'
 					: sending || checking
 						? 'Sending…'
 						: 'Email me a code'}
 			</Button>
-			{#if canPasskey && !viaGuardian}
-				<Button variant="secondary" size="lg" icon="lock" onclick={withPasskey}>
-					Use face or fingerprint
-				</Button>
+			{#if !viaGuardian}
+				<!-- Its room is kept from the first paint: whether this device can is known a moment later. -->
+				<div class="si-later" class:here={canPasskey}>
+					<Button variant="secondary" size="lg" icon="lock" full onclick={withPasskey}>
+						Use face or fingerprint
+					</Button>
+				</div>
 			{/if}
 		</div>
 		{#if passkeyProblem}
