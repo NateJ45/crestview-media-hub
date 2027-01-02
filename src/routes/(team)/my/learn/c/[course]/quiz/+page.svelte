@@ -38,11 +38,13 @@
 
 <div class="page-wrap page-col narrow screen-centre" use:screenShift={'margins'}>
 	<!-- One line under the title (a meta beside a lede wrapped onto a stray line on a phone). -->
-	<PageHeader title="Final exam" {lede} back={{ href: base, label: data.course.title }}>
-		{#snippet meta()}
-			{#if data.passed}<StatusChip state="state-done" label="Passed before" />{/if}
-		{/snippet}
-	</PageHeader>
+	{#snippet before()}<StatusChip state="state-done" label="Passed before" />{/snippet}
+	<PageHeader
+		title="Final exam"
+		{lede}
+		back={{ href: base, label: data.course.title }}
+		meta={data.passed ? before : undefined}
+	/>
 
 	<CheckingNote show={data.beingChecked} />
 

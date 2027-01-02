@@ -1,6 +1,7 @@
 <script lang="ts">
-	// One course on a shelf: title, summary, size, and where you are in it. The whole card is the
-	// link. Job colour sits beside the job's name; progress has words beside the bar.
+	// One course on a shelf: title, summary, size, and where you are in it once you have begun (a
+	// course nobody has opened says nothing about progress, and a passed one has no bar left to
+	// fill). The whole card is the link. Job colour sits beside the job's name.
 	import { Badge, Card, IconTile, ProgressBar } from '#lib/components/ui/index.js';
 	import { STATE_WORDS, type CourseProgress } from '#lib/courses.js';
 
@@ -27,14 +28,12 @@
 		progress: CourseProgress;
 	} = $props();
 
-	// Phone row: the state in a word at the right, nothing when not started (never '0%').
+	// The state in a word, and nothing when not started (never '0%').
 	const stateWord = $derived(progress.state === 'not-started' ? '' : STATE_WORDS[progress.state]);
 	const meta = $derived(
 		`${level}, ${lessons} ${lessons === 1 ? 'lesson' : 'lessons'}, about ${minutes} min`
 	);
-	const stateTone = $derived(
-		progress.state === 'passed' ? 'ok' : progress.state === 'not-started' ? 'neutral' : 'info'
-	);
+	const stateTone = $derived(progress.state === 'passed' ? 'ok' : 'info');
 </script>
 
 <Card as="li" {href} job={tone ?? undefined} level={3}>
@@ -48,26 +47,26 @@
 	</div>
 	<div class="course">
 		<p class="tags">
-			<Badge tone={stateTone} dot={progress.state === 'passed'}>
-				{STATE_WORDS[progress.state]}
-			</Badge>
+			{#if stateWord}
+				<Badge tone={stateTone} dot={progress.state === 'passed'}>{stateWord}</Badge>
+			{/if}
 			{#if jobLabel && tone}<Badge {tone}>{jobLabel}</Badge>{/if}
-			<span class="meta">{level} · {lessons} lessons · about {minutes} min</span>
+			<span class="meta">
+				{level} · {lessons}
+				{lessons === 1 ? 'lesson' : 'lessons'} · about {minutes} min
+			</span>
 		</p>
 		<h3 class="title">{title}</h3>
 		<p class="summary">{summary}</p>
-		<ProgressBar
-			value={progress.done}
-			max={progress.total}
-			label="Lessons done"
-			tone={tone ?? undefined}
-			status={progress.passed
-				? 'Exam passed'
-				: progress.best !== null
-					? `Best exam score ${progress.best}%`
-					: undefined}
-			statusTone={progress.passed ? 'ok' : 'neutral'}
-		/>
+		{#if stateWord && !progress.passed}
+			<ProgressBar
+				value={progress.done}
+				max={progress.total}
+				label="Lessons done"
+				tone={tone ?? undefined}
+				status={progress.best !== null ? `Best exam score ${progress.best}%` : undefined}
+			/>
+		{/if}
 	</div>
 </Card>
 

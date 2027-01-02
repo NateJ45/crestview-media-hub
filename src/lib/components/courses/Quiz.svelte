@@ -1,8 +1,9 @@
 <script lang="ts">
 	// The exam body. One question at a time through `QuestionStepper` (a strip of segments and a
 	// counter on top), with Back and "Next question" / "Check my answers" in the page's one
-	// docked `ActionBar`; without scripts every question shows on one page and the bar is the
-	// submit. Three kinds of question (one, many, order) share QuestionField and QuestionResult
+	// docked `ActionBar`; without scripts every question shows on one page with a plain submit under
+	// them. Until the script has run the first question already stands alone and the bar waits, so an
+	// early press cannot send an exam with one answer. Three kinds of question (one, many, order) share QuestionField and QuestionResult
 	// with the lesson checks. After submitting: the result card (a medal and the XP on a pass),
 	// "What to look at" on a miss (the lessons behind the missed questions), then each question
 	// with what was right and why. A miss is calm (neutral), never red. Nothing is marked or
@@ -12,7 +13,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import Icon from '#lib/components/Icon.svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
-	import { ActionBar, Card, ListRow, Ring } from '#lib/components/ui/index.js';
+	import { ActionBar, Button, Card, ListRow, Ring } from '#lib/components/ui/index.js';
 	import QuestionResult from '#lib/components/courses/QuestionResult.svelte';
 	import QuestionStepper, { type StepperBar } from '#lib/components/courses/QuestionStepper.svelte';
 	import XpEarned from '#lib/components/game/XpEarned.svelte';
@@ -56,6 +57,14 @@
 	let step = $state(0);
 	let bar = $state<StepperBar>();
 	onMount(() => (ready = true));
+	/** The bar until the stepper has its own. */
+	const waiting = $derived<StepperBar>({
+		primary: {
+			label: q.questions.length > 1 ? 'Next question' : 'Check my answers',
+			disabled: true,
+			disabledReason: q.questions[0]?.type === 'many' ? 'Pick at least one' : 'Pick an answer first'
+		}
+	});
 
 	function again() {
 		answers = {};
@@ -188,19 +197,32 @@
 			bind:step
 			bind:bar
 			stepped={ready}
+			early="all"
 			sticky
 			submit={{ label: 'Check my answers', form: FORM, busy, busyLabel: 'Checking' }}
 		/>
+		<noscript><Button type="submit" size="lg">Check my answers</Button></noscript>
 	</form>
-	<ActionBar
-		primary={bar?.primary ?? { label: 'Check my answers', type: 'submit', form: FORM, busy }}
-		back={bar?.back}
-		note={bar?.note}
-		label="Exam"
-	/>
+	<div class="dock">
+		<ActionBar
+			primary={(ready && bar ? bar : waiting).primary}
+			back={bar?.back}
+			note={bar?.note}
+			label="Exam"
+		/>
+	</div>
 {/if}
 
 <style>
+	/* No box of its own, so the bar still docks to the page. Without script it has nothing to do. */
+	.dock {
+		display: contents;
+	}
+	@media (scripting: none) {
+		.dock {
+			display: none;
+		}
+	}
 	.result {
 		display: grid;
 		gap: var(--gutter);

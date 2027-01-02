@@ -68,7 +68,7 @@
 		>
 			<div class="lead">
 				{#if lead}
-					<div class="art"><Sketch name={lead.art} size={120} /></div>
+					<div class="art"><Sketch name={lead.art} size={120} now /></div>
 					<div class="words">
 						<p class="title">{lead.title}</p>
 						{#if lead.note}<p class="sub">{lead.note}</p>{/if}
@@ -117,7 +117,7 @@
 						</div>
 					</div>
 				{:else}
-					<div class="art"><Sketch name="book" size={120} /></div>
+					<div class="art"><Sketch name="book" size={120} now /></div>
 					<p class="sub words">Nothing waiting for you. Browse a guide whenever you like.</p>
 					<div class="acts">
 						<Button href="/wiki" iconEnd="arrow-right">Read the guides</Button>
@@ -173,6 +173,11 @@
 			padding: var(--s-4);
 			border-radius: var(--r-sm);
 			background: color-mix(in srgb, var(--sf) 70%, transparent);
+		}
+		/* As big as its panel allows: at 120px it stood lost in the middle of it. */
+		.art :global(img) {
+			width: clamp(7.5rem, 15vw, 11.5rem);
+			height: auto;
 		}
 	}
 	/* The home's one moment: the drawing is drawn in once, left to right, as the card arrives, and
@@ -292,7 +297,7 @@
 			font-size: var(--t-xl);
 		}
 	}
-	/* Phone: one line of words, and the one button spans the foot of the card. */
+	/* Phone: two lines of words at most, and the one button spans the foot of the card. */
 	@media (max-width: 639.98px) {
 		/* On a phone the card is not stretched beside anything: the outline stays on the course page. */
 		.after {
@@ -306,8 +311,8 @@
 		.sub {
 			display: -webkit-box;
 			-webkit-box-orient: vertical;
-			-webkit-line-clamp: 1;
-			line-clamp: 1;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
 			overflow: hidden;
 		}
 		.acts {

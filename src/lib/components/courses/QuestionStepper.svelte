@@ -6,8 +6,9 @@
 	// server in one submit and nothing is marked or revealed before that.
 	// The buttons are not drawn here. `bar` is what the page's one `ActionBar` should show: Back,
 	// then "Next question" or the submit, with the reason while the current question has no
-	// answer. With `stepped` false (no script yet, or a lesson check on a wide screen) every
-	// question shows and `bar` is the plain submit.
+	// answer. With `stepped` false (no script, or a lesson check on a wide screen) every question
+	// shows and `bar` is the plain submit. `early` is for the moment before the script has run: CSS
+	// already shows the first question alone, so a page that will step never draws them all first.
 	import { tick, type Snippet } from 'svelte';
 	import QuestionField from '#lib/components/courses/QuestionField.svelte';
 	import type { Action } from '#lib/components/ui/action.js';
@@ -24,6 +25,7 @@
 		answers = $bindable(),
 		step = $bindable(0),
 		stepped,
+		early,
 		submit,
 		note,
 		labelFor,
@@ -38,6 +40,8 @@
 		step?: number;
 		/** One at a time. False: every question on the page (no script, or a wide lesson check). */
 		stepped: boolean;
+		/** Until the script has run: where it is going to step, at every width or on a phone. */
+		early?: 'all' | 'phone';
 		/** The last step's button: it submits `form` (the id of the form these fields sit in). */
 		submit: { label: string; form: string; busy?: boolean; busyLabel?: string };
 		/** The bar's line when there is no reason to give ("Lesson 2 of 5"). */
@@ -64,6 +68,7 @@
 		return a !== undefined;
 	};
 	const total = $derived(questions.length);
+	const soon = $derived(stepped ? undefined : early);
 	const at = $derived(Math.max(0, Math.min(total - 1, step)));
 	const current = $derived(questions[at]);
 	const last = $derived(at === total - 1);
@@ -109,8 +114,8 @@
 	});
 </script>
 
-{#if stepped && total > 1}
-	<div class="band" class:sticky>
+{#if (stepped || soon) && total > 1}
+	<div class="band" class:sticky class:soon={!!soon} class:phone={soon === 'phone'}>
 		<ol class="strip" role="list" aria-label="Questions">
 			{#each questions as x, i (x.id)}
 				<li>
@@ -136,7 +141,7 @@
 {/if}
 <ol class="qs" class:flat={flat && !stepped} role="list">
 	{#each questions as x, i (x.id)}
-		<li hidden={stepped && i !== at}>
+		<li hidden={stepped && i !== at} class:later={!!soon && i > 0} class:phone={soon === 'phone'}>
 			<QuestionField
 				q={x}
 				bind:answers
@@ -144,7 +149,7 @@
 				focusId="qn-{x.id}"
 				slide={stepped}
 				{flat}
-				big={stepped}
+				big={stepped || soon === 'all' || soon}
 			/>
 			{#if after}{@render after(x)}{/if}
 		</li>
@@ -250,6 +255,26 @@
 	}
 	.qs li[hidden] {
 		display: none;
+	}
+	/* Before the script has run. With no script at all, every question stays and there is no strip. */
+	.band.soon {
+		display: none;
+	}
+	@media (scripting: enabled) {
+		.band.soon:not(.phone) {
+			display: grid;
+		}
+		.qs li.later:not(.phone) {
+			display: none;
+		}
+	}
+	@media (max-width: 1023.98px) and (scripting: enabled) {
+		.band.soon.phone {
+			display: grid;
+		}
+		.qs li.later.phone {
+			display: none;
+		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.seg::before {

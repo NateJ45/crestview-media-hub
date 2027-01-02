@@ -4,8 +4,8 @@
 // `--screen-shift` on the node, for the CSS to take off. With `'margins'` it measures the node's
 // margin box instead (the room it is centred in by its margins, for a `page-col narrow` column;
 // its parent may be `display: contents` and have no box to measure), so moving the node with its
-// margins does not move what is measured. Without script the variable is unset and pages fall
-// back to the panel's middle.
+// margins does not move what is measured. Until it has run, pages use `--screen-early`, the frame's
+// own share of the distance (app.css), so nothing slides sideways when the page wakes.
 // DESIGN.md "Page aside" (document pages) and "page-col narrow" (a centred single column).
 export function screenShift(node: HTMLElement, box: 'self' | 'margins' = 'self') {
 	let last = Number.NaN;
