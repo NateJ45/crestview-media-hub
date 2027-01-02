@@ -19,7 +19,9 @@ async function courseOpen(roles: App.Locals['roles'], slug: string): Promise<boo
 	return !!m && !!(await liveCourseFor(env.DB, roles, m[1]));
 }
 
-export const load: PageServerLoad = async ({ params, locals }) => {
+export const load: PageServerLoad = async ({ params, locals, depends }) => {
+	// "Edit" on the guide reads it again after a publish, and nothing else on the page.
+	depends('guide:words');
 	// Guide editors, and the worship leader for the worship area only (canEditGuideIn).
 	const mayEdit = can(locals.roles, 'worship.guides');
 	// The tree is read here, beside the guide, not taken from `await parent()`: asking for the

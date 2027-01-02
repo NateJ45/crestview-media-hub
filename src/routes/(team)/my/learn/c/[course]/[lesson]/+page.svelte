@@ -26,8 +26,13 @@
 	import { spyAfterRender } from '#lib/heading-spy.js';
 	import ReadingTrack from '#lib/components/wiki/ReadingTrack.svelte';
 	import TrainerAsideLink from '#lib/components/trainers/TrainerAsideLink.svelte';
+	import EditArea from '#lib/components/wiki/EditArea.svelte';
+	import EditingCard from '#lib/components/wiki/EditingCard.svelte';
+	import EditLink from '#lib/components/wiki/EditLink.svelte';
 	import { Card, PageAside, PageHeader } from '#lib/components/ui/index.js';
+	import { withFrom } from '#lib/back-link.js';
 	import { contentsOf, worthContents } from '#lib/page-aside.js';
+	import { EditHere } from '#lib/wiki/edit-here.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -46,6 +51,19 @@
 			preloadData
 		)
 	);
+	// "Edit this lesson": its words become the writing area where they stand, and the check, the
+	// links and the docked foot step aside until it is published or put back.
+	const edit = new EditHere(() => ({
+		id: l.pageId,
+		what: 'lesson',
+		full: withFrom(`/admin/wiki/${l.pageId}`, page.url.pathname),
+		note: data.alsoGuide ? 'Also a guide in the library: both change' : undefined
+	}));
+	const lessonId = $derived(l.pageId);
+	$effect(() => {
+		void lessonId;
+		edit.close();
+	});
 	/** A phone's lesson check on screen: its stepper buttons for the docked bar. */
 	let checkBar = $state<StepperBar | null>(null);
 	const headings = $derived(contentsOf(data.doc.headings));
@@ -63,69 +81,80 @@
 <div class="page-wrap page-col">
 	<PageAside measure="40rem" label="Your progress in this course">
 		<PageHeader
-			title={l.title}
-			lede={l.summary || undefined}
+			title={edit.words ? `Editing lesson ${l.n}` : l.title}
+			lede={edit.words ? undefined : l.summary || undefined}
 			back={{ href: base, label: data.course.title }}
 			status="Lesson {l.n} of {l.of}, about {l.minutes} min"
 		>
 			{#snippet actions()}
-				{#if can(page.data.myRoles, 'training.edit')}
-					<EditThis href="/admin/courses/{data.course.slug}" />
+				{#if !edit.words}
+					{#if data.canEdit}<EditLink {edit} />{/if}
+					{#if can(page.data.myRoles, 'training.edit')}
+						<EditThis href="/admin/courses/{data.course.slug}" label="Edit the course" />
+					{/if}
 				{/if}
 			{/snippet}
 		</PageHeader>
 
 		<!-- The sticky reading line is the page's one progress readout; the course's own meter is
 		     the outline beside the text. -->
-		{#if data.justDone}
-			<LessonDone n={data.justDone} done={data.doneCount} total={l.of} />
-		{/if}
+		<EditArea {edit}>
+			{#if data.justDone}
+				<LessonDone n={data.justDone} done={data.doneCount} total={l.of} />
+			{/if}
 
-		{#if worthContents(headings)}
-			<ContentsFold {headings} />
-		{/if}
+			{#if worthContents(headings)}
+				<ContentsFold {headings} />
+			{/if}
 
-		<article id="lesson-body">
-			<ReadingTrack page={l.pageId} course={data.course.slug} reading={data.reading}>
-				<GuideBody
-					doc={data.doc}
-					pageKey={l.pageId}
-					tickPrefix="cv-lesson-ticks"
-					sizes={data.sizes}
+			<article id="lesson-body" bind:this={edit.body}>
+				<ReadingTrack page={l.pageId} course={data.course.slug} reading={data.reading}>
+					<GuideBody
+						doc={data.doc}
+						pageKey={l.pageId}
+						tickPrefix="cv-lesson-ticks"
+						sizes={data.sizes}
+					/>
+				</ReadingTrack>
+			</article>
+
+			{#if l.links.length}<ChurchfrontLinks links={l.links} />{/if}
+
+			{#if data.check}
+				<CheckingNote show={data.beingChecked} />
+				<LessonCheck
+					check={data.check}
+					{marked}
+					done={l.done}
+					note="Lesson {l.n} of {l.of}"
+					bind:bar={checkBar}
+					message={form && 'message' in form && !('ok' in form) ? form.message : ''}
 				/>
-			</ReadingTrack>
-		</article>
+			{/if}
 
-		{#if l.links.length}<ChurchfrontLinks links={l.links} />{/if}
+			{#if form?.message && 'ok' in form && !form.ok}
+				<p class="note-bad" role="alert">{form.message}</p>
+			{/if}
 
-		{#if data.check}
-			<CheckingNote show={data.beingChecked} />
-			<LessonCheck
-				check={data.check}
-				{marked}
-				done={l.done}
-				note="Lesson {l.n} of {l.of}"
-				bind:bar={checkBar}
-				message={form && 'message' in form && !('ok' in form) ? form.message : ''}
+			<LessonFoot
+				{base}
+				{done}
+				next={data.next}
+				prev={data.prev}
+				n={l.n}
+				of={l.of}
+				hasCheck={!!data.check}
+				stepper={checkBar}
 			/>
-		{/if}
-
-		{#if form?.message && 'ok' in form && !form.ok}
-			<p class="note-bad" role="alert">{form.message}</p>
-		{/if}
-
-		<LessonFoot
-			{base}
-			{done}
-			next={data.next}
-			prev={data.prev}
-			n={l.n}
-			of={l.of}
-			hasCheck={!!data.check}
-			stepper={checkBar}
-		/>
+		</EditArea>
 
 		{#snippet aside()}
+			{#if edit.words}
+				<EditingCard {edit}>
+					{#if data.alsoGuide}This lesson is also a guide in the library, so both change.{/if}
+					Nobody's progress changes.
+				</EditingCard>
+			{/if}
 			<!-- Beside the text only: the whole course as a path, the lesson on screen marked. On a
 			     phone the header's back link and the docked bar do this card's job. -->
 			<div class="pa-beside-only">

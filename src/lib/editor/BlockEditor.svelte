@@ -598,6 +598,7 @@
 					type="button"
 					class="tb"
 					class:wide={b.wide}
+					data-id={b.tool.id}
 					aria-pressed={pressed(b.tool.id)}
 					data-tip={tipFor(b.tool)}
 					aria-keyshortcuts={b.tool.key
@@ -696,7 +697,7 @@
 								{#if t.key}<kbd>{keys(t.key)}</kbd>{/if}
 							</button>
 						{/each}
-						<button type="button" role="menuitem" class="phone" onclick={openHelp}>
+						<button type="button" role="menuitem" class="phone in-column" onclick={openHelp}>
 							<Icon name="bulb" size={22} /><span>How to write a guide</span>
 						</button>
 						<button type="button" role="menuitem" onclick={switchMode}>
@@ -713,7 +714,7 @@
 				data-tip="Steps, tips, warnings and pictures"
 				onclick={openHelp}
 			>
-				<Icon name="bulb" size={22} />
+				<Icon name="help" size={22} />
 				<span class="tw">
 					<span class="long">How to write</span><span class="short">Help</span>
 				</span>
@@ -1209,6 +1210,25 @@
 			overflow: hidden;
 			clip-path: inset(50%);
 			white-space: nowrap;
+		}
+	}
+	/* In a reading column ("Edit this guide" on the guide) the icons everyone knows keep their
+	   tooltip and name and give up their word, so the whole toolbar is one row. Picture, Boxes and
+	   More keep theirs: those are the ones a leader looks for. Help is in More, as on a phone. */
+	@container tools (min-width: 34rem) and (max-width: 44.99rem) /* raw-ok: a reading column */ {
+		.toolbar > .tb:not([data-id='picture']) .tw {
+			position: absolute;
+			inline-size: 1px; /* raw-ok: visually hidden, still the button's name */
+			block-size: 1px; /* raw-ok: visually hidden */
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+		.tb.help {
+			display: none;
+		}
+		.menu .phone.in-column {
+			display: flex;
 		}
 	}
 	.menu {
