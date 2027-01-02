@@ -4,6 +4,7 @@
 import { TRAINING_INFO, TRAINING_JOBS, type TrainingJob } from '#lib/admin-info.js';
 import type { AnyRole } from '#lib/capabilities.js';
 import { jobInUse } from '#lib/catalog.js';
+import { guideJobs } from '#lib/academy-library.js';
 import { courseTeam, coursesForJob } from '#lib/courses.js';
 import { fixesFor, TROUBLESHOOTING_HREF } from '#lib/team-morning.js';
 import type { JobTone } from '#lib/team.js';
@@ -115,6 +116,17 @@ const GUIDE_SECTION: Record<TrainingJob, string> = {
 	photo: 'creative',
 	video: 'creative'
 };
+
+/**
+ * The guide "Read our ProPresenter guide" means while no leader has picked one: the job's own
+ * guide section, else its only guide that is not a quick fix. '' when there is no one answer.
+ */
+export function jobGuide(job: TrainingJob, pages: readonly WikiPageSummary[]): string {
+	const live = pages.filter((p) => p.area !== 'course' && !p.archivedAt);
+	if (live.some((p) => p.slug === GUIDE_SECTION[job])) return GUIDE_SECTION[job];
+	const own = live.filter((p) => p.area !== 'troubleshooting' && guideJobs(p).includes(job));
+	return own.length === 1 ? own[0].slug : '';
+}
 
 export interface AcademyJob {
 	job: TrainingJob;

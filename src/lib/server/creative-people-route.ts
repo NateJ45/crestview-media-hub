@@ -101,7 +101,9 @@ export const creativeOldActions = {
 		});
 		if (!r.ok) return fail(400, { message: r.message, field: r.field });
 		await requestPull(env, true, rota).catch(() => false);
-		return { message: `${r.rota} is on the Creative rota now. They can sign in with that email.` };
+		return {
+			message: `${r.rota} is on the Creative schedule now. They can sign in with that email.`
+		};
 	},
 	// Services and the monthly limit of someone on the Creative rota only.
 	wishes: async ({ request, locals, url }: Event) => {
@@ -130,13 +132,11 @@ export const creativeOldActions = {
 		const row = trainingRow(training, people.find((p) => p.rota === name) ?? { rota: name });
 		if (!row)
 			return fail(409, {
-				message: `Add ${name || 'them'} to the Creative rota first, then mark them.`
+				message: `Add ${name || 'them'} to the Creative schedule first, then mark them.`
 			});
 		f.set('name', row.name);
 		const r = await runEdit('training', f, rota, { ...deps(rota), sheetBy });
-		return r.ok
-			? { message: 'Saved to the Training tab.' }
-			: fail(r.status, { message: r.message });
+		return r.ok ? { message: 'Saved.' } : fail(r.status, { message: r.message });
 	},
 	// A Photo or Video path step signed off (the same signOff as the AV profile, up only).
 	signOff: async ({ request, locals, url }: Event) => {
@@ -147,7 +147,7 @@ export const creativeOldActions = {
 		if (jobTeam(job) !== 'creative') return fail(403, { message: OTHER_DESK });
 		const name = String(f.get('name') ?? '');
 		const person = (await listPeople(env.DB)).find((p) => p.rota === name && p.creativeRota);
-		if (!person) return fail(404, { message: 'That person is not on the Creative rota.' });
+		if (!person) return fail(404, { message: 'That person is not on the Creative schedule.' });
 		if (!sheetBy) return fail(409, { message: NO_SHEET_BY });
 		const r = await signOff(
 			{

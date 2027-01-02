@@ -65,12 +65,7 @@ describe('ListPane at a glance', () => {
 			href: '/admin/people/Pat',
 			title: 'Pat',
 			face: 'Pat',
-			meta: 'Trained on 1, learning 1',
-			strip: [
-				{ tone: 'sound', label: 'Sound', level: 'trained' as const },
-				{ tone: 'cam', label: 'Camera', level: 'learning' as const },
-				{ tone: 'pp', label: 'ProPresenter', level: 'none' as const }
-			],
+			meta: 'Sound · learning Camera',
 			badge: { label: 'Sign off Camera', tone: 'warn' as const },
 			tags: ['needs']
 		},
@@ -78,12 +73,11 @@ describe('ListPane at a glance', () => {
 		{ key: 'Jordan', href: '/admin/people/Jordan', title: 'Jordan' }
 	];
 
-	it('puts the job strip in words for screen readers', () => {
+	it('says what a person can do in words, with what waits on a leader under it', () => {
 		const { body } = render(ListPane, {
 			props: { label: 'People', items: people, current: 'Sam', children: detail }
 		});
-		expect(body).toContain('Sound trained, Camera learning, ProPresenter not yet.');
-		expect(body).toMatch(/class="strip[^"]*"[^>]*aria-hidden="true"/);
+		expect(body).toContain('Sound · learning Camera');
 		expect(body).toContain('Sign off Camera');
 	});
 

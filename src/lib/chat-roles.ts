@@ -2,7 +2,7 @@
 // chat"). Pure: the server (chat-people.ts) gathers the facts from the team directory,
 // the Training tab and the Academy, and these functions turn them into chips and a name colour.
 // Read live, never copied. Never red or green (those are status only), always beside a word.
-import { JOB_ICONS, type DirectoryJob } from './profiles.js';
+import type { DirectoryJob } from './profiles.js';
 import { TEAM_LABELS, type TeamId } from './teams.js';
 
 /** A tone token as a `data-hue` value (app.css): the accent has no hue of its own, it reads blue. */
@@ -30,8 +30,6 @@ export const TEAM_TONE: Record<TeamId, string> = {
 /** A newcomer is "New" for this many days after their first visit (`newcomer_welcome`). */
 export const NEW_DAYS = 28;
 
-const JOB_ORDER = Object.keys(JOB_ICONS);
-
 export interface ChipFacts {
 	/** Role tags in words from the directory ("AV leader"): leaders only. */
 	leaderTags: readonly string[];
@@ -44,7 +42,7 @@ export interface ChipFacts {
 
 /**
  * Every chip, strongest first: the leader tags, then the team, then jobs (trained before learning,
- * in the Training tab's order), then "New". A Learning job says the word ("Sound, learning").
+ * each in the order given), then "New". A Learning job says the word ("Sound, learning").
  */
 export function chipsFor(f: ChipFacts): RoleChip[] {
 	const out: RoleChip[] = [];
@@ -54,9 +52,7 @@ export function chipsFor(f: ChipFacts): RoleChip[] {
 		if (t !== 'youth')
 			out.push({ kind: 'team', label: TEAM_LABELS[t], tone: TEAM_TONE[t], filled: false });
 	const jobs = [...f.jobs].sort(
-		(a, b) =>
-			Number(a.level === 'training') - Number(b.level === 'training') ||
-			JOB_ORDER.indexOf(a.job) - JOB_ORDER.indexOf(b.job)
+		(a, b) => Number(a.level === 'training') - Number(b.level === 'training')
 	);
 	for (const j of jobs)
 		out.push({

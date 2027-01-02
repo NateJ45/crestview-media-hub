@@ -96,7 +96,7 @@
 					{#if questions.length}
 						<PickDrill {learn} icon="route" {questions} {finish} {dock} {docked} />
 					{:else}
-						<EmptyState icon="route" title="No booth map to practise on yet">
+						<EmptyState icon="route" title="No booth map to practice on yet">
 							A leader draws one under Gear. It needs a few boxes joined by cables.
 						</EmptyState>
 					{/if}

@@ -1,8 +1,9 @@
 <script lang="ts">
 	// The Choir view of People (docs/DESIGN.md "Band desk", docs/REFERENCE.md "Choir"; it was /admin/worship/band/choir): the list first, one
-	// row per person with "Take off" (a button and the row menu, the same post), "Add someone" in
-	// the header opening a sheet (like the AV Roster), then who can sing the next four Sundays. The
+	// row per person with "Take off" (a button and the row menu, the same post), the page's "Add
+	// person" opening this list's sheet, then who can sing the next four Sundays. The
 	// choir has no rota, so there is nothing else to set. First name and last initial only.
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { enhance } from '$app/forms';
 	import {
@@ -20,18 +21,24 @@
 	import AnswerRow from '#lib/components/worship/AnswerRow.svelte';
 	import type { ChoirDesk } from '#lib/server/choir-route.js';
 
-	let { desk, form = null }: { desk: ChoirDesk; form?: { message?: string } | null } = $props();
-	let adding = $state(page.url.searchParams.get('add') === '1');
+	let {
+		desk,
+		form = null,
+		adding = $bindable(false)
+	}: {
+		desk: ChoirDesk;
+		form?: { message?: string } | null;
+		/** The page's "Add person" (in its header) opens this list's own sheet. */
+		adding?: boolean;
+	} = $props();
+	onMount(() => {
+		if (page.url.searchParams.get('add') === '1') adding = true;
+	});
 	// One Sunday's answers, person by person: opened from its card.
 	let answersFor = $state('');
 	let answersOpen = $state(false);
 	const sunday = $derived(desk.sundays.find((s) => s.date === answersFor));
 </script>
-
-<div class="bar">
-	<span class="adm-meta">{desk.members.length} on the choir list</span>
-	<Button type="button" icon="plus" onclick={() => (adding = true)}>Add someone</Button>
-</div>
 
 {#if form?.message}
 	<p class="adm-meta" role="status">{form.message}</p>
@@ -40,7 +47,7 @@
 <Card title="The choir" figure={desk.members.length || undefined} pad="flush">
 	{#if !desk.members.length}
 		<EmptyState art="music" title="Nobody is on the choir list yet" icon="user-plus">
-			Press Add someone. They get a welcome, a note each Thursday about Sunday, and one each month.
+			Press Add person. They get a welcome, a note each Thursday about Sunday, and one each month.
 		</EmptyState>
 	{:else}
 		<ul class="ui-list">
@@ -122,7 +129,7 @@
 	{/if}
 </Sheet>
 
-<Sheet bind:open={adding} title="Add someone to the choir" width="narrow">
+<Sheet bind:open={adding} title="Add a person to the choir" width="narrow">
 	<form
 		method="POST"
 		action="?/choirAdd"
@@ -139,7 +146,7 @@
 			name="person"
 			label="Who"
 			value=""
-			hint="Anyone on the Roster, or anyone on the Worship team. They get the choir emails at the address they were added with."
+			hint="Anyone on the list, or on the Worship team. They get the choir emails at the address they were added with."
 			options={[
 				{ value: '', label: 'Pick a name' },
 				...desk.picks.map((p) => ({ value: p.key, label: p.label }))
@@ -148,14 +155,3 @@
 		<Button type="submit">Add to the choir list</Button>
 	</form>
 </Sheet>
-
-<style>
-	.bar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-3);
-		margin-block-end: var(--s-3);
-	}
-</style>

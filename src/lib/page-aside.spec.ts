@@ -61,7 +61,7 @@ describe('pathNeeds', () => {
 	it('puts the leaders first names in the sign-off sentence', () => {
 		const shadow: PathStep[] = [{ id: 'a', kind: 'shadow', title: 'S', ref: '' }];
 		expect(pathNeeds(shadow, leaderWords(['Sam', 'Pat'])).signOff).toBe(
-			'Sam or Pat sign off the Sunday step once you have done it.'
+			'Sam or Pat signs off the Sunday step once you have done it.'
 		);
 		expect(pathNeeds(shadow, leaderWords(['Sam'])).signOff).toBe(
 			'Sam signs off the Sunday step once you have done it.'

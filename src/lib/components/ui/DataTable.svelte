@@ -29,6 +29,7 @@
 	// card (search, a Segmented, filters).
 	import { onMount, type Snippet } from 'svelte';
 	import Avatar from './Avatar.svelte';
+	import { faceFor } from './face-for.js';
 	import Badge from './Badge.svelte';
 	import StatusChip from './StatusChip.svelte';
 	import StatusKey from './StatusKey.svelte';
@@ -300,7 +301,11 @@
 		<Withheld dd={false} />
 	{:else if col.type === 'person'}
 		<span class="who">
-			<Avatar name={cellText(row, col)} size={32} />
+			<Avatar
+				name={cellText(row, col)}
+				face={col.face ? faceFor(col.face(row)) : undefined}
+				size={32}
+			/>
 			<span class="whotext">
 				<span class="name">{cellText(row, col)}</span>
 				{#if col.sub?.(row)}<span class="sub">{col.sub(row)}</span>{/if}
@@ -721,7 +726,7 @@
 		font-weight: var(--w-semi);
 	}
 	.sub {
-		font-size: var(--t-xs);
+		font-size: var(--t-sm);
 		font-weight: var(--w-regular);
 		color: var(--ink3);
 	}

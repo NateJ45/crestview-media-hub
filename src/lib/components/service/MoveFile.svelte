@@ -6,6 +6,7 @@
 	import { kindName, WORSHIP_KINDS, type FileTarget } from '#lib/worship.js';
 	import { serviceChoices, type ListFile } from '#lib/worship-files.js';
 	import { postFile } from './file-post.js';
+	import PanelFoot from './PanelFoot.svelte';
 
 	let { file, targets, ondone }: { file: ListFile; targets: FileTarget[]; ondone: () => void } =
 		$props();
@@ -31,7 +32,7 @@
 	}
 </script>
 
-<form class="move" method="post" action="?/fileMove" onsubmit={submit}>
+<form id="mv-form" class="move" method="post" action="?/fileMove" onsubmit={submit}>
 	<Hidden fields={{ id: file.id }} />
 	<Field id="mv-sunday" label="Date" type="date" name="sunday" bind:value={sunday} required />
 	<Field
@@ -50,19 +51,15 @@
 		bind:value={kind}
 		options={WORSHIP_KINDS.map((k) => ({ value: k, label: kindName(k) }))}
 	/>
-	<div class="buttons">
-		<Button type="submit" size="sm" {busy}>Save</Button>
-		<Button variant="quiet" size="sm" onclick={() => ondone()}>Cancel</Button>
-	</div>
 </form>
+<PanelFoot>
+	<Button variant="quiet" onclick={() => ondone()}>Cancel</Button>
+	<Button type="submit" form="mv-form" {busy}>Save</Button>
+</PanelFoot>
 
 <style>
 	.move {
 		display: grid;
 		gap: var(--s-3);
-	}
-	.buttons {
-		display: flex;
-		gap: var(--s-2);
 	}
 </style>

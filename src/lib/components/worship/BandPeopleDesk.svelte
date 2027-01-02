@@ -5,6 +5,7 @@
 	// change saves at once with a toast and Undo (`band-client.ts`, the page's own actions over the
 	// existing guarded writers). Adding is the header's one button. Emails are for the people who
 	// run the band only.
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { enhance } from '$app/forms';
 	import RowSelect from '#lib/components/admin/RowSelect.svelte';
@@ -21,7 +22,14 @@
 	import { toast } from '#lib/toast.svelte.js';
 	import type { BandPeopleDesk } from '#lib/server/band-people-route.js';
 
-	let { desk }: { desk: BandPeopleDesk } = $props();
+	let {
+		desk,
+		adding = $bindable(false)
+	}: {
+		desk: BandPeopleDesk;
+		/** The page's "Add person" (in its header) opens this list's own sheet. */
+		adding?: boolean;
+	} = $props();
 	type Member = (typeof desk.members)[number];
 
 	const nameOf = (m: Member) => (m.guest ? m.label : m.rota);
@@ -96,8 +104,10 @@
 		editOpen = true;
 	};
 
-	// Add someone: one pick for a Roster or signed-in person, or a new person (the Roster's own add).
-	let adding = $state(page.url.searchParams.get('add') === '1');
+	// Add person: one pick for somebody on the list or signed in, or a new person (the list's own add).
+	onMount(() => {
+		if (page.url.searchParams.get('add') === '1') adding = true;
+	});
 	let pickWho = $state('');
 	const whoOptions = $derived([
 		{ value: '', label: 'Pick a name' },
@@ -130,14 +140,9 @@
 		};
 </script>
 
-<div class="bar">
-	<span class="adm-meta">{desk.members.length} on the band</span>
-	<Button type="button" icon="plus" onclick={() => (adding = true)}>Add someone</Button>
-</div>
-
 {#if !desk.members.length}
 	<EmptyState art="band" title="Nobody is on the band yet" icon="user-plus">
-		Press Add someone, then say what they play or sing.
+		Press Add person, then say what they play or sing.
 	</EmptyState>
 {:else}
 	<DataTable
@@ -250,13 +255,13 @@
 	{/if}
 </Sheet>
 
-<Sheet bind:open={adding} title="Add someone to the band" width="narrow">
+<Sheet bind:open={adding} title="Add a person to the band" width="narrow">
 	<div class="stack">
 		<Field
 			type="select"
 			id="band-add"
-			label="Someone already here"
-			hint="From the Roster, or anyone on the Worship team, signed in yet or not."
+			label="Somebody who is here already"
+			hint="Anyone on the list, or on the Worship team, signed in yet or not."
 			value={pickWho}
 			options={whoOptions}
 			onchange={(e: Event) => (pickWho = (e.currentTarget as HTMLSelectElement).value)}
@@ -265,28 +270,17 @@
 			Add to the band
 		</Button>
 		<form method="POST" action="?/bandInvite" use:enhance={afterInvite} class="stack">
-			<h3 class="band-draft-day">Someone new</h3>
+			<h3 class="band-draft-day">Somebody new</h3>
 			<Field id="band-name" name="name" label="Full name" max={80} />
 			<Field
 				type="email"
 				id="band-email"
 				name="email"
 				label="Email"
-				hint="They sign in with this address. They go on the Roster and the band, not the AV rota."
+				hint="They sign in with this address. They join the band, not the AV schedule."
 				max={200}
 			/>
-			<Button type="submit" variant="secondary">Add to the Roster and the band</Button>
+			<Button type="submit" variant="secondary">Add to the band</Button>
 		</form>
 	</div>
 </Sheet>
-
-<style>
-	.bar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-3);
-		margin-block-end: var(--s-3);
-	}
-</style>

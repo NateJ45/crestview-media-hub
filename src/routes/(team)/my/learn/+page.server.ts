@@ -10,7 +10,7 @@ import { todayIso } from '#lib/server/db.js';
 import { askToLearn, learnOptions, withdrawLearn } from '#lib/server/learn-requests.js';
 import { firstRunFor } from '#lib/server/first-run.js';
 import { requireAcademy } from '#lib/server/guards.js';
-import { nextLearningStep, nextStepFrom } from '#lib/server/my-dashboard.js';
+import { aheadJobs, nextLearningStep, nextStepFrom } from '#lib/server/my-dashboard.js';
 import { personKey } from '#lib/server/person-key.js';
 import { inCreativeWorkspace } from '#lib/server/nav-team.js';
 import { loadXp } from '#lib/server/xp.js';
@@ -36,7 +36,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const creativeP = inCreativeWorkspace(env.DB, { roles: locals.roles, person }, '/my/learn').catch(
 		() => false
 	);
-	const [xpFull, firstRun, creative] = await Promise.all([
+	const [xpFull, firstRun, creative, ahead] = await Promise.all([
 		loadXp(locals, env.DB, {
 			person,
 			rota: locals.rota ?? null,
@@ -44,7 +44,9 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			today: todayIso()
 		}).catch(() => null),
 		rota ? firstRunFor(env.DB, rota).catch(() => null) : Promise.resolve(null),
-		creativeP
+		creativeP,
+		// The jobs on their next dates: one they are not trained on yet is where they start.
+		rota ? aheadJobs(env.DB, rota, todayIso()).catch(() => []) : []
 	]);
 	const prefer = creative ? ('creative' as const) : undefined;
 	// The courses are the ones the XP read already loaded (the layout asked for it too); only if
@@ -55,8 +57,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const step = !rota
 		? null
 		: xpFull
-			? nextStepFrom(xpFull.paths, prefer)
-			: await nextLearningStep(env.DB, rota, prefer);
+			? nextStepFrom(xpFull.paths, prefer, ahead)
+			: await nextLearningStep(env.DB, rota, prefer, ahead);
 	const live = pages ? await pages : undefined;
 	const read = reading ? await reading : null;
 	const guide =

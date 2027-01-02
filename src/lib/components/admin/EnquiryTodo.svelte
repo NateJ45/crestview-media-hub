@@ -57,7 +57,7 @@
 
 	const person = $derived(todo.rota ? `/admin/people/${encodeURIComponent(todo.rota)}` : '');
 	const steps = $derived([
-		{ key: 'roster', label: 'On the Roster', done: todo.roster },
+		{ key: 'roster', label: 'On the schedule', done: todo.roster },
 		{ key: 'date', label: 'Day set', done: todo.date },
 		{ key: 'buddy', label: 'Buddy picked', done: todo.buddy }
 	]);
@@ -82,13 +82,13 @@
 	{#if links}
 		<p class="how">
 			{#if !todo.rota}
-				<a href={rosterHref}>Add {first} to the Roster</a>: their name, email and the job they
-				ticked are filled in for you. This ticks itself once they are on the rota with an email.
+				<a href={rosterHref}>Add {first} to the team</a>: their name, email and the job they ticked
+				are filled in for you. This ticks itself once they are on the schedule with an email.
 			{:else}
 				Matched to <a href={person}>{todo.rota}</a>{todo.byName
 					? ' by name only, so check it is the same person'
 					: ''}.
-				{#if !todo.roster}Their Roster row needs "On rota" and an email.{/if}
+				{#if !todo.roster}They still need an email, and "On the schedule" set to Yes.{/if}
 				{#if !pickers}<a href={firstSundayHref(todo.rota)}>Set the day and buddy</a>.{/if}
 			{/if}
 		</p>

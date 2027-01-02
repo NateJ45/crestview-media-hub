@@ -208,8 +208,8 @@
 
 	<p class="adm-meta">
 		A new team gets a chat room, and you give it leaders and members in Roles. Open a team to rename
-		it or switch its features on. It has no rota seats yet. Retiring a team keeps all of its rows;
-		the four built-in teams cannot be retired.
+		it or switch its features on. It has no jobs on the schedule yet. Retiring a team keeps all of
+		its rows; the four built-in teams cannot be retired.
 	</p>
 </div>
 

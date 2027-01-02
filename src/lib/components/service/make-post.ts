@@ -22,11 +22,17 @@ export const readMake = (date = '') => read<MakeData>('make', date);
 /** What is in each service of a date, and the services deleted from days to come. */
 export const readActs = (date = '') => read<ActData>('acts', date);
 
-/** Says what was saved, with an Undo that says why when it cannot. */
-export function saidWithUndo(r: LeadResult, name: string, fields: Record<string, string>): void {
+/** Says what was saved, with an Undo that says why when it cannot, and a way on when there is one. */
+export function saidWithUndo(
+	r: LeadResult,
+	name: string,
+	fields: Record<string, string>,
+	link?: { label: string; onclick: () => void }
+): void {
 	toast.show({
 		message: r.message,
 		tone: 'ok',
+		link,
 		undo: async () => {
 			const u = await postMake(name, fields);
 			if (!u.ok) throw new Error(u.message);

@@ -58,6 +58,7 @@
 		label = 'The guide',
 		placeholder = 'Start writing. Use the buttons above for steps, tips and pictures.',
 		hint,
+		small = false,
 		name = 'body'
 	}: {
 		value?: string;
@@ -88,6 +89,9 @@
 		placeholder?: string;
 		/** The line under the formatted writing area (default: what the "/" menu offers). */
 		hint?: string;
+		/** A paragraph among other fields (the page editor): a box that looks like them and is as tall
+		 *  as its words, with its few buttons on one row. No More menu, guide help or reader's preview. */
+		small?: boolean;
 		/** The form field the Markdown is posted as. */
 		name?: string;
 	} = $props();
@@ -525,6 +529,8 @@
 	/** In More on phones only (wide screens have them on the bar or in Boxes). */
 	const PHONE_MORE = $derived([...offer([T.heading, T.bullets, T.steps]), ...BOXES]);
 	const MORE = $derived(offer([T.small, T.guide, T.video, T.table, T.line, T.undo, T.redo]));
+	/** On the small box's one row, where there is no More to keep them in. */
+	const SMALL_END = $derived(small ? offer([T.undo, T.redo]) : []);
 
 	const tipFor = (t: Tool) => (t.key ? `${t.label} (${keys(t.key)})` : t.label);
 
@@ -589,7 +595,7 @@
 
 <svelte:window onpointerdown={outside} />
 
-<div class="ed" class:previewing={tab === 'preview'}>
+<div class="ed" class:small class:invalid={small && !!error} class:previewing={tab === 'preview'}>
 	<div class="tools" bind:this={barEl}>
 		<div class="toolbar" role="toolbar" aria-label="Formatting" data-tour="editor-toolbar">
 			{#each BAR as b (b.tool.id)}
@@ -597,7 +603,7 @@
 				<button
 					type="button"
 					class="tb"
-					class:wide={b.wide}
+					class:wide={b.wide && !small}
 					data-id={b.tool.id}
 					aria-pressed={pressed(b.tool.id)}
 					data-tip={tipFor(b.tool)}
@@ -609,6 +615,20 @@
 				>
 					<ToolIcon name={b.tool.icon} />
 					<span class="tw">{b.tool.short ?? b.tool.label}</span>
+				</button>
+			{/each}
+
+			{#each SMALL_END as t, i (t.id)}
+				<button
+					type="button"
+					class="tb end"
+					class:first={i === 0}
+					data-tip={tipFor(t)}
+					onmousedown={(e) => e.preventDefault()}
+					onclick={t.run}
+				>
+					<ToolIcon name={t.icon} />
+					<span class="tw">{t.label}</span>
 				</button>
 			{/each}
 
@@ -652,73 +672,73 @@
 				</div>
 			{/if}
 
-			<div class="mwrap">
+			{#if !small}<div class="mwrap">
+					<button
+						type="button"
+						class="tb"
+						data-opens="more"
+						aria-haspopup="menu"
+						aria-expanded={menu === 'more'}
+						onmousedown={(e) => e.preventDefault()}
+						onclick={() => toggleMenu('more')}
+					>
+						<Icon name="menu" size={22} />
+						<span class="tw">More</span>
+						<span class="chev" aria-hidden="true"><Icon name="chevron" size={16} /></span>
+					</button>
+					{#if menu === 'more'}
+						<div
+							class="menu more"
+							role="menu"
+							aria-label="More"
+							data-menu="more"
+							tabindex="-1"
+							onkeydown={menuKeys}
+						>
+							{#each PHONE_MORE as t (t.id)}
+								<button
+									type="button"
+									role="menuitem"
+									class="phone"
+									onmousedown={(e) => e.preventDefault()}
+									onclick={() => pick(t)}
+								>
+									<ToolIcon name={t.icon} /><span>{t.label}</span>
+								</button>
+							{/each}
+							{#each MORE as t (t.id)}
+								<button
+									type="button"
+									role="menuitem"
+									onmousedown={(e) => e.preventDefault()}
+									onclick={() => pick(t)}
+								>
+									<ToolIcon name={t.icon} /><span>{t.label}</span>
+									{#if t.key}<kbd>{keys(t.key)}</kbd>{/if}
+								</button>
+							{/each}
+							<button type="button" role="menuitem" class="phone in-column" onclick={openHelp}>
+								<Icon name="bulb" size={22} /><span>How to write a guide</span>
+							</button>
+							<button type="button" role="menuitem" onclick={switchMode}>
+								<ToolIcon name="markdown" />
+								<span>{isRich ? 'Show the Markdown' : 'Back to the formatted view'}</span>
+							</button>
+						</div>
+					{/if}
+				</div>
+
 				<button
 					type="button"
-					class="tb"
-					data-opens="more"
-					aria-haspopup="menu"
-					aria-expanded={menu === 'more'}
-					onmousedown={(e) => e.preventDefault()}
-					onclick={() => toggleMenu('more')}
+					class="tb help wide"
+					data-tip="Steps, tips, warnings and pictures"
+					onclick={openHelp}
 				>
-					<Icon name="menu" size={22} />
-					<span class="tw">More</span>
-					<span class="chev" aria-hidden="true"><Icon name="chevron" size={16} /></span>
-				</button>
-				{#if menu === 'more'}
-					<div
-						class="menu more"
-						role="menu"
-						aria-label="More"
-						data-menu="more"
-						tabindex="-1"
-						onkeydown={menuKeys}
-					>
-						{#each PHONE_MORE as t (t.id)}
-							<button
-								type="button"
-								role="menuitem"
-								class="phone"
-								onmousedown={(e) => e.preventDefault()}
-								onclick={() => pick(t)}
-							>
-								<ToolIcon name={t.icon} /><span>{t.label}</span>
-							</button>
-						{/each}
-						{#each MORE as t (t.id)}
-							<button
-								type="button"
-								role="menuitem"
-								onmousedown={(e) => e.preventDefault()}
-								onclick={() => pick(t)}
-							>
-								<ToolIcon name={t.icon} /><span>{t.label}</span>
-								{#if t.key}<kbd>{keys(t.key)}</kbd>{/if}
-							</button>
-						{/each}
-						<button type="button" role="menuitem" class="phone in-column" onclick={openHelp}>
-							<Icon name="bulb" size={22} /><span>How to write a guide</span>
-						</button>
-						<button type="button" role="menuitem" onclick={switchMode}>
-							<ToolIcon name="markdown" />
-							<span>{isRich ? 'Show the Markdown' : 'Back to the formatted view'}</span>
-						</button>
-					</div>
-				{/if}
-			</div>
-
-			<button
-				type="button"
-				class="tb help wide"
-				data-tip="Steps, tips, warnings and pictures"
-				onclick={openHelp}
-			>
-				<Icon name="help" size={22} />
-				<span class="tw">
-					<span class="long">How to write</span><span class="short">Help</span>
-				</span>
-			</button>
+					<Icon name="help" size={22} />
+					<span class="tw">
+						<span class="long">How to write</span><span class="short">Help</span>
+					</span>
+				</button>{/if}
 		</div>
 		{#if isRich && active && (active.table || active.link)}
 			<div class="context" role="toolbar" aria-label={active.table ? 'Table' : 'Link'}>
@@ -773,6 +793,11 @@
 					<span>{richNote}</span>
 				</p>
 			{/if}
+			{#if small && !isRich}
+				<button type="button" class="tb" onclick={switchMode}>
+					<ToolIcon name="markdown" /><span>Back to the formatted view</span>
+				</button>
+			{/if}
 			{#if isRich}
 				<input type="hidden" {name} {value} />
 				<RichBody
@@ -801,7 +826,7 @@
 					onkeydown={onKey}></textarea>
 			{/if}
 			{#if error}<p class="err">{error}</p>{/if}
-			<p class="hint" id="{uid}-hint">
+			<p class="hint" class:visually-hidden={small} id="{uid}-hint">
 				{#if isRich && hint}
 					{hint}
 				{:else if isRich && SLASH.length}
@@ -813,25 +838,25 @@
 				{/if}
 			</p>
 		</div>
-		<div class="pane prev" id="{uid}-preview">
-			<p class="plabel" aria-hidden="true">
-				<Icon name="book" size={18} /> Preview: how the team sees it
-			</p>
-			<!-- One stop for the keyboard (it scrolls); the copy inside is for looking at, so its
+		{#if !small}<div class="pane prev" id="{uid}-preview">
+				<p class="plabel" aria-hidden="true">
+					<Icon name="book" size={18} /> Preview: how the team sees it
+				</p>
+				<!-- One stop for the keyboard (it scrolls); the copy inside is for looking at, so its
 			     links, ticks and picture buttons stay out of the tab order. -->
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<div class="preview" tabindex="0" role="region" aria-label="Preview of the page">
-				<div inert>
-					<p class="ptitle">{previewTitle || 'Untitled guide'}</p>
-					{#if previewSummary}<p class="plede">{previewSummary}</p>{/if}
-					{#if doc.blocks.length}
-						<BlockBody {doc} interactive={false} places={false} />
-					{:else}
-						<p class="empty">Nothing to show yet. Start writing and it appears here.</p>
-					{/if}
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<div class="preview" tabindex="0" role="region" aria-label="Preview of the page">
+					<div inert>
+						<p class="ptitle">{previewTitle || 'Untitled guide'}</p>
+						{#if previewSummary}<p class="plede">{previewSummary}</p>{/if}
+						{#if doc.blocks.length}
+							<BlockBody {doc} interactive={false} places={false} />
+						{:else}
+							<p class="empty">Nothing to show yet. Start writing and it appears here.</p>
+						{/if}
+					</div>
 				</div>
-			</div>
-		</div>
+			</div>{/if}
 	</div>
 </div>
 
@@ -1216,7 +1241,7 @@
 	   tooltip and name and give up their word, so the whole toolbar is one row. Picture, Boxes and
 	   More keep theirs: those are the ones a leader looks for. Help is in More, as on a phone. */
 	@container tools (min-width: 34rem) and (max-width: 44.99rem) /* raw-ok: a reading column */ {
-		.toolbar > .tb:not([data-id='picture']) .tw {
+		.ed:not(.small) .toolbar > .tb:not([data-id='picture']) .tw {
 			position: absolute;
 			inline-size: 1px; /* raw-ok: visually hidden, still the button's name */
 			block-size: 1px; /* raw-ok: visually hidden */
@@ -1627,5 +1652,102 @@
 		.ed:not(.previewing) .split.rich .prev {
 			display: none;
 		}
+	}
+
+	/* ---- The small box: a paragraph among other fields, drawn as one of them (.input) ---- */
+	.ed.small {
+		border: 1px solid var(--ctl);
+		border-radius: var(--r-sm);
+		background: var(--field);
+		box-shadow: var(--ctl-drop);
+		transition: border-color var(--dur-1) var(--press);
+	}
+	.ed.small:hover {
+		border-color: var(--ink2);
+	}
+	.ed.small:focus-within {
+		border-color: var(--acc);
+		outline: 2px solid var(--acc);
+		outline-offset: 0;
+	}
+	.ed.small.invalid {
+		border-color: var(--bad);
+	}
+	.small .tools {
+		position: relative;
+		top: auto;
+		background: transparent;
+	}
+	.small .toolbar {
+		flex-wrap: nowrap;
+		justify-content: flex-start;
+		gap: var(--s-h);
+		padding: var(--s-1);
+	}
+	/* Undo and Redo keep to the far end, as their icons: everyone knows them. Phones keep the word
+	   under each icon, like every other button there. */
+	@media (min-width: 720px) {
+		.small .tb.end {
+			flex: none;
+			justify-content: center;
+			width: var(--tap);
+			padding: 0;
+			color: var(--ink2);
+		}
+		.small .tb.end.first {
+			margin-left: auto;
+		}
+		.small .tb.end .tw {
+			position: absolute;
+			inline-size: 1px; /* raw-ok: visually hidden, still the button's name */
+			block-size: 1px; /* raw-ok: visually hidden */
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+		/* The tooltip opens leftwards, so it stays inside the box. */
+		.small .tb.end::after {
+			left: auto;
+			right: 0;
+			transform: translateY(-4px);
+		}
+		.small .tb.end:focus-visible::after,
+		.small .tb.end:hover::after {
+			transform: none;
+		}
+	}
+	/* The page editor's panel at its narrowest (a 1024px window): a little tighter, or Redo is cut. */
+	@container tools (max-width: 21rem) /* raw-ok: the width the five buttons need */ {
+		.small .tb {
+			padding-inline: var(--s-1);
+		}
+	}
+	.small .split,
+	.small .split.rich {
+		grid-template-columns: minmax(0, 1fr);
+		padding: 0;
+	}
+	.small .write {
+		display: block;
+		padding: var(--s-3) var(--s-4);
+	}
+	.small textarea.body,
+	.small .write :global(.rx-doc) {
+		min-height: 6rem;
+		padding: 0;
+		font-size: var(--t-base);
+		line-height: var(--lh-body);
+	}
+	/* While the formatted view loads, its line takes the height the words will have. */
+	.small .write :global(.loading) {
+		min-height: 6rem;
+		padding: 0;
+	}
+	.small .mdnote {
+		margin: 0 0 var(--s-3);
+		font-size: var(--t-sm);
+	}
+	.small .context {
+		padding-inline: var(--s-2);
 	}
 </style>

@@ -49,7 +49,6 @@
 	} from '#lib/blocks/edit.js';
 	import FieldForm from './FieldForm.svelte';
 	import PhotoPicker from './PhotoPicker.svelte';
-	import SharePanel from '#lib/components/SharePanel.svelte';
 	import { page as route } from '$app/state';
 	import { fmtAgo, lastSaved } from '../../format.js';
 	import type { PageProps } from './$types';
@@ -353,6 +352,9 @@
 		}))
 	]);
 	const backToList = { label: 'Sections', onclick: () => void done() };
+	// The editor for formatted words is not part of this page's first load (FieldForm.svelte). It comes
+	// straight after, so the first section opened usually finds it here.
+	$effect(() => void import('#lib/editor/BlockEditor.svelte').catch(() => {}));
 </script>
 
 <svelte:window onbeforeunload={guard.onUnload} />
@@ -369,7 +371,7 @@
 		saved: savedLine,
 		onSaveDraft: () => ask('save'),
 		onPublish: () => (dirty ? ask('publish') : publishForm?.requestSubmit()),
-		preview: { onclick: showPreview },
+		preview: { onclick: showPreview, switched: true },
 		publishLabel: dirty ? 'Save and publish' : 'Publish',
 		// Only people who may publish get the split; the rest keep Save only (a dimmed Publish).
 		publishMenu: data.canPublish
@@ -542,7 +544,10 @@
 				{:else if panel === 'about'}
 					<RailPanel title="About this page" back={backToList}>
 						<DetailRows rows={about} />
-						<SharePanel url="{route.url.origin}{data.info.path}" name={label} />
+						<!-- It draws a QR code, which nobody needs until this panel is open. -->
+						{#await import('#lib/components/SharePanel.svelte') then { default: SharePanel }}
+							<SharePanel url="{route.url.origin}{data.info.path}" name={label} />
+						{/await}
 					</RailPanel>
 				{:else}
 					<RailPanel

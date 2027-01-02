@@ -43,7 +43,7 @@ import { homeShoots } from '#lib/server/home-shoots.js';
 import { homeNextShoots } from '#lib/server/home-next-shoots.js';
 import { newsCard } from '#lib/server/announcements.js';
 import { loadHomeCards } from '#lib/server/home-cards.js';
-import type { HomeCard } from '#lib/home/home-cards.js';
+import { aheadFrom } from '#lib/server/my-dashboard.js';
 import { homeNeeds } from '#lib/server/rail.js';
 import { can } from '#lib/capabilities.js';
 import { helloFor } from '#lib/home/greeting.js';
@@ -80,9 +80,15 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	const teamP = myTeamCards(env.DB, rota, today, now).catch(() => []);
 	// Read once, used by the quiet cards and the "new" row (started with the rest, not after it).
 	const newsP = newsCard(env.DB, rota, locals.roles, today).catch(() => null);
-	const moreP = loadHomeCards(env.DB, { rota, key, roles: locals.roles, today, news: newsP }).catch(
-		(): HomeCard[] => []
-	);
+	const moreP = loadHomeCards(env.DB, {
+		rota,
+		key,
+		roles: locals.roles,
+		today,
+		news: newsP,
+		// From the dates read above, so "Start here" costs no read of its own.
+		ahead: rotaP.then(([s]) => aheadFrom([...(s.next ? [s.next] : []), ...s.upcoming]))
+	}).catch(() => ({ cards: [], start: null }));
 	// The person's band seats (flow audit package 5) with the service's rehearsal: dark while the band
 	// rota is off or the person may not read it (the same gate as `myBandSeats`).
 	const bandP = homeBandSeats(env.DB, key || rota, locals.roles, today).catch((): BandSeat[] => []);
@@ -197,7 +203,9 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		awayItems: [] as string[],
 		away: [] as never[],
 		// The quiet cards under the dates (learning, news, this week, links): `src/lib/home/home-cards.ts`.
-		more,
+		more: more.cards,
+		// "Start here: learn ProPresenter, 1 of 5 done", on the card of the date it is for.
+		start: more.start,
 		needs,
 		// How many charts and recordings are on each date they sing or play.
 		music,
