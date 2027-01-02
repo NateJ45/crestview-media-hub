@@ -52,6 +52,7 @@
 	} from '#lib/blocks/edit.js';
 	import FieldForm from './FieldForm.svelte';
 	import PhotoPicker from './PhotoPicker.svelte';
+	import SharePanel from '#lib/components/SharePanel.svelte';
 	import { page as route } from '$app/state';
 	import { fmtAgo, lastSaved } from '../../format.js';
 	import type { PageProps } from './$types';
@@ -555,10 +556,7 @@
 				{:else if panel === 'about'}
 					<RailPanel title="About this page" back={backToList}>
 						<DetailRows rows={about} />
-						<!-- Draws a QR code, so it loads when somebody opens this panel. -->
-						{#await import('#lib/components/SharePanel.svelte') then { default: SharePanel }}
-							<SharePanel url="{route.url.origin}{data.info.path}" name={label} />
-						{/await}
+						<SharePanel url="{route.url.origin}{data.info.path}" name={label} />
 					</RailPanel>
 				{:else}
 					<RailPanel
