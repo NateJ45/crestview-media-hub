@@ -152,8 +152,9 @@
 					<summary>
 						<span class="sum">
 							<span class="kind">
-								{@render whoGlyph(STEP_INFO[s.kind].who)}{STEP_INFO[s.kind]
-									.label}{#if s.id === nextId}<span class="up-next">
+								<span class="what">
+									{@render whoGlyph(STEP_INFO[s.kind].who)}{STEP_INFO[s.kind].label}
+								</span>{#if s.id === nextId}<span class="up-next">
 										Next
 									</span>{/if}{#if s.mark}<span class="isdone">Done</span>{/if}{@render xpChip(s)}
 							</span>
@@ -166,10 +167,9 @@
 			{:else}
 				<div class="body">
 					<p class="kind">
-						{@render whoGlyph(STEP_INFO[s.kind].who)}{STEP_INFO[s.kind]
-							.label}{#if s.id === nextId}<span class="up-next"> Next </span>{/if}{@render xpChip(
-							s
-						)}
+						<span class="what">
+							{@render whoGlyph(STEP_INFO[s.kind].who)}{STEP_INFO[s.kind].label}
+						</span>{#if s.id === nextId}<span class="up-next"> Next </span>{/if}{@render xpChip(s)}
 					</p>
 					<h3 class="title">{s.title}</h3>
 					{@render detail(s, i)}
@@ -215,7 +215,6 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-h);
-		margin-left: var(--s-2);
 		padding: 1px var(--s-2);
 		border-radius: var(--r-pill);
 		background: color-mix(in srgb, var(--game-sky) 14%, var(--sf));
@@ -298,9 +297,16 @@
 		font-size: var(--t-base);
 		color: var(--ink2);
 		display: flex;
-		gap: var(--s-2);
+		gap: var(--s-h) var(--s-2);
 		align-items: center;
 		flex-wrap: wrap;
+	}
+	/* The glyph stays with its words: on a phone it never sits on a line of its own. */
+	.what {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-width: 0;
 	}
 	.up-next {
 		font-weight: var(--w-bold);

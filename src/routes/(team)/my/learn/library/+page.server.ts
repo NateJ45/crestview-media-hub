@@ -6,6 +6,7 @@ import { can } from '#lib/capabilities.js';
 import { academyJobs, loadCourses } from '#lib/server/academy.js';
 import { requireAcademy } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
+import { drillResults } from '#lib/server/practice.js';
 import { workspaceFor } from '#lib/server/nav-team.js';
 import { buildTree, listPages } from '#lib/server/wiki.js';
 import { flattenTree } from '#lib/wiki/reader.js';
@@ -20,11 +21,14 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireAcademy(locals, url);
 	depends('rota:data');
 	const guidesOn = can(locals.roles, 'guides.read');
-	const [courses, pages, reading] = await Promise.all([
+	const practice = can(locals.roles, 'practice.play');
+	const [courses, pages, reading, drills] = await Promise.all([
 		loadCourses(env.DB, locals.roles, personKey(locals)),
 		listPages(env.DB),
 		// Your own reading, for the guides' "37% read" (docs/REFERENCE.md "Reading progress").
-		guidesOn ? readingFor(env.DB, personKey(locals)).catch(() => null) : null
+		guidesOn ? readingFor(env.DB, personKey(locals)).catch(() => null) : null,
+		// Your own passed drills, for their rows' "Passed"; a failed read only leaves the word off.
+		practice ? drillResults(env.DB, personKey(locals)).catch(() => []) : []
 	]);
 	// Course lessons are read inside their course, so they stay out of the guides here too.
 	// Someone with the Academy but not the guides (a Creative member or a teen off the rota) sees
@@ -74,8 +78,9 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		items: libraryItems({
 			courses: courses.list,
 			guides: flattenTree(tree),
-			practice: can(locals.roles, 'practice.play'),
-			reading: reading?.byPage
+			practice,
+			reading: reading?.byPage,
+			passed: new Set(drills.filter((d) => d.firstPassAt).map((d) => d.drill))
 		}),
 		resume: courses.resume,
 		// The guide sections, for "Browse by section" beside the list.

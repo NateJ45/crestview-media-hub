@@ -43,6 +43,16 @@ describe('the Academy Library', () => {
 		expect(kinds.indexOf('practice')).toBeLessThan(kinds.indexOf('guide'));
 	});
 
+	it('says "Passed" on the drills this person has passed, and nothing on the rest', () => {
+		const drills = (passed?: ReadonlySet<string>) =>
+			libraryItems({ ...input, passed }).filter((i) => i.id.startsWith('drill:'));
+		const [first] = drills();
+		const id = first.id.slice('drill:'.length);
+		expect(drills().every((i) => i.state === '')).toBe(true);
+		const after = drills(new Set([id]));
+		expect(after.filter((i) => i.state === 'Passed').map((i) => i.id)).toEqual([first.id]);
+		expect(after.every((i) => i.summary)).toBe(true);
+	});
 	it('leaves practice out for someone who may not play', () => {
 		const items = libraryItems({ ...input, practice: false });
 		expect(items.some((i) => i.kind === 'practice')).toBe(false);
