@@ -4332,7 +4332,8 @@ Eight people built these pages, so the three things every page shares are single
   copy adds the First Sunday pack step and names their job path. There is no second "Getting
   started" card (`WelcomePanel` was removed).
 - **The earned moment** (2027-01-02, after a first-time volunteer's "Level 5, 9 new badges" landed on
-  top of the list they were about to press; `momentPlace` and `spotFree` in `src/lib/moment-spot.ts`).
+  top of the list they were about to press; `momentPlace` in `src/lib/moment-place.ts`, `spotFree` in
+  `src/lib/moment-spot.ts`). The card loads only when there is something to show.
   Where the page is about how you are doing it is **part of the page** from the first paint, so it
   covers nothing and moves nothing: on the Academy's home a strip under the lead card
   (`game/Earned.svelte`: the level's mark, "Level 5: Mainstay", your XP, the new badges drawn in one
