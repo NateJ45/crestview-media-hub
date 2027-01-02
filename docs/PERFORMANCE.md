@@ -1576,7 +1576,11 @@ computers, and Cloudflare's own figures. What had made it slower since the 11 De
 ### Checks that keep it this way
 
 - `npm run ui:weight` (CI, after the build): the script each page sends on a first open, against
-  `scripts/page-weight.json`.
+  `scripts/page-weight.json`. `/my/learn/paths` has its own line (347) since 2027-01-01: SvelteKit 3.7
+  and Svelte 5.63 took it from 345 KB to 346.
+- **wrangler stays at 4.176.0** (2027-01-01): 4.177 sends the same files less compressed from
+  `wrangler dev`, which the Lighthouse job measures (`/try` 372 KB to 470 KB, score 0.76, floor 0.79).
+  The live site is compressed by Cloudflare, not by this.
 - `npm run ui:queries` (CI, the walk shard): how many database reads a tap on each page makes, against
   `scripts/page-queries.json`. Lines only go down by themselves (`-- --update`); raising one is an edit
   by hand, with a reason in the pull request.
