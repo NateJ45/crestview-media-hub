@@ -1,6 +1,7 @@
 <script lang="ts">
 	// "Selected work" on the Creative page (public lift step 10, 2026-12-12): the team's own
-	// photographs on an uneven two-column grid, one column on a phone, with room around each and a
+	// photographs on an uneven two-column grid (on a phone the wide ones take the whole width and two
+	// narrow ones in a row stand side by side), with room around each and a
 	// small figure number and a plain caption (what and when, never who). Choosing one opens it
 	// large in the picture dialog with Previous and Next. Patterns from Details: an uneven grid
 	// with captions (Oliver Bernotat), numbered figures and blank space (M. Fisher), a dense grid
@@ -31,7 +32,13 @@
 
 		<ol class="grid" aria-label="{block.title}, pictures">
 			{#each work as w (w.photo.stem)}
-				<li class="cell" data-cell={w.cell} data-shape={w.shape} data-rest={w.rest}>
+				<li
+					class="cell"
+					data-cell={w.cell}
+					data-shape={w.shape}
+					data-rest={w.rest}
+					data-phone={w.phone}
+				>
 					<figure>
 						<button
 							type="button"
@@ -44,7 +51,7 @@
 								srcset={photoSrcset(w.photo)}
 								sizes={w.cell === 'big'
 									? '(min-width: 1024px) 56vw, (min-width: 640px) 58vw, 100vw'
-									: '(min-width: 1024px) 40vw, (min-width: 640px) 42vw, 100vw'}
+									: `(min-width: 1024px) 40vw, (min-width: 640px) 42vw, ${w.phone === 'half' ? 46 : 100}vw`}
 								alt={w.photo.alt}
 								width={w.photo.width}
 								height={w.photo.height}
@@ -105,11 +112,16 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--pub-stack-2) var(--pub-grid-gap);
 		min-width: 0;
 	}
 	.cell {
+		grid-column: 1 / -1;
 		min-width: 0;
+	}
+	.cell[data-phone='half'] {
+		grid-column: span 1;
 	}
 	figure {
 		margin: 0;
@@ -161,6 +173,19 @@
 	.when {
 		grid-column: 2;
 		color: var(--pub-quiet);
+	}
+	/* Half the width: the number goes on a line of its own, so the words keep the column. */
+	@media (max-width: 639.98px) {
+		/* A narrow picture with no neighbor has the whole width, so it takes the wide frame too. */
+		.cell[data-phone='wide'] .frame {
+			aspect-ratio: 4 / 3;
+		}
+		[data-phone='half'] figcaption {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		[data-phone='half'] .when {
+			grid-column: 1;
+		}
 	}
 
 	@media (min-width: 640px) {

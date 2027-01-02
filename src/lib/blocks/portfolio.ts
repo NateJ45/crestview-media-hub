@@ -26,6 +26,8 @@ export type Work = {
 	shape: 'landscape' | 'portrait';
 	/** Where the narrow cell of a row sits: top or bottom of the row's height. */
 	rest: 'start' | 'end';
+	/** On a phone: the whole width, or half of it beside the next narrow one. */
+	phone: 'wide' | 'half';
 };
 
 export const figureOf = (i: number) => String(i + 1).padStart(2, '0');
@@ -36,7 +38,9 @@ export const figureOf = (i: number) => String(i + 1).padStart(2, '0');
  * in different places and the grid reads as placed, not flowed. A lone last picture takes the wide
  * cell, so the page never ends on a hole.
  */
-export function cellAt(i: number): Pick<Work, 'cell' | 'shape' | 'rest'> {
+export function cellAt(
+	i: number
+): Omit<Work, 'index' | 'figure' | 'photo' | 'caption' | 'when' | 'phone'> {
 	const row = Math.floor(i / 2);
 	const side = i % 2;
 	const big = (row + side) % 2 === 0;
@@ -76,7 +80,7 @@ export function resolveWork(
 			found.push({ photo, caption: photo.alt, when: '' });
 		}
 	}
-	let out: Work[] = found.map((f, index) => ({
+	let out = found.map((f, index) => ({
 		...f,
 		index,
 		figure: figureOf(index),
@@ -86,6 +90,21 @@ export function resolveWork(
 	if (out.length % 2 === 1) {
 		const last = out[out.length - 1];
 		out = [...out.slice(0, -1), { ...last, cell: 'big', shape: 'landscape' }];
+	}
+	return pairOnPhones(out);
+}
+
+/**
+ * A phone has one column. The wide cell swaps sides every row, so two narrow pictures often follow
+ * each other in the reading order: those two stand side by side, and every other picture keeps the
+ * whole width. The order never changes, and no picture is left alone beside a hole.
+ */
+export function pairOnPhones(list: readonly Omit<Work, 'phone'>[]): Work[] {
+	const out: Work[] = list.map((w) => ({ ...w, phone: 'wide' }));
+	for (let i = 0; i < out.length - 1; i++) {
+		if (out[i].cell !== 'small' || out[i + 1].cell !== 'small') continue;
+		out[i].phone = 'half';
+		out[++i].phone = 'half';
 	}
 	return out;
 }
