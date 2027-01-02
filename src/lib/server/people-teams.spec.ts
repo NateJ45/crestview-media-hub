@@ -487,7 +487,7 @@ it('every team has the same card, and a volunteer’s has no controls', async ()
 		expect(card.includes('/my/team/people?open=')).toBe(['av', 'creative'].includes(t.id));
 	}
 	// "Add a job" in the page's header leads here with the box already open.
-	const box = /<input[^>]*aria-label="the name of the new AV job"/;
+	const box = /<label[^>]*>What is the new job called\?<\/label>/;
 	const own = teams.find((t) => t.id === 'av')!;
 	expect(html(own, manages)).not.toMatch(box);
 	expect(html(own, manages, true)).toMatch(box);

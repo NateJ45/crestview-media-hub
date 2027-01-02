@@ -96,15 +96,16 @@
 
 {#if open}
 	<div class="edit">
-		{#if heading}<p class="heading" aria-hidden="true">{heading}</p>{/if}
+		{#if heading}<label class="heading" for="{id}-box">{heading}</label>{/if}
 		<input
 			class="input"
+			id="{id}-box"
 			bind:this={box}
 			bind:value={typed}
 			{type}
 			autocomplete="off"
 			{maxlength}
-			aria-label={label}
+			aria-label={heading ? undefined : label}
 			aria-invalid={wrong ? 'true' : undefined}
 			aria-describedby={wrong ? `${id}-w` : undefined}
 			readonly={busy}
