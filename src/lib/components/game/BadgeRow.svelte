@@ -22,11 +22,11 @@
 	<ul class="row" aria-label="Badges you have earned">
 		{#each items as b (b.id)}
 			<li>
+				<!-- The words in the order they are drawn: "New", then the name (WCAG 2.5.3). -->
 				<button
 					type="button"
-					aria-label="{b.name}, {TIERS[b.tier].label}, {fresh.includes(b.id)
-						? 'new'
-						: 'earned'}. Open the badge list"
+					aria-label="{fresh.includes(b.id) ? 'New: ' : ''}{b.name}, {TIERS[b.tier]
+						.label}, earned. Open the badge list"
 					onclick={() => onpick(b.id)}
 				>
 					<BadgeEmblem badge={b} state="earned" size={48} />
