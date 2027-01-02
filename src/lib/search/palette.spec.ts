@@ -81,6 +81,29 @@ describe('searchItems', () => {
 		expect(c.snippet.slice(a, b).toLowerCase()).toBe('batteries');
 	});
 
+	it('leads with the row named exactly what was typed', () => {
+		const rows = [
+			item('screen', 'screen:trainer', 'Stream trainer', {
+				keywords: ['camera', 'phone', 'notices']
+			}),
+			item('screen', 'screen:plan', 'Camera plan'),
+			item('screen', 'screen:camera', 'Camera'),
+			item('screen', 'screen:phones', 'Phone notices')
+		];
+		expect(searchItems(rows, 'camera').map((h) => h.title)).toEqual([
+			'Camera',
+			'Stream trainer',
+			'Camera plan'
+		]);
+		expect(searchItems(rows, 'phone notices')[0].title).toBe('Phone notices');
+		// Half typed, the names that start with it come before one that has the word elsewhere.
+		expect(searchItems(rows, 'cam').map((h) => h.title)).toEqual([
+			'Camera plan',
+			'Camera',
+			'Stream trainer'
+		]);
+	});
+
 	it('needs every word to match somewhere', () => {
 		expect(searchItems(items, 'microphone zebra')).toEqual([]);
 	});

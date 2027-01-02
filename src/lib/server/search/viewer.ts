@@ -8,6 +8,7 @@ import { jobsOf } from '#lib/team.js';
 import { listPeople, listTraining, sundaysFor } from '../db.js';
 import { readerFor } from '../announcements.js';
 import { personalReader } from '../meetings.js';
+import { marksTeams } from '../person-edit.js';
 import { jobKey } from './indexers.js';
 import { readableTeams } from '#lib/events.js';
 import { youthAccountOn } from '../hub-settings.js';
@@ -49,6 +50,9 @@ export async function scopeFor(db: D1Database, v: QueryViewer): Promise<Scope> {
 	const auds: string[] = TOKEN_CAPS.map((c) => `${can(v.roles, c) ? 'has' : 'lacks'}:${c}`);
 	// Worship-team courses open to the team and the worship roles (courseVisibleTo).
 	if (onTeam || can(v.roles, 'worship.enter')) auds.push('course:worship');
+
+	// A job's panel on People opens for whoever leads its team, so its row asks for that team's token.
+	for (const t of marksTeams(v.roles)) auds.push(`lead:${t}`);
 
 	// Everything a scope is made of is read at once; what each read says is used below, in order.
 	const youthP = can(v.roles, 'events.read') ? youthAccountOn(db).catch(() => false) : false;
