@@ -1,7 +1,7 @@
 // The pull's schedule diff over the fixture rota (placeholder names) and the real migrations:
 // the right rows for the right person and none for others, never another name, nothing on
 // the first sync, capped, pruned, and it never throws.
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Service, Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
@@ -22,6 +22,13 @@ import { refreshMirror } from './sync';
 
 const TODAY = '2026-11-21';
 const NOW = new Date('2026-11-21T15:00:00.000Z');
+// The fixture's services stop on 2027-01-17, so the clock stays on the day it was taken.
+beforeAll(() => {
+	vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+});
+afterAll(() => {
+	vi.useRealTimers();
+});
 const base = () => structuredClone(fixture) as Snapshot;
 const side = (s: Snapshot) => ({ services: s.services, setup: s.setup });
 const rowIn = (s: Snapshot, id: string) => s.services.find((r) => r.id === id)!;

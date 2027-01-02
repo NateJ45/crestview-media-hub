@@ -1,7 +1,7 @@
 // Places and services (docs/REFERENCE.md "Places and services"): the writes, what a rename
 // carries with it, a special service's own place, and that a service is still found by its
 // permanent key. Placeholder names only.
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import {
 	activePlaces,
@@ -21,6 +21,13 @@ import { memoryD1 } from './d1-sqlite.testutil';
 import { callAction } from './sheet';
 
 const NOW = new Date('2026-12-08T15:00:00Z');
+// `callAction` reads the clock itself, and the services made here are dated 2026-12-31.
+beforeAll(() => {
+	vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+});
+afterAll(() => {
+	vi.useRealTimers();
+});
 const snap = () => structuredClone(fixture) as Snapshot;
 type Db = ReturnType<typeof memoryD1>;
 const run = (db: Db, a: Action) => hubCatalogAction(db, a, NOW);

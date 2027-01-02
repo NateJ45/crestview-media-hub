@@ -1,6 +1,6 @@
 // Making and changing services (docs/REFERENCE.md "Making services", "Changing a service"): several
 // dates at once with nobody on them, one date or every later one, and the undo. Placeholder names.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import { catalog, setCatalog } from '#lib/catalog.js';
 import type { Action, ActionResult, ServiceChangeAsk, Snapshot } from '#lib/rota-types.js';
@@ -13,7 +13,13 @@ import { seedRota } from './rota-seed.testutil';
 import { planChange } from './service-change';
 import { callAction } from './sheet';
 
-// `callAction` reads the clock itself, so every date here is well ahead of it.
+// The fixture's services stop on 2027-01-17, so the clock is pinned while they are still ahead.
+// Hoisted: the dates below are worked out as the file loads. `callAction` reads the same clock.
+vi.hoisted(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-01T17:00:00Z') }));
+afterAll(() => {
+	vi.useRealTimers();
+});
+
 const snap = () => {
 	const s = structuredClone(fixture) as Snapshot;
 	return s;

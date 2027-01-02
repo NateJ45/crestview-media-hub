@@ -3,6 +3,7 @@
 	"pages": {
 		"/(team)/my/schedule/[date]": 395,
 		"/(team)/my/schedule/[date]/live": 465,
-		"/(team)/my/chat/r/[room]": 432
+		"/(team)/my/chat/r/[room]": 432,
+		"/(team)/my/learn/paths": 347
 	}
 }
