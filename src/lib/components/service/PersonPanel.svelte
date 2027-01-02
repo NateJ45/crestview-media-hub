@@ -4,7 +4,8 @@
 	// that day, and the two things a leader does about it (change who it is, or take them off with an
 	// Undo). Their answer is theirs; a leader may write down one they were told (`RecordAnswer`), which
 	// always says who recorded it. Also for somebody who said they can't, with the reason and the name
-	// they gave the worship leaders.
+	// they gave the worship leaders. "To check" comes first, where there is anything: the same words as
+	// under their name on the page.
 	import { Button, StatusChip } from '#lib/components/ui/index.js';
 	import { hearWords, type LeadSeat } from '#lib/service-lead.js';
 	import { shortDay } from '#lib/search/dates.js';
@@ -72,6 +73,14 @@
 </script>
 
 <dl>
+	{#if seat.check?.length}
+		<div>
+			<dt>To check</dt>
+			{#each seat.check as why (why)}
+				<dd><StatusChip state="state-check" label={why} variant="text" /></dd>
+			{/each}
+		</div>
+	{/if}
 	<div>
 		<dt>Answer</dt>
 		<dd>
