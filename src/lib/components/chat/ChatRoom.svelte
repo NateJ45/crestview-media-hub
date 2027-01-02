@@ -184,20 +184,20 @@
 		roomExtras?.peek<{ pins: ChatMessage[] }>(extraUrls.pins)?.pins ?? []
 	);
 
+	// A shared feed is already running: whoever shares it starts it, and loads it on each opening.
 	onMount(() => {
 		if (owned) feed.start(page.data.realtimeUrl as string | undefined);
-		else void feed.load();
 	});
 	onDestroy(() => owned && feed.stop());
 
-	// Every load marks the room read (the server moves it forward only).
+	// Every load marks the room read while it is on screen (the server moves it forward only).
 	$effect(() => {
 		feed.readAtEnd =
 			(page.data.chatMe as { prefs?: { readWhen?: string } } | undefined)?.prefs?.readWhen ===
 			'end';
 	});
 	$effect(() => {
-		if (feed.loads) untrack(() => feed.markRead());
+		if (feed.loads && feed.shown) untrack(() => feed.markRead());
 	});
 
 	const names = $derived(
