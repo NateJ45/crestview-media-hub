@@ -114,9 +114,7 @@
 					<Receipt rows={sent} stage />
 					<h2 class="card-h">While you wait</h2>
 					<div class="next pub-on-stage">
-						<Button href="/#first" size="lg" iconEnd="arrow-right">
-							See how a first Sunday goes
-						</Button>
+						<Button href="/#first" size="lg">See a first Sunday</Button>
 						<Button href="/learn" variant="secondary" size="lg">Watch a short lesson</Button>
 					</div>
 				{:else}

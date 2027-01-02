@@ -5,6 +5,7 @@
 	import GoFacts from '#lib/components/go/GoFacts.svelte';
 	import GoNotice from '#lib/components/go/GoNotice.svelte';
 	import GoPage from '#lib/components/go/GoPage.svelte';
+	import { andList } from '#lib/components/site/helpers.js';
 	import { ActionBar, Button } from '#lib/components/ui/index.js';
 	import { dayDate, longDate, withAmPm } from '#lib/team.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
@@ -20,7 +21,11 @@
 <svelte:head><title>I'll be there · Crestview Media &amp; Worship</title></svelte:head>
 
 {#if data.state !== 'ok'}
-	<GoNotice kind={data.state} current={data.state === 'gone' ? data.words : null} viewer={data.viewer} />
+	<GoNotice
+		kind={data.state}
+		current={data.state === 'gone' ? data.words : null}
+		viewer={data.viewer}
+	/>
 {:else if data.refused}
 	<GoNotice title="We couldn't save that" body={data.refused} viewer={data.viewer} />
 {:else}
@@ -33,7 +38,7 @@
 		title={data.confirmed ? `Thanks, ${data.name}` : `Will you be there on ${dayDate(c.date)}?`}
 		full={data.confirmed ? undefined : longDate(c.date)}
 		lede={data.confirmed
-			? `You've said you'll be there on ${longDate(c.date)}. The leaders can see this. Nothing is sent.`
+			? `You're down for ${longDate(c.date)}, and the leaders can see it.`
 			: `${undone ? "No problem, that's taken back. " : ''}One tap lets the leaders know.`}
 	>
 		{#if problem}<p class="note-bad" role="alert">{problem}</p>{/if}
@@ -46,17 +51,24 @@
 							'Service',
 							`${c.special && c.note ? c.note : serviceName(job.service, c.date)}${job.time ? `, ${withAmPm(job.time)}` : ''}`
 						],
-						...(job.arrive ? [['Arrive', withAmPm(job.arrive)] as const] : [])
+						...(job.arrive ? [['Arrive', withAmPm(job.arrive)] as const] : []),
+						...(data.beside.length ? [['On with you', andList(data.beside)] as const] : [])
 					]
 				: []}
 		/>
 
 		{#if data.confirmed}
-			<form method="POST" action="?/unconfirm" use:busyEnhance={{ busy }}>
+			<form class="change" method="POST" action="?/unconfirm" use:busyEnhance={{ busy }}>
 				<Button type="submit" variant="quiet" busy={saving}>Change answer</Button>
 			</form>
 		{:else}
-			<form id="go-yes" method="POST" action="?/confirm" use:busyEnhance={{ busy }}></form>
+			<form
+				class="send"
+				id="go-yes"
+				method="POST"
+				action="?/confirm"
+				use:busyEnhance={{ busy }}
+			></form>
 		{/if}
 
 		<!-- One docked bar: the yes before it is given, then the two ways on. From 1024px it is
@@ -80,3 +92,14 @@
 		{/if}
 	</GoPage>
 {/if}
+
+<style>
+	/* Only the button's owner: it draws nothing, so it takes no gap of its own. */
+	.send {
+		display: contents;
+	}
+	/* The quiet button's words start at the page's edge, like the facts above them. */
+	.change {
+		margin: calc(var(--s-3) * -1) 0 0 calc(var(--s-4) * -1);
+	}
+</style>

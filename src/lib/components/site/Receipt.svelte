@@ -44,6 +44,7 @@
 		margin: 0;
 		font-weight: var(--w-semi);
 		text-align: right;
+		text-wrap: balance;
 		overflow-wrap: anywhere;
 	}
 </style>

@@ -13,7 +13,8 @@ import {
 	shouldOpenTry,
 	sundayFromHref,
 	tryReceipt,
-	goneTo
+	goneTo,
+	andList
 } from './helpers.js';
 
 const click = (over = {}) => ({
@@ -145,6 +146,15 @@ describe('sundayFromHref', () => {
 		expect(sundayFromHref('/try?sunday=soon')).toBeNull();
 		expect(sundayFromHref('/try')).toBeNull();
 		expect(sundayFromHref(null)).toBeNull();
+	});
+});
+
+describe('andList', () => {
+	it('joins names the way the hub says them', () => {
+		expect(andList([])).toBe('');
+		expect(andList(['Pat'])).toBe('Pat');
+		expect(andList(['Pat', 'Sam'])).toBe('Pat and Sam');
+		expect(andList(['Pat', 'Sam', 'Lee'])).toBe('Pat, Sam and Lee');
 	});
 });
 

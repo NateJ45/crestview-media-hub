@@ -4502,8 +4502,11 @@ centred column (max 40rem) on the public frame, with no card. The question, or i
 `h1` at `--t-display` ("Can you cover Sound on Sunday, January 10?", "Thanks, Sam"); one line under it;
 the facts as ruled rows (`GoFacts`: label quiet, answer in ink, a job with its own mark); then the one
 button. A yes or no with no wrong answer is two equal buttons side by side from 640px, the one the
-email pressed first and filled. When the answer comes back the heading takes the focus, so the page
-says what happened. A link that has run out is a `GoNotice`: the same page with plain words and one
+email pressed first and filled. After a yes the tick is drawn once and a row says who is on with them
+("On with you: Jamie, Taylor and Morgan"), the same names as behind "See who's on". The foot of these
+pages, and of signing in and out, is its links in one row (`Closing`, `quiet`): nothing under the
+question is as loud as the question. When the answer comes back the heading takes the focus, so the
+page says what happened. A link that has run out is a `GoNotice`: the same page with plain words and one
 button (My Schedule for somebody already signed in, else sign in), never an error page. References:
 Open's confirmed booking, Meetup's two answers and Amie's when and where (Mobbin, patterns only).
 
@@ -5349,7 +5352,7 @@ The focused editors have no shell: they draw `TourSlot part="help"` in their bar
 Designed at 375px first; the desktop layout is the adaptation. These replace the matching lines above where they differ.
 
 - **Order.** Phone: lead, cover asks, open jobs, your next Sundays, fixes, path, "Get set up". From 1024px the right column leads with what needs you (cover asks, then open jobs) and "Get set up" comes after them (`.my .b-first { order: 4 }`): a job waiting on an answer outranks housekeeping.
-- **After a yes** the ticket says "The leaders can see this. Nothing is sent." with "Add to calendar" beside it (the one Sunday's `.ics`). The same line is on `/go/confirm`. A yes that stopped counting because the person's jobs on that Sunday changed shows the neutral chip "Your jobs changed. Say it again?" (`SundayCard.lapsed`), never red.
+- **After a yes** the ticket says "The leaders can see this. Nothing is sent." with "Add to calendar" beside it (the one Sunday's `.ics`). `/go/confirm` says it in one sentence: "You're down for Sunday, January 10, and the leaders can see it." A yes that stopped counting because the person's jobs on that Sunday changed shows the neutral chip "Your jobs changed. Say it again?" (`SundayCard.lapsed`), never red.
 - **The rail chip lands on the answer**: while the next Sunday is unanswered the chip links to `/my#answer`.
 - **A cover ask carries what you need to decide** (`CoverAsks`): one sentence ("Sam asked if you can do Camera on Sun, Dec 14."), then a fact row (service and time, "Arrive by", the room), "On with you:" first names, and the day it runs until as a fixed date ("After Tue, Dec 9, Sam will ask someone else."), never time left. Two equal default-size buttons side by side; where both cannot keep their words on one line (320px, Large text) they stack at full width (`flex: 1 1 0; min-width: max-content` in a wrapping row). After a yes: "Add to calendar".
 - **Open jobs** are dense `ListRow`s with `facts` (service and time, arrive by) and a small "I'll do it", which saves at once (a "Yours" `StatusChip` until the row leaves) with Undo in the toast.

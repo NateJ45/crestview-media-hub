@@ -17,10 +17,9 @@
 	import Logo from './Logo.svelte';
 
 	let { back = null }: { back?: string | null } = $props();
-	// The sign-in pages have the form itself and the corner button: no second "Team sign in" here.
-	const onSignIn = $derived(
-		page.url.pathname === '/sign-in' || page.url.pathname.startsWith('/sign-in/')
-	);
+	// Signing in or out and answering an email are one question each, so the foot keeps quiet under
+	// them: just the links in a row, and no second "Team sign in" (the corner has it).
+	const quiet = $derived(/^\/(go|sign-in|sign-out)(\/|$)/.test(page.url.pathname));
 
 	let foot = $state<HTMLElement>();
 
@@ -86,14 +85,16 @@
 	<!-- The church's name, very large, a faint backdrop behind the footer's words. Decoration: the name is
 	     already read in the description and the logo. -->
 	<div class="word" aria-hidden="true"><span>Crestview</span></div>
-	<div class="inner" data-depth="0.3">
-		<p class="say">
-			The AV, Creative and Worship teams at Crestview Presbyterian Church: the volunteers behind the
-			sound and screens, the photos and videos, and the music.
-		</p>
+	<div class="inner" class:quiet data-depth="0.3">
+		{#if !quiet}
+			<p class="say">
+				The AV, Creative and Worship teams at Crestview Presbyterian Church: the volunteers behind
+				the sound and screens, the photos and videos, and the music.
+			</p>
+		{/if}
 		<nav class="menu" aria-label="Footer">
 			<ul>
-				{#if back || !onSignIn}
+				{#if back || !quiet}
 					<li>
 						<a href={back ?? '/sign-in'}>
 							<span>
@@ -223,6 +224,22 @@
 		outline-offset: 4px;
 		border-radius: var(--r-hair);
 	}
+	.quiet {
+		padding-block: var(--s-8) var(--s-6);
+	}
+	.quiet ul {
+		grid-auto-flow: column;
+		justify-content: start;
+		column-gap: var(--s-8);
+	}
+	.quiet ul a {
+		font-size: var(--t-base);
+	}
+	@media (max-width: 479.98px) {
+		.quiet ul {
+			grid-auto-flow: row;
+		}
+	}
 	.choices {
 		display: flex;
 		flex-wrap: wrap;
@@ -287,12 +304,12 @@
 		.word {
 			bottom: 0;
 		}
-		.inner {
+		.inner:not(.quiet) {
 			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
 			align-items: start;
 			column-gap: var(--pub-grid-gap);
 		}
-		.menu {
+		.inner:not(.quiet) .menu {
 			justify-self: end;
 		}
 	}

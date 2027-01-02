@@ -76,6 +76,12 @@ export function tryReceipt(
 	];
 }
 
+/** Names the way the hub says them: "Pat", "Pat and Sam", "Pat, Sam and Lee". */
+export const andList = (names: readonly string[]): string =>
+	names.length < 2
+		? (names[0] ?? '')
+		: `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+
 /**
  * "It has gone to Pat, Sam and Lee.": who a sent form went to, by the jobs asked for
  * (hub-mail.ts `enquiryRecipients`). One team: its leaders by name, so a visitor knows who to look
@@ -90,9 +96,7 @@ export function goneTo(
 	const names = teams.length === 1 && teams[0] ? leaders[teams[0]] : [];
 	if (!names.length)
 		return `It has gone to the ${teams.length > 1 ? 'leaders of each team you chose' : 'team leaders'}.`;
-	const list =
-		names.length < 2 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-	return `It has gone to ${list}.`;
+	return `It has gone to ${andList(names)}.`;
 }
 
 export interface ClickLike {

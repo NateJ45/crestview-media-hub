@@ -114,6 +114,18 @@
 		background: var(--okbg);
 		color: var(--ok);
 	}
+	/* The tick is drawn, once, as the answer lands. */
+	@media (prefers-reduced-motion: no-preference) {
+		.tick :global(path) {
+			stroke-dasharray: 32;
+			animation: tick var(--dur-3) var(--dur-1) ease-out both;
+		}
+	}
+	@keyframes tick {
+		from {
+			stroke-dashoffset: 32;
+		}
+	}
 	.foot {
 		margin: 0;
 	}

@@ -10,6 +10,8 @@
 
 	let { data, form }: PageProps = $props();
 	let sending = $state<string | null>(null);
+	// The hub's own toast starts with the thanks; here the title has said it.
+	const said = $derived(form?.message?.replace(/^Thank(s| you)[.!] /, ''));
 	const order = $derived(
 		data.state !== 'bad' && data.lead === 'no' ? ['no', 'yes'] : ['yes', 'no']
 	);
@@ -27,14 +29,16 @@
 		done={!!form?.done}
 		answered={!!form}
 		title={form?.done ? 'Thank you' : 'This ask has closed'}
-		lede={form?.message ??
+		lede={said ??
 			data.closed ??
 			'Nothing more to do. A leader will be in touch if they still need you.'}
 	/>
 {:else}
 	<GoPage
 		prompt={false}
-		title={data.choir ? `Can you sing on ${data.day}?` : `Can you cover ${data.job} on ${data.day}?`}
+		title={data.choir
+			? `Can you sing on ${data.day}?`
+			: `Can you cover ${data.job} on ${data.day}?`}
 		lede="Either answer is fine.{data.facts
 			? ' You are only on the rota if you say yes or a leader puts you on.'
 			: ''}"

@@ -39,6 +39,7 @@
 	.facts > div {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		justify-content: space-between;
 		gap: var(--s-1) var(--s-4);
 		padding-block: var(--s-3);
@@ -52,6 +53,7 @@
 		min-width: 0;
 		font-weight: var(--w-semi);
 		text-align: right;
+		text-wrap: balance;
 		overflow-wrap: anywhere;
 	}
 	.jobs {
