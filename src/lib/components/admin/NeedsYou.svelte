@@ -28,6 +28,7 @@
 		type QueueWhen
 	} from '#lib/admin-queue.js';
 	import { teamWords, type TeamQueueItem } from '#lib/team-queue.js';
+	import { Late } from '#lib/late.svelte.js';
 	import { hiddenNow } from '#lib/queue-snooze.js';
 	import { fmtDay } from '#lib/admin-format.js';
 	import type { SundayCover } from '#lib/sunday-cover.js';
@@ -191,6 +192,12 @@
 			el.removeEventListener('scroll', countBelow);
 			ro.disconnect();
 		};
+	});
+
+	// Somebody new is waiting: what answers them is fetched while the page is idle, so their row opens at once.
+	const answer = new Late(() => import('./SignupAnswer.svelte'));
+	$effect(() => {
+		if (enquiries.length) answer.soon();
 	});
 
 	onMount(() => {
@@ -357,7 +364,7 @@
 
 {#snippet foot()}
 	{#each actions as a, i (a.label)}
-		<ActionButton action={a} variant={i === 0 ? 'primary' : 'secondary'} />
+		<ActionButton action={a} variant={i === 0 && !a.secondary ? 'primary' : 'secondary'} />
 	{/each}
 {/snippet}
 

@@ -42,25 +42,21 @@
 	// desktop (DESIGN.md "Filling a gap, Needs you and the long lists"). `item.decide` picks the
 	// decision: a gap (GapCover: offers, who could cover, Ask and Put in), a swap (SwapDecision),
 	// a fault that is stopping someone (FaultState: the Faults page's action), a chat report (Hide
-	// the message, Keep it, Open the room: team chat step 4) or a new sign-up (Reply, which opens
-	// the leader's own mail, then "I sent it", with Undo). Anything else says what it is and where it is settled. The foot
+	// the message, Keep it, Open the room: team chat step 4) or a new sign-up (SignupAnswer: Reply, then
+	// "I sent it"). Anything else says what it is and where it is settled. The foot
 	// buttons are handed up through `actions`, first one the main one, so the sheet's footer or
 	// the pane's foot draws them; the forms they submit live here.
+	import { untrack } from 'svelte';
 	import type { ActionResult } from '$app/forms';
-	import { page } from '$app/state';
-	import { busyEnhance, postAction, toastFor } from '#lib/forms/enhance.js';
+	import { busyEnhance, toastFor } from '#lib/forms/enhance.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { agoWords, type QueueItem } from '#lib/admin-queue.js';
-	import { contactHref } from '#lib/contact-link.js';
-	import { replyLink, replyWords } from '#lib/signups.js';
-	import { sinceWords } from '#lib/since.js';
-	import { Skeleton, StatusChip, Streamed } from '#lib/components/ui/index.js';
+	import { Skeleton, Streamed } from '#lib/components/ui/index.js';
 	import type { Action } from '#lib/components/ui/action.js';
 	import type { WeekGroup } from '#lib/server/admin-data.js';
 	import type { AdminOffer } from '#lib/server/slot-offers.js';
 	import type { AdminSwap } from '#lib/server/swaps.js';
 	import FaultState from '../gear/FaultState.svelte';
-	import SignupSent from './SignupSent.svelte';
 	import SwapDecision from './SwapDecision.svelte';
 
 	let {
@@ -115,17 +111,6 @@
 	const enquiry = $derived(
 		item.decide === 'enquiry' ? (enquiries.find((e) => e.id === item.ref) ?? null) : null
 	);
-	// The same tappable link as the sign-up's panel: mailto or tel, from the bare contact.
-	const reach = $derived(enquiry ? contactHref(enquiry.contact) : null);
-	// Reply opens the leader's own mail or messages with a note started; then the sheet asks if it went.
-	const note = $derived(enquiry && { ...enquiry, jobs: enquiry.job, ...enquiry.asked });
-	const me = $derived({
-		name: String(page.data.rota || page.data.user?.name || '').split(' ')[0],
-		team: enquiry?.team ?? 'av'
-	});
-	const reply = $derived(note ? replyLink(note, me) : null);
-	let replied = $state('');
-	let answerForm = $state<HTMLFormElement>();
 
 	let busy = $state(false);
 	let problem = $state('');
@@ -144,28 +129,16 @@
 			if (words) toast.show({ message: words, tone: 'ok' });
 		}
 	};
-	const answered = {
-		busy: (b: boolean) => (busy = b),
-		after: (result: ActionResult) => {
-			if (result.type !== 'success') {
-				problem = toastFor(result)?.message ?? 'That did not go through. Please try again.';
-				return;
-			}
-			problem = '';
-			const e = enquiry;
-			ondone?.();
-			if (!e) return;
-			toast.show({
-				message: `${e.name} has an answer.`,
-				tone: 'ok',
-				undo: () => postAction('?/enquiryBack', { id: e.id })
-			});
-		}
-	};
 
+	// A sign-up's part hands its buttons up once it is here. Until then the foot holds none, so a press
+	// never lands on the last row's.
+	const signup = $derived(!!enquiry);
+	$effect.pre(() => {
+		if (signup) untrack(() => (actions = []));
+	});
 	// The decisions with a component of their own set `actions` themselves.
 	$effect(() => {
-		if (gap || swap) return;
+		if (gap || swap || enquiry) return;
 		if (fault) actions = [{ label: 'Open the fault list', href: '/my/gear/faults' }];
 		else if (report)
 			actions = [
@@ -188,27 +161,6 @@
 					busy: busy && settling === 'keep'
 				},
 				...(report.href ? [{ label: 'Open the room', href: report.href }] : [])
-			];
-		else if (enquiry)
-			actions = [
-				...(reply
-					? [
-							{
-								label: reply.by === 'email' ? 'Reply' : 'Text',
-								icon: reply.by === 'email' ? ('mail' as const) : ('chat' as const),
-								href: reply.href,
-								onclick: () => (replied = enquiry.id)
-							}
-						]
-					: []),
-				{
-					label: 'They have an answer',
-					icon: 'check',
-					type: 'submit',
-					form: `${uid}-answered`,
-					busy
-				},
-				{ label: 'Open Sign-ups', href: `/admin/enquiries?open=${enquiry.id}` }
 			];
 		else if (item.decide === 'learn' && item.ref)
 			actions = [
@@ -252,6 +204,7 @@
 	// Fetched when a gap is opened: it is the heaviest decision, and Worship home, which draws this
 	// list too, never has a gap. The browser keeps it, so the second gap has it at once.
 	const cover = $derived(gap ? import('./GapCover.svelte') : null);
+	const answer = $derived(enquiry ? import('./SignupAnswer.svelte') : null);
 </script>
 
 {#if gap}
@@ -356,61 +309,16 @@
 		</form>
 	</div>
 {:else if enquiry}
-	<div class="body">
-		<dl>
-			<div>
-				<dt>Signed up for</dt>
-				<dd>{enquiry.job}</dd>
-			</div>
-			<div>
-				<dt>Reach them</dt>
-				<dd>
-					{#if reach}<a href={reach}>{enquiry.contact}</a>{:else}{enquiry.contact}{/if}
-				</dd>
-			</div>
-			{#if enquiry.question}
-				<div>
-					<dt>They asked</dt>
-					<dd class="q">{enquiry.question}</dd>
-				</div>
-			{/if}
-			{#if enquiry.when}
-				<div>
-					<dt>Waiting</dt>
-					<dd>{sinceWords(enquiry.when, now || undefined)}</dd>
-				</div>
-			{/if}
-		</dl>
-		{#if enquiry.emailed === 'sent'}
-			<p><StatusChip label="Leaders emailed" tone="ok" icon="check" /></p>
-		{:else if enquiry.emailed === 'failed'}
-			<p><StatusChip label="Email not sent" tone="warn" icon="alert" /></p>
-		{/if}
-		<p class="sub">
-			Once you have written to them, say so here. Then the other leaders know, and nobody writes
-			twice.
-		</p>
-		{#if reply && note && replied === enquiry.id}
-			<SignupSent
-				first={enquiry.name.split(' ')[0]}
-				by={reply.by}
-				contact={enquiry.contact}
-				note={replyWords(note, me)}
-				onsent={() => answerForm?.requestSubmit()}
-				onnot={() => (replied = '')}
-			/>
-		{/if}
-		{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
-		<form
-			id="{uid}-answered"
-			method="POST"
-			action="?/enquiryDone"
-			bind:this={answerForm}
-			use:busyEnhance={answered}
-		>
-			<input type="hidden" name="id" value={enquiry.id} />
-		</form>
-	</div>
+	{#key item.id}
+		<Streamed value={answer} words="This sign-up did not load." label="Opening the sign-up">
+			{#snippet outline()}
+				<Skeleton variant="words" delay={0} label="Opening the sign-up" />
+			{/snippet}
+			{#snippet children(part)}
+				<part.default {enquiry} {now} bind:actions {ondone} />
+			{/snippet}
+		</Streamed>
+	{/key}
 {:else if item.decide === 'learn' && item.ref}
 	<div class="body">
 		<p class="words">{item.detail}</p>
@@ -444,7 +352,7 @@
 	p {
 		margin: 0;
 	}
-	/* Their question, as typed: line breaks kept. */
+	/* The reason, as typed: line breaks kept. */
 	.q {
 		white-space: pre-line;
 	}

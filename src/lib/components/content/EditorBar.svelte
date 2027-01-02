@@ -39,8 +39,9 @@
 		saved?: string;
 		onSaveDraft?: () => void;
 		onPublish?: () => void;
-		/** Where Preview goes: a link, or a handler (opens a sheet or a pane). */
-		preview?: { href?: string; onclick?: () => void };
+		/** Where Preview goes: a link, or a handler (opens a sheet or a pane). `switched`: the screen has
+		 *  its own Edit / Preview switch below 1024px (PageWorkbench), so the bar draws no second one. */
+		preview?: { href?: string; onclick?: () => void; switched?: boolean };
 		publishLabel?: string;
 		saveLabel?: string;
 		/** When archived the Publish slot becomes this ("Bring my words back"). */
@@ -128,7 +129,13 @@
 	</Button>
 {/snippet}
 
-<div class="bar" class:floating data-tour="editor-bar" data-state={state.key}>
+<div
+	class="bar"
+	class:floating
+	class:switched={preview?.switched}
+	data-tour="editor-bar"
+	data-state={state.key}
+>
 	<div class="row">
 		<div class="left">
 			<Badge tone={badge.tone}>{badge.label}</Badge>
@@ -138,7 +145,7 @@
 		{#if items.length}<div class="more"><Menu {items} label="More" /></div>{/if}
 		<div class="acts">
 			{#if !single}
-				<span class="slot" data-off={!actions.preview.enabled || undefined}>
+				<span class="slot look" data-off={!actions.preview.enabled || undefined}>
 					{#if preview?.href && actions.preview.enabled}
 						<Button variant="quiet" href={preview.href}>Preview</Button>
 					{:else}
@@ -278,6 +285,11 @@
 	.why:empty {
 		display: none;
 	}
+	@media (max-width: 1023.98px) {
+		.switched .look {
+			display: none;
+		}
+	}
 	@media (max-width: 639.98px) {
 		.left {
 			flex: 1 1 0;
@@ -317,6 +329,13 @@
 			flex: 1 1 auto;
 			min-width: 0;
 			padding-inline: var(--s-2);
+		}
+		/* One button fewer: More joins Save and Publish, and the words have a line of their own. */
+		.switched .left {
+			flex: 1 1 100%;
+		}
+		.switched .acts {
+			flex: 1 1 0;
 		}
 	}
 </style>

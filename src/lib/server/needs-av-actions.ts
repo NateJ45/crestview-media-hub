@@ -7,7 +7,7 @@ import { notifyChat, settleReport, viewerOf } from './chat.js';
 import { todayIso } from './db.js';
 import { setEnquiryStatus } from './enquiries.js';
 import { gapActions } from './gap-actions.js';
-import { requireCan } from './guards.js';
+import { requireCan, requireLead } from './guards.js';
 import { learnActions } from './learn-actions.js';
 import { snoozeActions } from './queue-snooze.js';
 import { acceptOffer } from './slot-offers.js';
@@ -53,7 +53,7 @@ export const avNeedsActions = {
 	},
 	// Undo for "Answered": back to New, so it is in the queue again. Kept, never deleted.
 	enquiryBack: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'enquiries.read', url);
+		const { rota } = requireLead(locals, 'av', url);
 		const id = Number((await request.formData()).get('id'));
 		if (!Number.isInteger(id) || id <= 0) return fail(400, { message: 'No sign-up given.' });
 		const ok = await setEnquiryStatus(env.DB, id, 'new', rota);
@@ -61,7 +61,7 @@ export const avNeedsActions = {
 	},
 	// Layout loads do not guard form actions, so check the role here too.
 	enquiryDone: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'enquiries.read', url);
+		const { rota } = requireLead(locals, 'av', url);
 		const id = Number((await request.formData()).get('id'));
 		if (!Number.isInteger(id) || id <= 0) return fail(400, { message: 'No sign-up given.' });
 		// Kept, not deleted: it only leaves the "to answer" list.

@@ -1,7 +1,7 @@
-// "Your first week": the card on Hub settings until every step is done or "Not now". Shared by the
-// card and the server. Progress is kept with the tours (tour_marks, items "week:<id>"), per person,
-// only added to. A leader sees only the steps they can do (`weekItemsFor`).
-import { can, type AnyRole } from '#lib/capabilities.js';
+// "Your first week as a coordinator": the card on Today until every item is done or "Not now".
+// Shared by the card and the server. Progress is kept with the tours (tour_marks, items
+// "week:<id>"), per person, only added to.
+import { can, type AnyRole, type Capability } from './capabilities.js';
 
 export interface WeekItem {
 	id: 'tour' | 'profile' | 'needs' | 'post' | 'help' | 'live';
@@ -11,15 +11,11 @@ export interface WeekItem {
 	action: string;
 	tour?: string;
 	href?: string;
+	/** Only for somebody who may do it: a step is never shown to a leader it would turn away. */
+	cap?: Capability;
 	/** Opening it counts as done. The others tick when the hub sees it happen. */
 	onOpen?: boolean;
-	/** Who can do it; left out for a step that is everybody's. */
-	may?: (roles: readonly AnyRole[]) => boolean;
 }
-
-/** "Needs you" is a page for whoever leads AV or Creative. */
-const hasQueue = (roles: readonly AnyRole[]) =>
-	can(roles, 'rota.read', 'av') || can(roles, 'rota.read', 'creative');
 
 export const WEEK_ITEMS: readonly WeekItem[] = [
 	{
@@ -27,9 +23,7 @@ export const WEEK_ITEMS: readonly WeekItem[] = [
 		title: 'Take the welcome tour',
 		note: 'Thirty seconds round the leaders area.',
 		action: 'Start the tour',
-		tour: 'welcome-admin',
-		href: '/admin',
-		may: hasQueue
+		tour: 'welcome-admin'
 	},
 	{
 		id: 'profile',
@@ -45,41 +39,37 @@ export const WEEK_ITEMS: readonly WeekItem[] = [
 		note: 'See what is waiting and how a row gets done.',
 		action: 'Show me',
 		tour: 'admin-today',
-		href: '/admin',
-		onOpen: true,
-		may: hasQueue
+		onOpen: true
 	},
 	{
 		id: 'post',
-		title: 'Post some team news',
+		title: 'Post a meeting or news',
 		note: 'Nothing is emailed when you do.',
 		action: 'Open team news',
-		href: '/my/news?manage=1',
-		may: (roles) => can(roles, 'news.write')
+		cap: 'news.write',
+		href: '/my/news?manage=1'
 	},
 	{
 		id: 'help',
 		title: 'Fix a help card',
 		note: 'The starting cards are drafts. Read them and put one right.',
-		action: "Open Something's wrong cards",
-		href: '/my/help?view=manage',
-		may: (roles) => can(roles, 'panic.edit')
+		action: 'Open the help cards',
+		cap: 'panic.edit',
+		href: '/my/help?view=manage'
 	},
 	{
 		id: 'live',
 		title: 'Try a live run',
 		note: 'On a Sunday before the service, call it, step through, then End.',
 		action: 'Open the service page',
-		href: '/my/schedule/next',
-		may: (roles) => can(roles, 'live.call')
+		cap: 'live.call',
+		href: '/my/schedule/next'
 	}
 ];
 
-/** The steps this person can do. One step is no list, so then there is no card. */
-export function weekItemsFor(roles: readonly AnyRole[]): readonly WeekItem[] {
-	const mine = WEEK_ITEMS.filter((i) => !i.may || i.may(roles));
-	return mine.length > 1 ? mine : [];
-}
+/** The steps this leader can do, in order. */
+export const weekItems = (roles: readonly AnyRole[] | null | undefined): WeekItem[] =>
+	WEEK_ITEMS.filter((i) => !i.cap || can(roles, i.cap));
 
 export type WeekId = WeekItem['id'];
 

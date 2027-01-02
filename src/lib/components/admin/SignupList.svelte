@@ -9,7 +9,6 @@
 	import { Button, Card, EmptyState, ViewMenu } from '../ui/index.js';
 	import EnquiryPanel from './EnquiryPanel.svelte';
 	import SignupRow from './SignupRow.svelte';
-	import { isPastorOnly } from '#lib/capabilities.js';
 	import { expand } from '#lib/motion.js';
 	import { quickSave } from '#lib/forms/quick-save.js';
 	import { plural } from '#lib/format.js';
@@ -20,6 +19,7 @@
 		addHref,
 		elsewhereWords,
 		firstWord,
+		mayAnswer,
 		replyLink,
 		replyWords,
 		type SignupTeam,
@@ -46,8 +46,8 @@
 	type Row = SignupRows[number];
 
 	const roles = $derived(page.data.myRoles ?? []);
-	// A pastor reads along: the hub refuses their writes, so none is offered (hooks.server.ts).
-	const reads = $derived(isPastorOnly(roles));
+	// A pastor reads along: nothing the hub would refuse is offered on a row that is not theirs to answer.
+	const mine = (s: Row) => mayAnswer(roles, s.teams);
 	const who = $derived(page.data.whoLeads);
 	const me = $derived(String(page.data.rota || page.data.user?.name || '').split(' ')[0]);
 
@@ -135,7 +135,7 @@
 		const about = { ...s, ...s.asked };
 		const from = { name: me, team: s.teams.find((t) => !team || t === team) ?? 'av' };
 		return {
-			reply: reads ? null : replyLink(about, from),
+			reply: mine(s) ? replyLink(about, from) : null,
 			note: replyWords(about, from),
 			add: addHref(s, roles),
 			// With more than one team in the list, each row says whose it is.
@@ -162,7 +162,7 @@
 				onopen={() => (openId = s.id)}
 				onreply={() => (asking = s.id)}
 				onnot={() => (asking = null)}
-				onmove={reads ? undefined : (to) => void move(s, to)}
+				onmove={mine(s) ? (to) => void move(s, to) : undefined}
 			/>
 		{/each}
 	</ul>
@@ -274,7 +274,7 @@
 		{firstSunday}
 		onreply={() => (asking = s.id)}
 		onnot={() => (asking = null)}
-		onmove={reads ? undefined : (to) => void move(s, to)}
+		onmove={mine(s) ? (to) => void move(s, to) : undefined}
 	/>
 {/if}
 

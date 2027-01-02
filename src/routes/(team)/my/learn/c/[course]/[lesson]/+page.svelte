@@ -12,6 +12,7 @@
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import EditThis from '#lib/components/content/EditThis.svelte';
+	import GuideFix from '#lib/components/wiki/GuideFix.svelte';
 	import ChurchfrontLinks from '#lib/components/courses/ChurchfrontLinks.svelte';
 	import CheckingNote from '#lib/components/courses/CheckingNote.svelte';
 	import ContentsFold from '#lib/components/courses/ContentsFold.svelte';
@@ -31,6 +32,7 @@
 	import EditLink from '#lib/components/wiki/EditLink.svelte';
 	import { Card, PageAside, PageHeader } from '#lib/components/ui/index.js';
 	import { withFrom } from '#lib/back-link.js';
+	import { guideTeam } from '#lib/guide-fix.js';
 	import { contentsOf, worthContents } from '#lib/page-aside.js';
 	import { EditHere } from '#lib/wiki/edit-here.svelte.js';
 	import type { PageProps } from './$types';
@@ -64,6 +66,7 @@
 		void lessonId;
 		edit.close();
 	});
+	onMount(() => void edit.arrive(data.canEdit));
 	/** A phone's lesson check on screen: its stepper buttons for the docked bar. */
 	let checkBar = $state<StepperBar | null>(null);
 	const headings = $derived(contentsOf(data.doc.headings));
@@ -117,6 +120,16 @@
 					/>
 				</ReadingTrack>
 			</article>
+
+			{#if !data.canEdit}
+				<p class="fix">
+					<GuideFix
+						name={`lesson "${l.title}"`}
+						team={guideTeam(data.course.job ? [data.course.job] : [])}
+						what="lesson"
+					/>
+				</p>
+			{/if}
 
 			{#if l.links.length}<ChurchfrontLinks links={l.links} />{/if}
 

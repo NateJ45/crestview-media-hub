@@ -243,6 +243,7 @@ export const CHOICE_WORDS: Record<string, string> = {
 	timeline: 'Timeline of the week',
 	accordion: 'Open one at a time',
 	facts: 'A row of facts',
+	booth: 'The booth: desk, camera, laptop and slides',
 	primary: 'Filled button',
 	secondary: 'Outlined button',
 	normal: 'Normal',

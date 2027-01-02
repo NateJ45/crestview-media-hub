@@ -27,7 +27,7 @@
 	step={2}
 	title="Check your email"
 	lede={data.forChild
-		? "If that guardian's email and first name match a team rota, we've sent a sign-in email to the guardian with a code and a link."
+		? "If that guardian's email and first name match someone on a team, we've sent a sign-in email to the guardian with a code and a link."
 		: `If ${data.email} is on a Crestview team or church staff, we've sent a sign-in email with a code and a link.`}
 >
 	<form

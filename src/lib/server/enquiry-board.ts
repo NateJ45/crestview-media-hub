@@ -24,7 +24,7 @@ import { enquiriesFor } from './creative-desk.js';
 import { hubSends } from './mail.js';
 import { listPeople, todayIso } from './db.js';
 import { enquiryTodos, livePlans, planDays } from './newcomer.js';
-import type { SignupTeam } from '#lib/signups.js';
+import { mayAnswer, type SignupTeam } from '#lib/signups.js';
 
 /** One desk's sign-ups: a Leaders desk, or the band's (the band and the choir). */
 export type SignupDesk = LeaderTeam | 'band';
@@ -167,6 +167,13 @@ export async function waitingElsewhere(
 		}))
 		.filter((o) => o.waiting > 0);
 }
+
+/**
+ * The desks whose sign-ups this person answers (`mayAnswer`): a leader's own teams. A pastor reads AV's
+ * and Creative's and moves none of them, on a team of their own or not.
+ */
+export const answerDesks = (roles: readonly AnyRole[]): SignupDesk[] =>
+	signupDesks(roles).filter((d) => mayAnswer(roles, [teamOf(d)]));
 
 /** One sign-up, for whoever reads a desk it is on; null for anybody else, as if it were not there. */
 export async function signupFor(roles: readonly AnyRole[], id: unknown): Promise<Enquiry | null> {

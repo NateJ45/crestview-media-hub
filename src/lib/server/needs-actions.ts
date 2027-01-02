@@ -3,7 +3,7 @@
 // the person (needs-av-actions.ts, needs-creative.ts). So one page decides no more than the two did.
 import type { RequestEvent } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
-import { can } from '#lib/capabilities.js';
+import { mayLead } from '#lib/capabilities.js';
 import { slotTeam } from '#lib/rota-teams.js';
 import { slotOf } from './gap-actions.js';
 import { learnTeam } from './learn-requests.js';
@@ -26,9 +26,9 @@ const desk: Partial<Record<Both, (f: FormData, event: RequestEvent) => Promise<b
 	approveSwap: async (f) => (await swapTeamOf(env.DB, String(f.get('swap') ?? ''))) === 'creative',
 	refuseSwap: async (f) => (await swapTeamOf(env.DB, String(f.get('swap') ?? ''))) === 'creative',
 	reopenSwap: async (f) => (await swapTeamOf(env.DB, String(f.get('swap') ?? ''))) === 'creative',
-	// The AV half answers any sign-up, the Creative half its own: whichever the person has.
-	enquiryDone: async (_f, e) => !can(e.locals.roles, 'enquiries.read'),
-	enquiryBack: async (_f, e) => !can(e.locals.roles, 'enquiries.read')
+	// The AV half answers any sign-up, the Creative half its own: whichever the person leads.
+	enquiryDone: async (_f, e) => !mayLead(e.locals.roles, 'av'),
+	enquiryBack: async (_f, e) => !mayLead(e.locals.roles, 'av')
 };
 const creativeSlot = (slot: string | null) => !!slot && slotTeam(slot) === 'creative';
 

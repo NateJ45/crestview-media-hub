@@ -29,6 +29,8 @@ const worshipLead = rolesOf('volunteer', [], ['worship:member', 'worship:lead'])
 const admin = rolesOf('admin');
 const member = rolesOf('volunteer');
 const pastor: AnyRole[] = ['guest', 'pastor'];
+/** A pastor who also serves: the hook lets their writes through, so each action has to ask. */
+const pastorOnTeam = rolesOf('volunteer', ['pastor']);
 const staff: AnyRole[] = ['guest', 'viewer'];
 const editor: AnyRole[] = ['guest', 'editor'];
 
@@ -218,8 +220,11 @@ describe('Sign-ups: every action asks its own capability', () => {
 		}
 	});
 
-	it('a member and church staff may move nobody', async () => {
-		for (const roles of [member, staff]) expect(await go(roles, 'Sound Sam')).toBe(403);
+	it('a member, church staff and a pastor may move nobody', async () => {
+		for (const roles of [member, staff, pastor, pastorOnTeam]) {
+			expect(await go(roles, 'Sound Sam')).toBe(403);
+			expect((await stageOf('Sound Sam')).stage).toBe('new');
+		}
 	});
 
 	it('the band\u2019s own move and "Add to the band" are for band.enquiries only', async () => {

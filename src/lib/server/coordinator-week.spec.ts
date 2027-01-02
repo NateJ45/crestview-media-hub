@@ -1,7 +1,6 @@
 // The coordinator's first week over the real migrations: what ticks, when the card goes.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { rolesOf, type AnyRole } from '#lib/capabilities.js';
-import { WEEK_ITEMS, weekItemsFor } from '#lib/coordinator-week.js';
+import { WEEK_ITEMS, weekItems } from '#lib/coordinator-week.js';
 import { coordinatorWeek } from './coordinator-week';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { markTour, setToursOff, tourCounts } from './tours';
@@ -11,33 +10,11 @@ beforeEach(() => {
 	db = memoryD1();
 });
 
-const LEADER = rolesOf('coordinator');
-const week = (roles: readonly AnyRole[] = LEADER) => coordinatorWeek(db, 'Sam', 'Sam', roles);
-const ALL = WEEK_ITEMS.map((i) => i.id);
+const week = () => coordinatorWeek(db, 'Sam', 'Sam', ['coordinator']);
 
 describe("leader's first week", () => {
 	it('starts with nothing done', async () => {
-		expect(await week()).toEqual({ items: ALL, done: [] });
-	});
-
-	it('has only the steps this leader can do, and ends when those are done', async () => {
-		const creative = [...rolesOf('volunteer'), 'creative:lead'] as AnyRole[];
-		// No live run to call and no cards to change: those are the AV team's.
-		expect((await week(creative))!.items).toEqual(['tour', 'profile', 'needs', 'post']);
-		for (const id of ['tour', 'profile', 'needs', 'post'])
-			await markTour(db, 'Sam', `week:${id}`, 1, 'finished');
-		expect(await week(creative)).toBeNull();
-		expect((await week())!.items).toEqual(ALL);
-	});
-
-	it('has no card for a leader with one step: a list of one is no list', async () => {
-		const youth = ['guest', 'youth:lead'] as AnyRole[];
-		expect(weekItemsFor(youth)).toEqual([]);
-		expect(await week(youth)).toBeNull();
-	});
-
-	it('opens the page a tour points at, before it starts', () => {
-		for (const i of WEEK_ITEMS.filter((x) => x.tour)) expect(i.href, i.id).toBe('/admin');
+		expect(await week()).toEqual({ done: [] });
 	});
 
 	it('ticks what the hub sees happen, and records it once', async () => {
@@ -60,9 +37,19 @@ describe("leader's first week", () => {
 		await markTour(db, 'Sam', 'week:card', 1, 'dismissed');
 		expect(await week()).toBeNull();
 		for (const i of WEEK_ITEMS) await markTour(db, 'Pat', `week:${i.id}`, 1, 'finished');
-		expect(await coordinatorWeek(db, 'Pat', 'Pat', LEADER)).toBeNull();
+		expect(await coordinatorWeek(db, 'Pat', 'Pat', ['coordinator'])).toBeNull();
 		await setToursOff(db, 'Jordan', true);
-		expect(await coordinatorWeek(db, 'Jordan', 'Jordan', LEADER)).toBeNull();
+		expect(await coordinatorWeek(db, 'Jordan', 'Jordan', ['coordinator'])).toBeNull();
+	});
+
+	// A first-time tester led one small team: "Fix a help card" opened a page with no fixing.
+	it('asks a team lead only for what that lead may do', async () => {
+		const mine = weekItems(['creative:lead']).map((i) => i.id);
+		expect(mine).toEqual(['tour', 'profile', 'needs', 'post']);
+		expect(weekItems(['coordinator'])).toHaveLength(WEEK_ITEMS.length);
+		for (const id of mine) await markTour(db, 'Alex', `week:${id}`, 1, 'finished');
+		expect(await coordinatorWeek(db, 'Alex', 'Alex', ['creative:lead'])).toBeNull();
+		expect(await coordinatorWeek(db, 'Alex', 'Alex', ['coordinator'])).not.toBeNull();
 	});
 
 	it('counts in Insights as numbers only', async () => {

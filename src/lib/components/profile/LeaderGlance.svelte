@@ -43,9 +43,12 @@
 			fetch(`/my/team/leader?who=${encodeURIComponent(who)}`, { signal: ctl.signal }),
 			PART_LIMIT_MS
 		)
-			.then((r) =>
-				r.ok ? (r.json() as Promise<Answer>) : Promise.reject(new Error(String(r.status)))
-			)
+			.then((r): Answer | Promise<Answer> => {
+				if (r.ok) return r.json() as Promise<Answer>;
+				// Nobody of this leader's own: this part has nothing to say, so it says nothing.
+				if (r.status === 404 && !fullProfile) return { glance: null, signOff: false };
+				throw new Error(String(r.status));
+			})
 			.then((d) => (got = d))
 			.catch((e: unknown) => {
 				if ((e as { name?: string })?.name !== 'AbortError' && !got) failed = true;

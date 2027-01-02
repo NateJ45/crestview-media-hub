@@ -23,6 +23,8 @@ export interface Action {
 	disabled?: boolean;
 	/** Why it is disabled, in words: touch never shows a tooltip. */
 	disabledReason?: string;
+	/** The view's filled button is elsewhere for now: drawn secondary even where it comes first. */
+	secondary?: boolean;
 }
 
 export interface MenuItem {
