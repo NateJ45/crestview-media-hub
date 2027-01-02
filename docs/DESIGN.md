@@ -1801,6 +1801,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `ConfirmSheet`      | `bind:open`, `title`, `body?`, `rows?`, `confirmLabel`, `cancelLabel?`, `tone?`, `busy?`, `busyLabel?`, `onconfirm`, `oncancel?`                                                                                                                                                                                                                                                                                                                                                                                    |
 | `StatusChip`        | `state?` (a `state-*` key), `label?`, `tone?`, `icon?`, `variant? chip\|text\|dashed`, `detail?`                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `BulkBar`           | `count`, `noun`, `nouns?`, `actions: Action[]`, `onclear`, `total?`, `onselectall?`                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `WhoCan`            | `can` (a key of `WHO_CAN`), `team?`, `about?`                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `Withheld`          | `dd?`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `ChipRow`           | `label`, `kind? filter\|views`, `wrap?`, `tour?`                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `Tabs`              | `items`, `current`, `label`, `stay?`, `phone? underline\|chips`                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -2201,6 +2202,29 @@ that emails people, removes something for good or needs two answers together kee
   view switch or a filter stays a `Segmented`. `off` shows a choice that could not be saved.
 - `label` names whose fact it is ("Jordan on Sound"); the row's own words are what people see.
 - One that asks something first (jobs still ahead) opens that question in its own row, never a second sheet.
+
+### Who can (`ui/WhoCan`, `writeToLeads`; 2027-01-02)
+
+A screen that shows something its reader may not change says so, says who can, by first name, and lets them
+write to those people from where they stand. One part and one list of words, for every page:
+
+> Only the AV team's leader can change who is on: **Morgan**. [Ask the leaders]
+
+- **The line:** `<WhoCan can="on" team="av" about="Camera, Sunday, January 10" />`, where the control would
+  have been. It draws nothing for somebody who may do it, and takes the names from the frame, so it needs no
+  `{#if}` and no data. Once per card or panel, never on every row of a list.
+- **Something that looks pressable** ("1 needed", a name in a schedule) opens the same answer on a press:
+  `writeToLeads({ can: 'on', team, about, from: e.currentTarget })` (`src/lib/write-leads.svelte.ts`).
+- **`can` is a key of `WHO_CAN`** (`src/lib/who-can.ts`): `on`, `people`, `myJobs`, `jobs`, `signOff`,
+  `signUps`, `service`, `order`, `guide`, `leads`. A new thing gets a line there (its words, its quick
+  first words, and `lead` or its capability), never a sentence of its own in a page. Who can is read from
+  the capability map, so the sentence cannot drift from the check.
+- **`about`** is what is on screen in a few words, as a person would say it. The note starts with it.
+- **The note** (`frame/WriteLeads`, one sheet, drawn by the frame over any page or panel) says who can and who
+  will read it before anything is typed. Quick words fill the field and never send. Most people's note goes to
+  their own "Ask the leaders" conversation; somebody who leads a team writes to the other leaders directly.
+  Where chat is not open to the reader, the line stands without a button.
+- `whoCanWords(team, can, page.data.whoLeads)` is the sentence alone, for a tooltip or a label.
 
 ### Bulk selection (`DataTable selectable`, `BulkBar`)
 

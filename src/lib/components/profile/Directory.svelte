@@ -62,6 +62,8 @@
 	import { reloadPage } from '#lib/reload.js';
 	import { viewParam } from '#lib/view-param.js';
 	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
+	import { leadNames, mayDo, mayWrite, namesInWords, teamInWords } from '#lib/who-can.js';
+	import { writeToLeads } from '#lib/write-leads.svelte.js';
 
 	let {
 		data
@@ -261,6 +263,21 @@
 				]
 			: [])
 	]);
+	// The teams that are somebody else's to add to, each with its leaders' names and a note to them
+	// ("Who can"), so "Add person" never leaves a team out without a word.
+	const askItems = $derived(
+		teams
+			.filter(
+				(t) =>
+					!mayDo(page.data.myRoles, 'people', t.id) &&
+					mayWrite(t.id, 'people', page.data.whoLeads) &&
+					leadNames(t.id, 'people', page.data.whoLeads).length
+			)
+			.map((t) => ({
+				label: `${teamInWords(t.id)}: ask ${namesInWords(leadNames(t.id, 'people', page.data.whoLeads))}`,
+				onselect: () => writeToLeads({ can: 'people', team: t.id })
+			}))
+	);
 
 	// With a team picked its card has "Add someone", so the header does not say it again.
 	const mayAdd = $derived(directory && view === 'team' && !team && addItems.length > 0);
@@ -374,10 +391,12 @@
 			? `${data.people.length} ${data.people.length === 1 ? 'person' : 'people'}`
 			: undefined}
 		actions={mayAdd ? addMenu : undefined}
-		phoneMenu={mayAdd ? addItems.map((i) => ({ ...i, label: `Add to: ${i.label}` })) : undefined}
+		phoneMenu={mayAdd
+			? [...addItems.map((i) => ({ ...i, label: `Add to: ${i.label}` })), ...askItems]
+			: undefined}
 	/>
 	{#snippet addMenu()}
-		<Menu label="Add person" items={addItems} />
+		<Menu label="Add person" items={[...addItems, ...askItems]} />
 	{/snippet}
 
 	{#if data.mineEmpty && view === 'team'}

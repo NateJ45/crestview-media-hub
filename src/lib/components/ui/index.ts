@@ -88,6 +88,7 @@ export { default as ConfirmSheet } from './ConfirmSheet.svelte';
 export { default as StatusChip } from './StatusChip.svelte';
 export { default as StatusKey } from './StatusKey.svelte';
 export { default as Withheld } from './Withheld.svelte';
+export { default as WhoCan } from './WhoCan.svelte';
 export { default as SettingsGroup } from './SettingsGroup.svelte';
 export { default as SettingRow } from './SettingRow.svelte';
 export { default as SplitList } from './SplitList.svelte';

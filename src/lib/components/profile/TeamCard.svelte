@@ -3,8 +3,9 @@
 	// Creative, Worship, Youth and any team added in the hub. Who leads it, its jobs, and for whoever
 	// may change them: each job opens its own panel (JobPanel), "Add a job" takes a name and opens
 	// the new one, and "Different people at each service", "Add someone" and the way to the rest.
-	// What a person may not do is not drawn, and every press is checked again on the server.
-	import { Button, Chip, ChipRow, QuickEdit, Switch } from '#lib/components/ui/index.js';
+	// What a person may not do is not drawn: one line at the foot says who can, with a way to write to
+	// them (`WhoCan`). Every press is checked again on the server.
+	import { Button, Chip, ChipRow, QuickEdit, Switch, WhoCan } from '#lib/components/ui/index.js';
 	import { catalog } from '#lib/catalog.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { quickSave } from '#lib/forms/quick-save.js';
@@ -142,6 +143,7 @@
 			<Switch label="Different people at each service" checked={team.each} disabled={saving} />
 		</form>
 	{/if}
+	<WhoCan can="people" team={team.id} />
 </section>
 
 <style>
