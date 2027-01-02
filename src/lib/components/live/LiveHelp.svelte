@@ -2,7 +2,8 @@
 	// "Something's wrong?" during a live run: the panic cards in a sheet over the live view, your
 	// job's cards (and the general ones) first, and a button that tells the caller you have a
 	// problem. A fault logged from a card is listed with the run, against the item that was on.
-	// docs/DESIGN.md "Live Sunday".
+	// The cards' own part is asked for together with their words, when the sheet opens: this page has
+	// the hub's tightest script limit and most Sundays nobody opens it. docs/DESIGN.md "Live Sunday".
 	import { page } from '$app/state';
 	import Button from '../ui/Button.svelte';
 	import Chip from '../ui/Chip.svelte';
@@ -10,7 +11,6 @@
 	import Sheet from '../ui/Sheet.svelte';
 	import Skeleton from '../ui/Skeleton.svelte';
 	import { readPart } from '#lib/time-limit.js';
-	import PanicCards from '../panic/PanicCards.svelte';
 	import { can } from '#lib/capabilities.js';
 	import { sundayShelved } from '#lib/sunday-shelf.js';
 	import type { PanicDeck } from '#lib/panic.js';
@@ -20,6 +20,7 @@
 
 	let open = $state(false);
 	let deck = $state<PanicDeck | null>(null);
+	let Cards = $state.raw<typeof import('../panic/PanicCards.svelte').default | null>(null);
 	let failed = $state(false);
 	let every = $state(false);
 
@@ -45,7 +46,12 @@
 		if (!cards || deck) return;
 		failed = false;
 		try {
-			deck = await readPart<PanicDeck>('/live/help');
+			const [words, part] = await Promise.all([
+				readPart<PanicDeck>('/live/help'),
+				import('../panic/PanicCards.svelte')
+			]);
+			Cards = part.default;
+			deck = words;
 		} catch {
 			failed = true;
 		}
@@ -80,13 +86,13 @@
 <Sheet bind:open title="Something's wrong?" footer={canTell ? tell : undefined}>
 	{#if canTell && lr.message}<p role="alert">{lr.message}</p>{/if}
 	{#if cards}
-		{#if shown}
+		{#if shown && Cards}
 			{#if deck && deck.jobs.length}
 				<div>
 					<Chip label="Show every card" selected={every} onclick={() => (every = !every)} />
 				</div>
 			{/if}
-			<PanicCards deck={shown} mapInNewTab names />
+			<Cards deck={shown} mapInNewTab names />
 		{:else if failed}
 			<LoadProblem words="The help cards did not load. Check the connection." retry={show} />
 		{:else}
