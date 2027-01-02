@@ -76,7 +76,8 @@ export interface BarAction {
 export interface BarActions {
 	saveDraft: BarAction;
 	publish: BarAction;
-	preview: BarAction;
+	/** Null on a screen with no preview: the bar leaves the button out. */
+	preview: BarAction | null;
 }
 
 const on: BarAction = { enabled: true, reason: '' };
@@ -97,7 +98,7 @@ export function barActions(
 ): BarActions {
 	if (state === 'archived') {
 		const why = 'Archived. Bring it back first.';
-		return { saveDraft: off(why), publish: off(why), preview: hasPreview ? on : off(why) };
+		return { saveDraft: off(why), publish: off(why), preview: hasPreview ? on : null };
 	}
 	const saveDraft = state === 'unsaved' ? on : off('Nothing new to save.');
 	let publish: BarAction;
@@ -106,6 +107,17 @@ export function barActions(
 	else if (state === 'unsaved' || state === 'draft' || state === 'live-changes') publish = on;
 	else if (state === 'live') publish = off('Already live. Change something first.');
 	else publish = off('Change something first.');
-	const preview = hasPreview ? on : off('This has no preview.');
-	return { saveDraft, publish, preview };
+	return { saveDraft, publish, preview: hasPreview ? on : null };
 }
+
+/** What happened to a document, for its history: the note somebody left, else the step in words. */
+const DONE: Record<string, string> = {
+	create: 'Started it',
+	save: 'Saved a draft',
+	publish: 'Published it',
+	restore: 'Brought an older one back',
+	archive: 'Archived it',
+	unarchive: 'Brought it back'
+};
+export const revisionWords = (r: { action: string; note?: string | null }): string =>
+	r.note || DONE[r.action] || 'Changed it';

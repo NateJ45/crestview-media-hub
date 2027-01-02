@@ -218,7 +218,7 @@ const slugFrom = (s: string) =>
 		.slice(0, 60)
 		.replace(/-+$/g, '');
 
-/** Courses: start one (title and address) and bring an archived one back. Archive, never delete. */
+/** Courses: start one (title, one line, address) and bring an archived one back. Archive, never delete. */
 export const courseActions = {
 	start: async ({ request, locals, url }: RequestEvent) => {
 		const { rota } = requireCan(locals, 'training.edit', url);
@@ -227,10 +227,13 @@ export const courseActions = {
 			.replace(/\s+/g, ' ')
 			.trim();
 		const slug = String(f.get('slug') ?? '').trim() || slugFrom(title);
+		const summary = String(f.get('summary') ?? '').trim();
 		const values = { title, slug };
 		if (!title) return fail(400, { message: 'Give the course a short title first.', ...values });
 		if (title.length > 120)
 			return fail(400, { message: 'Keep the title under 120 letters.', ...values });
+		if (summary.length > 300)
+			return fail(400, { message: 'Keep the one line about it under 300 letters.', ...values });
 		if (slug.includes('/') || !isSlug(slug))
 			return fail(400, {
 				message: 'The address can use small letters, numbers and dashes only.',
@@ -245,7 +248,7 @@ export const courseActions = {
 				slug,
 				title,
 				meta: {
-					summary: '',
+					summary,
 					job: null,
 					level: 'Beginner',
 					order: 0,

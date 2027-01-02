@@ -13,15 +13,19 @@ import {
 	act,
 	bandLine,
 	buildScript,
+	catchUp,
 	changeSteps,
 	itemIndex,
 	judgeOffset,
 	liveOf,
 	matches,
+	missedRunning,
 	newFollow,
 	nextTarget,
 	onLive,
 	onReach,
+	pressFor,
+	settle,
 	startScreen,
 	stepStarts,
 	tally,
@@ -313,4 +317,53 @@ describe('the placeholder words', () => {
 		expect(slidesTrainerChecked).toBe(false);
 		expect(all).not.toMatch(/—/);
 	});
+});
+
+describe('two misses in a row, and it shows the moment', () => {
+	const steps = buildScript('opening');
+	const [first, second, third] = changeSteps(steps);
+
+	it('counts the misses at the end of the round so far, not all of them', () => {
+		expect(missedRunning(newFollow())).toBe(0);
+		const missed = settle(newFollow(), steps, second);
+		expect(missedRunning(missed)).toBe(2);
+		const hit = {
+			...missed,
+			results: { ...missed.results, [third]: { band: 'ontime' as const, offset: 0, missed: false } }
+		};
+		expect(missedRunning(hit)).toBe(0);
+	});
+
+	it('settles what the leader has passed, and nothing after it', () => {
+		const f = settle(newFollow(), steps, first);
+		expect(f.results[first]).toMatchObject({ band: 'late', missed: true });
+		expect(f.results[second]).toBeUndefined();
+		// A change already judged keeps its judgement.
+		const kept = settle(play('opening', [[0, 4, { type: 'next' }]]).f, steps, first);
+		expect(kept.results[first].missed).toBe(false);
+	});
+
+	it('puts the screen right after a miss, so Next is the right press again', () => {
+		const behind = startScreen(FOLLOW_PARTS.find((p) => p.id === 'opening')!);
+		const right = catchUp(behind, steps[second].expect);
+		expect(matches(liveOf(right), steps[second].expect)).toBe(true);
+		expect(matches(liveOf(act(right, { type: 'next' })), steps[third].expect)).toBe(
+			pressFor(right, steps[third].expect).type === 'next'
+		);
+		// Already right: the same screen, untouched.
+		expect(catchUp(right, steps[second].expect)).toBe(right);
+	});
+
+	it.each(FOLLOW_PARTS.map((p) => p.id))(
+		'names one press that is right, all through "%s"',
+		(id) => {
+			const script = buildScript(id);
+			let screen = startScreen(FOLLOW_PARTS.find((p) => p.id === id)!);
+			for (const c of changeSteps(script)) {
+				const press = pressFor(screen, script[c].expect);
+				screen = act(screen, press);
+				expect(matches(liveOf(screen), script[c].expect), `${id}, line ${c}`).toBe(true);
+			}
+		}
+	);
 });

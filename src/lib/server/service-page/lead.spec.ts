@@ -15,7 +15,7 @@ import { memoryD1 } from '../d1-sqlite.testutil';
 import { servicesInRange } from '../db';
 import { saveHubSettings } from '../hub-settings';
 import { seedRota } from '../rota-seed.testutil';
-import { recordNudge, unansweredFor } from '../service-nudges';
+import { nudgedToday, recordNudge, remindedAt, unansweredFor } from '../service-nudges';
 import { refreshMirror } from '../sync';
 import type { EditDeps } from '../admin-actions';
 import type { ServiceDay, ServiceViewer } from './context';
@@ -349,11 +349,24 @@ describe('suggest, then undo', () => {
 	});
 });
 
-describe('Ask everyone who has not answered', () => {
+describe('Remind: people who have not answered', () => {
 	const asked = async (db: ReturnType<typeof memoryD1>) =>
-		(db.raw.prepare(`SELECT COUNT(*) AS n FROM service_nudges`).get() as { n: number }).n;
+		(
+			db.raw.prepare(`SELECT person FROM service_nudge_people ORDER BY day, person`).all() as {
+				person: string;
+			}[]
+		).map((r) => r.person);
+	const notesFor = async (db: ReturnType<typeof memoryD1>, rota: string, today = TODAY) => {
+		const list = await forYou(
+			db,
+			{ rota, key: rota, roles: ['volunteer'], today, now: `${today}T15:00:00.000Z` },
+			FOR_YOU_SOURCES,
+			{ everything: true }
+		);
+		return list.items.filter((i) => i.key.startsWith('nudge:'));
+	};
 
-	it('asks only the people who have not answered, and once a day per team and service', async () => {
+	it('reminds only the people who have not answered, and once a day each', async () => {
 		const db = await ready();
 		const row = (await servicesInRange(db, SUNDAY, SUNDAY))[0];
 		db.raw
@@ -366,14 +379,14 @@ describe('Ask everyone who has not answered', () => {
 		const first = await run('nudge', avLead, { team: 'av', id: SUNDAY });
 		expect(first.status).toBeUndefined();
 		expect(first.asked).toBe(left.length);
-		expect(await asked(db)).toBe(1);
+		expect(await asked(db)).toEqual([...left].sort());
 
 		const again = await run('nudge', avLead, { team: 'av', id: SUNDAY });
 		expect(again.status).toBe(409);
 		expect(String(again.data?.message)).toContain('once a day');
-		expect(await asked(db)).toBe(1);
+		expect(await asked(db)).toHaveLength(left.length);
 
-		// Tomorrow it may be asked again, and another team is its own press.
+		// Tomorrow they may be reminded again.
 		const next = await recordNudge(db, {
 			rowId: SUNDAY,
 			team: 'av',
@@ -382,7 +395,98 @@ describe('Ask everyone who has not answered', () => {
 			band: false
 		});
 		expect(next.ok).toBe(true);
-		expect(await asked(db)).toBe(2);
+		expect(await asked(db)).toHaveLength(left.length * 2);
+	});
+
+	it('reminds the ones the leader left ticked, and the others later the same day', async () => {
+		const db = await ready();
+		const row = (await servicesInRange(db, SUNDAY, SUNDAY))[0];
+		const left = (await unansweredFor(db, row, { band: false })).av;
+		expect(left.length).toBeGreaterThan(1);
+		const [one, ...rest] = left;
+		const people = (list: string[]) => JSON.stringify(list);
+		// A name with no place that day is left out, whoever posts it.
+		const first = await run('nudge', avLead, {
+			team: 'av',
+			id: SUNDAY,
+			people: people([one, 'Drew'])
+		});
+		expect(first.asked).toBe(1);
+		expect(await asked(db)).toEqual([one]);
+		expect(await notesFor(db, one)).toHaveLength(1);
+		expect(await notesFor(db, rest[0])).toEqual([]);
+		const same = await run('nudge', avLead, { team: 'av', id: SUNDAY, people: people([one]) });
+		expect(same.status).toBe(409);
+		// The whole team after one of them: only who has not been yet.
+		const all = await run('nudge', avLead, { team: 'av', id: SUNDAY });
+		expect(all.asked).toBe(rest.length);
+		const today = (await nudgedToday(db, [SUNDAY], TODAY)).get(`${SUNDAY}|av`);
+		expect(left.every((p) => remindedAt(today, p))).toBe(true);
+	});
+
+	it('takes one press back, and only that press', async () => {
+		const db = await ready();
+		const row = (await servicesInRange(db, SUNDAY, SUNDAY))[0];
+		const [one, two] = (await unansweredFor(db, row, { band: false })).av;
+		const first = await run('nudge', avLead, {
+			team: 'av',
+			id: SUNDAY,
+			people: JSON.stringify([one])
+		});
+		await run('nudge', avLead, { team: 'av', id: SUNDAY, people: JSON.stringify([two]) });
+		// Another team's leader cannot, and a time that was never pressed takes nothing.
+		expect(
+			(
+				await run(
+					'nudge',
+					creativeLead,
+					{ team: 'av', id: SUNDAY, undo: String(first.at) },
+					'Robin'
+				)
+			).status
+		).toBe(403);
+		await run('nudge', avLead, { team: 'av', id: SUNDAY, undo: '2026-11-01T00:00:00.000Z' });
+		expect(await asked(db)).toHaveLength(2);
+		await run('nudge', avLead, { team: 'av', id: SUNDAY, undo: String(first.at) });
+		expect(await asked(db)).toEqual([two]);
+		expect(await notesFor(db, one)).toEqual([]);
+		// It is as if it was never pressed: they can be reminded again the same day.
+		const again = await run('nudge', avLead, {
+			team: 'av',
+			id: SUNDAY,
+			people: JSON.stringify([one])
+		});
+		expect(again.asked).toBe(1);
+	});
+
+	it('is a new note on another day, and still shows a whole team asked before 0254', async () => {
+		const db = await ready();
+		const row = (await servicesInRange(db, SUNDAY, SUNDAY))[0];
+		const [one, two] = (await unansweredFor(db, row, { band: false })).av;
+		const on = (today: string) =>
+			recordNudge(db, {
+				rowId: SUNDAY,
+				team: 'av',
+				by: 'Pat',
+				today,
+				band: false,
+				people: [one],
+				now: new Date(`${today}T14:00:00Z`)
+			});
+		await on(TODAY);
+		const [first] = await notesFor(db, one);
+		await on('2026-12-01');
+		const [second] = await notesFor(db, one, '2026-12-01');
+		expect(second.key).not.toBe(first.key);
+
+		db.raw
+			.prepare(
+				`INSERT INTO service_nudges (service_id, team, day, by_person, at) VALUES (?, ?, ?, ?, ?)`
+			)
+			.run(SUNDAY, 'av', TODAY, 'Pat', `${TODAY}T14:00:00.000Z`);
+		expect((await notesFor(db, two)).map((n) => n.key)).toEqual([`nudge:${SUNDAY}:av`]);
+		const r = await run('nudge', avLead, { team: 'av', id: SUNDAY, people: JSON.stringify([two]) });
+		expect(r.status).toBe(409);
 	});
 
 	it('gives each unanswered person one note in For you, and not the person who said yes', async () => {
@@ -392,39 +496,24 @@ describe('Ask everyone who has not answered', () => {
 			.prepare(`INSERT INTO confirmations (person, service_id, slots, at) VALUES (?, ?, ?, ?)`)
 			.run('Morgan', row.id, heldSlots(row, 'Morgan'), '2026-11-29T12:00:00Z');
 		await run('nudge', avLead, { team: 'av', id: SUNDAY });
-		const noteFor = async (rota: string) => {
-			const list = await forYou(
-				db,
-				{
-					rota,
-					key: rota,
-					roles: ['volunteer'],
-					today: TODAY,
-					now: `${TODAY}T15:00:00.000Z`
-				},
-				FOR_YOU_SOURCES,
-				{ everything: true }
-			);
-			return list.items.filter((i) => i.key.startsWith('nudge:'));
-		};
-		const lee = await noteFor('Lee');
+		const lee = await notesFor(db, 'Lee');
 		expect(lee).toHaveLength(1);
 		expect(lee[0]).toMatchObject({
-			key: `nudge:${SUNDAY}:av`,
+			key: `nudge:${SUNDAY}:av:${TODAY}`,
 			kind: 'confirm',
 			priority: 'answer'
 		});
 		expect(lee[0].title).toMatch(/^Can you be there/);
-		expect(await noteFor('Morgan')).toEqual([]);
-		// Someone with no place that Sunday is not asked.
-		expect(await noteFor('Drew')).toEqual([]);
+		expect(await notesFor(db, 'Morgan')).toEqual([]);
+		// Someone with no place that Sunday is not reminded.
+		expect(await notesFor(db, 'Drew')).toEqual([]);
 	});
 
 	it('refuses a service that is over, and nothing is stored', async () => {
 		const db = await ready();
 		const r = await run('nudge', avLead, { team: 'av', id: '2026-11-22' });
 		expect(r.status).toBe(404);
-		expect(await asked(db)).toBe(0);
+		expect(await asked(db)).toEqual([]);
 	});
 });
 

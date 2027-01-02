@@ -56,3 +56,17 @@ export async function setCelebrations(on: boolean): Promise<boolean> {
 }
 
 export const xpRailStore = new XpRailStore();
+
+/** They have seen their new level and badges, wherever it was drawn: never shown as new again. */
+export async function momentSeen(): Promise<void> {
+	try {
+		const r = await fetch('/my/learn/xp', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ seen: true })
+		});
+		if (r.ok) xpRailStore.seen();
+	} catch {
+		// Not saved: it shows again next time, which is harmless.
+	}
+}

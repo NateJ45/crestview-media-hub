@@ -6,7 +6,7 @@
 	// early press cannot send an exam with one answer. Three kinds of question (one, many, order) share QuestionField and QuestionResult
 	// with the lesson checks. After submitting: the result card (a medal and the XP on a pass),
 	// "What to look at" on a miss (the lessons behind the missed questions), then each question
-	// with what was right and why. A miss is calm (neutral), never red. Nothing is marked or
+	// with what was right and why, folded away on a pass, where the bar says what comes next. A miss is calm (neutral), never red. Nothing is marked or
 	// shown before the submit. The page owns the form result; "Try again" asks it to clear (the
 	// page data already carries a fresh draw by then).
 	import { onMount } from 'svelte';
@@ -18,6 +18,7 @@
 	import QuestionStepper, { type StepperBar } from '#lib/components/courses/QuestionStepper.svelte';
 	import XpEarned from '#lib/components/game/XpEarned.svelte';
 	import type { Given, Marked, PublicQuestion } from '#lib/courses.js';
+	import type { AfterPass } from '#lib/server/academy.js';
 
 	const FORM = 'exam-form';
 
@@ -30,6 +31,7 @@
 		message = '',
 		xp = 0,
 		look = [],
+		next = null,
 		onagain
 	}: {
 		quiz: { passMark: number; pool?: number; questions: PublicQuestion[] };
@@ -44,6 +46,8 @@
 		xp?: number;
 		/** After a miss: the lessons behind the missed questions, in lesson order. */
 		look?: { href: string; title: string; count: number }[];
+		/** After a pass: the next step of their path, or the next course. */
+		next?: AfterPass | null;
 		onagain: () => void;
 	} = $props();
 
@@ -142,21 +146,37 @@
 	</div>
 
 	<!-- Every answer on one card, a hairline between (never a card per question). -->
-	<Card title="Your answers" level={2}>
+	{#snippet answered(results: Marked['results'])}
 		<ol class="qs" role="list">
-			{#each marked.results as r, i (r.id)}
+			{#each results as r, i (r.id)}
 				{@const x = shown.find((s) => s.id === r.id)}
 				{#if x}
 					<li><QuestionResult q={x} {r} label="Question {i + 1}" /></li>
 				{/if}
 			{/each}
 		</ol>
-	</Card>
+	{/snippet}
+	{#if marked.passed}
+		<Card pad="flush" label="Your answers">
+			<details class="answers">
+				<summary>
+					<span>Your answers</span>
+					<span class="count">{marked.right} of {marked.total} right</span>
+				</summary>
+				{@render answered(marked.results)}
+			</details>
+		</Card>
+	{:else}
+		<Card title="Your answers" level={2}>{@render answered(marked.results)}</Card>
+	{/if}
 
 	{#if marked.passed}
 		<ActionBar
-			primary={{ label: 'Back to the course', href: base }}
-			secondary={{ label: 'All courses', href: '/my/learn/library?kind=course' }}
+			primary={next
+				? { label: next.go, href: next.href }
+				: { label: 'Back to the Academy', href: '/my/learn' }}
+			secondary={next ? { label: 'Back to the course', href: base } : undefined}
+			note={next?.line}
 			label="After the exam"
 		/>
 	{:else}
@@ -290,6 +310,9 @@
 		.medal {
 			animation: none;
 		}
+		.answers summary::after {
+			transition: none;
+		}
 	}
 	.calm {
 		margin: 0;
@@ -316,6 +339,47 @@
 		margin: 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
+	}
+	.answers > :global(.qs) {
+		padding: var(--s-4) var(--card-pad) var(--card-pad);
+		border-top: 1px solid var(--ln);
+	}
+	.answers summary {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: var(--row-list);
+		padding: 0 var(--card-pad);
+		font-weight: var(--w-bold);
+		cursor: pointer;
+		list-style: none;
+	}
+	.answers summary::-webkit-details-marker {
+		display: none;
+	}
+	.answers summary::after {
+		content: '';
+		flex: none;
+		width: 8px;
+		height: 8px;
+		border-right: 2px solid var(--ink2);
+		border-bottom: 2px solid var(--ink2);
+		transform: rotate(45deg);
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	.answers[open] summary::after {
+		transform: rotate(-135deg);
+	}
+	.answers summary:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: -3px;
+		border-radius: var(--r-lg);
+	}
+	.count {
+		margin-left: auto;
+		color: var(--ink2);
+		font-weight: var(--w-medium);
+		font-variant-numeric: tabular-nums;
 	}
 	.look,
 	.qs {

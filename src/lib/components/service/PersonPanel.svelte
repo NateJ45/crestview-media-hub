@@ -1,14 +1,17 @@
 <script lang="ts">
-	// One person on one place, for a leader of that team, in the service page's panel: their answer,
-	// when they were last asked, what else they are down for that day, and the two things a leader
-	// does about it (change who it is, or take them off with an Undo). Their answer is theirs; a leader
-	// may write down one they were told (`RecordAnswer`), which always says who recorded it. Also for
-	// somebody who said they can't, with the reason and the name they gave the worship leaders.
+	// One person on one place, for a leader of that team, in the service page's panel: their answer (and,
+	// while there is none, "Remind Riley", once a day, with how they hear), what else they are down for
+	// that day, and the two things a leader does about it (change who it is, or take them off with an
+	// Undo). Their answer is theirs; a leader may write down one they were told (`RecordAnswer`), which
+	// always says who recorded it. Also for somebody who said they can't, with the reason and the name
+	// they gave the worship leaders.
 	import { Button, StatusChip } from '#lib/components/ui/index.js';
-	import type { LeadSeat } from '#lib/service-lead.js';
+	import { hearWords, type LeadSeat } from '#lib/service-lead.js';
+	import { shortDay } from '#lib/search/dates.js';
 	import type { SeatMark } from '#lib/service-page.js';
 	import { isDesk } from '#lib/team-pick.js';
 	import RecordAnswer from './RecordAnswer.svelte';
+	import { remind } from './remind.js';
 	import { putInSeat } from './seat-write.js';
 
 	let {
@@ -16,7 +19,7 @@
 		name,
 		mark,
 		cant = false,
-		askedAt = null,
+		reminded = null,
 		also = [],
 		profile = '',
 		path,
@@ -29,8 +32,8 @@
 		mark: SeatMark;
 		/** They said they can't: the place is open, or still theirs on the band. */
 		cant?: boolean;
-		/** When the team was asked today, while this person has not answered. */
-		askedAt?: string | null;
+		/** When they were reminded today ('' not yet); null where nobody can be (a day that is over). */
+		reminded?: string | null;
 		/** Their other places that day: "Sound, Traditional, 11:00 am". */
 		also?: string[];
 		/** Their page in People, when the viewer may open it. */
@@ -53,13 +56,16 @@
 				}
 			: { id: seat.rowId, slot: seat.slot ?? '', person: seat.answers ?? '' }
 	);
-	let busy = $state(false);
+	let busy = $state<'' | 'off' | 'remind'>('');
 	let problem = $state('');
-	async function takeOff() {
-		busy = true;
+	async function run(what: 'off' | 'remind') {
+		busy = what;
 		problem = '';
-		const r = await putInSeat(seat, '', `${name} is off it now.`, path);
-		busy = false;
+		const r =
+			what === 'off'
+				? await putInSeat(seat, '', `${name} is off it now.`, path)
+				: await remind(seat, [{ name: seat.person, label: name }], path);
+		busy = '';
 		if (r.ok) ondone();
 		else problem = r.message;
 	}
@@ -74,7 +80,24 @@
 				label={cant ? "Can't make it" : mark === 'yes' ? 'Said yes' : 'Not answered yet'}
 				variant="text"
 			/>
-			{#if askedAt && !answer}<span class="sub">Asked today at {askedAt}</span>{/if}
+			{#if reminded !== null && !answer}
+				{#if reminded}
+					<span class="sub">Reminded today at {reminded}</span>
+				{:else}
+					<span class="remind">
+						<Button
+							variant="secondary"
+							size="sm"
+							disabled={!!busy}
+							busy={busy === 'remind'}
+							onclick={() => run('remind')}
+						>
+							Remind {name}
+						</Button>
+					</span>
+					<span class="sub">{hearWords(shortDay(seat.rowId.slice(0, 10)), name)}</span>
+				{/if}
+			{/if}
 			{#if seat.answers && record}
 				<RecordAnswer
 					{name}
@@ -119,7 +142,15 @@
 		{seat.person ? 'Change who it is' : 'Fill this place'}
 	</Button>
 	{#if seat.person}
-		<Button variant="danger" size="sm" {busy} onclick={takeOff}>Take off</Button>
+		<Button
+			variant="danger"
+			size="sm"
+			disabled={!!busy}
+			busy={busy === 'off'}
+			onclick={() => run('off')}
+		>
+			Take off
+		</Button>
 	{/if}
 	{#if profile}<a href={profile}>{name} in People</a>{/if}
 </div>
@@ -142,6 +173,9 @@
 	.sub {
 		color: var(--ink2);
 		font-size: var(--t-sm);
+	}
+	.remind {
+		margin-block: var(--s-2) var(--s-1);
 	}
 	.acts {
 		display: flex;

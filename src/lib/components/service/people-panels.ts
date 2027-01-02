@@ -4,3 +4,4 @@ export { default as AddJob } from './AddJob.svelte';
 export { default as LeadSuggest } from './LeadSuggest.svelte';
 export { default as PersonPanel } from './PersonPanel.svelte';
 export { default as PickPeople } from './PickPeople.svelte';
+export { default as RemindPanel } from './RemindPanel.svelte';

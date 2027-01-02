@@ -4,7 +4,7 @@
 	// options, and sometimes one "put these in order". Marked like Stream check: first pick
 	// counts most, the order question by how many checks it took. No clock. A wrong pick is calm
 	// and says why.
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import type { Dock } from './DrillFrame.svelte';
 	import StatusLamp from '../ui/StatusLamp.svelte';
@@ -35,13 +35,15 @@
 	} = $props();
 
 	let at = $state(0);
+	const q = $derived(questions[at]);
 	let tried = $state<number[]>([]);
-	let order = $state<string[]>([]);
+	// A first question that is an order has its list from the first paint (an effect does not run on
+	// the server).
+	let order = $state<string[]>(untrack(() => (q?.kind === 'order' ? [...q.start] : [])));
 	let checks = $state(0);
 	let orderOk = $state(false);
 	let said = $state('');
 	let counts: number[] = [];
-	const q = $derived(questions[at]);
 	// A new round starts from the top.
 	$effect.pre(() => {
 		void questions;
