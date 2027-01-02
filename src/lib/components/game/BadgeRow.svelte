@@ -1,8 +1,8 @@
 <script lang="ts">
 	// The badges you have earned, newest first, as one row of emblems with their names. Only earned
-	// ones: nothing grey, no locks. Wraps onto rows (3 across under 640px, never a sideways scroll); each
-	// emblem is a button that opens the full set on that badge. Ones not seen before lead, marked
-	// "New" for this visit. Your own badges only.
+	// ones: nothing grey, no locks. Wraps onto rows (under 640px three across and the newest six; the
+	// card's "See all" has the rest); each emblem is a button that opens the full set on that badge.
+	// Ones not seen before lead, marked "New" for this visit. Your own badges only.
 	import BadgeEmblem from './BadgeEmblem.svelte';
 	import { BADGES, TIERS } from '#lib/badges.js';
 
@@ -51,6 +51,9 @@
 		.row {
 			display: grid;
 			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		li:nth-child(n + 7) {
+			display: none;
 		}
 		.row button {
 			width: 100%;

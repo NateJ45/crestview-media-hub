@@ -1,7 +1,8 @@
 <script lang="ts">
-	// Progress: your level, what is close, the badges you hold (the full set in a sheet), your year
-	// as a sentence until there is a pattern to draw, then XP and what your level unlocks. Your own
-	// numbers only; there is no one to compare with here. docs/DESIGN.md "Game layer".
+	// Progress: one lead (your level and what you have done so far), what to do next beside what is
+	// close, then the record: what you have read and passed, badges, milestones, your weeks, your year
+	// as a sentence until there is a pattern to draw, and your XP. Your own numbers only; there is no
+	// one to compare with here. docs/DESIGN.md "Progress, the layout".
 	import { enhance } from '$app/forms';
 	import { plural } from '#lib/format.js';
 	import { dayDate } from '#lib/team.js';
@@ -28,7 +29,6 @@
 		BarChart,
 		Button,
 		Card,
-		KpiStrip,
 		ListRow,
 		SettingRow,
 		Sheet,
@@ -53,21 +53,14 @@
 		}))
 	);
 	const earnedCount = $derived(data.earned.length);
-	// The headline figures, as one band beside the level. Nothing yet is a dash and a calm word.
-	const fig = (n: number, label: string, sem: string, href?: string) => ({
-		label,
-		value: n,
-		sem,
-		href,
-		pending: !n,
-		hint: n ? undefined : 'None yet'
-	});
-	const figures = $derived([
-		fig(data.facts.sundays, 'Sundays served', 'schedule'),
-		fig(data.facts.lessons, 'Lessons done', 'learning', '/my/learn/library?kind=course'),
-		fig(data.facts.courses, 'Courses passed', 'courses', '/my/learn/library?kind=course'),
-		{ label: 'Badges', value: earnedCount, sem: 'progress', hint: `of ${BADGES.length}` }
-	]);
+	// What you have done so far, beside the level. Only what is there, so nobody starts at noughts.
+	const figures = $derived(
+		[
+			{ n: data.facts.sundays, one: 'Sunday served', many: 'Sundays served' },
+			{ n: data.facts.lessons, one: 'lesson done', many: 'lessons done' },
+			{ n: data.facts.courses, one: 'course passed', many: 'courses passed' }
+		].flatMap((f) => (f.n ? [{ n: f.n, word: f.n === 1 ? f.one : f.many }] : []))
+	);
 
 	// Badges: the earned ones sit on the page; the whole set opens in a sheet.
 	let lookOpen = $state(false);
@@ -141,33 +134,32 @@
 	<AcademyHeader current="/my/learn/progress" />
 
 	<div class="dash">
-		<div class="s-12"><KpiStrip items={figures} label="Your numbers so far" /></div>
-
-		<div class="s-4 m-12 dash-col">
-			<Card tour="level-card" title="Your level" pad="md" tone="sky">
+		<div class="s-12">
+			<Card tour="level-card" title="Your level" pad="md">
 				<LevelCard
 					name={data.name}
 					level={data.level}
 					accent={data.reward.accent}
 					frame={data.reward.frame}
+					{figures}
 				/>
 				<LevelsFold level={lv.level} />
 			</Card>
 		</div>
 
 		<div class="s-5 m-12 dash-col">
+			<Card tour="next-quests" title="Next up" pad="flush">
+				<QuestList quests={data.quests} />
+			</Card>
+		</div>
+
+		<div class="s-7 m-12 dash-col">
 			<Card title="Close to earning" pad="md">
 				{#if data.close.length}
 					<CloseToEarning goals={data.close.slice(0, 3)} bare />
 				{:else}
 					<QuietText>Badges you have started on show up here, nearest first.</QuietText>
 				{/if}
-			</Card>
-		</div>
-
-		<div class="s-3 m-12 dash-col">
-			<Card tour="next-quests" title="Next up" pad="md">
-				<QuestList quests={data.quests} compact />
 			</Card>
 		</div>
 
@@ -205,7 +197,7 @@
 		</div>
 		{#if data.learning?.hasCourses}
 			<div class="s-7 m-12 dash-col">
-				<Milestones items={data.learning.milestones} show={3} />
+				<Milestones items={data.learning.milestones} show={2} />
 			</div>
 		{/if}
 
