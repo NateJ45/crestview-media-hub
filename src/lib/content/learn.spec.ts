@@ -9,6 +9,7 @@ import {
 	guides,
 	guidesFor,
 	guideThumb,
+	homeJob,
 	startHere,
 	type Guide
 } from './learn';
@@ -18,6 +19,16 @@ const keys = jobs.map((j) => j.key);
 const avKeys = jobsByTeam('av').map((j) => j.key);
 
 describe('learn guides', () => {
+	it('lists a lesson for two jobs once, under the first job it names', () => {
+		const groups = [...avKeys, 'general' as const];
+		const listed = groups.flatMap((j) => guidesFor(j).filter((g) => homeJob(g, groups) === j));
+		expect(listed.map((g) => g.href).sort()).toEqual(guides.map((g) => g.href).sort());
+		const both = guides.find((g) => g.jobs.length > 1);
+		expect(both && homeJob(both, groups)).toBe(both?.jobs[0]);
+		// Its first job has no group on this list, so the next one it names takes it.
+		expect(both && homeJob(both, [both.jobs[1]])).toBe(both?.jobs[1]);
+	});
+
 	it('links out over https only, to the sources we checked', () => {
 		const hosts = new Set([
 			'www.youtube.com',
