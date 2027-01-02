@@ -11,7 +11,7 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import StatusChip from '#lib/components/ui/StatusChip.svelte';
 	import TermText from '#lib/components/ui/TermText.svelte';
-	import { termMatcher, type GlossaryTerm } from '#lib/glossary.js';
+	import { termMatcher, type GlossaryTerm } from '#lib/glossary-match.js';
 	import { markLinkTexts, placeMatcher, placesFor } from '#lib/hub-places.js';
 	import { jobWords } from '#lib/gear.js';
 	import type { PanicCardView } from '#lib/panic.js';

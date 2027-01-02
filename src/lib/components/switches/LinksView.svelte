@@ -18,6 +18,7 @@
 	import { toast } from '#lib/toast.svelte.js';
 	import { PANEL_CHECKED_KEYS } from '#lib/hub-settings.js';
 	import { settingCap, settingValue, type SettingKey } from '#lib/hub-setting-set.js';
+	import { QUIET_WORDS } from '#lib/push-rules.js';
 	import { PANELS, panelCheckedKey } from '#lib/panels/index.js';
 	import { fmtAgo, lastSaved } from '../../../routes/(admin)/admin/format.js';
 	import ShowMenu from './ShowMenu.svelte';
@@ -389,7 +390,7 @@
 				{@render field(
 					'coverCascadeHours',
 					'Hours each person gets',
-					'1 to 48. Under 4 days to the Sunday it drops to 6 hours, under 2 days to 2. Nobody is asked between 9pm and 8am.',
+					`1 to 48. Under 4 days to the Sunday it drops to 6 hours, under 2 days to 2. Nobody is asked ${QUIET_WORDS}.`,
 					{ numeric: true }
 				)}
 				{@render field(
@@ -401,7 +402,7 @@
 				{@render toggle(
 					'bandRota',
 					'Worship band',
-					"Turns on the band rota for the worship leaders and the public Worship page's band sign-up. A worship leader should read its words first."
+					"Turns on the band's schedule for the worship leaders and the public Worship page's band sign-up. A worship leader should read its words first."
 				)}
 			</SettingsGroup>
 		{:else}
