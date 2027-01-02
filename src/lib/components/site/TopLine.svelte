@@ -3,7 +3,8 @@
 	// "Try a Sunday" (from 480px), Watch live on a Sunday, and always "Team sign in"
 	// ("Back to the hub" when signed in). Scroll down past 80px and the brand and the extras slide
 	// away; scroll up and they come back as small frosted pills. The sign-in control never
-	// hides: it gains its own pill and, while reading down, folds to its icon (scrolled state). On the home page the hero runs under them (`onDark`:
+	// hides while it is the only way in: it gains its own pill and, while reading down, folds to its
+	// icon (scrolled state), and it steps aside only while the closing shows the same link. On the home page the hero runs under them (`onDark`:
 	// white text); elsewhere they are ink on the page. See docs/DESIGN.md "Public shell".
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -62,6 +63,20 @@
 			if (frame) cancelAnimationFrame(frame);
 		};
 	});
+	// The closing carries this very link: while that one is on screen, clear of the Dock, this one would
+	// only lie over the closing's words.
+	let twin = $state(false);
+	$effect(() => {
+		void page.url.pathname;
+		twin = false;
+		const own = document.querySelector('[data-signin-twin]');
+		if (!own) return;
+		const io = new IntersectionObserver(([e]) => (twin = e.isIntersecting), {
+			rootMargin: '0px 0px -72px 0px'
+		});
+		io.observe(own);
+		return () => io.disconnect();
+	});
 	const watch = $derived(now && page.data.sunday ? watchPill(now, page.data.sunday) : null);
 </script>
 
@@ -91,7 +106,7 @@
 				</a>
 			{/if}
 		</div>
-		<div class="corner keep" class:two={menu}>
+		<div class="corner keep" class:two={menu} class:aside={twin && corners !== 'top'}>
 			{#if back}
 				<a href={back} class="signin">
 					<Icon name="arrow-left" size={18} /><span class="w">Back to the hub</span>
@@ -199,6 +214,20 @@
 			pointer-events: none;
 			visibility: hidden;
 		}
+	}
+	/* The closing's own link is on screen: this one rests, out of the tab order too, and comes back the
+	   moment that link is gone. Never while it holds the keyboard. With a Menu beside it only the link goes. */
+	.keep.aside:not(.two, :focus-within) {
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(-140%);
+		transition:
+			transform var(--dur-3) var(--ease-out),
+			opacity var(--dur-2) var(--ease-out),
+			visibility var(--dur-2);
+	}
+	.keep.aside.two a.signin:not(:focus-visible) {
+		display: none;
 	}
 	/* Nothing in the extras: no empty pill. */
 	[data-corners] .extras.bare:not(:has(a)) {
@@ -376,7 +405,8 @@
 		.corner {
 			transition: opacity var(--dur-2) linear;
 		}
-		[data-corners='hidden'] .hides {
+		[data-corners='hidden'] .hides,
+		.keep.aside:not(.two, :focus-within) {
 			transform: none;
 		}
 		.signin,

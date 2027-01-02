@@ -10,7 +10,8 @@
 //
 // Pure: no server imports. The code default is an EMPTY list (the section is then hidden): real
 // names and emails are typed into the hub, never committed. Placeholder names only in tests.
-import { nameWords, PROFILE_LIMITS } from '#lib/profiles.js';
+import { nameWords } from '#lib/people-list.js';
+import { PROFILE_LIMITS } from '#lib/profiles.js';
 import {
 	assignIds,
 	validateItems,
