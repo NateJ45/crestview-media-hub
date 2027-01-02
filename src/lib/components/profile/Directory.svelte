@@ -74,6 +74,8 @@
 			mineEmpty: boolean;
 			moderate: boolean;
 			peopleLink: boolean;
+			/** The teams whose jobs this viewer may mark someone for (person-edit.ts). */
+			manages?: string[];
 			/** False for a leader who may read the views below but not the directory (the pastor). */
 			directory?: boolean;
 			/** The AV Roster (rota.read), streamed; absent for anyone without it. */
@@ -550,7 +552,12 @@
 <Sheet bind:open={() => !!selected, setOpen} title={panel?.name ?? 'Profile'} side="right">
 	{#if panel}
 		{#key panel.rota}
-			<ProfilePanel person={panel} moderate={data.moderate} peopleLink={data.peopleLink} />
+			<ProfilePanel
+				person={panel}
+				moderate={data.moderate}
+				peopleLink={data.peopleLink}
+				manages={data.manages}
+			/>
 		{/key}
 	{/if}
 	{#snippet footer()}

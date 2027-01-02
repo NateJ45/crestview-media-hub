@@ -6,15 +6,35 @@
 	import { telHref, type DirectoryPerson } from '#lib/profiles.js';
 	import { faceFor } from '#lib/components/ui/face-for.js';
 	import JobChips from './JobChips.svelte';
-	// `peopleLink` (rota.read) adds "For leaders" (LeaderGlance), fetched only for them.
+	// `peopleLink` (rota.read) and `manages` (the teams whose jobs this viewer keeps) add the
+	// leaders' part (LeaderGlance), fetched only for them: what they may change comes first.
 	import LeaderGlance from './LeaderGlance.svelte';
+	import { jobTeam } from '#lib/rota-teams.js';
 	import { TEAM_LABELS } from '#lib/teams.js';
 
 	let {
 		person,
 		moderate,
-		peopleLink
-	}: { person: DirectoryPerson; moderate: boolean; peopleLink: boolean } = $props();
+		peopleLink,
+		manages = []
+	}: {
+		person: DirectoryPerson;
+		moderate: boolean;
+		peopleLink: boolean;
+		manages?: readonly string[];
+	} = $props();
+
+	const leads = $derived((peopleLink || manages.length > 0) && !person.you && !person.offRoster);
+	// A job this leader can change is drawn once, with its level to press, not as a chip as well.
+	const chips = $derived(
+		leads ? person.jobs.filter((j) => !manages.includes(jobTeam(j.job))) : person.jobs
+	);
+	// Nothing of theirs to hide or show again: no heading for it either.
+	const hideable = $derived(
+		!!person.has &&
+			!!person.hidden &&
+			(person.has.picture || person.has.text || person.hidden.picture || person.hidden.text)
+	);
 
 	// "Take off" asks once more in place: putting an off-Roster person back means typing them again.
 	let leaving = $state('');
@@ -27,7 +47,11 @@
 </script>
 
 <div class="head">
-	<Avatar name={person.name} face={person.offRoster ? null : faceFor(person.rota)} size={96} />
+	<Avatar
+		name={person.name}
+		face={person.offRoster ? null : faceFor(person.rota)}
+		size={leads ? 56 : 96}
+	/>
 	<div class="who">
 		{#if person.name !== person.rota}<p class="sub">{person.rota} on the rota</p>{/if}
 		{#if person.tags.length}
@@ -36,9 +60,18 @@
 			</p>
 		{/if}
 	</div>
+	{#if leads && peopleLink}
+		<Button href="/admin/people/{encodeURIComponent(person.rota)}" variant="secondary" size="sm">
+			Full profile
+		</Button>
+	{/if}
 </div>
 
-<JobChips jobs={person.jobs} />
+{#if chips.length || !leads}<JobChips jobs={chips} />{/if}
+
+{#if leads}
+	<LeaderGlance rota={person.rota} name={person.name} fullProfile={peopleLink} />
+{/if}
 
 {#if person.does}
 	<section>
@@ -59,28 +92,27 @@
 	</section>
 {/if}
 
-<section>
-	<h3>Get in touch</h3>
-	{#if person.email || person.phone}
-		<div class="contact">
-			{#if person.email}
-				<a class="reach" href="mailto:{person.email}"><span>Email</span>{person.email}</a>
-			{/if}
-			{#if person.phone}
-				<a class="reach" href={telHref(person.phone)}><span>Call</span>{person.phone}</a>
-			{/if}
-		</div>
-	{:else}
-		<p class="sub">
-			{person.you
-				? 'You are not sharing your email or phone with teammates.'
-				: `${person.name} has not shared contact details. Ask a leader to pass a message on.`}
-		</p>
-	{/if}
-</section>
-
-{#if peopleLink && !person.you && !person.offRoster}
-	<LeaderGlance rota={person.rota} />
+<!-- A leader has the Roster email above, so "has not shared" would only send them to themselves. -->
+{#if person.email || person.phone || !leads}
+	<section>
+		<h3>Get in touch</h3>
+		{#if person.email || person.phone}
+			<div class="contact">
+				{#if person.email}
+					<a class="reach" href="mailto:{person.email}"><span>Email</span>{person.email}</a>
+				{/if}
+				{#if person.phone}
+					<a class="reach" href={telHref(person.phone)}><span>Call</span>{person.phone}</a>
+				{/if}
+			</div>
+		{:else}
+			<p class="sub">
+				{person.you
+					? 'You are not sharing your email or phone with teammates.'
+					: `${person.name} has not shared contact details. Ask a leader to pass a message on.`}
+			</p>
+		{/if}
+	</section>
 {/if}
 
 {#each Object.entries(person.rows ?? {}) as [team, id] (team)}
@@ -105,9 +137,9 @@
 	</section>
 {/each}
 
-{#if moderate && person.has && person.hidden && !person.you}
+{#if moderate && hideable && person.has && person.hidden && !person.you}
 	<section class="mod">
-		<h3>Leaders</h3>
+		<h3>Their picture and words</h3>
 		{#each rows as r (r.what)}
 			{#if person.has[r.what] || person.hidden[r.what]}
 				{@const hidden = person.hidden[r.what]}
@@ -131,9 +163,7 @@
 			{/if}
 		{/each}
 		<p class="sub">
-			{person.has.picture || person.has.text || person.hidden.picture || person.hidden.text
-				? 'Hiding deletes nothing, and who hid it is recorded. They see a note saying so.'
-				: 'They have not added a picture or words yet.'}
+			Hiding deletes nothing, and who hid it is recorded. They see a note saying so.
 		</p>
 	</section>
 {/if}
@@ -145,6 +175,7 @@
 		gap: var(--s-4);
 	}
 	.who {
+		flex: 1;
 		min-width: 0;
 		display: grid;
 		gap: var(--s-1);

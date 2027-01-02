@@ -392,7 +392,8 @@ const faults: Indexer = {
 	}
 };
 
-/** First name and jobs. Coordinators land on the person's page, the team on the directory. */
+/** First name and jobs. Everyone lands on the person's panel on People, where a leader also changes
+ *  their jobs and details; someone not listed there (Not on rota) opens their full page. */
 const people: Indexer = {
 	source: 'people',
 	topics: ['rota', 'profiles'],
@@ -403,6 +404,7 @@ const people: Indexer = {
 			loadDirectory(db, { person: '', moderate: false })
 		]);
 		const out: SearchUnit[] = [];
+		const listed = new Set(directory.map((p) => p.rota));
 		for (const p of roster) {
 			const t = training.find((x) => x.name === p.full || x.name === p.rota);
 			const jobs = t
@@ -424,7 +426,9 @@ const people: Indexer = {
 				title: p.rota,
 				body: [p.status, jobs.join(', ')].filter(Boolean).join(', '),
 				keywords: jobs.join(' '),
-				href: `/admin/people/${encodeURIComponent(p.rota)}`,
+				href: listed.has(p.rota)
+					? `/my/team/people?who=${encodeURIComponent(p.rota)}`
+					: `/admin/people/${encodeURIComponent(p.rota)}`,
 				cap: 'rota.read',
 				jobs: jobList(jobs.map((j) => j.replace(' (learning)', '')))
 			});
