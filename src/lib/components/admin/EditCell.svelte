@@ -22,8 +22,9 @@
 		onsaved,
 		autosave = false
 	}: {
-		/** Called after the Sheet took the change, with what was written and what it replaced. */
-		onsaved?: (wrote: string, was: string) => void;
+		/** Called after the change went in, with what was written, what it replaced and, for a place,
+		 *  who hears of it ('' nothing to say: told.ts). */
+		onsaved?: (wrote: string, was: string, told: string) => void;
 		edits: CellEdits;
 		key: string;
 		/** The live value from the rota copy. */
@@ -81,7 +82,7 @@
 		return async (o) => {
 			const done = await after;
 			if (typeof done === 'function') await done(o);
-			if (o.result.type === 'success') onsaved?.(wrote, was);
+			if (o.result.type === 'success') onsaved?.(wrote, was, String(o.result.data?.told ?? ''));
 		};
 	};
 	const hintId = $derived(`hint-${key.replace(/[^a-zA-Z0-9-]/g, '-')}`);

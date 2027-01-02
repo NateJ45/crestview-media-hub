@@ -346,12 +346,14 @@
 		edits.keep(key, was, wrote);
 		await reloadPage();
 	}
-	function savedSlot(s: Svc, slot: SlotKey, wrote: string, was: string) {
+	function savedSlot(s: Svc, slot: SlotKey, wrote: string, was: string, told: string) {
 		if (wrote === was) return;
 		const job = `${SLOT_INFO[slot].job}, ${fmtDay(s.date)}`;
 		const name = (v: string) => (isCreativeSlot(slot) ? v : shown(v));
+		const did = wrote ? `${name(wrote)} is on ${job}` : `${job} is open again`;
 		toast.show({
-			message: wrote ? `${name(wrote)} is on ${job}` : `${job} is open again`,
+			// Ends with who hears of it, and how: the server's own sentence (told.ts).
+			message: told ? `${did}. ${told}` : did,
 			duration: 10000,
 			undo: () => undoSlot(s, slot, wrote, was)
 		});
@@ -678,7 +680,7 @@
 							)}
 							needed={!isCreativeSlot(k)}
 							shownValue={isCreativeSlot(k) ? (v) => v || 'Nobody' : shown}
-							onsaved={(wrote, was) => savedSlot(sel, k, wrote, was)}
+							onsaved={(wrote, was, told) => savedSlot(sel, k, wrote, was, told)}
 							autosave={creativeDesk}
 						/>
 						{#if said && st && !unsavedCell(cellKey.slot(sel.id, k), sel.slots[k] ?? '')}

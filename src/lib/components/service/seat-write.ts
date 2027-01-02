@@ -2,11 +2,12 @@
 // write (`fillNow`, `slot` or `bandSlot`) with whoever the page saw there as `expected`, and a toast
 // whose Undo is the same write the other way round, so it refuses if the place has moved on since.
 // Somebody else got there first: nothing is written, the words say who, and the page reads again.
+// The toast ends with whether the person hears of it, and how: the server's own sentence (told.ts).
 // `reload`: as `postLead` takes it ('after' answers as soon as the write is in).
 import { reloadPage } from '#lib/reload.js';
 import { toast } from '#lib/toast.svelte.js';
 import type { LeadSeat } from '#lib/service-lead.js';
-import { postLead, type LeadResult } from './lead-post.js';
+import { postLead, saidAndTold, type LeadResult } from './lead-post.js';
 
 const bandFields = (s: LeadSeat, person: string, expected: string) => ({
 	serviceKey: s.band!.serviceKey,
@@ -47,7 +48,7 @@ export async function putInSeat(
 		return { ...r, message: `${now || 'Nobody'} is on it now, so nothing was changed.` };
 	}
 	toast.show({
-		message: said,
+		message: saidAndTold(said, r),
 		tone: 'ok',
 		undo: async () => {
 			const u = s.band

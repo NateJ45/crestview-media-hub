@@ -85,7 +85,9 @@
 					problem = '';
 					// Read before the parent closes this: the page has the new ask by now.
 					const undo = undoOf?.();
-					const message = words?.() ?? t?.message ?? 'Done.';
+					// Filled: whether the person hears of it, and how, is the server's own sentence (told.ts).
+					const told = String(result.data?.told ?? '');
+					const message = [words?.() ?? t?.message ?? 'Done.', told].filter(Boolean).join(' ');
 					ondone?.(what);
 					toast.show({ message, tone: 'ok', undo });
 				} else {

@@ -31,6 +31,7 @@ import { recording } from './recorded-answers.js';
 import { declinesFor } from './requests.js';
 import type { RecordInfo } from '#lib/recorded.js';
 import { partId, saidYes, seatTeams } from './team-part.js';
+import { seatTold } from './told.js';
 
 export interface SeatRow {
 	slot: string;
@@ -266,10 +267,21 @@ export function teamSeatActions(deps: () => EditDeps) {
 			// The place's own team decides, never a field that names one.
 			if (!seatTeams(locals.roles).includes(team)) return fail(403, { message: NOT_YOURS });
 			requireCan(locals, 'rota.edit', url, team);
-			const r = await runEdit(kind, form, locals.rota || personKey(locals), deps());
-			if (r.ok) return r;
-			const { status, ...data } = r;
-			return fail(status, data);
+			const by = locals.rota || personKey(locals);
+			const d = deps();
+			const r = await runEdit(kind, form, by, d);
+			if (!r.ok) {
+				const { status, ...data } = r;
+				return fail(status, data);
+			}
+			if (kind !== 'slot') return r;
+			const told = await seatTold(d, by, {
+				id: text('id'),
+				slot: text('slot'),
+				was: text('expected'),
+				now: text('value')
+			});
+			return { ...r, told };
 		};
 	return { slot: act('slot'), seat: act('seat') };
 }
