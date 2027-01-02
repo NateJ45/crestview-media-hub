@@ -68,7 +68,7 @@ const widths = arg('widths') ? arg('widths').split(',').map(Number) : WIDTHS;
 for (const w of widths) if (!WIDTHS.includes(w)) throw new Error(`unknown width ${w}`);
 const SHOT_WIDTHS = new Set([375, 768, 1280, 1920]);
 const heightFor = (w) => (w < 500 ? 740 : w < 1100 ? 1024 : w < 1500 ? 800 : 1080);
-// Not /privacy: it answers 404 until an admin publishes it, here as on a new hub.
+// Not /privacy: the practice data has no published one, so it answers 404 here.
 const PUBLIC = ['/', '/av', '/creative', '/worship', '/watch', '/learn', '/try', '/sign-in'];
 
 // Console noise that only a local fixture server makes; each line says why. Anything else fails.
