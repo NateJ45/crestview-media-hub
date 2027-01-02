@@ -168,8 +168,9 @@
 	button.day {
 		cursor: pointer;
 	}
-	a.day:hover,
-	button.day:hover {
+	/* Never on the picked day: its light number would be on a light ground. */
+	a.day:hover:not([aria-current]),
+	button.day:hover:not([aria-pressed='true']) {
 		background: var(--sf2);
 	}
 	.day.plain {

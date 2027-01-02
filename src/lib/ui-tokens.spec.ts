@@ -5,6 +5,7 @@ import {
 	AREAS,
 	areaOf,
 	compare,
+	definedTokens,
 	formatBaseline,
 	measureFile,
 	parseCss,
@@ -12,6 +13,7 @@ import {
 	rawValues,
 	stripVars,
 	totals,
+	unknownTokens,
 	wentDown
 } from '../../scripts/ui-tokens-lib.mjs';
 
@@ -196,6 +198,21 @@ describe('ui tokens: the ratchet', () => {
 		});
 		expect(formatBaseline({})).toBe('{}\n');
 		expect(totals(now).weight).toBe(1);
+	});
+});
+
+describe('ui tokens: names', () => {
+	const known = definedTokens(
+		`<i style:--own={1} style="--inline: 2"></i><style>.a { --r-sm: 10px }</style>
+		node.style.setProperty('--set', x); const box = { '--keyed': 1 };`
+	);
+	it('finds a token wherever it is given a value', () => {
+		expect([...known].sort()).toEqual(['--inline', '--keyed', '--own', '--r-sm', '--set']);
+	});
+	it('names the one nobody defines, with its line, and lets a fallback through', () => {
+		const css =
+			'.a {\n\tborder-radius: var(--r-md);\n\tcolor: var(--nope, red);\n\tgap: var(--own);\n}';
+		expect(unknownTokens(css, known)).toEqual([{ name: '--r-md', line: 2 }]);
 	});
 });
 

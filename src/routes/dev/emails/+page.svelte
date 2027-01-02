@@ -37,8 +37,8 @@
 		gap: var(--s-4);
 	}
 	iframe {
-		border: 1px solid var(--line);
-		border-radius: var(--r-md);
+		border: 1px solid var(--ln);
+		border-radius: var(--r-sm);
 		background: var(--bg);
 	}
 </style>
