@@ -17,11 +17,14 @@
 	} = $props();
 
 	const pinned = getContext<boolean | undefined>(IN_PANEL) ?? false;
+	const me = Symbol();
 	$effect.pre(() => {
-		if (pinned) servicePanel.foot = { note, row: children };
+		if (!pinned) return;
+		servicePanel.footOf = me;
+		servicePanel.foot = { note, row: children };
 	});
 	onDestroy(() => {
-		if (servicePanel.foot?.row === children) servicePanel.foot = null;
+		if (servicePanel.footOf === me) servicePanel.foot = null;
 	});
 </script>
 

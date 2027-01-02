@@ -15,8 +15,10 @@ export const IN_PANEL = Symbol('in the side panel');
 
 class ServicePanelState {
 	content = $state.raw<PanelContent | null>(null);
-	/** The pinned row of what is in it now (`PanelFoot`). */
+	/** The pinned row of what is in it now (`PanelFoot`), and which one put it there: a plain value,
+	 *  because state read while a component goes is what it was before (the next step's row is in). */
 	foot = $state.raw<{ note: string; row: Snippet } | null>(null);
+	footOf: symbol | null = null;
 	/** Where focus goes back to. */
 	opener: HTMLElement | null = null;
 	/** The card (or `data-panel-back` row) the opener was in: a save can take the button away, and
