@@ -44,6 +44,7 @@
 	class:lit
 	class:dim
 	class:pick={!!pick}
+	data-region="far-end"
 	aria-label="At home, on Subsplash (practice)"
 	onclick={pick}
 >
