@@ -9,7 +9,7 @@ export type KeyItem = {
 	icon?: string;
 };
 
-/** `TrainingChip`: Trained and Learning ("Not trained" keeps its words). */
+/** `TrainingChip`: Trained and Learning ("Not yet" keeps its words). */
 export const TRAINING_KEY: KeyItem[] = [
 	{ state: 'state-done', label: 'Trained' },
 	{ state: 'state-learning', label: 'Learning' }

@@ -4,7 +4,7 @@
 	// puts it back (and never closes the sheet around it). Unlike a pick, typing needs its own Save,
 	// so a half-typed address is never kept. `onsave` answers true once it is saved; the box stays
 	// open, with what was typed, when it is not. Focus goes back to the value afterwards.
-	import { tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import Button from './Button.svelte';
 
@@ -13,10 +13,13 @@
 		label,
 		shown,
 		empty = 'Add',
+		heading,
 		type = 'text',
 		check,
 		clearable = false,
 		maxlength,
+		ready = false,
+		oncancel,
 		onsave
 	}: {
 		value: string;
@@ -26,16 +29,22 @@
 		shown?: string;
 		/** The button's words when there is no value yet. */
 		empty?: string;
+		/** Said over the open box where nothing beside it says what to type. */
+		heading?: string;
 		type?: 'text' | 'email' | 'date';
 		/** What is wrong with what was typed, in plain words; null when it can be saved. */
 		check?: (v: string) => string | null;
 		/** May be saved empty. */
 		clearable?: boolean;
 		maxlength?: number;
+		/** Starts with its box open and ready to type in, where a button elsewhere led here to do just that. */
+		ready?: boolean;
+		/** Closed again with nothing saved. */
+		oncancel?: () => void;
 		onsave: (value: string) => Promise<boolean>;
 	} = $props();
 
-	let open = $state(false);
+	let open = $state(untrack(() => ready));
 	let typed = $state('');
 	let busy = $state(false);
 	let wrong = $state('');
@@ -51,8 +60,12 @@
 		box?.focus();
 		if (type !== 'date') box?.select();
 	}
-	async function stop() {
+	onMount(() => {
+		if (ready) box?.focus();
+	});
+	async function stop(saved = false) {
 		open = false;
+		if (!saved) oncancel?.();
 		await tick();
 		face?.focus();
 	}
@@ -65,7 +78,7 @@
 		busy = true;
 		const saved = await onsave(v);
 		busy = false;
-		if (saved) await stop();
+		if (saved) await stop(true);
 		else box?.focus();
 	}
 	function keys(e: KeyboardEvent) {
@@ -83,14 +96,16 @@
 
 {#if open}
 	<div class="edit">
+		{#if heading}<label class="heading" for="{id}-box">{heading}</label>{/if}
 		<input
 			class="input"
+			id="{id}-box"
 			bind:this={box}
 			bind:value={typed}
 			{type}
 			autocomplete="off"
 			{maxlength}
-			aria-label={label}
+			aria-label={heading ? undefined : label}
 			aria-invalid={wrong ? 'true' : undefined}
 			aria-describedby={wrong ? `${id}-w` : undefined}
 			readonly={busy}
@@ -99,7 +114,9 @@
 		{#if wrong}<p class="wrong" id="{id}-w" role="alert">{wrong}</p>{/if}
 		<div class="acts">
 			<Button type="button" size="sm" {busy} busyLabel="Saving" onclick={save}>Save</Button>
-			<Button type="button" size="sm" variant="quiet" disabled={busy} onclick={stop}>Cancel</Button>
+			<Button type="button" size="sm" variant="quiet" disabled={busy} onclick={() => stop()}>
+				Cancel
+			</Button>
 		</div>
 	</div>
 {:else}
@@ -121,6 +138,13 @@
 		display: grid;
 		gap: var(--s-2);
 		width: 100%;
+		max-width: 28rem;
+	}
+	.heading {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
 	}
 	.wrong {
 		margin: 0;

@@ -356,13 +356,16 @@ try {
 			(await page.locator(`${MENU} [role^="menuitem"]`).allTextContents()).map((l) => l.trim());
 
 		// On the row's own name link: ours, with the link kept as "Open in new tab" and "Copy link".
-		await tr.locator('a[href^="/admin/people/"]').first().click({ button: 'right' });
+		await tr.locator('a.rowlink').first().click({ button: 'right' });
 		await page
 			.locator(MENU)
 			.waitFor({ timeout: 3000 })
 			.catch(() => {});
 		const onRow = await labels();
-		ok(onRow.includes('Edit'), 'a Roster row opens the menu with its Edit');
+		ok(
+			onRow.includes('Full profile'),
+			'a person in the table opens the menu with their full profile'
+		);
 		ok(
 			onRow.includes('Open in new tab') && onRow.some((l) => l.startsWith('Copy link')),
 			'a linked table row keeps "Open in new tab" and "Copy link"'

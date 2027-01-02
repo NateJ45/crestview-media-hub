@@ -5,8 +5,8 @@
 	// sidebar and the tabs. It shows only when the content area is wide enough (a container
 	// query, so Large text and the sidebar are counted); narrower, a slim Previous / Next bar
 	// over the record does the same job. J and K step through the list at every width.
-	// Rows can carry a face, a job strip (colour beside the words in `meta`, never alone) and a
-	// worded chip; `filters` adds chips over the list; `layout="grid"` draws pictures as tiles.
+	// Rows can carry a face and a worded chip; `filters` adds chips over the list; `layout="grid"`
+	// draws pictures as tiles.
 	// The row for this page carries aria-current and is scrolled into view inside the pane
 	// (never the page). Arrows, Home and End move between rows.
 	import type { Snippet } from 'svelte';
@@ -20,7 +20,6 @@
 	import IconTile from './IconTile.svelte';
 	import Icon from '../Icon.svelte';
 
-	export type PaneLevel = 'trained' | 'learning' | 'none';
 	export type PaneItem = {
 		key: string;
 		href: string;
@@ -34,9 +33,6 @@
 		face?: string;
 		/** A job key (`sound`, `pp`...): the job's icon tile leads the row. */
 		job?: string;
-		/** One segment per job in the job's colour (tone), filled when trained, half when
-		 * learning. Decorative: `meta` carries the same in words. */
-		strip?: { tone: string; label: string; level: PaneLevel }[];
 		/** Filter keys this row belongs to (see `filters`). */
 		tags?: string[];
 	};
@@ -132,8 +128,6 @@
 		...(prev ? [{ key: 'k', label: 'Previous in the list', run: () => goto(prev.href) }] : [])
 	]);
 	const id = $props.id();
-	const words = (s: NonNullable<PaneItem['strip']>) =>
-		s.map((j) => `${j.label} ${j.level === 'none' ? 'not yet' : j.level}`).join(', ');
 </script>
 
 <div class="lp">
@@ -209,18 +203,6 @@
 								{:else if i.thumb}<img class="thumb" src={i.thumb} alt="" loading="lazy" />{/if}
 								<span class="text">
 									<span class="name">{i.title}</span>
-									{#if i.strip}
-										<span class="strip" aria-hidden="true">
-											{#each i.strip as j (j.label)}
-												<span
-													class="seg lv-{j.level}"
-													style:--segc="var(--{j.tone}solid, var(--{j.tone}))"
-													title="{j.label}: {j.level === 'none' ? 'not yet' : j.level}"
-												></span>
-											{/each}
-										</span>
-										<span class="visually-hidden">{words(i.strip)}.</span>
-									{/if}
 									{#if i.meta}<span class="meta">{i.meta}</span>{/if}
 									<!-- Beside a picture, a face or a job tile the title needs the width: the chip goes under it. -->
 									{#if i.badge && (i.thumb || i.face || i.job)}<span class="under">
@@ -515,28 +497,14 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	/* The job strip: one segment per job, its colour beside the words in `meta`. Trained is
-	   solid, learning is half filled, not yet is an empty outline. */
-	.strip {
-		display: flex;
-		gap: var(--s-1);
-		margin: var(--s-1) 0 var(--s-h);
-	}
-	.seg {
-		width: 14px;
-		height: 6px;
-		border-radius: var(--r-hair);
-		box-shadow: inset 0 0 0 var(--ring-w-1) var(--segc);
-	}
-	.seg.lv-trained {
-		background: var(--segc);
-	}
-	.seg.lv-learning {
-		background: linear-gradient(90deg, var(--segc) 50%, transparent 50%);
-	}
-	.seg.lv-none {
-		box-shadow: inset 0 0 0 var(--ring-w-1) var(--ctl);
-		opacity: 0.55;
+	/* A row's second line is read, not glanced at: what a person can do gets a second line of its own. */
+	.row .meta {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		white-space: normal;
+		font-size: var(--t-sm);
 	}
 	.under {
 		display: flex;

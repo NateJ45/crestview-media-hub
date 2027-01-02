@@ -26,6 +26,7 @@
 	import { shortDate } from '#lib/team.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { postLead } from './lead-post.js';
+	import PanelFoot from './PanelFoot.svelte';
 	import { servicePanel } from './service-panel.svelte.js';
 
 	let { shoots, date }: { shoots: ShootsPart; date: string } = $props();
@@ -235,6 +236,7 @@
 				</ul>
 			{/if}
 			<form
+				id="sv-ask-form"
 				class="form"
 				onsubmit={(e) => {
 					e.preventDefault();
@@ -265,12 +267,12 @@
 						bind:value={askJob}
 					/>
 				{/if}
-				{#if askProblem}<p class="problem" role="alert">{askProblem}</p>{/if}
-				<div class="foot">
-					<Button type="submit" {busy} disabled={!askPerson}>Put them on</Button>
-					<Button variant="secondary" disabled={!canAsk || busy} onclick={ask}>Ask first</Button>
-				</div>
 			</form>
+			<PanelFoot>
+				{#if askProblem}<p class="problem line" role="alert">{askProblem}</p>{/if}
+				<Button variant="secondary" disabled={!canAsk || busy} onclick={ask}>Ask first</Button>
+				<Button type="submit" form="sv-ask-form" {busy} disabled={!askPerson}>Put them on</Button>
+			</PanelFoot>
 		</div>
 	{:else}
 		<p class="sub">This shoot is closed, so nobody can be added.</p>
@@ -278,7 +280,7 @@
 {/snippet}
 
 {#snippet form()}
-	<form class="form" onsubmit={save}>
+	<form id="sv-shoot-form" class="form" onsubmit={save}>
 		<ShootFields
 			bind:values
 			isNew={!editing}
@@ -286,12 +288,14 @@
 			idPrefix="sv-shoot-"
 			tight
 		/>
-		{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
-		<div class="foot">
-			<Button type="submit" {busy}>{editing ? 'Save the shoot' : 'Add the shoot'}</Button>
-			<Button variant="quiet" onclick={() => servicePanel.close()}>Cancel</Button>
-		</div>
 	</form>
+	<PanelFoot>
+		{#if problem}<p class="problem line" role="alert">{problem}</p>{/if}
+		<Button variant="quiet" onclick={() => servicePanel.close()}>Cancel</Button>
+		<Button type="submit" form="sv-shoot-form" {busy}>
+			{editing ? 'Save the shoot' : 'Add the shoot'}
+		</Button>
+	</PanelFoot>
 {/snippet}
 
 <div class="shoots">
@@ -411,7 +415,7 @@
 		min-width: 0;
 		padding: var(--s-3);
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-lg);
 		background: var(--sf);
 	}
 	header {
@@ -495,13 +499,9 @@
 		display: grid;
 		gap: var(--s-4);
 	}
-	.foot {
-		position: sticky;
-		bottom: 0;
-		display: flex;
-		gap: var(--s-2);
-		padding-block: var(--s-2);
-		background: var(--sf);
+	/* In the panel's foot: over the buttons, the whole width. */
+	.line {
+		flex: 1 0 100%;
 	}
 	.problem {
 		color: var(--bad);

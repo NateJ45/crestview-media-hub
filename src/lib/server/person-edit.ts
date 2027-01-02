@@ -15,7 +15,7 @@ import { isCreativeSlot, type Person } from '#lib/rota-types.js';
 import { addedJobTeams } from '#lib/team-reach.js';
 import { activeTeamIds, TEAM_LABELS, type TeamId } from '#lib/teams.js';
 import { addedTeamPeople } from './added-team-people.js';
-import { getMeta, listPeople, listTraining } from './db.js';
+import { addedMarks, getMeta, listPeople, listTraining } from './db.js';
 import { futureJobs } from './leaving.js';
 import { findPerson } from './people-profile.js';
 import { sharingIsLocked } from './minors.js';
@@ -38,15 +38,6 @@ export const marksTeams = (roles: Roles): TeamId[] => [
 /** Whoever may ask GET /my/team/leader at all: a People reader, or a leader of one of those teams. */
 export const maySeePanel = (roles: Roles): boolean =>
 	can(roles, 'rota.read') || marksTeams(roles).length > 0;
-
-/** The marks for jobs added in the hub, read where they are kept: a member may have no training row. */
-export async function addedMarks(db: D1Database): Promise<(job: string, full: string) => string> {
-	const { results } = await db
-		.prepare(`SELECT job, name, value FROM job_marks`)
-		.all<{ job: string; name: string; value: string }>();
-	const marks = new Map(results.map((m) => [`${m.job}|${m.name.trim()}`, m.value]));
-	return (job, full) => marks.get(`${job}|${full.trim()}`) ?? '';
-}
 
 export async function personEdit(
 	db: D1Database,

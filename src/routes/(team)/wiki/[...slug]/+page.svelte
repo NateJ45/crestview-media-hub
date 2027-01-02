@@ -16,8 +16,8 @@
 		searchState
 	} from '#lib/components/wiki/search-state.svelte.js';
 	import { wikiUi } from '#lib/components/wiki/wiki-ui.svelte.js';
-	import SuggestFix from '#lib/components/feedback/SuggestFix.svelte';
-	import { guideTeam } from '#lib/feedback.js';
+	import GuideFix from '#lib/components/wiki/GuideFix.svelte';
+	import { guideTeam } from '#lib/guide-fix.js';
 	import { inWorshipArea } from '#lib/worship-access.js';
 	import { onMount } from 'svelte';
 	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
@@ -229,11 +229,10 @@
 			Put it right here
 		</Button>
 	{:else}
-		<SuggestFix
+		<GuideFix
 			{label}
 			{row}
-			doing={`Reading the guide "${p.title}"`}
-			about={`the guide "${p.title}"`}
+			name={`guide "${p.title}"`}
 			team={guideTeam(p.jobs, p.area)}
 			what={inWorshipArea(p.area) ? 'worshipGuide' : 'guide'}
 		/>

@@ -5,6 +5,7 @@
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { shortDate } from '#lib/team.js';
 	import { kindName, WORSHIP_KINDS, type FileTarget } from '#lib/worship.js';
+	import PanelFoot from './PanelFoot.svelte';
 
 	let {
 		date,
@@ -20,6 +21,7 @@
 </script>
 
 <form
+	id="add-file-form"
 	class="edit"
 	method="post"
 	action="?/addFile"
@@ -69,19 +71,15 @@
 			...WORSHIP_KINDS.map((k) => ({ value: k, label: kindName(k) }))
 		]}
 	/>
-	<div class="buttons">
-		<Button type="submit" size="sm" busy={addBusy}>Add the file</Button>
-		<Button variant="quiet" size="sm" onclick={() => ondone()}>Cancel</Button>
-	</div>
 </form>
+<PanelFoot>
+	<Button variant="quiet" onclick={() => ondone()}>Cancel</Button>
+	<Button type="submit" form="add-file-form" busy={addBusy}>Add the file</Button>
+</PanelFoot>
 
 <style>
 	.edit {
 		display: grid;
 		gap: var(--s-3);
-	}
-	.buttons {
-		display: flex;
-		gap: var(--s-2);
 	}
 </style>

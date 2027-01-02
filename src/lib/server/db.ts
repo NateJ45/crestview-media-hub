@@ -699,6 +699,15 @@ export async function listTraining(db: D1Database): Promise<Training[]> {
 	return out;
 }
 
+/** The marks for jobs added in the hub, read where they are kept: a member may have no training row. */
+export async function addedMarks(db: D1Database): Promise<(job: string, full: string) => string> {
+	const { results } = await db
+		.prepare(`SELECT job, name, value FROM job_marks`)
+		.all<{ job: string; name: string; value: string }>();
+	const marks = new Map(results.map((m) => [`${m.job}|${m.name.trim()}`, m.value]));
+	return (job, full) => marks.get(`${job}|${full.trim()}`) ?? '';
+}
+
 /**
  * Every checklist readers see: the published checklist documents
  * (src/lib/server/checklist-docs.ts), in slot order. The Sheet's Checklists tab is not read

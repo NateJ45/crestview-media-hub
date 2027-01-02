@@ -47,7 +47,11 @@
 			{#if action}<div class="act">{@render action()}</div>{/if}
 		</div>
 	</header>
-	<div class="body" class:flush>{@render children()}</div>
+	<!-- The block keeps a list row's own way out (ListRow) from playing when the whole panel goes:
+	     the panel you left stayed on screen above the one you opened, for an eighth of a second. -->
+	<div class="body" class:flush>
+		{#if children}{@render children()}{/if}
+	</div>
 	{#if foot}<footer>{@render foot()}</footer>{/if}
 </section>
 

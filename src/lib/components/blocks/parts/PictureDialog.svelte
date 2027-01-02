@@ -204,7 +204,7 @@
 			right: var(--s-5);
 		}
 		.stage {
-			padding: var(--s-16) var(--s-24) var(--s-2);
+			padding: var(--s-16) calc(var(--s-12) * 2) var(--s-2);
 		}
 		.big {
 			max-height: calc(100dvh - 160px); /* raw-ok: leaves room for the caption */

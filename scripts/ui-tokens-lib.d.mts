@@ -17,6 +17,8 @@ export type Hit = { kind: Kind; value: string };
 export const KINDS: Kind[];
 export const AREAS: Area[];
 export const BREAKPOINTS: number[];
+export function definedTokens(source: string): Set<string>;
+export function unknownTokens(source: string, known: Set<string>): { name: string; line: number }[];
 export function areaOf(path: string): Area | null;
 export function styleBlocks(path: string, source: string): { css: string; line: number }[];
 export function parseCss(
