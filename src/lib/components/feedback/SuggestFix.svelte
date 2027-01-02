@@ -1,64 +1,37 @@
 <script lang="ts">
-	// A quiet "Suggest a fix" link-button, so a volunteer can say a drill, tour or screen reads wrong
-	// without hunting for the menu: the Feedback sheet with a starting line. Shown only to people who
-	// may send feedback (docs/DESIGN.md "Feedback sheet"). On a guide or a lesson (`about`) it is not
-	// about the hub at all: it is a note to whoever can change those words, by name, with a link to
-	// the page ("Who can"), and the Feedback sheet only for a reader chat is not open to.
+	// A quiet "Suggest a fix" link-button: opens the Feedback sheet with a starting line, so a
+	// volunteer can say a drill, tour or screen reads wrong without hunting for the menu. Shown
+	// only to people who may send feedback. docs/DESIGN.md "Feedback sheet".
 	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
-	import { Button } from '../ui/index.js';
 	import { can } from '#lib/capabilities.js';
-	import { mayWrite, type WhoCanWhat } from '#lib/who-can.js';
-	import { writeSheet, writeToLeads } from '#lib/write-leads.svelte.js';
 	import { openFeedback } from './feedback-state.svelte.js';
 
 	let {
 		doing = 'Words on this screen',
 		kind = 'confusing',
 		label = 'Suggest a fix',
-		row = false,
-		onopen,
-		about = '',
-		team = 'av',
-		what = 'guide'
+		onopen
 	}: {
-		/** The guide or the lesson it is about, by name: `the guide "Microphones"`. */
-		about?: string;
-		/** Whose leaders look after it (`guideTeam`). */
-		team?: string;
-		/** The thing they may not change themselves: a key of WHO_CAN. */
-		what?: WhoCanWhat;
 		/** The starting "What were you doing?" line. */
 		doing?: string;
 		/** A kind id from FEEDBACK_KINDS. */
 		kind?: string;
 		label?: string;
-		/** One of a list of quiet buttons (the card beside a guide): drawn as they are. */
-		row?: boolean;
 		/** Runs just before the sheet opens (close another sheet first). */
 		onopen?: () => void;
 	} = $props();
-
-	const note = $derived(!!about && mayWrite(team, what, page.data.whoLeads));
-	const ready = () => {
-		if (note) void writeSheet().catch(() => {});
-	};
-	function press(e: MouseEvent) {
-		const from = e.currentTarget as HTMLElement;
-		onopen?.();
-		if (note) writeToLeads({ can: what, team, about, link: page.url.pathname, from });
-		else openFeedback({ kind, doing });
-	}
 </script>
 
-{#if !can(page.data.myRoles, 'feedback.send')}
-	<!-- Somebody who may not send feedback has nothing here. -->
-{:else if row}
-	<Button variant="quiet" icon="edit" onpointerenter={ready} onfocus={ready} onclick={press}>
-		{label}
-	</Button>
-{:else}
-	<button type="button" class="fix" onpointerenter={ready} onfocus={ready} onclick={press}>
+{#if can(page.data.myRoles, 'feedback.send')}
+	<button
+		type="button"
+		class="fix"
+		onclick={() => {
+			onopen?.();
+			openFeedback({ kind, doing });
+		}}
+	>
 		<Icon name="edit" size={16} />{label}
 	</button>
 {/if}

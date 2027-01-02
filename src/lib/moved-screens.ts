@@ -18,7 +18,7 @@ export interface MovedScreen {
 export const MOVED_SCREENS: readonly MovedScreen[] = [
 	{
 		href: '/my/schedule?edit=1',
-		label: 'Change the rota',
+		label: 'Change the schedule',
 		lede: 'Every Sunday and who is on each job, to fill and change.',
 		cap: 'rota.edit',
 		keywords: 'schedule plan sundays rota edit'
@@ -32,7 +32,7 @@ export const MOVED_SCREENS: readonly MovedScreen[] = [
 	},
 	{
 		href: '/my/schedule?view=weeks',
-		label: 'Band rota',
+		label: 'Band schedule',
 		lede: 'Who plays and sings on each date, in Many weeks.',
 		cap: 'band.manage',
 		keywords: 'band desk schedule seats musicians singers'
@@ -68,7 +68,7 @@ export const MOVED_SCREENS: readonly MovedScreen[] = [
 	{
 		href: '/my/events?tab=manage',
 		label: 'Plan events',
-		lede: 'Services and events off the Sunday rota, and the crew each needs.',
+		lede: 'Services and events outside Sunday mornings, and the crew each needs.',
 		cap: 'events.manage',
 		keywords: 'events crew add'
 	},
@@ -95,16 +95,16 @@ export const MOVED_SCREENS: readonly MovedScreen[] = [
 	},
 	{
 		href: '/my/team/people?team=av&view=roster',
-		label: 'Roster',
-		lede: 'Everyone on the AV rota: status, services, limits and jobs.',
+		label: 'AV scheduling',
+		lede: 'Everybody on AV: their jobs, which services, how often and email.',
 		cap: 'rota.read',
-		keywords: 'people roster everyone av team add someone',
+		keywords: 'people roster rota everyone av team add someone scheduling',
 		team: 'av'
 	},
 	{
 		href: '/my/team/people?team=creative&view=roster',
-		label: 'Creative rota people',
-		lede: 'Who is on the Creative rota, their Photo and Video marks and sign-offs.',
+		label: 'Creative scheduling',
+		lede: 'Who is on the Creative schedule, their Photo and Video levels and sign-offs.',
 		cap: 'rota.read',
 		keywords: 'creative people photo video sign-off',
 		team: 'creative'
@@ -309,7 +309,7 @@ export const MOVED_SCREENS: readonly MovedScreen[] = [
 	{
 		href: '/admin/feedback?show=logs',
 		label: 'Logs',
-		lede: 'The latest problem reports, join requests, swaps and rota changes.',
+		lede: 'The latest problem reports, join requests, swaps and schedule changes.',
 		cap: 'rota.read',
 		keywords: 'log history swaps changes audit',
 		team: 'av'

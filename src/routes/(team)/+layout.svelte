@@ -4,10 +4,9 @@
 	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
-	import { momentPlace } from '#lib/moment-spot.js';
+	import { momentPlace } from '#lib/moment-place.js';
 	import { xpRailStore } from '#lib/xp-rail.svelte.js';
 	import AppShell from '#lib/components/AppShell.svelte';
-	import Moment from '#lib/components/game/Moment.svelte';
 	import { isPreviewing } from '#lib/home/preview.js';
 	import { LiveRota } from '#lib/live.svelte.js';
 	import { setLiveSocket } from '#lib/live-run-client.svelte.js';
@@ -54,7 +53,12 @@
 <AppShell who={{ rota: data.rota, role: data.role, shared: data.shared }}>
 	{@render children()}
 	{#if moment && (moment.moment.level || moment.moment.badges.length)}
-		<Moment level={moment.moment.level} badges={moment.moment.badges} xp={moment.xp} />
+		<!-- Loaded when there is one to show, so no other page carries it. -->
+		{#await import('#lib/components/game/Moment.svelte') then { default: Moment }}
+			<Moment level={moment.moment.level} badges={moment.moment.badges} xp={moment.xp} />
+		{:catch}
+			<!-- It did not load: it stays new, and shows next time. -->
+		{/await}
 	{/if}
 	<!-- Presence (docs/REFERENCE.md "Team chat"): a heartbeat while chat is open to this person. -->
 	{#if data.chatOn && !previewing}<PresenceBeat /><ChatToaster

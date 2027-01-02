@@ -48,6 +48,7 @@
 		edit,
 		glance,
 		signOff,
+		email = true,
 		onchange
 	}: {
 		rota: string;
@@ -55,6 +56,8 @@
 		edit: PersonEdit;
 		glance: Glance | null;
 		signOff: boolean;
+		/** false: their address is changed beside this, not in it (their full profile). */
+		email?: boolean;
 		/** Something was saved, refused or put back: read the panel again. */
 		onchange: () => void;
 	} = $props();
@@ -136,23 +139,45 @@
 		});
 	}
 
-	// Coming off the rota with jobs still ahead asks what happens to them first, in place.
-	let leaving = $state(false);
+	// Coming off the schedule, now or after a last Sunday, with jobs still ahead asks what happens to
+	// them first, in place.
+	let leaving = $state<{ field: 'status' | 'until'; value: string } | null>(null);
 	let openThem = $state(true);
-	const toOpen = $derived(edit.holds.filter((h) => h.mine));
-	function setStatus(v: string) {
-		if (v === 'Not on rota' && edit.holds.length) {
-			openThem = true;
-			leaving = true;
-			return;
-		}
-		leaving = false;
-		void setField('status', v, v === 'On rota' ? `${first} is on the schedule.` : offWords);
+	const left = $derived(
+		leaving?.field === 'until' ? edit.holds.filter((h) => h.date > leaving!.value) : edit.holds
+	);
+	const toOpen = $derived(left.filter((h) => h.mine));
+	function ask(field: 'status' | 'until', value: string) {
+		openThem = true;
+		leaving = { field, value };
 	}
-	const offWords = $derived(`${first} is off the schedule.`);
+	const leftWords = (field: 'status' | 'until', v: string) =>
+		field === 'until'
+			? v
+				? `${first} is on the schedule until ${fmtDay(v)}.`
+				: `${first} stays on the schedule.`
+			: v === 'On rota'
+				? `${first} is on the schedule.`
+				: `${first} is off the schedule.`;
+	function setStatus(v: string) {
+		if (v === 'Not on rota' && edit.holds.length) return ask('status', v);
+		leaving = null;
+		void setField('status', v, leftWords('status', v));
+	}
+	// The box closes either way: with jobs after that day the question stands under the row instead.
+	async function setUntil(v: string) {
+		if (v && edit.holds.some((h) => h.date > v)) {
+			ask('until', v);
+			return true;
+		}
+		leaving = null;
+		return setField('until', v, leftWords('until', v));
+	}
 	async function leave() {
+		if (!leaving) return;
+		const { field, value } = leaving;
 		const extra = openThem && toOpen.length ? { openJobs: 'yes' } : undefined;
-		if (await setField('status', 'Not on rota', offWords, extra)) leaving = false;
+		if (await setField(field, value, leftWords(field, value), extra)) leaving = null;
 	}
 
 	const maxOptions = $derived([
@@ -192,6 +217,38 @@
 	}
 </script>
 
+{#snippet goes()}
+	{#if leaving}
+		{@const now = leaving.field === 'status'}
+		<div
+			class="leave"
+			transition:expand
+			onintroend={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
+		>
+			<LeftBehind
+				who={first}
+				jobs={left}
+				off={now}
+				after={now ? '' : leaving.value}
+				bind:open={openThem}
+			/>
+			<div class="acts">
+				<Button type="button" busy={busy[leaving.field]} busyLabel="Saving" onclick={leave}>
+					{now ? 'Take off' : 'Save'}
+					{openThem && toOpen.length
+						? `and open ${toOpen.length} ${toOpen.length === 1 ? 'job' : 'jobs'}`
+						: now
+							? 'the schedule'
+							: 'the date'}
+				</Button>
+				<Button type="button" variant="quiet" onclick={() => (leaving = null)}>
+					{now ? 'Keep on' : 'Leave it as it was'}
+				</Button>
+			</div>
+		</div>
+	{/if}
+{/snippet}
+
 {#each edit.teams as t (t.team)}
 	<QuickRows title="{t.label} jobs">
 		{#each t.jobs as j (j.job)}
@@ -230,49 +287,35 @@
 			<QuickRow label="On the schedule">
 				<QuickPick
 					options={ROSTER_STATUSES.map((v) => ({ value: v, label: STATUS_WORDS[v] }))}
-					value={leaving ? 'Not on rota' : now('status')}
+					value={leaving?.field === 'status' ? 'Not on rota' : now('status')}
 					label="{first} on the AV schedule"
 					busy={busy.status}
 					onpick={setStatus}
 				/>
 				{#snippet below()}
-					{#if leaving}
-						<div
-							class="leave"
-							transition:expand
-							onintroend={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
-						>
-							<LeftBehind who={first} jobs={edit.holds} off bind:open={openThem} />
-							<div class="acts">
-								<Button type="button" busy={busy.status} busyLabel="Saving" onclick={leave}>
-									{openThem && toOpen.length
-										? `Take off and open ${toOpen.length} ${toOpen.length === 1 ? 'job' : 'jobs'}`
-										: 'Take off the schedule'}
-								</Button>
-								<Button type="button" variant="quiet" onclick={() => (leaving = false)}>
-									Keep on
-								</Button>
-							</div>
-						</div>
-					{/if}
+					{#if leaving?.field === 'status'}{@render goes()}{/if}
 				{/snippet}
 			</QuickRow>
-			<QuickRow label="Email">
-				{#if edit.roster.email === null}
-					<span class="kept">Kept off this panel. The full profile has it.</span>
-				{:else}
-					<QuickEdit
-						type="email"
-						value={now('email')}
-						label="{first}'s email"
-						empty="Add an email"
-						clearable
-						check={emailSlip}
-						onsave={(v) =>
-							setField('email', v, v ? `${first}'s email is saved.` : 'Email removed.')}
-					/>
-				{/if}
-			</QuickRow>
+			{#if email}
+				<QuickRow label="Email">
+					{#if edit.roster.email === null}
+						<a class="kept" href="/admin/people/{encodeURIComponent(rota)}">
+							On their full profile
+						</a>
+					{:else}
+						<QuickEdit
+							type="email"
+							value={now('email')}
+							label="{first}'s email"
+							empty="Add an email"
+							clearable
+							check={emailSlip}
+							onsave={(v) =>
+								setField('email', v, v ? `${first}'s email is saved.` : 'Email removed.')}
+						/>
+					{/if}
+				</QuickRow>
+			{/if}
 			<QuickRow label="Services" id="{uid}-sv">
 				<QuickSelect
 					id="{uid}-sv"
@@ -307,15 +350,11 @@
 					label="{first}'s last Sunday on the schedule"
 					empty="No end date"
 					clearable
-					onsave={(v) =>
-						setField(
-							'until',
-							v,
-							v
-								? `${first} is on the schedule until ${fmtDay(v)}.`
-								: `${first} stays on the schedule.`
-						)}
+					onsave={setUntil}
 				/>
+				{#snippet below()}
+					{#if leaving?.field === 'until'}{@render goes()}{/if}
+				{/snippet}
 			</QuickRow>
 			<QuickRow label="Gets the weekly email" id="{uid}-gets">
 				<QuickSelect

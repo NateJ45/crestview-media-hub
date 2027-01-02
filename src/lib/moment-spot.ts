@@ -1,8 +1,8 @@
 // Where a celebration may be drawn (docs/DESIGN.md "The earned moment"). On the two pages that are
 // about how you are doing (the Academy's home and Progress) it is part of the page from the first
-// paint. Everywhere else in the Academy it is a small card over the page, so it waits for a quiet
-// moment and for a place that lies over nothing anybody could press; with no such place it keeps
-// for the home page. Pure, so the rule is tested without a browser.
+// paint (moment-place.ts). Everywhere else in the Academy it is a small card over the page, so it
+// waits for a quiet moment and for a place that lies over nothing anybody could press; with no such
+// place it keeps for the home page. Pure, so the rule is tested without a browser.
 
 export interface Box {
 	left: number;
@@ -17,12 +17,6 @@ export const QUIET_MS = 2500;
 export const SEEN_MS = 1500;
 /** Room kept round the card, so a near miss does not land on it either. */
 export const SPOT_GAP = 8;
-
-/** 'page': the page shows it itself. 'over': the floating card may. null: not an Academy page. */
-export function momentPlace(path: string): 'page' | 'over' | null {
-	if (path === '/my/learn' || path === '/my/learn/progress') return 'page';
-	return path.startsWith('/my/learn/') ? 'over' : null;
-}
 
 /** Does the card lie over nothing that can be pressed? */
 export function spotFree(card: Box, pressable: readonly Box[], gap = SPOT_GAP): boolean {

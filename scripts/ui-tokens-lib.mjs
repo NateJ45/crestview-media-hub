@@ -23,6 +23,27 @@ export const KINDS = [
 
 export const AREAS = ['kit', 'public', 'team', 'admin', 'academy'];
 
+/** Every custom property a file gives a value to: in CSS, in a `style:` directive or from script. */
+export function definedTokens(source) {
+	const names = new Set();
+	for (const m of source.matchAll(/(--[\w-]+)["'`]?\s*:/g)) names.add(m[1]);
+	for (const m of source.matchAll(/style:(--[\w-]+)/g)) names.add(m[1]);
+	for (const m of source.matchAll(/["'`](--[\w-]+)["'`]/g)) names.add(m[1]);
+	return names;
+}
+
+/**
+ * `var(--x)` with no fallback where nobody gives `--x` a value. The browser then drops the whole
+ * declaration without a word: a round corner comes out square, a divider never shows.
+ */
+export function unknownTokens(source, known) {
+	const out = [];
+	for (const m of source.matchAll(/var\(\s*(--[\w-]+)\s*\)/g))
+		if (!known.has(m[1]))
+			out.push({ name: m[1], line: source.slice(0, m.index).split('\n').length });
+	return out;
+}
+
 /** The breakpoint set (min-width, px). A max-width is one of these minus 0.02px. */
 export const BREAKPOINTS = [480, 640, 720, 1024, 1280];
 

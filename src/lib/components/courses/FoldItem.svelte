@@ -158,7 +158,7 @@
 	}
 	.t.none {
 		color: var(--ink3);
-		font-weight: var(--w-reg);
+		font-weight: var(--w-regular);
 	}
 	.m {
 		display: flex;

@@ -14,6 +14,7 @@
 		type ClearPart
 	} from '#lib/service-acts.js';
 	import { postMake, readActs, saidWithUndo } from './make-post.js';
+	import PanelFoot from './PanelFoot.svelte';
 
 	let {
 		date,
@@ -99,6 +100,7 @@
 	<p class="quiet">There is no service on this date.</p>
 {:else}
 	<form
+		id="act-form"
 		onsubmit={(e) => {
 			e.preventDefault();
 			save();
@@ -206,18 +208,18 @@
 				know yourself. An ask still waiting for an answer is closed.
 			</p>
 		{/if}
-		{#if error}<p class="err" role="alert">{error}</p>{/if}
-		<div class="buttons">
-			{#if mode === 'title'}
-				<Button type="submit" {busy} busyLabel="Saving">Save the title</Button>
-			{:else if !s.blocked && (mode === 'delete' || mayClear.order || mayClear.people || mayClear.times)}
-				<Button type="submit" variant="danger" {busy} busyLabel="Saving">
-					{mode === 'delete' ? 'Delete this service' : 'Clear it'}
-				</Button>
-			{/if}
-			<Button variant="quiet" onclick={ondone}>Cancel</Button>
-		</div>
 	</form>
+	<PanelFoot>
+		{#if error}<p class="err line" role="alert">{error}</p>{/if}
+		<Button variant="quiet" onclick={ondone}>Cancel</Button>
+		{#if mode === 'title'}
+			<Button type="submit" form="act-form" {busy} busyLabel="Saving">Save the title</Button>
+		{:else if !s.blocked && (mode === 'delete' || mayClear.order || mayClear.people || mayClear.times)}
+			<Button type="submit" form="act-form" variant="danger" {busy} busyLabel="Saving">
+				{mode === 'delete' ? 'Delete this service' : 'Clear it'}
+			</Button>
+		{/if}
+	</PanelFoot>
 {/if}
 
 <style>
@@ -267,9 +269,8 @@
 		font-size: var(--t-sm);
 		font-weight: var(--w-medium);
 	}
-	.buttons {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
+	/* In the panel's foot: over the buttons, the whole width. */
+	.line {
+		flex: 1 0 100%;
 	}
 </style>

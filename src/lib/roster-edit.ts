@@ -19,12 +19,12 @@ export type RosterField = (typeof ROSTER_FIELDS)[number];
 
 export const ROSTER_FIELD_WORDS: Record<RosterField, string> = {
 	status: 'Status',
-	until: 'Last Sunday on the rota',
+	until: 'Last Sunday on the schedule',
 	email: 'Email',
 	services: 'Services',
 	maxPerMonth: 'Most a month',
-	getsRota: 'Gets the rota email',
-	creativeRota: 'Creative rota (Photo and Video)'
+	getsRota: 'Gets the weekly email',
+	creativeRota: 'Creative schedule (Photo and Video)'
 };
 
 /** What is wrong with a typed address, in plain words; null for a whole one, and for none. */

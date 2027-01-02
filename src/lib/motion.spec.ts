@@ -65,17 +65,27 @@ describe('navKind', () => {
 
 describe('dashboards build in', () => {
 	const fresh = { seen: false, reduced: false, tab: false };
-	it('builds in only the three dashboards, trailing slash or not', () => {
-		expect(buildPath('/admin/')).toBe('/admin');
+	it('builds in only the two dashboards, trailing slash or not', () => {
 		expect(buildPath('/my')).toBe('/my');
-		expect(buildPath('/admin/report')).toBe('/admin/report');
-		expect(buildPath('/admin/report')).toBe('/admin/report');
+		expect(buildPath('/admin/report/')).toBe('/admin/report');
+		expect(buildPath('/admin')).toBeNull();
 		expect(buildPath('/my/learn')).toBeNull();
 		expect(buildFor('/admin/people', fresh)).toBeNull();
 	});
 	it('builds in on the first visit only', () => {
-		expect(buildFor('/admin', fresh)).toBe('in');
-		expect(buildFor('/admin', { ...fresh, seen: true })).toBe('still');
+		expect(buildFor('/my', fresh)).toBe('in');
+		expect(buildFor('/my', { ...fresh, seen: true })).toBe('still');
+	});
+	// app.html marks these before the scripts start. A page that does not call `dashBuild()` never
+	// clears the mark, and every chart and figure after it stands still for the rest of the visit.
+	it('clears the mark on every page that gets it', () => {
+		const calls: Record<string, string> = {
+			'/my': 'src/routes/(team)/my/+page.svelte',
+			'/admin/report': 'src/lib/components/reports/ReportView.svelte'
+		};
+		expect(Object.keys(calls)).toEqual([...BUILD_PAGES]);
+		for (const file of Object.values(calls))
+			expect(readFileSync(file, 'utf8'), file).toContain('\tdashBuild();');
 	});
 	it('never on a view tab change or under reduced motion', () => {
 		expect(buildFor('/admin/report', { ...fresh, tab: true })).toBe('still');
@@ -214,6 +224,67 @@ describe('sameBox', () => {
 		expect(sameBox(a, { ...a, left: 10.2 })).toBe(true);
 		expect(sameBox(a, { ...a, top: 64 })).toBe(false);
 		expect(sameBox(a, { ...a, width: 140 })).toBe(false);
+	});
+});
+
+describe('countUp', () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		vi.resetModules();
+	});
+
+	/** A page with just enough of a browser around it to say when a number is on screen. */
+	async function page() {
+		const win = new EventTarget();
+		let tell: (on: boolean) => void = () => {};
+		vi.stubGlobal('window', win);
+		vi.stubGlobal('Node', { TEXT_NODE: 3 });
+		vi.stubGlobal('getComputedStyle', () => ({ display: 'block' }));
+		vi.stubGlobal('requestAnimationFrame', () => 1);
+		vi.stubGlobal(
+			'MutationObserver',
+			class {
+				observe() {}
+				takeRecords() {}
+			}
+		);
+		vi.stubGlobal(
+			'IntersectionObserver',
+			class {
+				constructor(say: (e: { isIntersecting: boolean }[]) => void) {
+					tell = (on) => say([{ isIntersecting: on }]);
+				}
+				observe() {}
+				disconnect() {}
+			}
+		);
+		vi.resetModules();
+		const { countUp } = await import('./motion.js');
+		return {
+			start: () => win.dispatchEvent(new Event('cv:started')),
+			number: () => {
+				const text = { nodeType: 3, nodeValue: '84%' };
+				countUp({ firstChild: text, style: {} } as unknown as HTMLElement);
+				return { text, onScreen: tell };
+			}
+		};
+	}
+
+	it('leaves a number alone that was on screen before the app started', async () => {
+		const n = (await page()).number();
+		n.onScreen(true);
+		expect(n.text.nodeValue).toBe('84%');
+	});
+	it('counts one that is scrolled to, and one on a page opened later', async () => {
+		const p = await page();
+		const below = p.number();
+		below.onScreen(false);
+		below.onScreen(true);
+		expect(below.text.nodeValue).toBe('0%');
+		p.start();
+		const later = p.number();
+		later.onScreen(true);
+		expect(later.text.nodeValue).toBe('0%');
 	});
 });
 

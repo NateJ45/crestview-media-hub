@@ -4,14 +4,15 @@
 	// Sheet, as tall as it needs to be on a phone. Escape or Close shuts it and focus
 	// goes back to what opened it. One at a time, shared with the frame (`service-panel.svelte.ts`).
 	// `over`: a page with no room beside it (My Schedule) has the Sheet at every width.
-	import { onMount, tick } from 'svelte';
+	import { onMount, setContext, tick } from 'svelte';
 	import { onNavigate } from '$app/navigation';
 	import { IconButton, Sheet } from '#lib/components/ui/index.js';
 	import { framePanels } from '#lib/frame-panels.svelte.js';
 	import { tourStore } from '#lib/tours/store.svelte.js';
-	import { servicePanel as panel } from './service-panel.svelte.js';
+	import { IN_PANEL, servicePanel as panel } from './service-panel.svelte.js';
 
 	let { over = false }: { over?: boolean } = $props();
+	setContext(IN_PANEL, true);
 	let wide = $state(false);
 	onMount(() => {
 		const mq = matchMedia('(min-width: 1280px)');
@@ -43,7 +44,11 @@
 	$effect(() => {
 		const now = panel.open ? (wide ? 'beside' : 'sheet') : '';
 		void panel.turn;
-		if (now === 'beside') tick().then(() => aside?.focus({ preventScroll: true }));
+		if (now === 'beside')
+			tick().then(() => {
+				aside?.focus({ preventScroll: true });
+				makeRoom();
+			});
 		// Closed by its own button or Escape: back to the opener, unless another panel took over. The
 		// Sheet gives focus back by itself, except where the save inside it took the opener away.
 		else if (!now && was && framePanels.open === null) {
@@ -51,6 +56,36 @@
 			tick().then(() => (from === 'beside' ? panel.giveBack() : panel.settle()));
 		}
 		was = now;
+	});
+
+	/** In a short window a tall page heading leaves the panel a few lines: the page glides up under it. */
+	function makeRoom() {
+		if (!aside) return;
+		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+		if (innerHeight - aside.getBoundingClientRect().top >= 28 * rem) return;
+		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		aside.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+	}
+
+	// Until the page scrolls, its own heading is above the panel. The room left under that is
+	// measured, so the panel always ends inside the window with its foot in sight.
+	$effect(() => {
+		const el = aside;
+		if (!el) return;
+		let frame = 0;
+		const fit = () => {
+			frame = 0;
+			el.style.setProperty('--room', `${innerHeight - el.getBoundingClientRect().top}px`);
+		};
+		const soon = () => (frame ||= requestAnimationFrame(fit));
+		fit();
+		addEventListener('scroll', soon, { passive: true, capture: true });
+		addEventListener('resize', soon);
+		return () => {
+			cancelAnimationFrame(frame);
+			removeEventListener('scroll', soon, { capture: true });
+			removeEventListener('resize', soon);
+		};
 	});
 </script>
 
@@ -78,8 +113,13 @@
 			</header>
 			{#key panel.turn}
 				<div class="body">{@render c.body()}</div>
-				{#if c.footer}<footer>{@render c.footer()}</footer>{/if}
 			{/key}
+			{#if panel.foot}
+				<footer>
+					{#if panel.foot.note}<p>{panel.foot.note}</p>{/if}
+					{@render panel.foot.row()}
+				</footer>
+			{/if}
 		</aside>
 	{/if}
 {:else}
@@ -89,7 +129,8 @@
 		subtitle={panel.content?.subtitle}
 		side="right"
 		veil="light"
-		footer={panel.content?.footer}
+		footer={panel.foot?.row}
+		note={panel.foot?.note}
 	>
 		{#key panel.turn}{@render panel.content?.body()}{/key}
 	</Sheet>
@@ -101,10 +142,10 @@
 		top: calc(var(--rail-h) + var(--gutter));
 		display: flex;
 		flex-direction: column;
-		max-height: calc(100dvh - var(--rail-h) - 2 * var(--frame) - 2 * var(--gutter) - var(--s-6));
+		max-height: calc(var(--room, 100dvh - var(--rail-h) - var(--gutter)) - var(--gutter));
 		min-width: 0;
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-lg);
 		background: var(--sf);
 		animation: side-in var(--dur-move) var(--ease-out);
 	}
@@ -146,12 +187,18 @@
 		overflow-y: auto;
 		padding: var(--s-3) var(--s-4) var(--s-4);
 	}
+	/* Pinned under the part that scrolls: the save is in sight however long the form is. */
 	footer {
+		flex: none;
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-2);
 		padding: var(--s-3) var(--s-4);
 		border-top: 1px solid var(--ln);
+	}
+	footer p {
+		flex: 1 0 100%;
+		line-height: var(--lh-snug);
 	}
 	@keyframes side-in {
 		from {

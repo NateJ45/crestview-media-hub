@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { momentPlace, spotFree, type Box } from './moment-spot.js';
+import { momentPlace } from './moment-place.js';
+import { spotFree, type Box } from './moment-spot.js';
 
 const box = (left: number, top: number, width: number, height: number): Box => ({
 	left,

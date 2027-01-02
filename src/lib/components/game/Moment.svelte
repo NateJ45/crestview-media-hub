@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The earned moment (docs/DESIGN.md "Game layer"): a level reached or a badge earned, shown
 	// once, on an Academy page that has no place of its own for it (the home draws it as `Earned`
-	// and Progress marks what is new: `momentPlace`, moment-spot.ts). NON-BLOCKING: a compact card in
+	// and Progress marks what is new: `momentPlace`, moment-place.ts). NON-BLOCKING: a compact card in
 	// the moment dock (MomentDock: one overlay at a time, only after a quiet moment, never over
 	// anything that can be pressed) that never takes focus and puts itself away after a few seconds,
 	// on any navigation, scroll or press elsewhere, or on the close button. One that went before it

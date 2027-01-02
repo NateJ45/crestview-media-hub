@@ -28,6 +28,7 @@
 		type PutOn
 	} from '#lib/service-lead.js';
 	import { postLead } from './lead-post.js';
+	import PanelFoot from './PanelFoot.svelte';
 	import { putInSeat } from './seat-write.js';
 
 	let {
@@ -265,11 +266,11 @@
 	{/if}
 
 	{#if many}
-		<div class="foot">
+		<PanelFoot>
 			<Button variant="primary" full disabled={busy || !ticked.length} onclick={putAll}>
 				{ticked.length ? putOnWords(ticked.length) : 'Pick people above'}
 			</Button>
-		</div>
+		</PanelFoot>
 	{:else if seat.person}
 		<div class="clear">
 			<Button
@@ -379,12 +380,6 @@
 	}
 	.others .name {
 		font-weight: var(--w-regular);
-	}
-	.foot {
-		position: sticky;
-		bottom: 0;
-		padding-block: var(--s-2);
-		background: var(--sf);
 	}
 	.clear {
 		padding-top: var(--s-2);

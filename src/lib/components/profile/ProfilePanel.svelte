@@ -3,6 +3,7 @@
 	// panel from 1024px). Words are plain text: no markup, and links are never made clickable.
 	import { Avatar, Badge, Button, WhoCan } from '#lib/components/ui/index.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
+	import { needsJobs } from '#lib/people-list.js';
 	import { telHref, type DirectoryPerson } from '#lib/profiles.js';
 	import { faceFor } from '#lib/components/ui/face-for.js';
 	import JobChips from './JobChips.svelte';
@@ -73,7 +74,7 @@
 	{/if}
 </div>
 
-{#if chips.length || !leads}<JobChips jobs={chips} />{/if}
+{#if chips.length || (!leads && needsJobs(person))}<JobChips jobs={chips} />{/if}
 {#if person.you && !person.offRoster}<WhoCan can="myJobs" team={person.teams[0]} />{/if}
 
 {#if leads}
