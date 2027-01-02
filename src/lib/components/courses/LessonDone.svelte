@@ -17,7 +17,7 @@
 	const left = $derived(Math.max(0, total - done));
 	const words = $derived(
 		toQuiz && left === 0
-			? `All ${total} lessons done. The final exam is the last step.`
+			? `${total === 1 ? 'The lesson is' : total === 2 ? 'Both lessons' : `All ${total} lessons`} done. The final exam is the last step.`
 			: left === 0
 				? 'Every lesson in this course is done.'
 				: left === 1

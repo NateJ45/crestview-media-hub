@@ -19,12 +19,15 @@ import {
 } from '#lib/server/courses.js';
 import { readingOf } from '#lib/server/reading.js';
 import { assetIdsIn, assetSizes, getPageBySlug } from '#lib/server/wiki.js';
+import { canEditGuideIn } from '#lib/worship-access.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params, depends }) => {
 	requireAcademy(locals, url);
 	const rota = personKey(locals);
 	depends('rota:data');
+	// "Edit this lesson" publishes its words in place (wiki/edit-here.svelte.ts).
+	depends('guide:words');
 	// The course and the reader's own ticks, tries and the lesson titles do not depend on each
 	// other: one round, not four (docs/PERFORMANCE.md "Academy and guides, 2026-12-05"). The
 	// course guard still decides everything below: nothing is returned before it passes.
@@ -73,6 +76,10 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 			}
 		},
 		course: { slug: course.slug, title: course.title },
+		// A lesson's words are a guide page: the same people may change them as in the full editor.
+		canEdit: canEditGuideIn(locals.roles, page.area),
+		// A lesson can read straight from a library guide: then a change shows in both.
+		alsoGuide: page.area !== 'course',
 		check: publicCheck(lesson, checkSeed(rota, course.slug, lesson.id)),
 		beingChecked: beingChecked(course.meta),
 		lesson: {

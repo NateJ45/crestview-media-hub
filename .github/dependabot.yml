@@ -10,6 +10,10 @@ updates:
       # (tried 2026-12-03: "typescript_compiler_api_missing"). Revisit when they support it.
       - dependency-name: typescript
         update-types: [version-update:semver-major]
+      # Adapter 10 replaces wrangler.jsonc with cloudflare.config.ts and the beta `cf` CLI, so it is a planned
+      # move, not a bump (docs/REFERENCE.md "Cloudflare adapter 10").
+      - dependency-name: '@sveltejs/adapter-cloudflare'
+        update-types: [version-update:semver-major]
       # 4.176.1 to 4.177 compress less under `wrangler dev` (`/try` 470 KB, was 372 KB, same files), so the
       # Lighthouse job fails on it. Only the local server; later versions are tried as usual.
       - dependency-name: wrangler

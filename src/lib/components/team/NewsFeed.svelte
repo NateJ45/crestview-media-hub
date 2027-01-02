@@ -5,8 +5,8 @@
 	// viewParam, never in the load, so a click never asks the server. The search box writes the
 	// address with replaceState. A row is one link to the post page. Old /my/news#<slug> links
 	// jump to the post. Nothing here writes; opening the page or a post clears "New" on the server.
-	import { onMount } from 'svelte';
-	import { goto, replaceState } from '$app/navigation';
+	import { onMount, untrack } from 'svelte';
+	import { afterNavigate, goto, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Badge, Chip, ChipRow, EmptyState, FilterBar } from '#lib/components/ui/index.js';
 	import NewsThumb from '#lib/components/team/NewsThumb.svelte';
@@ -60,8 +60,14 @@
 	const teams = $derived(teamsWithPosts(items, myTeams));
 	const view = $derived(viewParam(page.url, 'view', [...NEWS_VIEWS, ...teams], 'all') as NewsView);
 
-	// The search box: typed words go to the address (replace, no history entry, no request).
-	let q = $state(page.url.searchParams.get('q') ?? '');
+	// The search box: typed words go to the address (replace, no history entry, no request), and a
+	// real move (a pill, Clear, Back) brings them back from it. Read from the real address: after Back,
+	// page.url is the list as it was opened, without the words typed since.
+	const wordsInAddress = () =>
+		new URLSearchParams(typeof location === 'undefined' ? page.url.search : location.search).get(
+			'q'
+		) ?? '';
+	let q = $state(wordsInAddress());
 	let ready = $state(false);
 	const queryFor = (next: { view?: NewsView; sort?: NewsSort }) => {
 		const p = new URLSearchParams();
@@ -75,9 +81,18 @@
 	};
 	const hrefFor = (next: { view?: NewsView; sort?: NewsSort }) =>
 		queryFor(next) || page.url.pathname;
+	// replaceState is shallow: the address bar changes, page.url does not, and page.state becomes a new
+	// object. So compare with the real address and read `page` untracked: watching it made this effect
+	// run itself without end, and one typed letter froze the page (2027-01-01).
 	$effect(() => {
 		const to = queryFor({});
-		if (ready && to !== page.url.search) replaceState(to || page.url.pathname, page.state);
+		if (!ready) return;
+		untrack(() => {
+			if (to !== location.search) replaceState(to || page.url.pathname, page.state);
+		});
+	});
+	afterNavigate(() => {
+		q = wordsInAddress();
 	});
 	onMount(() => {
 		ready = true;
@@ -109,10 +124,8 @@
 			timeZone: 'America/New_York'
 		});
 	const count = $derived(`${shown.length} ${shown.length === 1 ? 'post' : 'posts'}`);
-	const clear = () => {
-		q = '';
-		replaceState(page.url.pathname, page.state);
-	};
+	// A real move, not replaceState: the view and the sort are read from page.url.
+	const clear = () => goto(page.url.pathname, { replace: true, reset: false });
 </script>
 
 {#snippet lead()}
