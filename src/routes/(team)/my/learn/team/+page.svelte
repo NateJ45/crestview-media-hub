@@ -138,8 +138,11 @@
 
 		{#if view === 'board' && data.board}
 			{#if data.board.training.length === 0}
-				<EmptyState art="certificate" title="Nobody is on the Training list yet" icon="route">
-					People show here once they are on the rota's Training list.
+				<EmptyState art="certificate" title="Nobody is learning a job yet" icon="route">
+					Add people with their jobs, and how far along each one is shows here.
+					{#snippet action()}
+						<Button variant="secondary" href="/my/team/people?team=av">Open People</Button>
+					{/snippet}
 				</EmptyState>
 			{:else}
 				<TrainingNow learners={data.board.learners} today={data.today} {canEdit} />
