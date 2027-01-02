@@ -22,6 +22,7 @@
 		sundayFromHref,
 		type TryJob
 	} from './helpers.js';
+	import type { PageMeta } from '#lib/blocks/types.js';
 	import ContextMenu from '#lib/components/ui/ContextMenu.svelte';
 	import { copyText, ctx, menuPoint, nativeFacts } from '#lib/components/ui/context-menu.svelte.js';
 	import { keepsNative } from '#lib/context-menu.js';
@@ -79,23 +80,34 @@
 		tryOpen = true;
 	}
 
-	// An editor's right-click on one of the five editable pages (DESIGN.md "Context menus"): the
-	// corner's own "Edit this page", and the link to the section under the pointer (the Dock's
-	// link to it). Visitors, and anyone who may not edit pages, keep the browser's menu, as do
-	// links, pictures, selected text and Shift for everyone.
+	// An editor's right-click on an editable page (DESIGN.md "Context menus"): "Edit these words" for
+	// the line under the pointer, and the link to its section (the Dock's link to it). Visitors, and
+	// anyone who may not edit pages, keep the browser's menu, as do links, pictures, selected text and
+	// Shift for everyone.
 	const editSlug = $derived(page.data.canEditPages ? editSlugFor(page.url.pathname) : null);
 	function oncontextmenu(e: MouseEvent) {
 		if (!editSlug || e.defaultPrevented) return;
 		const f = nativeFacts(e);
 		if (!f.el || f.coarse || f.optedOut) return;
 		if (keepsNative({ ...f, innerLink: !!f.el.closest('a[href]'), ownsMedia: false })) return;
-		const part = f.el.closest<HTMLElement>('main [id]');
+		const ids = ((page.data.meta as PageMeta | undefined)?.blocks ?? []).map((b) => b.id);
+		let part = f.el.closest<HTMLElement>('main [id]');
+		while (part && !ids.includes(part.id))
+			part = part.parentElement?.closest<HTMLElement>('main [id]') ?? null;
 		const link = part ? `${location.origin}${location.pathname}#${part.id}` : null;
+		const line = f.el.closest('h1, h2, h3, h4, p, li, dt, dd, button, figcaption, blockquote');
+		const words = part ? pickedWords(line?.textContent ?? '') : '';
 		const opened = ctx.open(
 			{
 				label: 'This page',
 				groups: [
-					[{ label: 'Edit this page', icon: 'edit', href: `/admin/pages/${editSlug}?from=site` }],
+					[
+						{
+							label: words ? 'Edit these words' : part ? 'Edit this section' : 'Edit this page',
+							icon: 'edit',
+							href: editHref(editSlug, part?.id, words)
+						}
+					],
 					[
 						!!link && {
 							label: 'Copy link to this section',
@@ -116,7 +128,13 @@
 	onpointerdowncapture={(e) => notePress(e)}
 	{oncontextmenu}
 />
-{#if editSlug}<ContextMenu links={false} />{/if}
+{#if editSlug}
+	<ContextMenu links={false} />
+	<!-- Loaded for editors only: a visitor's page never carries it. -->
+	{#await import('./EditHere.svelte') then { default: EditHere }}<EditHere
+			slug={editSlug}
+		/>{/await}
+{/if}
 
 <a href="#main" class="skip">Skip to the page</a>
 <div class="shell" class:nodock data-frame="public">
@@ -212,15 +230,12 @@
 	main > :global(.pub-closing-band:first-child) {
 		padding-top: var(--topline-h);
 	}
-	/* Phones: while the Watch lamp or an editor's "Edit this page" sits under the brand, a light
-	   page starts below it. */
+	/* Phones: while the Watch lamp sits under the brand, a light page starts below it. */
 	@media (max-width: 479.98px) {
-		.shell:has(:global(header.top:not(.dark) :is(a.watch, a.edit)))
-			> main
-			> :global(.page-wrap:first-child) {
+		.shell:has(:global(header.top:not(.dark) a.watch)) > main > :global(.page-wrap:first-child) {
 			padding-top: calc(var(--topline-h) + var(--tap) + var(--pub-section-tight));
 		}
-		.shell:has(:global(header.top:not(.dark) :is(a.watch, a.edit)))
+		.shell:has(:global(header.top:not(.dark) a.watch))
 			> main
 			> :global(.pub-closing-band:first-child) {
 			padding-top: calc(var(--topline-h) + var(--tap) + var(--s-3));

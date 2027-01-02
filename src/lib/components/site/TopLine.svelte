@@ -12,7 +12,7 @@
 	import { watchPill } from '#lib/service-status.js';
 	import { tryHref } from '#lib/content/involved.js';
 	import Logo from './Logo.svelte';
-	import { editSlugFor, FILM_PAGES, nextCorners, type Corners } from './helpers.js';
+	import { FILM_PAGES, nextCorners, type Corners } from './helpers.js';
 
 	let {
 		onDark = false,
@@ -32,9 +32,6 @@
 	const onTry = $derived(
 		page.url.pathname.startsWith('/try') || FILM_PAGES.includes(page.url.pathname)
 	);
-	// Signed-in editors (root layout `canEditPages`) get a quiet "Edit this page" on the five
-	// editable pages: beside the Watch lamp, never a second lead element.
-	const editSlug = $derived(page.data.canEditPages ? editSlugFor(page.url.pathname) : null);
 	const onSignIn = $derived(page.url.pathname.startsWith('/sign-in'));
 
 	let corners = $state<Corners>('top');
@@ -72,7 +69,7 @@
 		</a>
 	</div>
 	<div class="end">
-		<div class="corner extras hides" class:bare={!watch && !editSlug} inert={corners === 'hidden'}>
+		<div class="corner extras hides" class:bare={!watch} inert={corners === 'hidden'}>
 			{#if watch}
 				<a href="/watch" class="link watch" aria-label="{watch.label}, open the live stream">
 					<StatusLamp state={watch.state} label={watch.label} />
@@ -83,11 +80,6 @@
 					<span>Try a Sunday</span><span class="end">
 						<Icon name="arrow-right" size={18} stroke={2.2} />
 					</span>
-				</a>
-			{/if}
-			{#if editSlug}
-				<a href="/admin/pages/{editSlug}?from=site" class="link edit">
-					<Icon name="edit" size={18} />Edit this page
 				</a>
 			{/if}
 		</div>

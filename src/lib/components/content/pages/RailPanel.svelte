@@ -8,6 +8,7 @@
 	let {
 		title,
 		sub,
+		about,
 		back,
 		action,
 		foot,
@@ -18,6 +19,8 @@
 		title: string;
 		/** One quiet line under the title. */
 		sub?: string;
+		/** What this is, after everything you can change: for when the fields do not say it. */
+		about?: string;
 		/** The way back to the list this panel was opened from. */
 		back?: { label: string; onclick: () => void };
 		action?: Snippet;
@@ -47,7 +50,10 @@
 			{#if action}<div class="act">{@render action()}</div>{/if}
 		</div>
 	</header>
-	<div class="body" class:flush>{@render children()}</div>
+	<div class="body" class:flush>
+		{@render children()}
+		{#if about}<p class="about">{about}</p>{/if}
+	</div>
 	{#if foot}<footer>{@render foot()}</footer>{/if}
 </section>
 
@@ -129,6 +135,13 @@
 		align-content: start;
 		min-height: 0;
 		padding: var(--s-4);
+	}
+	.about {
+		margin: 0;
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--ln);
+		font-size: var(--t-sm);
+		color: var(--ink2);
 	}
 	.body.flush {
 		gap: 0;

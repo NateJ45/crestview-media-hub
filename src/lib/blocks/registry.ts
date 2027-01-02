@@ -46,12 +46,18 @@ export type Field = {
 	max?: number;
 	/** number: the smallest value. */
 	min?: number;
-	/** Page top only: the styles that draw it. The editor hides it for the others. */
+	/** The section styles that draw it, list items too. The editor hides it for the others. */
 	styles?: readonly string[];
+	/** Its label in one style, where the plain one would mislead (a step is a question in "faq"). */
+	labels?: Readonly<Record<string, string>>;
 	/** The field may be missing altogether (added after pages were stored). */
 	leaveOut?: true;
 	/** text: the words are a link address (checked like a link). */
 	address?: true;
+	/** Kept in an editor of its own, whose words win over the page's copy: the form leaves it out. */
+	elsewhere?: true;
+	/** items: where each item's `elsewhere` words are kept. `by` is the item field that names it. */
+	home?: { by: string; href: string };
 	help?: string;
 };
 
@@ -122,6 +128,18 @@ const items = (name: string, label: string, of: Field[], max?: number, help?: st
 });
 /** A field added after pages were stored: stored copies without it still pass. */
 const later = (f: Field): Field => ({ ...f, leaveOut: true });
+/** A job's words: kept in Job wording, so every page says the same thing about a job. */
+const kept = (f: Field): Field => ({ ...f, elsewhere: true });
+const jobItems = (label: string, of: Field[]): Field => ({
+	...items(
+		'jobs',
+		label,
+		of,
+		undefined,
+		'Here you pick the jobs, their order and their pictures. What each one says is kept once, for every page.'
+	),
+	home: { by: 'key', href: '/admin/content/jobs/' }
+});
 const styled = (styles: readonly string[], f: Field): Field => ({ ...f, styles });
 const span = sel('span', 'How wide on the home page', SPANS, true);
 const fact = [t('title', 'Label'), long('text', 'Sentence')];
@@ -229,31 +247,25 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			long('lede', 'Words under the heading'),
 			link('link', 'Link beside the heading', true),
 			t('timeNote', 'Said after the time it asks (tabs style only)'),
-			items(
-				'jobs',
-				'Jobs',
-				[
-					sel('key', 'Job', JOB_KEYS),
-					t('name', 'Name'),
-					long('text', 'What it is (cards show the first sentence)'),
-					t('time', 'Time it asks'),
-					long('when', 'On a Sunday'),
-					long('need', 'What you need to know'),
-					t('cta', 'Button'),
-					photo('photo', 'Picture'),
-					later(long('why', 'Why people do it (story style)', 'One or two sentences.')),
-					later(long('learn', 'What you learn (story style)', 'One or two sentences.')),
-					later(
-						media(
-							'clip',
-							'Short clip over the picture',
-							'A video from Pictures with its release. Leave out to show the picture.'
-						)
+			jobItems('Jobs', [
+				sel('key', 'Job', JOB_KEYS),
+				t('name', 'Name'),
+				kept(long('text', 'What it is (cards show the first sentence)')),
+				kept(t('time', 'Time it asks')),
+				kept(long('when', 'On a Sunday')),
+				kept(long('need', 'What you need to know')),
+				kept(t('cta', 'Button')),
+				photo('photo', 'Picture'),
+				kept(later(long('why', 'Why people do it (story style)', 'One or two sentences.'))),
+				kept(later(long('learn', 'What you learn (story style)', 'One or two sentences.'))),
+				later(
+					media(
+						'clip',
+						'Short clip over the picture',
+						'A video from Pictures with its release. Leave out to show the picture.'
 					)
-				],
-				undefined,
-				'Job words are edited under Content > Job wording, and they win over this copy.'
-			),
+				)
+			]),
 			later(
 				items(
 					'panels',
@@ -318,61 +330,81 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		help: 'A timeline of the week, an open-one-at-a-time list, a row of facts, or questions and answers.',
 		fields: [
 			sel('variant', 'Style', ['timeline', 'accordion', 'facts', 'faq', 'day', 'stack', 'process']),
-			later(t('title', 'Heading (row of facts, questions and sticky heading styles)')),
-			items('items', 'Steps', [
-				t('title', 'Title'),
-				long('text', 'Words'),
-				t('meta', 'When, or how much it asks'),
-				later({
-					name: 'points',
-					label: 'What happens (stack style, up to 4 short lines)',
-					kind: 'lines',
-					max: 4
-				}),
-				later(sel('screen', 'Drawn phone over the picture (stack style)', HUB_SCREENS, true)),
-				later(
-					t(
-						'place',
-						'Where (stack style)',
-						'Leave {rooms} where the service rooms go: they fill in by themselves. Empty shows no Where.'
-					)
-				),
-				later({
-					...t(
-						'find',
-						'How to find us (stack style)',
-						'One sentence of directions, shown under Where. Leave it empty to show nothing.'
+			later(styled(['facts', 'faq', 'day', 'stack', 'process'], t('title', 'Heading'))),
+			{
+				...items('items', 'Steps', [
+					{ ...t('title', 'Title'), labels: { faq: 'Question' } },
+					{ ...long('text', 'Words'), labels: { faq: 'Answer' } },
+					styled(['timeline', 'accordion'], t('meta', 'When, or how much it asks')),
+					later(
+						styled(['stack'], {
+							name: 'points',
+							label: 'What happens (up to 4 short lines)',
+							kind: 'lines',
+							max: 4
+						})
 					),
-					max: 160
-				}),
-				t('icon', 'Icon'),
-				{ name: 'tags', label: 'Who (the first sets the colour)', kind: 'lines', options: CREWS },
-				photo('photo', 'Picture'),
-				link('link', 'Button', true),
-				later(
-					t(
-						'time',
-						'Time of day (day style)',
-						'For example 9:15. {streamTimes} fills in by itself.'
+					later(
+						styled(['stack'], sel('screen', 'Drawn phone over the picture', HUB_SCREENS, true))
+					),
+					later(
+						styled(
+							['stack'],
+							t(
+								'place',
+								'Where',
+								'Leave {rooms} where the service rooms go: they fill in by themselves. Empty shows no Where.'
+							)
+						)
+					),
+					later(
+						styled(['stack'], {
+							...t(
+								'find',
+								'How to find us',
+								'One sentence of directions, shown under Where. Leave it empty to show nothing.'
+							),
+							max: 160
+						})
+					),
+					styled(['timeline', 'accordion'], t('icon', 'Icon')),
+					styled(['timeline'], {
+						name: 'tags',
+						label: 'Who (the first sets the colour)',
+						kind: 'lines',
+						options: CREWS
+					}),
+					styled(['accordion', 'stack', 'day'], photo('photo', 'Picture')),
+					styled(['accordion'], link('link', 'Button', true)),
+					later(
+						styled(
+							['stack', 'day'],
+							t('time', 'Time of day', 'For example 9:15. {streamTimes} fills in by itself.')
+						)
 					)
+				]),
+				labels: { faq: 'Questions' }
+			},
+			styled(['timeline'], t('asideTitle', 'Side card heading')),
+			styled(['timeline'], long('asideText', 'Side card words')),
+			styled(
+				['timeline'],
+				t(
+					'endText',
+					'Last line',
+					'Leave {liveTime} where the time goes: the streamed service time fills in by itself.'
 				)
-			]),
-			t('asideTitle', 'Side card heading (timeline style only)'),
-			long('asideText', 'Side card words (timeline style only)'),
-			t(
-				'endText',
-				'Last line (timeline style only)',
-				'Leave {liveTime} where the time goes: the streamed service time fills in by itself.'
 			),
-			inline('note', 'Note (open-one-at-a-time: under the list; questions: under the heading)'),
-			t('ask', 'Said in a step with no button (open-one-at-a-time style only)'),
-			later(photo('photo', 'Picture beside the heading (questions style only)')),
+			{
+				...styled(['accordion', 'faq', 'process'], inline('note', 'Words under the heading')),
+				labels: { accordion: 'Note under the list' }
+			},
+			styled(['accordion'], t('ask', 'Said in a step with no button')),
+			later(styled(['faq'], photo('photo', 'Picture beside the heading'))),
 			later(
-				sel(
-					'faces',
-					'Who to look for: leaders’ faces under the note (questions style only)',
-					LEADER_GROUPS,
-					true
+				styled(
+					['faq'],
+					sel('faces', 'Who to look for: leaders’ faces under those words', LEADER_GROUPS, true)
 				)
 			),
 			span
@@ -403,7 +435,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		fields: [
 			sel('variant', 'Style', ['home', 'page', 'closing']),
 			// Which team's jobs the form offers first; all = a team step first (2026-12-09).
-			sel('team', 'Team (its jobs first; all = pick a team first)', FORM_TEAMS, true),
+			sel('team', 'Whose jobs the form offers', FORM_TEAMS, true),
 			t('title', 'Heading'),
 			long('lede', 'Words under the heading'),
 			items('items', 'Facts (home) or steps (page)', fact),
@@ -706,31 +738,25 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				],
 				12
 			),
-			items(
-				'jobs',
-				'Jobs in the deck',
-				[
-					sel('key', 'Job', JOB_KEYS),
-					t('name', 'Name'),
-					long('text', 'What it is'),
-					t('time', 'Time it asks'),
-					long('when', 'On a Sunday'),
-					long('need', 'What you need to know'),
-					t('cta', 'Button'),
-					photo('photo', 'Picture'),
-					later(long('why', 'Why people do it', 'One or two sentences.')),
-					later(long('learn', 'What you learn', 'One or two sentences.')),
-					later(
-						media(
-							'clip',
-							'Short clip over the picture',
-							'A video from Pictures with its release. Leave out to show the picture.'
-						)
+			jobItems('Jobs in the deck', [
+				sel('key', 'Job', JOB_KEYS),
+				t('name', 'Name'),
+				kept(long('text', 'What it is')),
+				kept(t('time', 'Time it asks')),
+				kept(long('when', 'On a Sunday')),
+				kept(long('need', 'What you need to know')),
+				kept(t('cta', 'Button')),
+				photo('photo', 'Picture'),
+				kept(later(long('why', 'Why people do it', 'One or two sentences.'))),
+				kept(later(long('learn', 'What you learn', 'One or two sentences.'))),
+				later(
+					media(
+						'clip',
+						'Short clip over the picture',
+						'A video from Pictures with its release. Leave out to show the picture.'
 					)
-				],
-				undefined,
-				'Job words are edited under Content > Job wording, and they win over this copy.'
-			),
+				)
+			]),
 			later(
 				t(
 					'wantedText',

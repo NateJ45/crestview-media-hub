@@ -3,7 +3,10 @@
 	// job page shows), in the shared editor frame with a real preview from the draft. The bar
 	// saves a draft or publishes; "Use the built-in words" (in More) archives the document,
 	// never deletes it. Earlier versions can be brought back from the history.
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
+	import { page } from '$app/state';
+	import { backLink } from '#lib/back-link.js';
+	import { focusWordsSoon } from '#lib/editor/find-words.js';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { reloadPage } from '#lib/reload.js';
 	import { Field, FieldGroup, FormLayout, Hidden } from '#lib/components/ui/index.js';
@@ -48,6 +51,9 @@
 	let goLive = $state(false);
 	let submitting = $state(false);
 	let view = $state<'draft' | 'other'>('draft');
+
+	// "Edit these words" on the live page opens here on the field that holds them.
+	onMount(() => focusWordsSoon(page.url.searchParams.get('words')));
 
 	const archived = $derived(data.doc?.status === 'archived');
 	const dirty = $derived(data.fields.some((i) => words[i.key] !== saved[i.key]));
@@ -129,7 +135,11 @@
 
 <ContentEditor
 	title="{data.name} wording"
-	back={{ href: '/admin/content?show=jobs', label: 'All jobs' }}
+	back={backLink(
+		page.url,
+		{ href: '/admin/content?show=jobs', label: 'All jobs' },
+		'Back to the page'
+	)}
 	bar={{
 		state: doc,
 		actions,

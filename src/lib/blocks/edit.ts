@@ -5,6 +5,7 @@
 import { jobName } from '#lib/catalog.js';
 import { serviceName } from '#lib/catalog.js';
 import { BAND_JOB_WORDS, isBandJob } from '#lib/band-jobs.js';
+import { asRead } from '#lib/editor/find-words.js';
 import { inlinePlain } from './inline';
 import { BLOCKS, type Field } from './registry';
 import type { Block, BlockType, PageMeta } from './types';
@@ -57,6 +58,26 @@ export function emptyBlock(type: BlockType, taken: Iterable<string>): Block {
 	return { id: newBlockId(type, taken), type, ...emptyItem(BLOCKS[type].fields) } as Block;
 }
 
+/**
+ * "Edit these words" on a live page, when the words are kept in an editor of their own (a job's, in
+ * Job wording): that editor's address, else null. `meta` is the page as visitors read it.
+ */
+export function wordsHome(meta: PageMeta, section: string, words: string): string | null {
+	const want = asRead(words);
+	const block = meta.blocks.find((b) => b.id === section);
+	if (!block || !want) return null;
+	for (const f of BLOCKS[block.type].fields) {
+		const list = (block as unknown as Record<string, unknown>)[f.name];
+		if (!f.home || !Array.isArray(list)) continue;
+		const kept = (f.of ?? []).filter((x) => x.elsewhere);
+		const item = (list as Record<string, unknown>[]).find((it) =>
+			kept.some((x) => asRead(String(it[x.name] ?? '')).includes(want))
+		);
+		if (item) return f.home.href + String(item[f.home.by]);
+	}
+	return null;
+}
+
 /** The list with item `i` moved by `by` places (unchanged at either end). */
 export function moved<T>(list: readonly T[], i: number, by: -1 | 1): T[] {
 	const j = i + by;
@@ -97,6 +118,12 @@ export function firstWords(block: Block, max = 70): string {
 		.replace(/\s+/g, ' ')
 		.trim();
 	return words.length > max ? `${words.slice(0, max - 1).trimEnd()}…` : words;
+}
+
+/** A section by its own heading, as the page shows it, else its first words: how a leader knows it. */
+export function sectionName(block: Block): string {
+	const title = (block as unknown as Obj).title;
+	return typeof title === 'string' && title.trim() ? title.trim() : firstWords(block, 40);
 }
 
 /** Every picture a page names (SEO share picture included), with where it sits. */
@@ -284,8 +311,33 @@ export const CHOICE_WORDS: Record<string, string> = {
 	worshipLeads: 'The worship leaders'
 };
 
+/** Words for the choices of one field, where the value alone would be a code word. */
+const FIELD_WORDS: Record<string, Record<string, string>> = {
+	variant: {
+		faq: 'Questions and answers',
+		fly: 'Cards that fly in past a statement',
+		creative: 'The Creative team’s guides'
+	},
+	team: {
+		all: 'Every team: they pick one first',
+		av: 'AV',
+		creative: 'Creative',
+		worship: 'Worship'
+	},
+	size: { wide: 'Wide', tall: 'Tall' },
+	screen: {
+		sundays: 'Your Sundays',
+		cover: 'Can’t make it',
+		live: 'Live Sunday',
+		help: 'Something’s wrong?',
+		practice: 'Practice',
+		welcome: 'Your first Sunday'
+	}
+};
+
 /** A job key that is also a Style word (photo): the job reads "Photo" everywhere but in a Style select. */
 export const choiceWords = (v: string, field = '') =>
+	FIELD_WORDS[field]?.[v] ??
 	(v === 'photo' && field !== 'variant' ? jobName('photo') : undefined) ??
 	(field === 'job' && isBandJob(v) ? BAND_JOB_WORDS[v] : undefined) ??
 	CHOICE_WORDS[v] ??
