@@ -7,6 +7,7 @@ import { rolesOf, type AnyRole } from '#lib/capabilities.js';
 import { setCatalog } from '#lib/catalog.js';
 import type { Snapshot } from '#lib/rota-types.js';
 import type { ServiceItem } from '#lib/service-order.js';
+import { dayDate } from '#lib/team.js';
 import { runHousekeeping } from './av-housekeeping';
 import { loadCatalog } from './catalog';
 import { memoryD1 } from './d1-sqlite.testutil';
@@ -119,9 +120,14 @@ afterEach(() => setCatalog(null));
 describe('adding', () => {
 	it('puts it on every date with nobody on it, and takes it off again', async () => {
 		const h = await hub();
-		const r = (await h.post('addDates', evening)) as { status: number; ids: string[] };
+		const r = (await h.post('addDates', evening)) as {
+			status: number;
+			ids: string[];
+			message: string;
+		};
 		expect(r.status).toBe(200);
 		expect(r.ids).toHaveLength(2);
+		expect(r.message).toBe(`${evening.name} is on 2 dates. Its places are open.`);
 		expect(rowsOn(h.db, WED)[0].note).toBe('Prayer evening, 7:00 pm');
 		expect(people(h.db, r.ids[0])).toEqual([]);
 		expect(await h.post('addUndo', { ids: r.ids.join(',') })).toMatchObject({ status: 200 });
@@ -186,6 +192,7 @@ describe('adding', () => {
 			from: `${id}|special`,
 			order: '1'
 		})) as { ids: string[]; message: string };
+		expect(r.message).toContain(`is on for ${dayDate(to)}. Its places are open.`);
 		expect(r.message).toContain('draft');
 		expect(people(h.db, r.ids[0])).toEqual([]);
 		const order = await getServiceOrder(h.db, r.ids[0], 'special');

@@ -68,6 +68,7 @@ describe('the Academy Library', () => {
 		expect(guideJobs({ slug: 'slides/x' })).toEqual(['pro']);
 		expect(guideJobs({ slug: 'creative/x' })).toEqual(['photo', 'video']);
 		expect(guideJobs({ slug: 'rooms', jobs: ['sound', 'nonsense'] })).toEqual(['sound']);
+		expect(guideJobs({ slug: 'rooms', jobs: ['pp', 'cam'] })).toEqual(['pro', 'camera']);
 	});
 
 	it('filters by kind, by job (keeping items for everyone) and by every typed word', () => {

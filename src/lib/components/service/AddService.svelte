@@ -3,12 +3,16 @@
 	// template, or as another service was; for one date, several, or repeating. Also "Copy to another
 	// date" and "Save as a template" from a service's own page (`mode`). Its places arrive open: nobody
 	// is copied, asked or told, and the panel says so. An order comes along as a draft nobody sees.
+	// The name, the day and the time are its first screen, the save is at the panel's foot
+	// (`PanelFoot`), and no service is saved without a time unless "No time yet" is ticked.
 	import { byServiceTime } from '#lib/service-sort.js';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import { activePlaces, catalog, needOn, serviceIdOf } from '#lib/catalog.js';
 	import RepeatFields from '#lib/components/admin/RepeatFields.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import {
 		Button,
 		Field,
@@ -17,15 +21,18 @@
 		LoadProblem,
 		Skeleton
 	} from '#lib/components/ui/index.js';
-	import { expand } from '#lib/motion.js';
+	import { expand, rise } from '#lib/motion.js';
 	import { endOfNextYear } from '#lib/rota-housekeeping.js';
 	import type { MakeData, MakeSource } from '#lib/service-make.js';
+	import { clockWords } from '#lib/service-change.js';
+	import { makeNeeds, makeWords } from '#lib/service-make-form.js';
 	import { dayDate } from '#lib/team.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import CountRows from './CountRows.svelte';
 	import DeletedServices from './DeletedServices.svelte';
 	import { countFields, placeOptions, postMake, readMake, saidWithUndo } from './make-post.js';
 	import MonthDots from './MonthDots.svelte';
+	import PanelFoot from './PanelFoot.svelte';
 
 	let {
 		mode = 'add',
@@ -43,7 +50,16 @@
 
 	/** Leaders who may add events get a way across: an event is not a Sunday service (step 11). */
 	const mayAddEvent = $derived(can(page.data.myRoles ?? [], 'events.manage'));
-	const SHOWN = ['name', 'times', 'dates', 'from', 'placeOther'];
+	/** Said before the list of services to start from; short, so the one picked is never cut. */
+	const FROM = { add: 'Start from', copy: 'Copy', template: 'From' };
+	/** Where each field's problem shows, and where the keyboard goes for it. */
+	const FIELD: Record<string, string> = {
+		from: 'mk-from',
+		name: 'mk-name',
+		dates: 'mk-date',
+		times: 'mk-time-0',
+		placeOther: 'mk-other'
+	};
 	let data = $state.raw<MakeData | null>(null);
 	let problem = $state('');
 	let error = $state<{ field?: string; message: string } | null>(null);
@@ -52,11 +68,16 @@
 	let from = $state('');
 	let name = $state('');
 	let times = $state<string[]>(['']);
+	/** "No time yet": the one way to add a service with no start time. */
+	let untimed = $state(false);
 	let type = $state('trad');
 	let place = $state('');
 	let placeOther = $state('');
 	let counts = $state<Record<string, number>>({});
 	let dates = $state<string[]>([]);
+	/** The month under the date is open. */
+	// svelte-ignore state_referenced_locally
+	let month = $state(mode !== 'template');
 	let repeats = $state(false);
 	let rule = $state('weekly');
 	let until = $state('');
@@ -74,9 +95,19 @@
 			.map((j) => j.key)
 	);
 	const repeating = $derived(repeats && dates.length === 1);
+	const form = $derived({ name, dates, times, untimed, repeats: repeating });
+	/** What is missing, said beside each field once a save has been tried. */
+	let tried = $state(false);
+	const needs = $derived(tried && mode !== 'template' ? makeNeeds(form) : []);
+	const dateWords = $derived(
+		dates.length > 1 ? `${dates.length} dates` : dates.length ? dayDate(dates[0]) : 'Pick a date'
+	);
 	/** Special services already on the picked dates. */
 	const there = $derived((data?.there ?? []).filter((t) => dates.includes(t.date)));
 
+	/** "Contemporary, 9:00 am": the panel's own heading says the date. */
+	const heldWords = (s: MakeSource) =>
+		s.times[0] ? `${s.name}, ${clockWords(s.times[0])}` : s.name;
 	const usualCounts = (t: string) =>
 		Object.fromEntries(
 			catalog().jobs.map((j) => [j.key, needOn(catalog(), t, j.key, data?.today ?? '')])
@@ -87,12 +118,14 @@
 		const s = sources.find((x) => x.key === key);
 		name = s?.name ?? '';
 		times = s?.times.length ? [...s.times] : [''];
+		untimed = !!s && !s.times.length;
 		type = s?.type ?? 'trad';
 		place = s?.placeOther ? 'other' : (s?.place ?? '');
 		placeOther = s?.placeOther ?? '';
 		counts = { ...usualCounts(type), ...(s?.counts ?? {}) };
 		withOrder = true;
 		error = null;
+		tried = false;
 	}
 	async function load() {
 		problem = '';
@@ -100,16 +133,43 @@
 		if (!d) return void (problem = 'That did not load. Check your connection.');
 		data = d;
 		start(mode === 'add' ? '' : (d.onDate[0]?.key ?? ''));
+		// With a mouse and keys the name is ready to type, or for a copy the day, which is all it needs;
+		// a touch screen keeps its keyboard down.
+		await tick();
+		const at = document.activeElement;
+		if (mode !== 'template' && matchMedia('(pointer: fine)').matches)
+			if (at === document.body || at?.closest('aside, dialog'))
+				goTo(mode === 'copy' ? 'dates' : 'name');
 	}
 	onMount(load);
 
 	const toggle = (d: string) =>
 		(dates = dates.includes(d) ? dates.filter((x) => x !== d) : [...dates, d].sort());
-	const err = (f: string) => (error?.field === f ? error.message : null);
+	const err = (f: string) =>
+		error?.field === f ? error.message : (needs.find((n) => n.field === f)?.message ?? null);
+	const goTo = (f: string) => document.getElementById(FIELD[f])?.focus();
+	let monthBox = $state<HTMLElement>();
+	function showMonth() {
+		monthBox?.scrollIntoView({
+			block: 'nearest',
+			behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+		});
+	}
+	/** "Pick a date" always shows the month; once a date is picked, the same press folds it away. */
+	function pressDate() {
+		if (month && !dates.length) showMonth();
+		else month = !month;
+	}
+	/** A problem is said beside its field, and the keyboard goes there. */
+	async function wrong(field: string | undefined) {
+		if (field === 'dates') month = true;
+		await tick();
+		if (field) goTo(field);
+	}
 	const fields = () => ({
 		from,
 		name,
-		times: times.filter(Boolean).join(','),
+		times: untimed ? '' : times.filter(Boolean).join(','),
 		type,
 		place,
 		placeOther,
@@ -118,6 +178,11 @@
 	});
 
 	async function add() {
+		if (busy) return;
+		tried = true;
+		error = null;
+		const need = makeNeeds(form)[0];
+		if (need) return wrong(need.field);
 		busy = 'add';
 		const r = await postMake('addDates', {
 			...fields(),
@@ -126,19 +191,29 @@
 			until: repeating ? until : ''
 		});
 		busy = '';
-		if (!r.ok)
-			return void (error = { field: r.data.field as string | undefined, message: r.message });
+		if (!r.ok) {
+			error = { field: r.data.field as string | undefined, message: r.message };
+			return wrong(error.field);
+		}
 		const ids = r.data.ids as string[] | undefined;
-		if (ids?.length) saidWithUndo(r, 'addUndo', { ids: ids.join(',') });
+		const to = `/my/schedule/${dates[0]}`;
+		const open =
+			ids?.length === 1 && page.url.pathname !== to
+				? { label: 'Open it', onclick: () => void goto(to) }
+				: undefined;
+		if (ids?.length) saidWithUndo(r, 'addUndo', { ids: ids.join(',') }, open);
 		else toast.show({ message: r.message, tone: 'ok' });
 		ondone();
 	}
 	async function saveTemplate() {
+		if (busy) return;
 		busy = 'template';
 		const r = await postMake('saveTemplate', fields());
 		busy = '';
-		if (!r.ok)
-			return void (error = { field: r.data.field as string | undefined, message: r.message });
+		if (!r.ok) {
+			error = { field: r.data.field as string | undefined, message: r.message };
+			return wrong(error.field);
+		}
 		toast.show({ message: r.message, tone: 'ok' });
 		ondone();
 	}
@@ -161,36 +236,48 @@
 	<p class="quiet">There is no service on this date to copy.</p>
 {:else}
 	<form
+		id="mk-form"
 		onsubmit={(e) => {
 			e.preventDefault();
 			if (mode === 'template') saveTemplate();
 			else add();
 		}}
 	>
-		<p class="quiet">
-			{mode === 'template'
-				? 'A template keeps the name, times, place, places to fill and order. Never who serves.'
-				: 'Every place arrives open. Nobody is asked or told.'}
-			{#if mode === 'add' && mayAddEvent}
-				Adding something off the Sunday grid?
-				<a href="/my/events?tab=manage&new=1">An event instead</a>
-			{/if}
-		</p>
+		{#if mode === 'template'}
+			<p class="quiet">
+				A template keeps the name, times, place, places to fill and order. Never who serves.
+			</p>
+		{:else if mode === 'add' && mayAddEvent}
+			<p class="quiet">
+				Not a service? <a href="/my/events?tab=manage&new=1">Add an event instead</a>
+			</p>
+		{/if}
 		{#if mode === 'add' || data.onDate.length > 1}
-			<Field
-				label={mode === 'add' ? 'Start from' : 'Which service'}
-				id="mk-from"
-				type="select"
-				bind:value={() => from, start}
-				options={mode === 'add'
-					? [
-							{ value: '', label: 'Blank' },
-							...data.templates.map((t) => ({ value: t.key, label: t.label, group: 'Templates' })),
-							...data.past.map((t) => ({ value: t.key, label: t.label, group: 'Past services' }))
-						]
-					: data.onDate.map((s) => ({ value: s.key, label: s.label }))}
-				error={err('from')}
-			/>
+			<!-- One line, label beside it: what matters here is the name, the day and the time. -->
+			<div class="from">
+				<label for="mk-from">{FROM[mode]}</label>
+				<select
+					id="mk-from"
+					class="input"
+					aria-invalid={err('from') ? 'true' : undefined}
+					aria-describedby={err('from') ? 'mk-from-err' : undefined}
+					bind:value={() => from, start}
+				>
+					{#if mode === 'add'}
+						<option value="">Blank</option>
+						{#each [['Templates', data.templates], ['Past services', data.past]] as const as [label, list] (label)}
+							{#if list.length}
+								<optgroup {label}>
+									{#each list as t (t.key)}<option value={t.key}>{t.label}</option>{/each}
+								</optgroup>
+							{/if}
+						{/each}
+					{:else}
+						{#each data.onDate as s (s.key)}<option value={s.key}>{heldWords(s)}</option>{/each}
+					{/if}
+				</select>
+				{#if err('from')}<p class="err" id="mk-from-err" role="alert">{err('from')}</p>{/if}
+			</div>
 		{/if}
 		{#if mode === 'add' && source && !source.date}
 			<div>
@@ -199,34 +286,94 @@
 				</Button>
 			</div>
 		{/if}
-		<Field
-			label={mode === 'template' ? 'Template name' : 'Name'}
-			id="mk-name"
-			maxlength={40}
-			bind:value={name}
-			error={err('name')}
-		/>
+		{#if mode !== 'copy'}{@render named()}{/if}
+
+		<!-- The day and the time on one line; the month opens under them (Apple's Calendar). -->
+		<div class="when">
+			{#if mode !== 'template'}
+				<Field label={dates.length > 1 ? 'Dates' : 'Date'} id="mk-date" error={err('dates')}>
+					{#snippet children(a)}
+						<button
+							type="button"
+							class="input day"
+							class:none={!dates.length}
+							class:bad={!!err('dates')}
+							id={a.id}
+							aria-describedby={a['aria-describedby']}
+							aria-label="{dates.length > 1 ? 'Dates' : 'Date'}: {dateWords}"
+							aria-expanded={month}
+							aria-controls="mk-month"
+							onclick={pressDate}
+						>
+							<span>{dateWords}</span>
+							<Icon name="calendar" size={18} />
+						</button>
+					{/snippet}
+				</Field>
+			{/if}
+			<div class="at">
+				<Field
+					label={times.length > 1 ? 'Service 1 starts at' : 'Starts at'}
+					id="mk-time-0"
+					type="time"
+					disabled={untimed}
+					bind:value={times[0]}
+					error={err('times')}
+				/>
+				{#if mode !== 'template' && (untimed || !times.some(Boolean))}
+					<Field type="checkbox" id="mk-untimed" label="No time yet" bind:checked={untimed} />
+				{:else if times.length === 1}
+					{@render another()}
+				{/if}
+			</div>
+		</div>
+		{#each times.slice(1) as _, n (n)}
+			{@const i = n + 1}
+			<div class="time" transition:expand>
+				<Field
+					label="Service {i + 1} starts at"
+					id="mk-time-{i}"
+					type="time"
+					bind:value={times[i]}
+				/>
+				<IconButton
+					icon="close"
+					label="Remove service {i + 1}"
+					onclick={() => (times = times.filter((_, k) => k !== i))}
+				/>
+			</div>
+		{/each}
+		{#if times.length > 1 && times.length < 4}{@render another()}{/if}
 
 		{#if mode !== 'template'}
-			<fieldset class="dates" aria-describedby="mk-dates-words">
-				<legend>Dates</legend>
-				<MonthDots
-					today={data.today}
-					{days}
-					start={date > data.today ? date : data.today}
-					picked={dates}
-					onpick={toggle}
-					min={data.today}
-					max={endOfNextYear(data.today)}
-				/>
-				<p id="mk-dates-words" class="picked" aria-live="polite">
-					{dates.length ? dates.map(dayDate).join('; ') : 'Pick one or more dates.'}
-				</p>
-				{#if err('dates')}<p class="err" role="alert">{err('dates')}</p>{/if}
-				{#each there as t (t.date + t.note)}
-					<p class="note">{t.note} is already on {dayDate(t.date)}.</p>
-				{/each}
-			</fieldset>
+			{#if month}
+				<div
+					id="mk-month"
+					class="month"
+					bind:this={monthBox}
+					transition:expand
+					onintroend={showMonth}
+				>
+					<MonthDots
+						today={data.today}
+						{days}
+						start={date > data.today ? date : data.today}
+						picked={dates}
+						onpick={toggle}
+						min={data.today}
+						max={endOfNextYear(data.today)}
+					/>
+					<p class="quiet">
+						{dates.length > 1
+							? `${dates.map(dayDate).join('; ')}.`
+							: 'Pick more than one day to add it to each.'}
+					</p>
+				</div>
+			{/if}
+			{#each there as t (t.date + t.note)}
+				<p class="note" in:rise>{t.note} is already on {dayDate(t.date)}.</p>
+			{/each}
+			{#if mode === 'copy'}{@render named()}{/if}
 			{#if dates.length === 1}
 				<div transition:expand class="stack">
 					<Field type="checkbox" id="mk-again" label="It repeats" bind:checked={repeats} />
@@ -244,34 +391,6 @@
 				</div>
 			{/if}
 		{/if}
-
-		<FieldGroup label="Start times">
-			{#each times as _, i (i)}
-				<div class="time">
-					<Field
-						label={times.length > 1 ? `Service ${i + 1}` : 'Starts at'}
-						id="mk-time-{i}"
-						type="time"
-						bind:value={times[i]}
-						error={i === 0 ? err('times') : null}
-					/>
-					{#if times.length > 1}
-						<IconButton
-							icon="close"
-							label="Remove service {i + 1}"
-							onclick={() => (times = times.filter((_, n) => n !== i))}
-						/>
-					{/if}
-				</div>
-			{/each}
-			{#if times.length < 4}
-				<div>
-					<Button variant="quiet" size="sm" icon="plus" onclick={() => (times = [...times, ''])}>
-						Another time that day
-					</Button>
-				</div>
-			{/if}
-		</FieldGroup>
 
 		<FieldGroup label="Where">
 			<Field
@@ -323,36 +442,62 @@
 			/>
 		{/if}
 
-		{#if error && !SHOWN.includes(error.field ?? '')}
-			<p class="err" role="alert">{error.message}</p>
-		{/if}
-		<div class="buttons">
-			{#if mode === 'template'}
-				<Button type="submit" busy={busy === 'template'} busyLabel="Saving">Save template</Button>
-			{:else}
+		{#if mode === 'add'}
+			<div>
 				<Button
-					type="submit"
-					busy={busy === 'add'}
-					busyLabel="Adding"
-					disabled={!dates.length || !name.trim() || (repeating && !rule)}
+					variant="quiet"
+					size="sm"
+					busy={busy === 'template'}
+					disabled={!name.trim()}
+					onclick={saveTemplate}
 				>
-					{dates.length > 1 ? `Add to ${dates.length} dates` : 'Add the service'}
+					Save this as a template
 				</Button>
-				{#if mode === 'add'}
-					<Button
-						variant="quiet"
-						busy={busy === 'template'}
-						disabled={!name.trim()}
-						onclick={saveTemplate}
-					>
-						Save as a template
-					</Button>
-				{/if}
-			{/if}
-		</div>
+			</div>
+		{/if}
 	</form>
 	{#if mode === 'add'}<DeletedServices {ondone} />{/if}
+
+	<PanelFoot note={mode === 'template' ? '' : makeWords(form)}>
+		{#if error && !FIELD[error.field ?? '']}
+			<p class="err line" role="alert">{error.message}</p>
+		{/if}
+		{#if mode === 'template'}
+			<Button type="submit" form="mk-form" full busy={busy === 'template'} busyLabel="Saving">
+				Save template
+			</Button>
+		{:else}
+			<Button
+				type="submit"
+				form="mk-form"
+				full
+				busy={busy === 'add'}
+				busyLabel="Adding"
+				disabled={repeating && !rule}
+			>
+				{dates.length > 1 ? `Add to ${dates.length} dates` : 'Add the service'}
+			</Button>
+		{/if}
+	</PanelFoot>
 {/if}
+
+{#snippet named()}
+	<Field
+		label={mode === 'template' ? 'Template name' : 'Name'}
+		id="mk-name"
+		maxlength={40}
+		bind:value={name}
+		error={err('name')}
+	/>
+{/snippet}
+
+{#snippet another()}
+	<div>
+		<Button variant="quiet" size="sm" icon="plus" onclick={() => (times = [...times, ''])}>
+			Another time<span class="visually-hidden"> that day</span>
+		</Button>
+	</div>
+{/snippet}
 
 <style>
 	form,
@@ -365,14 +510,10 @@
 		margin: 0;
 	}
 	.quiet,
-	.picked,
 	.note {
 		color: var(--ink2);
 		font-size: var(--t-sm);
 		line-height: var(--lh-snug);
-	}
-	.picked {
-		color: var(--ink);
 	}
 	.note {
 		padding: var(--s-2) var(--s-3);
@@ -385,18 +526,51 @@
 		font-size: var(--t-sm);
 		font-weight: var(--w-medium);
 	}
-	.dates {
+	.from {
 		display: grid;
-		gap: var(--s-2);
-		min-width: 0;
-		margin: 0;
-		padding: 0;
-		border: 0;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: center;
+		gap: var(--s-1) var(--s-3);
 	}
-	legend {
-		padding: 0;
+	.from label {
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
+	}
+	.from .err {
+		grid-column: 1 / -1;
+	}
+	/* Two halves while each can hold "Wed, Feb 10"; at Large text on a small phone, one under the other. */
+	.when {
+		display: grid;
+		grid-template-columns: repeat(
+			auto-fit,
+			minmax(min(9rem, 100%), 1fr)
+		); /* raw-ok: a date's room */
+		align-items: start;
+		gap: var(--s-3);
+	}
+	.at {
+		display: grid;
+		gap: var(--s-1);
+		min-width: 0;
+	}
+	.day {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2);
+		text-align: start;
+		cursor: pointer;
+	}
+	.day.none {
+		color: var(--ink2);
+	}
+	.day.bad {
+		border-color: var(--bad);
+	}
+	.month {
+		display: grid;
+		gap: var(--s-2);
 	}
 	.time {
 		display: grid;
@@ -404,9 +578,8 @@
 		align-items: end;
 		gap: var(--s-2);
 	}
-	.buttons {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
+	/* In the panel's foot: over the button, the whole width. */
+	.line {
+		flex: 1 0 100%;
 	}
 </style>

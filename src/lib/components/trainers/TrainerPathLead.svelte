@@ -13,13 +13,7 @@
 	const shots = $derived(trainer.id === 'stream' && job === 'camera');
 </script>
 
-<Card
-	tour="path-trainer"
-	title={trainer.start}
-	sem={trainer.sem}
-	pad="flush"
-	link={{ href: pathStartHref(trainer, job), label: trainer.action }}
->
+<Card tour="path-trainer" title={trainer.start} sem={trainer.sem} pad="flush">
 	<div class="intro">
 		<p>
 			The {trainer.title.toLowerCase()} trainer is the place to start. {trainer.line}
@@ -33,10 +27,11 @@
 				<ListRow
 					title={m.label}
 					meta={m.what}
+					metaLines="all"
 					href={shots && m.id === 'try' ? pathStartHref(trainer, job) : m.href}
 				/>
 			{:else}
-				<ListRow title={m.label} meta={m.what} />
+				<ListRow title={m.label} meta={m.what} metaLines="all" />
 			{/if}
 		{/each}
 	</ul>

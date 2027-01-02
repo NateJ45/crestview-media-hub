@@ -32,6 +32,8 @@
 	} from '#lib/home/my-home.js';
 	import { SvelteSet } from 'svelte/reactivity';
 	import HomeSection from './HomeSection.svelte';
+	import StartHere from './StartHere.svelte';
+	import type { HomeStart } from '#lib/home/home-cards.js';
 
 	let {
 		cards,
@@ -40,8 +42,11 @@
 		shoots = new Map(),
 		oncant,
 		onemail,
-		helpOn = ''
+		helpOn = '',
+		start = null
 	}: {
+		/** They are not trained on a job of one of these dates yet: its path, on that date's card. */
+		start?: HomeStart | null;
 		cards: AnswerCard[];
 		/** Today, for somebody who may open the help cards: that date's card has "Something's wrong?",
 		 *  as the next date's card has (NextDate), answered or not. */
@@ -182,6 +187,7 @@
 		{/each}
 	</ul>
 	{#if part && c.when}<p class="when">{c.when}</p>{/if}
+	{#if start?.date === c.date.slice(0, 10) && (!part || c.av)}<StartHere {start} />{/if}
 	<div class="btns">
 		{#if canSplit}
 			<span class="first">
