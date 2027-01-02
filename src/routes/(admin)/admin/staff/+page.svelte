@@ -31,7 +31,7 @@
 	const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 	const headline = $derived.by(() => {
-		if (!s.date) return 'The rota has no Sundays in it yet.';
+		if (!s.date) return 'The schedule has no Sundays in it yet.';
 		if (s.open === 0)
 			return `Every job has someone. ${s.confirmed} of ${total} have said they will be there.`;
 		return `${plural(s.open, 'job still needs', 'jobs still need')} someone. The leaders are on it.`;
@@ -100,7 +100,7 @@
 	];
 
 	const facts = $derived([
-		{ what: 'On the rota', n: plural(o.onRotaCount, 'person', 'people') },
+		{ what: 'On the schedule', n: plural(o.onRotaCount, 'person', 'people') },
 		{ what: 'Trained on at least one job', n: plural(o.trainedCount, 'person', 'people') },
 		{
 			what: 'Asked to try a Sunday (last 30 days)',
@@ -175,8 +175,8 @@
 	>
 		<DataTable columns={slotCols} rows={s.slots} rowKey={(x) => x.id} caption="Who is serving">
 			{#snippet empty()}
-				<EmptyState title="Nothing on the rota yet" icon="calendar">
-					The team list shows here once the rota has this Sunday in it.
+				<EmptyState title="Nothing on the schedule yet" icon="calendar">
+					The team list shows here once the schedule has this Sunday in it.
 				</EmptyState>
 			{/snippet}
 		</DataTable>

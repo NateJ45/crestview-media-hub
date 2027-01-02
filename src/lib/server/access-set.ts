@@ -80,7 +80,7 @@ export function resolveRow(
 const notOnRota = (row: AccessRow, who: string): SetOutcome | null =>
 	row.onRoster && !row.onRota
 		? bad(
-				`${who} is not on the rota just now, so they cannot join a team here. Change their status on the Roster first.`
+				`${who} is not on the schedule just now, so they cannot join a team here. Open them on People and choose Yes for "On the schedule" first.`
 			)
 		: null;
 
@@ -143,7 +143,7 @@ export async function setAccess(
 			: { ok: true, message: `${who} is now ${PLACE_SAID[value]} ${label}.` };
 	if (value === 'none' && t.floor) {
 		return bad(
-			`${who} is on ${label} because of the rota (${t.from.join(', ').toLowerCase()}), so they stay a member.`,
+			`${who} is on ${label} because of the schedule (${t.from.join(', ').toLowerCase()}), so they stay a member.`,
 			409
 		);
 	}
@@ -151,9 +151,9 @@ export async function setAccess(
 	if (team === 'av') {
 		if (value === 'lead') {
 			if (row.leaderId !== null) return done();
-			if (!row.onRoster) return bad('Only someone on the Roster can be an AV leader.');
+			if (!row.onRoster) return bad('Only someone in People can be an AV leader.');
 			const r = await addLeader(db, row.name, actor.rota);
-			if (!r.ok && r.reason !== 'exists') return bad('Choose someone on the Roster.');
+			if (!r.ok && r.reason !== 'exists') return bad('Choose someone in People.');
 			return done();
 		}
 		// Member or none: off the leaders list first.

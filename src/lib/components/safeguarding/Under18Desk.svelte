@@ -72,7 +72,7 @@
 	>
 		{#snippet cell(r, col)}
 			{#if col.key === 'turns18'}
-				{r.turns18Words}{r.onRoster ? '' : ' (not on the Roster under this name)'}
+				{r.turns18Words}{r.onRoster ? '' : ' (not in People under this name)'}
 			{:else if col.key === 'guardian'}
 				<Badge tone={r.guardianOnFile ? 'ok' : 'warn'}>
 					<Icon name={r.guardianOnFile ? 'check' : 'alert'} size={14} />

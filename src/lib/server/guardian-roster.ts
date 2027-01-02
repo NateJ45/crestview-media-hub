@@ -23,7 +23,7 @@ export async function writeGuardianColumn(
 	link: Pick<GuardianLink, 'child' | 'guardianRota' | 'guardianEmail'>
 ): Promise<RosterOutcome> {
 	const current = await currentCell(deps.db, link.child);
-	if (current) return { ok: true, message: 'The Roster already names a guardian.' };
+	if (current) return { ok: true, message: 'The hub already has a guardian for them.' };
 	const value = rosterValueOf(link);
 	const r = await send(
 		deps,
@@ -73,8 +73,8 @@ export async function addChildToRoster(
 		ok: true,
 		rota: r.rota ?? name,
 		message: onRota
-			? 'Added to the Roster and the rota.'
-			: 'Added to the Roster. Not on a rota yet, so their parent sees them greyed until a leader puts them on one.'
+			? 'Added to People and the schedule.'
+			: 'Added to People. Not on the schedule yet, so their parent sees them greyed until a leader puts them on it.'
 	};
 }
 

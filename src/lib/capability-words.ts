@@ -16,7 +16,7 @@ export const CAPABILITY_AREAS = [
 	'Academy and guides',
 	'Worship',
 	'Creative and social',
-	'Running the rota',
+	'Running the schedule',
 	'Content and pages',
 	'People and privacy',
 	'The hub itself'
@@ -53,7 +53,7 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 
 	'academy.guest': {
 		area: 'Academy and guides',
-		words: 'Open the Academy without being on the rota'
+		words: 'Open the Academy without being on the schedule'
 	},
 	'courses.creative': { area: 'Academy and guides', words: 'Take the Creative team courses' },
 	'guides.read': { area: 'Academy and guides', words: 'Read the guides' },
@@ -71,9 +71,9 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'worship.read': { area: 'Worship', words: 'Read the worship documents' },
 	'team.news': { area: 'Worship', words: "Post their own team's news" },
 	'worship.guides': { area: 'Worship', words: 'Edit the Band and booth guides' },
-	'band.read': { area: 'Worship', words: 'See the band rota' },
+	'band.read': { area: 'Worship', words: 'See the band schedule' },
 	'music.read': { area: 'Worship', words: 'Open the charts and recordings on a service' },
-	'band.manage': { area: 'Worship', words: 'Run the band rota' },
+	'band.manage': { area: 'Worship', words: 'Run the band schedule' },
 	'band.people': { area: 'Worship', words: 'Add and change band people' },
 	'band.enquiries': {
 		area: 'Worship',
@@ -118,10 +118,10 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 		area: 'Creative and social',
 		words: 'Edit the Photo and Video field cards'
 	},
-	'events.read': { area: 'Running the rota', words: "See your teams' events and take a place" },
-	'events.manage': { area: 'Running the rota', words: "Add and staff your own team's events" },
-	'events.all': { area: 'Running the rota', words: "Add and staff every team's events" },
-	'events.view.all': { area: 'Running the rota', words: "See every team's events" },
+	'events.read': { area: 'Running the schedule', words: "See your teams' events and take a place" },
+	'events.manage': { area: 'Running the schedule', words: "Add and staff your own team's events" },
+	'events.all': { area: 'Running the schedule', words: "Add and staff every team's events" },
+	'events.view.all': { area: 'Running the schedule', words: "See every team's events" },
 	'chat.read': { area: 'Sundays and the team', words: 'Read the team chat you are in' },
 	'chat.post': {
 		area: 'Sundays and the team',
@@ -170,58 +170,64 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	},
 	'clips.approve': { area: 'Creative and social', words: "Give the preacher's OK on sermon clips" },
 
-	'admin.enter': { area: 'Running the rota', words: 'Open the leaders area' },
-	'rota.read': { area: 'Running the rota', words: 'See the rota, roster, training and setup' },
-	'rota.edit': { area: 'Running the rota', words: 'Change the rota and sign off training' },
+	'admin.enter': { area: 'Running the schedule', words: 'Open the leaders area' },
+	'rota.read': { area: 'Running the schedule', words: 'See the rota, roster, training and setup' },
+	'rota.edit': { area: 'Running the schedule', words: 'Change the rota and sign off training' },
 	'mail.problems': {
-		area: 'Running the rota',
+		area: 'Running the schedule',
 		words: "See whose email address isn't reaching them, and mark it fixed"
 	},
 	'roster.edit': {
-		area: 'Running the rota',
-		words: 'Add people to the Roster and change their details'
+		area: 'Running the schedule',
+		words: 'Add people and change their details'
 	},
 	'setup.edit': {
-		area: 'Running the rota',
+		area: 'Running the schedule',
 		words: 'Change service times and the swap date'
 	},
-	'services.read': { area: 'Running the rota', words: 'See the services and places' },
-	'jobs.manage': { area: 'Running the rota', words: "Change their own team's job list" },
+	'services.read': { area: 'Running the schedule', words: 'See the services and places' },
+	'jobs.manage': { area: 'Running the schedule', words: "Change their own team's job list" },
 	'services.edit': {
-		area: 'Running the rota',
+		area: 'Running the schedule',
 		words: 'Keep places, service names and livestream, and add special services'
 	},
-	'rota.draft': { area: 'Running the rota', words: 'Use Suggestions on Many weeks' },
-	'swaps.approve': { area: 'Running the rota', words: 'Approve or turn down swaps' },
-	'live.call': { area: 'Running the rota', words: 'Run the live Sunday: start, advance, end' },
+	'rota.draft': { area: 'Running the schedule', words: 'Use Suggestions on Many weeks' },
+	'swaps.approve': { area: 'Running the schedule', words: 'Approve or turn down swaps' },
+	'live.call': { area: 'Running the schedule', words: 'Run the live Sunday: start, advance, end' },
 	'stage.send': {
-		area: 'Running the rota',
+		area: 'Running the schedule',
 		words: 'Send a short message to the stage display, and clear it'
 	},
 	'booth.status': { area: 'Sundays and the team', words: 'See whether the booth is ready' },
-	'captions.run': { area: 'Running the rota', words: 'Run live captions from the booth' },
-	'captions.switch': { area: 'Running the rota', words: 'Switch live captions on or off' },
+	'captions.run': { area: 'Running the schedule', words: 'Run live captions from the booth' },
+	'captions.switch': { area: 'Running the schedule', words: 'Switch live captions on or off' },
 	'captions.transcripts': {
-		area: 'Running the rota',
+		area: 'Running the schedule',
 		words: 'Read the caption transcripts a leader kept'
 	},
-	'recap.manage': { area: 'Running the rota', words: 'Make and publish the Sunday recap' },
-	'thanks.give': { area: 'Running the rota', words: 'Send thanks to volunteers' },
-	'meetings.edit': { area: 'Running the rota', words: 'Post team meetings and rehearsals' },
+	'recap.manage': { area: 'Running the schedule', words: 'Make and publish the Sunday recap' },
+	'thanks.give': { area: 'Running the schedule', words: 'Send thanks to volunteers' },
+	'meetings.edit': { area: 'Running the schedule', words: 'Post team meetings and rehearsals' },
 	'gear.manage': {
-		area: 'Running the rota',
+		area: 'Running the schedule',
 		words: 'Manage the equipment list, the upkeep schedule and the wishlist status'
 	},
-	'faults.manage': { area: 'Running the rota', words: 'Manage reported faults' },
-	'panic.edit': { area: 'Running the rota', words: 'Write the help cards' },
-	'songs.manage': { area: 'Running the rota', words: 'Keep the song log for CCLI reporting' },
-	'licences.manage': { area: 'Running the rota', words: 'Keep the list of licences and renewals' },
-	'staff.overview': { area: 'Running the rota', words: 'See the church overview of this Sunday' },
-	'report.read': { area: 'Running the rota', words: 'Read the report' },
-	'health.read': { area: 'Running the rota', words: 'See rota health' },
-	'stream.read': { area: 'Running the rota', words: 'See how the livestream did' },
-	'stream.edit': { area: 'Running the rota', words: 'Type in the livestream numbers' },
-	'tours.counts': { area: 'Running the rota', words: 'See how many people finished each tour' },
+	'faults.manage': { area: 'Running the schedule', words: 'Manage reported faults' },
+	'panic.edit': { area: 'Running the schedule', words: 'Write the help cards' },
+	'songs.manage': { area: 'Running the schedule', words: 'Keep the song log for CCLI reporting' },
+	'licences.manage': {
+		area: 'Running the schedule',
+		words: 'Keep the list of licences and renewals'
+	},
+	'staff.overview': {
+		area: 'Running the schedule',
+		words: 'See the church overview of this Sunday'
+	},
+	'report.read': { area: 'Running the schedule', words: 'Read the report' },
+	'health.read': { area: 'Running the schedule', words: 'See rota health' },
+	'stream.read': { area: 'Running the schedule', words: 'See how the livestream did' },
+	'stream.edit': { area: 'Running the schedule', words: 'Type in the livestream numbers' },
+	'tours.counts': { area: 'Running the schedule', words: 'See how many people finished each tour' },
 
 	'settings.edit': { area: 'Content and pages', words: 'Change Links and checks' },
 	'settings.safeguarding': {

@@ -235,7 +235,7 @@ export function changeWords(c: HkCounts): string {
 		c.sundays && n(c.sundays, 'Sunday'),
 		c.specials && n(c.specials, 'special service'),
 		c.times && n(c.times, 'special service time'),
-		c.leavers && n(c.leavers, 'leaver off the rota', 'leavers off the rota'),
+		c.leavers && n(c.leavers, 'leaver off the schedule', 'leavers off the schedule'),
 		c.training && n(c.training, 'Training row')
 	]
 		.filter(Boolean)
@@ -245,7 +245,7 @@ export function changeWords(c: HkCounts): string {
 /** The report's counts, worded; '' when there is nothing to look at. */
 export function problemWords(c: HkCounts): string {
 	return [
-		c.names && n(c.names, 'name not on the Roster', 'names not on the Roster'),
+		c.names && n(c.names, 'name not in People', 'names not in People'),
 		c.wrongJob && n(c.wrongJob, 'job to check', 'jobs to check'),
 		c.emails && n(c.emails, 'email address to check', 'email addresses to check'),
 		c.noTime && n(c.noTime, 'special service with no time', 'special services with no time'),

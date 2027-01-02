@@ -105,7 +105,7 @@ export function creativeTeam(
 		why.set(rota, list);
 	};
 	const offRoster: { name: string }[] = [];
-	for (const p of live) if (p.creativeRota) add(p.rota, 'Creative rota');
+	for (const p of live) if (p.creativeRota) add(p.rota, 'Creative schedule');
 	for (const r of roles) {
 		const p =
 			r.kind === 'rota'

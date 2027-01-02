@@ -30,8 +30,8 @@
 	let names = $state<Record<number, string>>({});
 	const now = Date.now();
 	const options = $derived([
-		{ value: '', label: 'Pick their row on the Roster' },
-		{ value: '__new', label: 'Add them to the Roster' },
+		{ value: '', label: 'Pick their name in People' },
+		{ value: '__new', label: 'Add them to People' },
 		...data.roster.map((r) => ({ value: r, label: r }))
 	]);
 	const note = (id: number) => (form && 'id' in form && form.id === id ? form.message : '');
@@ -59,7 +59,7 @@
 						>
 							<input type="hidden" name="id" value={a.id} />
 							<Field
-								label="Their row on the Roster"
+								label="Their name in People"
 								id="gl-pick-{a.id}"
 								name="child"
 								type="select"
@@ -75,11 +75,11 @@
 									maxlength={80}
 								/>
 								<Field
-									label="Put them on the rota now"
+									label="Put them on the schedule now"
 									id="gl-on-{a.id}"
 									name="onRota"
 									type="checkbox"
-									hint="Leave this off and their parent sees them greyed, Not on a rota yet, until a leader puts them on one."
+									hint="Leave this off and their parent sees them greyed, as not on the schedule yet, until a leader puts them on it."
 								/>
 							{/if}
 							<div class="btns">
@@ -106,8 +106,8 @@
 	{#if data.linked.some((l) => l.adult)}
 		<Card sem="people" title="Turned 18">
 			<p class="meta">
-				Do they have their own email now? Add it on the Roster, then end the link or keep it.
-				Nothing changes until you choose.
+				Do they have their own email now? Add it on People, then end the link or keep it. Nothing
+				changes until you choose.
 			</p>
 			<ul class="asks">
 				{#each data.linked.filter((l) => l.adult) as l (l.id)}

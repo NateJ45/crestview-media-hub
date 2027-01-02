@@ -94,7 +94,7 @@
 				<tr>
 					<th scope="row">{r.name}</th>
 					<td>{r.prev === null ? 'None' : days(r.prev)}</td>
-					<td>{r.left ? 'Left the rota' : days(r.current ?? 0)}</td>
+					<td>{r.left ? 'Off the schedule' : days(r.current ?? 0)}</td>
 					<td>{r.left ? '' : r.word}{r.note ? `. ${r.note}` : ''}</td>
 				</tr>
 			{/each}

@@ -30,7 +30,7 @@
 
 	const options = $derived([
 		...(place.floor ? [] : [{ value: 'none', label: 'Not on it' }]),
-		{ value: 'member', label: place.floor && full ? 'Member, from the rota' : 'Member' },
+		{ value: 'member', label: place.floor && full ? 'Member, from the schedule' : 'Member' },
 		...(leaderAllowed || place.place === 'lead' ? [{ value: 'lead', label: 'Leader' }] : [])
 	]);
 </script>
@@ -43,7 +43,7 @@
 	aria-label="{who} on {teamLabel}"
 	value={place.place}
 	disabled={busy}
-	title={place.floor ? `On ${teamLabel} from the rota: ${place.from.join(', ')}` : undefined}
+	title={place.floor ? `On ${teamLabel} from the schedule: ${place.from.join(', ')}` : undefined}
 	onchange={(e) => onpick((e.currentTarget as HTMLSelectElement).value as Place)}
 >
 	{#each options as o (o.value)}

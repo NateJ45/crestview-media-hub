@@ -129,7 +129,7 @@ export async function addDate(
 	now = new Date()
 ): Promise<Outcome> {
 	const person = (await listPeople(db)).find((p) => p.rota === input.person.trim());
-	if (!person) return no('Nobody on the Roster has that name.');
+	if (!person) return no('Nobody in People has that name.');
 	const training = (await listTrainings(db, by)).find((t) => t.id === input.trainingId);
 	if (!training) return no('Pick a training from the list.');
 	if (!validDay(input.doneOn)) return no('Give the date it was done.');

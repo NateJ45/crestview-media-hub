@@ -70,7 +70,7 @@ const add = async ({ request, locals, url }: Event) => {
 		return fail(r.reason === 'stale' ? 409 : 400, {
 			message:
 				r.reason === 'not-roster'
-					? 'That person is not on the Roster.'
+					? 'That person is not in People.'
 					: 'They are on the band already.'
 		});
 	return { message: 'They are on the band. Pick what they play below.' };
@@ -102,7 +102,7 @@ const invite = async ({ request, locals, url }: Event) => {
 		rosterAccepted: true
 	});
 	if (!m.ok) return fail(409, { message: STALE });
-	return { message: `${rota} is on the Roster and on the band. They can sign in with that email.` };
+	return { message: `${rota} is in People and on the band. They can sign in with that email.` };
 };
 
 // One position's level for one person, saved on the pick (guarded on the level the page saw).
