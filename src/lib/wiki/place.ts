@@ -49,7 +49,10 @@ export function placeIn(root: ParentNode | null | undefined, line = 0.4): Place 
  */
 export function keepPlace(root: () => ParentNode | null | undefined, place: Place | null) {
 	if (!place) return () => {};
-	const until = performance.now() + 3000;
+	// The writing area can be slow to arrive on a phone, so the time to settle starts once the
+	// heading is there; after twenty seconds without it, leave the page alone.
+	let until = performance.now() + 20_000;
+	let seen = false;
 	let frame = 0;
 	let settled = 0;
 	const stop = () => {
@@ -61,6 +64,10 @@ export function keepPlace(root: () => ParentNode | null | undefined, place: Plac
 		const node = root();
 		const h = node && headings(node).filter((x) => clean(x) === place.heading)[place.nth];
 		if (h) {
+			if (!seen) {
+				seen = true;
+				until = performance.now() + 3000;
+			}
 			const by = h.getBoundingClientRect().top - place.top;
 			if (Math.abs(by) > 1) {
 				scrollerOf(h).scrollBy({ top: by, behavior: 'instant' });

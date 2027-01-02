@@ -598,6 +598,7 @@
 					type="button"
 					class="tb"
 					class:wide={b.wide}
+					data-id={b.tool.id}
 					aria-pressed={pressed(b.tool.id)}
 					data-tip={tipFor(b.tool)}
 					aria-keyshortcuts={b.tool.key
@@ -713,7 +714,7 @@
 				data-tip="Steps, tips, warnings and pictures"
 				onclick={openHelp}
 			>
-				<Icon name="bulb" size={22} />
+				<Icon name="help" size={22} />
 				<span class="tw">
 					<span class="long">How to write</span><span class="short">Help</span>
 				</span>
@@ -1203,6 +1204,19 @@
 	   and gives up its word rather than drop to a row of its own. */
 	@container tools (min-width: 45rem) and (max-width: 56rem) /* raw-ok: the toolbar without Help's word */ {
 		.tb.help .short {
+			position: absolute;
+			inline-size: 1px; /* raw-ok: visually hidden, still the button's name */
+			block-size: 1px; /* raw-ok: visually hidden */
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+	}
+	/* In a reading column ("Edit this guide" on the guide) the icons everyone knows keep their
+	   tooltip and name and give up their word, so the whole toolbar is one row. Picture, Boxes and
+	   More keep theirs: those are the ones a leader looks for. */
+	@container tools (min-width: 34rem) and (max-width: 44.99rem) /* raw-ok: a reading column */ {
+		.toolbar > .tb:not([data-id='picture']) .tw {
 			position: absolute;
 			inline-size: 1px; /* raw-ok: visually hidden, still the button's name */
 			block-size: 1px; /* raw-ok: visually hidden */

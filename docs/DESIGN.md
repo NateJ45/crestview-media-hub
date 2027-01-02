@@ -4425,7 +4425,8 @@ guide"). Fixing a word takes three taps and no page change: "Edit this guide" (b
 first in the aside where that stays in view, and in the phone's Contents sheet, so it is near from
 anywhere in a long guide), change the words, Publish. The title, summary and words become the writing area where
 they stand, in the guide's own type, with the same heading at the same height on the screen
-(`src/lib/wiki/place.ts`, both ways); one docked `ActionBar` holds Cancel and Publish. Publish asks
+(`src/lib/wiki/place.ts`, both ways); the toolbar is one row there (only Picture, Boxes
+and More keep their words; the rest keep icon, tooltip and name, a container rule in `BlockEditor`); one docked `ActionBar` holds Cancel and Publish. Publish asks
 nothing: the history's note is worked out from what changed, and the toast has Undo. Leaving with
 changes asks first. While it is open the page shows nothing else to do: the help card, sources, and
 previous and next step aside. The editor is brought in by the press, never with the page (the first
