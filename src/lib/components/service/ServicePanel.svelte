@@ -3,6 +3,7 @@
 	// and pushes the page narrower, so the page stays in use beside it; below that it is the shared
 	// Sheet, as tall as it needs to be on a phone. Escape or Close shuts it and focus
 	// goes back to what opened it. One at a time, shared with the frame (`service-panel.svelte.ts`).
+	// `over`: a page with no room beside it (My Schedule) has the Sheet at every width.
 	import { onMount, tick } from 'svelte';
 	import { onNavigate } from '$app/navigation';
 	import { IconButton, Sheet } from '#lib/components/ui/index.js';
@@ -10,10 +11,11 @@
 	import { tourStore } from '#lib/tours/store.svelte.js';
 	import { servicePanel as panel } from './service-panel.svelte.js';
 
+	let { over = false }: { over?: boolean } = $props();
 	let wide = $state(false);
 	onMount(() => {
 		const mq = matchMedia('(min-width: 1280px)');
-		const sync = () => (wide = mq.matches);
+		const sync = () => (wide = mq.matches && !over);
 		sync();
 		mq.addEventListener('change', sync);
 		return () => {

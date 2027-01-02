@@ -22,7 +22,7 @@
 		min-height: var(--tap);
 		margin-top: var(--s-3);
 		padding: var(--s-2) var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: color-mix(in srgb, var(--ink) 8%, transparent);
 		color: var(--ink);
 		font-size: var(--t-base);

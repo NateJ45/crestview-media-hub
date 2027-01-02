@@ -11,7 +11,7 @@
 	import { safeHref } from '#lib/blocks/inline.js';
 	import type { Field } from '#lib/blocks/registry.js';
 	import { ADDRESS_HELP, choiceWords, emptyItem, INLINE_BLOCKS, moved } from '#lib/blocks/edit.js';
-	import { BlockEditor } from '#lib/editor/index.js';
+	import { Skeleton, Streamed } from '#lib/components/ui/index.js';
 	import type { PhotoChoice, VideoChoice } from './+page.server.js';
 
 	type Obj = Record<string, unknown>;
@@ -57,6 +57,18 @@
 	function linkOn(name: string, on: boolean) {
 		obj[name] = on ? { label: '', href: '' } : null;
 	}
+
+	// The editor for formatted words brings the hub's whole Markdown reader with it, and most sections
+	// have none: it is sent for with the first section that does, and its box keeps its place meanwhile
+	// (docs/PERFORMANCE.md "What a page sends, and a slow phone"). The page fetches it ahead of need.
+	const editor = () => {
+		const code = import('#lib/editor/BlockEditor.svelte');
+		// If it does not come, the box says so, with "Try again" (Streamed below).
+		code.catch(() => {});
+		return code;
+	};
+	let again = $state.raw<ReturnType<typeof editor> | null>(null);
+	const code = $derived(again ?? (fields.some((f) => f.kind === 'inline') ? editor() : null));
 </script>
 
 {#snippet rowTools(name: string, i: number, count: number, what: string)}
@@ -130,11 +142,22 @@
 				<p class="label" id="{id}-label">{f.label}</p>
 				{#if f.help}<p class="hint" id="{id}-hint">{f.help}</p>{/if}
 				<div class="rich" role="group" aria-labelledby="{id}-label">
-					<BlockEditor
-						bind:value={() => (obj[f.name] as string) ?? '', (v) => (obj[f.name] = v)}
-						blocks={INLINE_BLOCKS}
-						error={e}
-					/>
+					<Streamed
+						value={code}
+						words="The box for these words did not open. Check your connection."
+						retry={() => (again = editor())}
+					>
+						{#snippet outline()}
+							<Skeleton variant="block" height={168} label="Opening the words" />
+						{/snippet}
+						{#snippet children(m)}
+							<m.default
+								bind:value={() => (obj[f.name] as string) ?? '', (v) => (obj[f.name] = v)}
+								blocks={INLINE_BLOCKS}
+								error={e}
+							/>
+						{/snippet}
+					</Streamed>
 				</div>
 			</div>
 		{:else if f.kind === 'text' || f.kind === 'number'}
