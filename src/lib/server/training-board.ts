@@ -151,13 +151,14 @@ export async function boardMove(deps: SignOffDeps, input: BoardMoveInput): Promi
 	if (!isTrainingJob(job))
 		return { ok: false, status: 400, message: 'That job is not one we train for.' };
 	const row = input.training.find((t) => t.name === input.name);
-	if (!row) return { ok: false, status: 404, message: 'That person is not on the Training tab.' };
+	if (!row)
+		return { ok: false, status: 404, message: 'There is no training record for that person yet.' };
 	const person = input.people.find((p) => trainingRow(input.training, p)?.name === row.name);
 	if (!person)
 		return {
 			ok: false,
 			status: 409,
-			message: 'Nobody on the Roster matches that Training row, so change it on the table.'
+			message: 'Nobody in People has that name, so change it under Levels.'
 		};
 	const check = checkBoardMove(row[job as TrainingJob] ?? '', input.to);
 	if (!check.ok) return { ok: false, status: 400, message: check.message };

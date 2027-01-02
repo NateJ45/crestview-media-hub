@@ -30,7 +30,7 @@
 				{name}
 			</a>{:else}<span class="adm-rowname">{name}</span>{/if}
 	</div>
-	{#if on?.ready}<div><Badge tone="warn" dot>Ready for you</Badge></div>{/if}
+	{#if on?.ready}<div><Badge tone="warn" dot>Waiting for you</Badge></div>{/if}
 	{#if on?.done}
 		<SegMeter
 			value={on.done}
