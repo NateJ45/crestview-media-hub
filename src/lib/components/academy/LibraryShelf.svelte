@@ -10,7 +10,13 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { Badge, Card, ListRow } from '#lib/components/ui/index.js';
 	import { TRAINING_INFO } from '#lib/admin-info.js';
-	import { kindWord, libraryHref, type LibraryItem, type Shelf } from '#lib/academy-library.js';
+	import {
+		KIND_SEM,
+		kindWord,
+		libraryHref,
+		type LibraryItem,
+		type Shelf
+	} from '#lib/academy-library.js';
 	import type { CourseProgress } from '#lib/courses.js';
 
 	type Tone = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
@@ -118,8 +124,8 @@
 					<ListRow
 						title={i.title}
 						meta={rowMeta(i)}
-						metaLines={2}
-						sem={i.kind === 'practice' ? 'practice' : 'guides'}
+						metaLines="all"
+						sem={KIND_SEM[i.kind]}
 						href={i.href}
 						size="dense"
 						trailing={i.state ? state : undefined}
