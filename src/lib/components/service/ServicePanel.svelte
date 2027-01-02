@@ -44,7 +44,11 @@
 	$effect(() => {
 		const now = panel.open ? (wide ? 'beside' : 'sheet') : '';
 		void panel.turn;
-		if (now === 'beside') tick().then(() => aside?.focus({ preventScroll: true }));
+		if (now === 'beside')
+			tick().then(() => {
+				aside?.focus({ preventScroll: true });
+				makeRoom();
+			});
 		// Closed by its own button or Escape: back to the opener, unless another panel took over. The
 		// Sheet gives focus back by itself, except where the save inside it took the opener away.
 		else if (!now && was && framePanels.open === null) {
@@ -53,6 +57,15 @@
 		}
 		was = now;
 	});
+
+	/** In a short window a tall page heading leaves the panel a few lines: the page glides up under it. */
+	function makeRoom() {
+		if (!aside) return;
+		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+		if (innerHeight - aside.getBoundingClientRect().top >= 28 * rem) return;
+		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		aside.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+	}
 
 	// Until the page scrolls, its own heading is above the panel. The room left under that is
 	// measured, so the panel always ends inside the window with its foot in sight.
@@ -129,10 +142,7 @@
 		top: calc(var(--rail-h) + var(--gutter));
 		display: flex;
 		flex-direction: column;
-		max-height: min(
-			var(--room, 100dvh) - var(--gutter),
-			100dvh - var(--rail-h) - 2 * var(--frame) - 2 * var(--gutter) - var(--s-6)
-		);
+		max-height: calc(var(--room, 100dvh - var(--rail-h) - var(--gutter)) - var(--gutter));
 		min-width: 0;
 		border: 1px solid var(--ln);
 		border-radius: var(--r-md);

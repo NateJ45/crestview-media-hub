@@ -7,6 +7,7 @@
 	// (`PanelFoot`), and no service is saved without a time unless "No time yet" is ticked.
 	import { byServiceTime } from '#lib/service-sort.js';
 	import { onMount, tick } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import { activePlaces, catalog, needOn, serviceIdOf } from '#lib/catalog.js';
@@ -23,6 +24,7 @@
 	import { expand, rise } from '#lib/motion.js';
 	import { endOfNextYear } from '#lib/rota-housekeeping.js';
 	import type { MakeData, MakeSource } from '#lib/service-make.js';
+	import { clockWords } from '#lib/service-change.js';
 	import { makeNeeds, makeWords } from '#lib/service-make-form.js';
 	import { dayDate } from '#lib/team.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -48,6 +50,8 @@
 
 	/** Leaders who may add events get a way across: an event is not a Sunday service (step 11). */
 	const mayAddEvent = $derived(can(page.data.myRoles ?? [], 'events.manage'));
+	/** Said before the list of services to start from; short, so the one picked is never cut. */
+	const FROM = { add: 'Start from', copy: 'Copy', template: 'From' };
 	/** Where each field's problem shows, and where the keyboard goes for it. */
 	const FIELD: Record<string, string> = {
 		from: 'mk-from',
@@ -101,6 +105,9 @@
 	/** Special services already on the picked dates. */
 	const there = $derived((data?.there ?? []).filter((t) => dates.includes(t.date)));
 
+	/** "Contemporary, 9:00 am": the panel's own heading says the date. */
+	const heldWords = (s: MakeSource) =>
+		s.times[0] ? `${s.name}, ${clockWords(s.times[0])}` : s.name;
 	const usualCounts = (t: string) =>
 		Object.fromEntries(
 			catalog().jobs.map((j) => [j.key, needOn(catalog(), t, j.key, data?.today ?? '')])
@@ -126,11 +133,13 @@
 		if (!d) return void (problem = 'That did not load. Check your connection.');
 		data = d;
 		start(mode === 'add' ? '' : (d.onDate[0]?.key ?? ''));
-		// With a mouse and keys the name is ready to type; a touch screen keeps its keyboard down.
+		// With a mouse and keys the name is ready to type, or for a copy the day, which is all it needs;
+		// a touch screen keeps its keyboard down.
 		await tick();
 		const at = document.activeElement;
-		if (mode === 'add' && matchMedia('(pointer: fine)').matches)
-			if (at === document.body || at?.closest('aside, dialog')) goTo('name');
+		if (mode !== 'template' && matchMedia('(pointer: fine)').matches)
+			if (at === document.body || at?.closest('aside, dialog'))
+				goTo(mode === 'copy' ? 'dates' : 'name');
 	}
 	onMount(load);
 
@@ -187,7 +196,12 @@
 			return wrong(error.field);
 		}
 		const ids = r.data.ids as string[] | undefined;
-		if (ids?.length) saidWithUndo(r, 'addUndo', { ids: ids.join(',') });
+		const to = `/my/schedule/${dates[0]}`;
+		const open =
+			ids?.length === 1 && page.url.pathname !== to
+				? { label: 'Open it', onclick: () => void goto(to) }
+				: undefined;
+		if (ids?.length) saidWithUndo(r, 'addUndo', { ids: ids.join(',') }, open);
 		else toast.show({ message: r.message, tone: 'ok' });
 		ondone();
 	}
@@ -241,7 +255,7 @@
 		{#if mode === 'add' || data.onDate.length > 1}
 			<!-- One line, label beside it: what matters here is the name, the day and the time. -->
 			<div class="from">
-				<label for="mk-from">{mode === 'add' ? 'Start from' : 'Which service'}</label>
+				<label for="mk-from">{FROM[mode]}</label>
 				<select
 					id="mk-from"
 					class="input"
@@ -259,7 +273,7 @@
 							{/if}
 						{/each}
 					{:else}
-						{#each data.onDate as s (s.key)}<option value={s.key}>{s.label}</option>{/each}
+						{#each data.onDate as s (s.key)}<option value={s.key}>{heldWords(s)}</option>{/each}
 					{/if}
 				</select>
 				{#if err('from')}<p class="err" id="mk-from-err" role="alert">{err('from')}</p>{/if}
@@ -272,13 +286,7 @@
 				</Button>
 			</div>
 		{/if}
-		<Field
-			label={mode === 'template' ? 'Template name' : 'Name'}
-			id="mk-name"
-			maxlength={40}
-			bind:value={name}
-			error={err('name')}
-		/>
+		{#if mode !== 'copy'}{@render named()}{/if}
 
 		<!-- The day and the time on one line; the month opens under them (Apple's Calendar). -->
 		<div class="when">
@@ -365,6 +373,7 @@
 			{#each there as t (t.date + t.note)}
 				<p class="note" in:rise>{t.note} is already on {dayDate(t.date)}.</p>
 			{/each}
+			{#if mode === 'copy'}{@render named()}{/if}
 			{#if dates.length === 1}
 				<div transition:expand class="stack">
 					<Field type="checkbox" id="mk-again" label="It repeats" bind:checked={repeats} />
@@ -471,6 +480,16 @@
 		{/if}
 	</PanelFoot>
 {/if}
+
+{#snippet named()}
+	<Field
+		label={mode === 'template' ? 'Template name' : 'Name'}
+		id="mk-name"
+		maxlength={40}
+		bind:value={name}
+		error={err('name')}
+	/>
+{/snippet}
 
 {#snippet another()}
 	<div>

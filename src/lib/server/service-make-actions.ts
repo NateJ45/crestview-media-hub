@@ -12,6 +12,7 @@ import { clockWords, type ChangePreview } from '#lib/service-change.js';
 import { itemsToCopy } from '#lib/service-order-edit.js';
 import { SPECIAL_SERVICE } from '#lib/service-order.js';
 import { byDesk } from '#lib/team-pick.js';
+import { dayDate } from '#lib/team.js';
 import { requireShared } from './guards.js';
 import { send, type RosterDeps } from './roster-setup.js';
 import { audit } from './db.js';
@@ -232,11 +233,11 @@ export function serviceMakeActions(deps: (rota: string) => RosterDeps = deskDeps
 				if (o.ok) orders++;
 			}
 			await refresh(d);
-			const n = ids.length;
+			const on = ids.length === 1 ? `on for ${dayDate(dates[0])}` : `on ${ids.length} dates`;
 			return {
 				ids,
 				message:
-					`${words.name} is on ${n} ${n === 1 ? 'service' : 'services'}. Its places are open.` +
+					`${words.name} is ${on}. Its places are open.` +
 					(orders ? ' The order is a draft, not shown yet.' : '')
 			};
 		},
