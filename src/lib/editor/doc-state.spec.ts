@@ -1,10 +1,19 @@
 // The editor bar's state model: one word per state, and what each button can do.
 import { describe, expect, it } from 'vitest';
-import { barActions, docState } from './doc-state';
+import { barActions, docState, revisionWords } from './doc-state';
 import type { DocStateKey } from './doc-state';
 
 const published = { status: 'published' as const, hasChanges: false };
 const ALL: DocStateKey[] = ['builtin', 'draft', 'unsaved', 'live', 'live-changes', 'archived'];
+
+describe('revisionWords', () => {
+	it('is the note somebody left, else the step in words, never its key', () => {
+		expect(revisionWords({ action: 'save', note: 'Shorter steps' })).toBe('Shorter steps');
+		expect(revisionWords({ action: 'create', note: '' })).toBe('Started it');
+		expect(revisionWords({ action: 'publish', note: null })).toBe('Published it');
+		expect(revisionWords({ action: 'moved' })).toBe('Changed it');
+	});
+});
 
 describe('docState', () => {
 	it('says Built-in when only the code default exists', () => {

@@ -109,3 +109,15 @@ export function barActions(
 	const preview = hasPreview ? on : off('This has no preview.');
 	return { saveDraft, publish, preview };
 }
+
+/** What happened to a document, for its history: the note somebody left, else the step in words. */
+const DONE: Record<string, string> = {
+	create: 'Started it',
+	save: 'Saved a draft',
+	publish: 'Published it',
+	restore: 'Brought an older one back',
+	archive: 'Archived it',
+	unarchive: 'Brought it back'
+};
+export const revisionWords = (r: { action: string; note?: string | null }): string =>
+	r.note || DONE[r.action] || 'Changed it';

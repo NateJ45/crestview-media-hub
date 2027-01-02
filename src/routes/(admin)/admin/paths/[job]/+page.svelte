@@ -12,7 +12,7 @@
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import { withFrom } from '#lib/back-link.js';
 	import type { LessonGuide } from '#lib/course-lessons.js';
-	import { barActions, docState } from '#lib/editor/doc-state.js';
+	import { barActions, docState, revisionWords } from '#lib/editor/doc-state.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import {
 		BlockBody,
@@ -214,7 +214,7 @@
 					<ol class="hist">
 						{#each data.revisions as r (r.id)}
 							<li>
-								<span><strong>{r.by}</strong>, {fmtAgo(r.at)}: {r.note || r.action}</span>
+								<span><strong>{r.by}</strong>, {fmtAgo(r.at)}: {revisionWords(r)}</span>
 								{#if r.action !== 'publish'}
 									<form method="POST" action="?/restore" use:enhance={submit}>
 										<input type="hidden" name="revision" value={r.id} />
