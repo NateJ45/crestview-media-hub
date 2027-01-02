@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	/** One part of a practice screen, in the words a volunteer needs. */
 	export interface WalkPart<K extends string = string> {
-		/** The same key as the part's `data-region` in the picture. */
+		/** The same key as the part's `data-region` (or a control's `data-control`) in the picture. */
 		key: K;
 		name: string;
 		what: string;
@@ -11,18 +11,23 @@
 		keys?: string;
 		/** When to leave it alone. */
 		careful?: string;
+		/** What it looks like when something is not right with it. */
+		wrong?: string;
 	}
+	/** Picks a part; `false` leaves the page where it is (arrow keys inside a list). */
+	export type WalkPick<K extends string = string> = (key: K, bringIt?: boolean) => Promise<void>;
 </script>
 
 <script lang="ts" generics="K extends string">
 	// Explore for the practice screens (DESIGN.md "Trainers", "Explore"): the picture with one part
 	// lit, that part's words with Previous and Next, and the list of every part, which is the
-	// keyboard and screen-reader path (arrow keys, Home and End). The last part ends in Try it.
+	// keyboard and screen-reader path (arrow keys, Home and End). The last part ends in the next way
+	// to use the screen (Try it). The sound desk and the panels bring a list of their own.
 	// From 1024px the words sit beside the picture. Below that they dock above the tab bar and each
 	// press brings its part into the room over them: a part and its words used to be a screen and a
 	// half apart on a phone, never both in view. Before Start the phone's picture is in full colour
 	// and the card only says what this is.
-	import { tick, type Snippet } from 'svelte';
+	import { onMount, tick, type Snippet } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { page } from '$app/state';
 	import { Button } from '#lib/components/ui/index.js';
@@ -32,21 +37,44 @@
 
 	let {
 		parts,
-		picture
+		lit = $bindable(parts[0].key),
+		noun = 'part',
+		asked = false,
+		end,
+		onshow,
+		picture,
+		list
 	}: {
 		parts: readonly WalkPart<K>[];
+		/** The part showing. */
+		lit?: K;
+		/** What one of them is called here. */
+		noun?: string;
+		/** A link named the part (`?c=`): no Start first, and a phone goes straight to it. */
+		asked?: boolean;
+		/** Where the last part leads; Try it when nothing else is said. */
+		end?: { href: string; label: string };
+		onshow?: (key: K) => void;
 		/** The practice screen: the part to light, and a way for a tap on it to pick a part. */
-		picture: Snippet<[lit: K, pick: (key: K) => void]>;
+		picture: Snippet<[lit: K, pick: WalkPick<K>]>;
+		/** A list of its own, under the picture on a wide screen, for more parts than a column holds. */
+		list?: Snippet<[lit: K, pick: WalkPick<K>]>;
 	} = $props();
 
-	let index = $state(0);
 	/** A phone waits for Start; a wide screen has the first part's words beside it from the off. */
-	let going = $state(false);
-	const seen = new SvelteSet<number>();
+	// svelte-ignore state_referenced_locally
+	let going = $state(asked);
+	const seen = new SvelteSet<K>();
 
-	const part = $derived(parts[Math.min(index, parts.length - 1)]);
+	const index = $derived(
+		Math.max(
+			0,
+			parts.findIndex((p) => p.key === lit)
+		)
+	);
+	const part = $derived(parts[index]);
 	const last = $derived(index === parts.length - 1);
-	const tryIt = $derived(modeHrefs(page.url).find((m) => m.id === 'try')!);
+	const next = $derived(end ?? modeHrefs(page.url).find((m) => m.id === 'try')!);
 
 	let frame = $state<HTMLElement>();
 	let card = $state<HTMLElement>();
@@ -54,9 +82,10 @@
 
 	async function show(i: number, bringIt = true) {
 		const held = card?.contains(document.activeElement);
-		seen.add(index);
-		index = (i + parts.length) % parts.length;
+		seen.add(part.key);
+		lit = parts[(i + parts.length) % parts.length].key;
 		going = true;
+		onshow?.(lit);
 		await tick();
 		// The button just pressed can be gone (Start, Previous at the first part, Next at the last):
 		// the keyboard goes to the main one in its place.
@@ -64,24 +93,59 @@
 			row?.querySelector<HTMLElement>(':scope > :last-child')?.focus({ preventScroll: true });
 		if (bringIt) bring();
 	}
-	const pick = (key: K) => void show(parts.findIndex((p) => p.key === key));
+	/** From here up the words sit beside the picture. */
+	const beside = () => matchMedia('(min-width: 1024px)').matches;
+	const pick: WalkPick<K> = async (key, bringIt = true) => {
+		const i = parts.findIndex((p) => p.key === key);
+		// Beside a list the words are in sight already, so a press in it never moves the page.
+		if (i >= 0) await show(i, bringIt && !beside());
+	};
+	onMount(() => {
+		if (asked) bring();
+	});
 
-	/** While the words are docked: scroll no further than it takes to see the lit part above them. */
+	/**
+	 * While the words stay in sight (docked, or beside a long list): scroll no further than it takes
+	 * to see the lit part with them.
+	 */
 	function bring() {
 		if (!card || getComputedStyle(card).position !== 'sticky') return;
-		const lit = frame?.querySelector<HTMLElement>(`[data-region="${part.key}"]`);
-		if (!lit) return;
 		// The frame already keeps its top bar and tab bar clear (scroll-padding); the card is ours.
 		const page = getComputedStyle(document.documentElement);
 		const top = parseFloat(page.scrollPaddingTop) || 0;
 		const tabs = parseFloat(page.scrollPaddingBottom) || 0;
 		const gap = 12;
-		const foot = card.offsetHeight + parseFloat(getComputedStyle(card).bottom) + gap;
-		lit.style.scrollMarginBlock = `${gap}px ${foot - tabs}px`;
-		lit.scrollIntoView({
-			block: lit.offsetHeight <= innerHeight - top - gap - foot ? 'nearest' : 'start',
-			behavior: prefersReducedMotion() ? 'auto' : 'smooth'
-		});
+		const wide = beside();
+		const foot =
+			gap + (wide ? tabs : card.offsetHeight + parseFloat(getComputedStyle(card).bottom));
+		const room = innerHeight - top - gap - foot;
+		// A part can be marked more than once, from the most there is to see to the exact spot: the
+		// first that fits the room. In 3D the whole view is the place: the model turns by itself.
+		const marks = [
+			...(frame?.querySelectorAll<HTMLElement>(
+				`[data-region="${part.key}"], [data-control="${part.key}"]`
+			) ?? [])
+		];
+		const at =
+			marks.find((m) => m.offsetHeight <= room) ??
+			marks.at(-1) ??
+			frame?.querySelector<HTMLElement>('canvas');
+		if (!at || !frame) return;
+		const r = at.getBoundingClientRect();
+		const over = r.top - top - gap;
+		const under = r.bottom - (innerHeight - foot);
+		let by = over < 0 || r.height > room ? over : Math.max(0, under);
+		// Past the picture's end the card comes to rest and its foot moves with the words: stop
+		// short of that, so Next keeps its place under the thumb.
+		if (!wide) by = Math.min(by, frame.getBoundingClientRect().bottom - (innerHeight - foot));
+		const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
+		scrollBy({ top: by, behavior });
+		// A panel wider than the screen scrolls sideways inside its own box.
+		for (let box = at.parentElement; box && box !== frame; box = box.parentElement) {
+			if (box.scrollWidth <= box.clientWidth) continue;
+			const b = box.getBoundingClientRect();
+			box.scrollBy({ left: r.left + r.width / 2 - b.left - b.width / 2, behavior });
+		}
 	}
 
 	async function listKey(e: KeyboardEvent & { currentTarget: HTMLElement }) {
@@ -95,22 +159,22 @@
 		};
 		if (!(e.key in to)) return;
 		e.preventDefault();
-		const list = e.currentTarget;
+		const row = e.currentTarget;
 		// The focus moves down the list, so the page stays with the list.
 		await show(to[e.key], false);
-		list.querySelectorAll<HTMLButtonElement>('button')[index]?.focus();
+		row.querySelectorAll<HTMLButtonElement>('button')[index]?.focus();
 	}
 </script>
 
-<div class="walk" class:waiting={!going}>
+<div class="walk" class:listed={!!list} class:waiting={!going}>
 	<div class="picture" bind:this={frame}>{@render picture(part.key, pick)}</div>
 
-	<section class="words" aria-label="One part at a time" bind:this={card}>
+	<section class="words" aria-label="One {noun} at a time" bind:this={card}>
 		<p aria-live="polite" class="visually-hidden">{going ? `${part.name}: ${part.what}` : ''}</p>
 		<div class="intro">
 			<div>
-				<h2>Look round, one part at a time</h2>
-				<p>{parts.length} parts: what each one does, and when you use it on a Sunday.</p>
+				<h2>Look round, one {noun} at a time</h2>
+				<p>{parts.length} {noun}s: what each one does, and when you use it on a Sunday.</p>
 			</div>
 			<Button iconEnd="arrow-right" onclick={() => show(0)}>Start</Button>
 		</div>
@@ -140,6 +204,12 @@
 						<dd>{part.careful}</dd>
 					</div>
 				{/if}
+				{#if part.wrong}
+					<div>
+						<dt><Icon name="help" size={16} /> When it looks wrong</dt>
+						<dd>{part.wrong}</dd>
+					</div>
+				{/if}
 			</dl>
 			<div class="step" bind:this={row}>
 				{#if index > 0}
@@ -148,7 +218,7 @@
 					</Button>
 				{/if}
 				{#if last}
-					<Button href={tryIt.href} iconEnd="arrow-right">{tryIt.label}</Button>
+					<Button href={next.href} iconEnd="arrow-right">{next.label}</Button>
 				{:else}
 					<Button iconEnd="arrow-right" onclick={() => show(index + 1)}>Next</Button>
 				{/if}
@@ -156,30 +226,34 @@
 		</div>
 	</section>
 
-	<nav class="all" aria-labelledby="walk-all">
-		<h2 id="walk-all">All {parts.length} parts</h2>
-		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-		<ol onkeydown={listKey}>
-			{#each parts as p, i (p.key)}
-				{@const done = seen.has(i) && i !== index}
-				<li>
-					<button
-						type="button"
-						aria-current={i === index ? 'true' : undefined}
-						tabindex={i === index ? 0 : -1}
-						onclick={() => show(i)}
-					>
-						<span class="n" class:done aria-hidden="true">
-							{#if done}<Icon name="check" size={14} stroke={2.4} />{:else}{i + 1}{/if}
-						</span>
-						<span>
-							{p.name}{#if done}<span class="visually-hidden">, looked at</span>{/if}
-						</span>
-					</button>
-				</li>
-			{/each}
-		</ol>
-	</nav>
+	{#if list}
+		<div class="all">{@render list(part.key, pick)}</div>
+	{:else}
+		<nav class="all" aria-labelledby="walk-all">
+			<h2 id="walk-all">All {parts.length} {noun}s</h2>
+			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+			<ol onkeydown={listKey}>
+				{#each parts as p, i (p.key)}
+					{@const done = seen.has(p.key) && i !== index}
+					<li>
+						<button
+							type="button"
+							aria-current={i === index ? 'true' : undefined}
+							tabindex={i === index ? 0 : -1}
+							onclick={() => show(i)}
+						>
+							<span class="n" class:done aria-hidden="true">
+								{#if done}<Icon name="check" size={14} stroke={2.4} />{:else}{i + 1}{/if}
+							</span>
+							<span>
+								{p.name}{#if done}<span class="visually-hidden">, looked at</span>{/if}
+							</span>
+						</button>
+					</li>
+				{/each}
+			</ol>
+		</nav>
+	{/if}
 </div>
 
 <style>
@@ -202,6 +276,28 @@
 		}
 		.picture {
 			grid-row: 1 / span 2;
+		}
+		/* A long list runs under the picture, and the words stay in sight beside both. */
+		.listed {
+			grid-template-areas: 'picture words' 'all words';
+		}
+		.listed > .picture {
+			grid-area: picture;
+		}
+		.listed > .all {
+			grid-area: all;
+			align-self: start;
+		}
+		.listed > .words {
+			grid-area: words;
+			align-self: start;
+			position: sticky;
+			top: calc(var(--rail-top) + var(--s-4));
+		}
+		/* The buttons come first here: under words that are longer for one part than the next, Next
+		   moved away from the mouse at every press. */
+		.step {
+			order: -1;
 		}
 	}
 	.words {
@@ -264,7 +360,7 @@
 	.step > :global(:only-child) {
 		grid-column: 1 / -1;
 	}
-	.all h2 {
+	nav h2 {
 		margin-bottom: var(--s-2);
 		font-size: var(--t-base);
 	}

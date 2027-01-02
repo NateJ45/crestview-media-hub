@@ -109,9 +109,10 @@
 		log = [...log, { prompt: q, picked: key }];
 		playSound('tick');
 		await tick();
-		// The answer is the next thing to read, by eye and by screen reader.
+		// The answer is the next thing to read, by eye and by screen reader: all of it with its button
+		// (on a phone only its heading used to come up over the tab bar).
 		said?.focus({ preventScroll: true });
-		said?.scrollIntoView({ block: 'nearest' });
+		said?.closest('section')?.scrollIntoView({ block: 'nearest' });
 	}
 
 	function tap(e: MouseEvent) {
@@ -135,7 +136,7 @@
 		nothing = false;
 		await tick();
 		promptEl?.focus({ preventScroll: true });
-		promptEl?.scrollIntoView({ block: 'nearest' });
+		promptEl?.closest('section')?.scrollIntoView({ block: 'nearest' });
 	}
 
 	async function finish() {

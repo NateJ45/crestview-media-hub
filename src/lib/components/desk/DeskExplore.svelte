@@ -1,13 +1,14 @@
 <script lang="ts">
 	// The sound desk trainer, Explore mode (DESIGN.md "Sound desk trainer"). One picture of the
-	// desk at a time with the current control in a ring and the rest dimmed, the four lines about
-	// it, Previous and Next, the signal line, and the list of controls, which is the keyboard and
-	// screen-reader path (arrow keys move through it). A tap on the picture picks the nearest
-	// control, with a 44px hit area however small the real one is. No pictures (or one that
-	// fails to load) shows the flat drawing instead; the words work the same.
-	import { onMount, tick } from 'svelte';
+	// desk at a time with the current control in a ring and the rest dimmed, and the signal line
+	// under it; the words, Previous and Next are the shared walk (`trainers/PartWalk`). The list of
+	// controls is the keyboard and screen-reader path (arrow keys move through it). A tap on the
+	// picture picks the nearest control, with a 44px hit area however small the real one is. No
+	// pictures (or one that fails to load) shows the flat drawing instead; the words work the same.
+	import { onMount } from 'svelte';
 	import Icon from '../Icon.svelte';
-	import { ActionBar, IconButton, Segmented } from '#lib/components/ui/index.js';
+	import { Segmented } from '#lib/components/ui/index.js';
+	import PartWalk, { type WalkPick } from '../trainers/PartWalk.svelte';
 	import { PART_LIMIT_MS, within } from '#lib/time-limit.js';
 	import DeskSketch from './DeskSketch.svelte';
 	import {
@@ -30,12 +31,19 @@
 
 	let { set, start = null }: { set: DeskSet | null; start?: string | null } = $props();
 
-	const first = Math.max(
-		0,
-		DESK_CONTROLS.findIndex((d) => d.key === start)
-	);
-	let index = $state(first);
-	const ctrl = $derived(DESK_CONTROLS[index]);
+	const parts = DESK_CONTROLS.map((d) => ({
+		key: d.key,
+		name: d.name,
+		what: d.does,
+		sunday: d.sunday,
+		careful: d.leave
+	}));
+	const byKey = (key: string | null) => DESK_CONTROLS.find((d) => d.key === key);
+	// Opens on the control a link names (`?c=`), else the first.
+	// svelte-ignore state_referenced_locally
+	const first = byKey(start) ?? DESK_CONTROLS[0];
+	let lit = $state(first.key);
+	const ctrl = $derived(byKey(lit) ?? DESK_CONTROLS[0]);
 
 	// The views this set has pictures for, in the trainer's order.
 	const views = $derived(set ? DESK_VIEWS.filter((v) => set.views.includes(v.id)) : []);
@@ -43,8 +51,7 @@
 	// something on the back opens on the back). Worked out once, the same on server and browser.
 	const opening = (): DeskViewId => {
 		if (!set) return DEFAULT_VIEW;
-		const d = DESK_CONTROLS[first];
-		const v = viewFor(d.ids, set.boxes, set.views, DEFAULT_VIEW, d.view) ?? set.views[0];
+		const v = viewFor(first.ids, set.boxes, set.views, DEFAULT_VIEW, first.view) ?? set.views[0];
 		return (v as DeskViewId) ?? DEFAULT_VIEW;
 	};
 	let view = $state<DeskViewId>(opening());
@@ -79,17 +86,24 @@
 		if (v) view = v as DeskViewId;
 	});
 
-	/** Picks a control and, when this picture cannot show it, the view that shows it best. */
-	function go(i: number) {
-		index = (i + DESK_CONTROLS.length) % DESK_CONTROLS.length;
-		const d = DESK_CONTROLS[index];
-		if (!set) return;
+	/** A control this picture cannot show turns to the view that shows it best. */
+	function shown(key: string) {
+		const stay = tapped;
+		tapped = false;
+		const d = byKey(key);
+		if (stay || !set || !d) return;
 		const v = viewFor(d.ids, set.boxes, set.views, narrow() ? d.view : view, d.view);
 		if (v) view = v as DeskViewId;
 	}
+	// A tap picks something you can already see, so the picture never turns under the finger.
+	let tapped = false;
+	function tapOn(key: string, pick: WalkPick) {
+		tapped = true;
+		void pick(key);
+	}
 
 	let frame = $state<HTMLElement>();
-	function tap(e: MouseEvent) {
+	function tap(e: MouseEvent, pick: WalkPick) {
 		if (!frame) return;
 		const r = frame.getBoundingClientRect();
 		const key = pickAt(
@@ -99,13 +113,12 @@
 			44 / r.width,
 			44 / r.height
 		);
-		const i = DESK_CONTROLS.findIndex((d) => d.key === key);
-		if (i >= 0) index = i;
+		if (key) tapOn(key, pick);
 	}
 
 	// The list is folded by area: the group holding the picked control is always open, so a tap on
 	// the picture, Previous and Next all show where the control sits. People can fold any other.
-	let openAreas = $state(new Set<string>([DESK_CONTROLS[first].area]));
+	let openAreas = $state(new Set<string>([first.area]));
 	$effect(() => {
 		const area = ctrl.area;
 		if (!openAreas.has(area)) openAreas = new Set([...openAreas, area]);
@@ -120,10 +133,11 @@
 	const inArea = (id: string) => DESK_CONTROLS.filter((d) => d.area === id);
 
 	// The list: arrow keys, Home and End move through the controls and pick as they go.
-	let list = $state<HTMLElement>();
-	async function keys(e: KeyboardEvent) {
+	let rows = $state<HTMLElement>();
+	async function keys(e: KeyboardEvent, pick: WalkPick) {
 		// Only from a control button: on a group's summary the keys keep their own meaning.
 		if (!(e.target as HTMLElement).closest('button[data-key]')) return;
+		const index = DESK_CONTROLS.indexOf(ctrl);
 		const moves: Record<string, number> = {
 			ArrowDown: index + 1,
 			ArrowRight: index + 1,
@@ -135,21 +149,11 @@
 		const to = moves[e.key];
 		if (to === undefined) return;
 		e.preventDefault();
-		go(to);
-		await tick();
-		const btn = list?.querySelector<HTMLElement>(`[data-key="${DESK_CONTROLS[index].key}"]`);
-		btn?.focus();
+		// The focus moves down the list, so the page stays with the list.
+		const n = DESK_CONTROLS.length;
+		await pick(DESK_CONTROLS[(to + n) % n].key, false);
+		rows?.querySelector<HTMLElement>(`[data-key="${lit}"]`)?.focus();
 	}
-	// Keep the picked control in sight inside the list's own scroll box (wide screens); the
-	// page itself never moves, so opening the page or pressing Next never jumps.
-	$effect(() => {
-		const btn = list?.querySelector<HTMLElement>(`[data-key="${ctrl.key}"]`);
-		if (!list || !btn || list.scrollHeight <= list.clientHeight + 1) return;
-		const top = btn.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
-		if (top < list.scrollTop) list.scrollTop = top;
-		else if (top + btn.offsetHeight > list.scrollTop + list.clientHeight)
-			list.scrollTop = top + btn.offsetHeight - list.clientHeight;
-	});
 
 	// Rotate in 3D (DESIGN.md "Desk trainer, 3D view"): Desk3D and three.js load only on the press.
 	// A device or download that cannot show it hands back a sentence and the pictures stay.
@@ -173,286 +177,257 @@
 </script>
 
 <div class="explore">
-	<section class="stage" aria-label="The desk">
-		{#if pictures && set}
-			<!-- One toolbar row (polish 2026-12-05): the view switch, then Rotate in 3D at its end.
-			     On a phone the views scroll sideways inside their row instead of wrapping. -->
-			<div class="mode3d">
-				<div class="bar">
-					{#if !in3d && views.length > 1}
-						<div class="views">
-							<Segmented
-								name="desk-view"
-								legend="Which view of the desk"
-								options={views.map((v) => ({ value: v.id, label: v.label }))}
-								bind:value={view}
-							/>
+	<PartWalk {parts} bind:lit noun="control" asked={!!start && first.key === start} onshow={shown}>
+		{#snippet picture(_lit, pick)}
+			<section class="stage" aria-label="The desk">
+				{#if pictures && set}
+					<!-- One toolbar row (polish 2026-12-05): the view switch, then Rotate in 3D at its end.
+					     On a phone the views scroll sideways inside their row instead of wrapping. -->
+					<div class="mode3d">
+						<div class="bar">
+							{#if !in3d && views.length > 1}
+								<div class="views">
+									<Segmented
+										name="desk-view"
+										legend="Which view of the desk"
+										options={views.map((v) => ({ value: v.id, label: v.label }))}
+										bind:value={view}
+									/>
+								</div>
+							{/if}
+							<button
+								type="button"
+								class="rotate"
+								aria-pressed={in3d}
+								onclick={() => {
+									in3d = !in3d;
+									why3d = null;
+								}}
+							>
+								<Icon name={in3d ? 'image' : 'sync'} size={16} />{in3d
+									? 'Back to pictures'
+									: 'Rotate in 3D'}
+							</button>
 						</div>
-					{/if}
-					<button
-						type="button"
-						class="rotate"
-						aria-pressed={in3d}
-						onclick={() => {
-							in3d = !in3d;
-							why3d = null;
-						}}
-					>
-						<Icon name={in3d ? 'image' : 'sync'} size={16} />{in3d
-							? 'Back to pictures'
-							: 'Rotate in 3D'}
-					</button>
-				</div>
-				{#if why3d}
-					<p class="why3d" role="status"><Icon name="info" size={16} />{why3d}</p>
-				{/if}
-			</div>
-		{/if}
-
-		{#if in3d && set}
-			{#await within(import('./Desk3D.svelte'), PART_LIMIT_MS)}
-				<p class="wait3d" role="status">Loading the 3D desk</p>
-			{:then { default: Desk3D }}
-				<Desk3D
-					version={set.version}
-					ids={ctrl.ids}
-					name={ctrl.name}
-					best={ctrl.view}
-					{views}
-					{owner}
-					onpick={(key) => {
-						const i = DESK_CONTROLS.findIndex((d) => d.key === key);
-						if (i >= 0) index = i;
-					}}
-					onfallback={(sentence) => {
-						in3d = false;
-						why3d = sentence;
-					}}
-				/>
-			{:catch}
-				<p class="why3d" role="status">
-					<Icon name="info" size={16} />The 3D view did not load. Press "Back to pictures".
-				</p>
-			{/await}
-		{/if}
-
-		{#if in3d && set}
-			<!-- The 3D view above stands in for the picture. -->
-		{:else if pictures && set}
-			<figure class="pic">
-				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-				<!-- The list of controls is the keyboard path; a tap here is a shortcut for pointers. -->
-				<div class="frame" bind:this={frame} onclick={tap}>
-					{#key `${view}-${booth}`}
-						{#if booth}
-							<img
-								src={deskImageUrl(set.version, view, 'booth')}
-								alt="{viewInfo.alt} The room is dim and the desk's own lights are on, as on a Sunday."
-								width="1600"
-								height="1067"
-								decoding="async"
-								onerror={() => (broken = { ...broken, [`${view}-booth`]: true })}
-							/>
-						{:else}
-							<!-- The studio picture for the dark theme; its light-backdrop twin for the light
-							     theme (same camera, same boxes). Only one is displayed, by the shared switch. -->
-							<img
-								class="studio"
-								class:paired={hasLight}
-								src={deskImageUrl(set.version, view)}
-								alt={viewInfo.alt}
-								width="1600"
-								height="1067"
-								decoding="async"
-								onerror={() => (broken = { ...broken, [view]: true })}
-							/>
-							{#if hasLight}
-								<img
-									class="lightpic"
-									src={deskImageUrl(set.version, view, 'light')}
-									alt={viewInfo.alt}
-									width="1600"
-									height="1067"
-									decoding="async"
-									onerror={() => (broken = { ...broken, [`${view}-light`]: true })}
-								/>
-							{/if}
+						{#if why3d}
+							<p class="why3d" role="status"><Icon name="info" size={16} />{why3d}</p>
 						{/if}
-					{/key}
-					{#each spots as s (s.key)}
-						{#if s.key !== ctrl.key}
-							<span
-								class="dot"
-								aria-hidden="true"
-								style:left="{(s.box.x + s.box.w / 2) * 100}%"
-								style:top="{(s.box.y + s.box.h / 2) * 100}%"
-							></span>
-						{/if}
-					{/each}
-					{#if ring}
-						<span
-							class="ring"
-							aria-hidden="true"
-							style:left="{ring.cx}%"
-							style:top="{ring.cy}%"
-							style:width="max(1.5rem, {ring.w}%)"
-							style:height="max(1.5rem, {ring.h}%)"
-						></span>
-						<span
-							class="tag"
-							class:below={tagBelow}
-							aria-hidden="true"
-							style:left="{tagPlace.left}%"
-							style:--tx={tagPlace.x}
-							style:top="{tagBelow ? ring.cy + ring.h / 2 : ring.cy - ring.h / 2}%"
-						>
-							{ctrl.name}
-						</span>
-					{/if}
-				</div>
-				{#if boothHere}
-					<!-- Over the picture's corner, so it never moves the page when a view lacks it. -->
-					<button
-						type="button"
-						class="booth"
-						aria-pressed={boothOn}
-						onclick={() => (boothOn = !boothOn)}
-					>
-						<Icon name="bulb" size={16} />Booth lights
-					</button>
+					</div>
 				{/if}
-				<figcaption class="visually-hidden">
-					{ring ? `${ctrl.name} is lit in this picture.` : `${ctrl.name} is not in this view.`}
-				</figcaption>
-			</figure>
-			{#if !ring}
-				{@const better = viewFor(ctrl.ids, set.boxes, set.views, ctrl.view, ctrl.view)}
-				<p class="missing">
-					<Icon name="info" size={16} />
-					<span>{ctrl.name} is not in this view.</span>
-					{#if better}
-						<button type="button" class="link" onclick={() => (view = better as DeskViewId)}>
-							Show {DESK_VIEWS.find((v) => v.id === better)?.label.toLowerCase()} view
-						</button>
+
+				<!-- The picture with its signal line: a phone with room for both keeps both in sight. -->
+				<div class="whole" data-control={in3d ? undefined : lit}>
+					{#if in3d && set}
+						{#await within(import('./Desk3D.svelte'), PART_LIMIT_MS)}
+							<p class="wait3d" role="status">Loading the 3D desk</p>
+						{:then { default: Desk3D }}
+							<Desk3D
+								version={set.version}
+								ids={ctrl.ids}
+								name={ctrl.name}
+								best={ctrl.view}
+								{views}
+								{owner}
+								onpick={(key) => tapOn(key, pick)}
+								onfallback={(sentence) => {
+									in3d = false;
+									why3d = sentence;
+								}}
+							/>
+						{:catch}
+							<p class="why3d" role="status">
+								<Icon name="info" size={16} />The 3D view did not load. Press "Back to pictures".
+							</p>
+						{/await}
 					{/if}
-				</p>
-			{/if}
-		{:else}
-			<figure class="pic sketch">
-				<div class="sketch-frame"><DeskSketch /></div>
-				<figcaption>
-					The pictures of the desk are not here yet, so this is a simple drawing of one channel
-					strip and the main fader. The words below are the same.
-				</figcaption>
-			</figure>
-		{/if}
 
-		<div class="signal">
-			<p class="signal-head">
-				<Icon name="route" size={16} />
-				{#if ctrl.step}
-					Where it sits on the signal line
-				{:else}
-					{ctrl.name} is not on the signal line: it helps you find, hear or set things.
-				{/if}
-			</p>
-			<ol aria-label="Signal line, from the microphone to the room and the stream">
-				{#each SIGNAL_STEPS as s (s.id)}
-					<li class:on={s.id === ctrl.step} aria-current={s.id === ctrl.step ? 'step' : undefined}>
-						<span class="pip" aria-hidden="true">
-							{#if s.id === ctrl.step}<Icon name="arrow-down" size={12} />{/if}
-						</span>
-						<span class="word">{s.label}</span>
-						{#if s.id === ctrl.step}<span class="visually-hidden">(this control)</span>{/if}
-					</li>
-				{/each}
-			</ol>
-		</div>
-	</section>
-
-	<section class="detail" aria-labelledby="desk-control-name">
-		<!-- The step row (polish 2026-12-05, after Brilliant's top progress and Stripe's step list):
-		     where you are, a thin bar, and Previous and Next in sight at the top of the card. On a
-		     phone the docked bar carries Previous and Next instead. -->
-		<div class="steprow">
-			<p class="count readout">{index + 1} of {DESK_CONTROLS.length}</p>
-			<span class="track" aria-hidden="true">
-				<span class="fill" style:width="{((index + 1) / DESK_CONTROLS.length) * 100}%"></span>
-			</span>
-			<span class="arrows">
-				<IconButton icon="arrow-left" label="Previous control" onclick={() => go(index - 1)} />
-				<IconButton icon="arrow-right" label="Next control" onclick={() => go(index + 1)} />
-			</span>
-		</div>
-		<h2 id="desk-control-name">{ctrl.name}</h2>
-		<p class="visually-hidden" aria-live="polite">{ctrl.name}: {ctrl.does}</p>
-		<dl>
-			<div>
-				<dt><Icon name="info" size={16} />What it does</dt>
-				<dd>{ctrl.does}</dd>
-			</div>
-			<div>
-				<dt><Icon name="calendar" size={16} />On a Sunday</dt>
-				<dd>{ctrl.sunday}</dd>
-			</div>
-			{#if ctrl.leave}
-				<div class="leave">
-					<dt><Icon name="lock" size={16} />Careful</dt>
-					<dd>{ctrl.leave}</dd>
-				</div>
-			{/if}
-		</dl>
-		<!-- Phone: Previous and Next by the thumb. From 1024px the step row above holds them. -->
-		<ActionBar
-			label="Move through the controls"
-			desktop="hide"
-			back={{ label: 'Previous', icon: 'arrow-left', onclick: () => go(index - 1) }}
-			primary={{ label: 'Next', onclick: () => go(index + 1) }}
-			note="{index + 1} of {DESK_CONTROLS.length}: {DESK_CONTROLS[
-				(index + 1) % DESK_CONTROLS.length
-			].name} is next"
-		/>
-	</section>
-
-	<section class="list" aria-labelledby="desk-list-head">
-		<h2 id="desk-list-head" class="list-head">Controls</h2>
-		<p class="hint">Arrow keys move through the list.</p>
-		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div class="groups" bind:this={list} onkeydown={keys}>
-			{#each DESK_AREAS as a (a.id)}
-				{@const here = inArea(a.id)}
-				<details
-					class="group"
-					open={openAreas.has(a.id)}
-					ontoggle={(e) => folded(a.id, e.currentTarget.open)}
-				>
-					<summary>
-						<span class="chev" aria-hidden="true"><Icon name="chevron" size={16} /></span>
-						<span class="area">{a.label}</span>
-						{#if ctrl.area === a.id}<span class="here">Picked</span>{/if}
-						<span class="n">{here.length}</span>
-					</summary>
-					<ul>
-						{#each DESK_CONTROLS as d, i (d.key)}
-							{#if d.area === a.id}
-								<li>
-									<button
-										type="button"
-										data-key={d.key}
-										aria-current={i === index ? 'true' : undefined}
-										onclick={() => go(i)}
+					{#if in3d && set}
+						<!-- The 3D view above stands in for the picture. -->
+					{:else if pictures && set}
+						<figure class="pic">
+							<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+							<!-- The list of controls is the keyboard path; a tap here is a shortcut for pointers. -->
+							<div class="frame" data-control={lit} bind:this={frame} onclick={(e) => tap(e, pick)}>
+								{#key `${view}-${booth}`}
+									{#if booth}
+										<img
+											src={deskImageUrl(set.version, view, 'booth')}
+											alt="{viewInfo.alt} The room is dim and the desk's own lights are on, as on a Sunday."
+											width="1600"
+											height="1067"
+											decoding="async"
+											onerror={() => (broken = { ...broken, [`${view}-booth`]: true })}
+										/>
+									{:else}
+										<!-- The studio picture for the dark theme; its light-backdrop twin for the light
+									     theme (same camera, same boxes). Only one is displayed, by the shared switch. -->
+										<img
+											class="studio"
+											class:paired={hasLight}
+											src={deskImageUrl(set.version, view)}
+											alt={viewInfo.alt}
+											width="1600"
+											height="1067"
+											decoding="async"
+											onerror={() => (broken = { ...broken, [view]: true })}
+										/>
+										{#if hasLight}
+											<img
+												class="lightpic"
+												src={deskImageUrl(set.version, view, 'light')}
+												alt={viewInfo.alt}
+												width="1600"
+												height="1067"
+												decoding="async"
+												onerror={() => (broken = { ...broken, [`${view}-light`]: true })}
+											/>
+										{/if}
+									{/if}
+								{/key}
+								{#each spots as s (s.key)}
+									{#if s.key !== ctrl.key}
+										<span
+											class="dot"
+											aria-hidden="true"
+											style:left="{(s.box.x + s.box.w / 2) * 100}%"
+											style:top="{(s.box.y + s.box.h / 2) * 100}%"
+										></span>
+									{/if}
+								{/each}
+								{#if ring}
+									<!-- The same place twice: the ring glides to it, and the walk scrolls to the mark
+								     under it when there is no room for the whole picture. -->
+									{#each ['mark', 'ring'] as place (place)}
+										<span
+											class={place}
+											aria-hidden="true"
+											data-control={place === 'mark' ? lit : undefined}
+											style:left="{ring.cx}%"
+											style:top="{ring.cy}%"
+											style:width="max(1.5rem, {ring.w}%)"
+											style:height="max(1.5rem, {ring.h}%)"
+										></span>
+									{/each}
+									<span
+										class="tag"
+										class:below={tagBelow}
+										aria-hidden="true"
+										style:left="{tagPlace.left}%"
+										style:--tx={tagPlace.x}
+										style:top="{tagBelow ? ring.cy + ring.h / 2 : ring.cy - ring.h / 2}%"
 									>
-										<span class="name">{d.name}</span>
-										{#if d.step}<span class="step">{stepLabel(d.step)}</span>{/if}
-									</button>
-								</li>
+										{ctrl.name}
+									</span>
+								{/if}
+							</div>
+							{#if boothHere}
+								<!-- Over the picture's corner, so it never moves the page when a view lacks it. -->
+								<button
+									type="button"
+									class="booth"
+									aria-pressed={boothOn}
+									onclick={() => (boothOn = !boothOn)}
+								>
+									<Icon name="bulb" size={16} />Booth lights
+								</button>
 							{/if}
-						{/each}
-					</ul>
-				</details>
-			{/each}
-		</div>
-	</section>
+							<figcaption class="visually-hidden">
+								{ring
+									? `${ctrl.name} is lit in this picture.`
+									: `${ctrl.name} is not in this view.`}
+							</figcaption>
+						</figure>
+						{#if !ring}
+							{@const better = viewFor(ctrl.ids, set.boxes, set.views, ctrl.view, ctrl.view)}
+							<p class="missing">
+								<Icon name="info" size={16} />
+								<span>{ctrl.name} is not in this view.</span>
+								{#if better}
+									<button type="button" class="link" onclick={() => (view = better as DeskViewId)}>
+										Show {DESK_VIEWS.find((v) => v.id === better)?.label.toLowerCase()} view
+									</button>
+								{/if}
+							</p>
+						{/if}
+					{:else}
+						<figure class="pic sketch">
+							<div class="sketch-frame" data-control={lit}><DeskSketch /></div>
+							<figcaption>
+								The pictures of the desk are not here yet, so this is a simple drawing of one
+								channel strip and the main fader. The words below are the same.
+							</figcaption>
+						</figure>
+					{/if}
+
+					<div class="signal">
+						<p class="signal-head">
+							<Icon name="route" size={16} />
+							{#if ctrl.step}
+								Where it sits on the signal line
+							{:else}
+								{ctrl.name} is not on the signal line: it helps you find, hear or set things.
+							{/if}
+						</p>
+						<ol aria-label="Signal line, from the microphone to the room and the stream">
+							{#each SIGNAL_STEPS as s (s.id)}
+								<li
+									class:on={s.id === ctrl.step}
+									aria-current={s.id === ctrl.step ? 'step' : undefined}
+								>
+									<span class="pip" aria-hidden="true">
+										{#if s.id === ctrl.step}<Icon name="arrow-down" size={12} />{/if}
+									</span>
+									<span class="word">{s.label}</span>
+									{#if s.id === ctrl.step}<span class="visually-hidden">(this control)</span>{/if}
+								</li>
+							{/each}
+						</ol>
+					</div>
+				</div>
+			</section>
+		{/snippet}
+		{#snippet list(_lit, pick)}
+			<section class="list" aria-labelledby="desk-list-head">
+				<h2 id="desk-list-head" class="list-head">Controls</h2>
+				<p class="hint">Arrow keys move through the list.</p>
+				<!-- svelte-ignore a11y_no_static_element_interactions -->
+				<div class="groups" bind:this={rows} onkeydown={(e) => keys(e, pick)}>
+					{#each DESK_AREAS as a (a.id)}
+						{@const here = inArea(a.id)}
+						<details
+							class="group"
+							open={openAreas.has(a.id)}
+							ontoggle={(e) => folded(a.id, e.currentTarget.open)}
+						>
+							<summary>
+								<span class="chev" aria-hidden="true"><Icon name="chevron" size={16} /></span>
+								<span class="area">{a.label}</span>
+								{#if ctrl.area === a.id}<span class="here">Picked</span>{/if}
+								<span class="n">{here.length}</span>
+							</summary>
+							<ul>
+								{#each DESK_CONTROLS as d (d.key)}
+									{#if d.area === a.id}
+										<li>
+											<button
+												type="button"
+												data-key={d.key}
+												aria-current={d.key === lit ? 'true' : undefined}
+												onclick={() => pick(d.key)}
+											>
+												<span class="name">{d.name}</span>
+												{#if d.step}<span class="step">{stepLabel(d.step)}</span>{/if}
+											</button>
+										</li>
+									{/if}
+								{/each}
+							</ul>
+						</details>
+					{/each}
+				</div>
+			</section>
+		{/snippet}
+	</PartWalk>
 </div>
 
 <style>
@@ -470,42 +445,22 @@
 		/* The pretend picture keeps its own palette; the hub tokens do not apply to it. */
 		--booth-bg: rgb(16 20 28 / 0.78);
 		--frame-bg: #24272c;
-		container-type: inline-size;
-		display: grid;
-		gap: var(--gutter);
-		grid-template-columns: minmax(0, 1fr);
-		grid-template-areas: 'stage' 'detail' 'list';
 	}
-	.stage {
-		container: stage / inline-size;
-		grid-area: stage;
+	.stage,
+	.whole {
 		display: grid;
 		gap: var(--s-3);
 		align-content: start;
 		min-width: 0;
 	}
-	.detail {
-		grid-area: detail;
+	.stage {
+		container: stage / inline-size;
 	}
-	.list {
-		grid-area: list;
-	}
-	@media (min-width: 1024px) {
-		.explore {
-			grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
-			/* Polish 2026-12-05: the list sits under the picture in two columns (it was a
-			   three-row scroll box beside it), and the details stay in sight beside both. */
-			grid-template-areas: 'stage detail' 'list detail';
-			grid-template-rows: auto 1fr;
-		}
-		.stage,
-		.list {
-			align-self: start;
-		}
-		.detail {
-			align-self: start;
-			position: sticky;
-			top: calc(var(--rail-top) + var(--s-4));
+	/* Before Start a phone's picture is the whole desk, nothing lit yet. */
+	@media (max-width: 1023.98px) and (scripting: enabled) {
+		:global(.walk.waiting) .ring,
+		:global(.walk.waiting) .tag {
+			display: none;
 		}
 	}
 
@@ -646,7 +601,8 @@
 	.frame {
 		position: relative;
 		aspect-ratio: 1600 / 1067;
-		overflow: hidden;
+		/* Clipped, not hidden: a hidden box can still be scrolled by the walk, and the photo with it. */
+		overflow: clip;
 		border-radius: var(--r-lg);
 		background: var(--frame-bg);
 		box-shadow: var(--elev-raised);
@@ -691,14 +647,17 @@
 			display: none;
 		}
 	}
+	.mark,
 	.ring {
 		position: absolute;
 		transform: translate(-50%, -50%);
+		pointer-events: none;
+	}
+	.ring {
 		border-radius: var(--r-sm);
 		/* The page's own focus colour with a light halo, and a soft dim over everything else. */
 		--own-shadow: 0 0 0 2px var(--white), 0 0 0 5px var(--acc), 0 0 0 100vmax var(--desk-dim);
 		box-shadow: var(--own-shadow);
-		pointer-events: none;
 	}
 	.tag {
 		position: absolute;
@@ -827,91 +786,6 @@
 	}
 	.word {
 		white-space: nowrap;
-	}
-
-	/* The details: the four lines, then Previous and Next. */
-	.detail {
-		display: grid;
-		gap: var(--s-3);
-		padding: var(--card-pad);
-		border-radius: var(--r-lg);
-		background: var(--card);
-		box-shadow: var(--elev-raised);
-	}
-	.count {
-		margin: 0;
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-	.detail h2 {
-		margin: 0;
-		font-size: var(--t-lg);
-		line-height: var(--lh-head);
-	}
-	dl {
-		display: grid;
-		gap: var(--s-3);
-		margin: 0;
-	}
-	dt {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		color: var(--ink2);
-		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
-	}
-	dd {
-		margin: var(--s-h) 0 0;
-		line-height: var(--lh-body);
-	}
-	.leave {
-		padding: var(--s-3);
-		border-radius: var(--r-sm);
-		background: var(--warnbg);
-		box-shadow: inset 3px 0 0 var(--warn);
-	}
-	.leave dt {
-		color: var(--ink);
-	}
-	/* Where you are: the count, a thin bar of the way through, Previous and Next. */
-	.steprow {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		min-width: 0;
-	}
-	.steprow .count {
-		flex: none;
-	}
-	.track {
-		flex: 1;
-		height: var(--s-1);
-		border-radius: var(--r-pill);
-		background: var(--sf2);
-		overflow: hidden;
-	}
-	.fill {
-		display: block;
-		height: 100%;
-		border-radius: inherit;
-		background: var(--acc);
-	}
-	.arrows {
-		display: flex;
-		gap: var(--s-1);
-		flex: none;
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		.fill {
-			transition: width var(--dur-swap) var(--ease-out);
-		}
-	}
-	/* Phone: the docked bar holds Previous and Next, so the card's arrows step aside. */
-	@media (max-width: 1023.98px) {
-		.arrows {
-			display: none;
-		}
 	}
 
 	/* The list: real buttons, grouped by where they are on the desk. */
