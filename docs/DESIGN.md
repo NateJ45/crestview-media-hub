@@ -3017,7 +3017,7 @@ parts shown in their place as the locked block "The hub writes this part" (`cont
 
 - **Anatomy** (`team/NewsFeed`, `NewsThumb`, `NewsPost`; reworked 2026-12-09 after Nathan found a 64px cover unreadable on a mostly empty page): the list uses the page's full width. One `ui/FilterBar` row (view pills in a `ChipRow kind="views"`, the search box, "Sort"), then ONE lead card: the newest pinned post, else (newest first only) the newest post. From 1024px the lead is the cover at 16:9 in three fifths of the width beside the facts line, the title at `--t-xl`, a five-line excerpt and "From <first name>"; below that it stacks. Then any other pinned posts under a "Pinned" heading, then the date groups, each a grid of cards (`repeat(auto-fill, minmax(17rem, 1fr))`, one `--gutter` apart, so two to four across on a desktop and one on a phone). A card is one link: the 16:9 cover or drawn panel, the facts line (day, audience chip, "New" in words), the title at `--t-md` and a three-line excerpt. Patterns: Copilot's story cards and Skillshare's project grid (big picture over a short text block), Quartz's lead story (one wide item first). Audience colour always sits beside its word (`audienceShort`, `audienceTone`: a job keeps its job colour, a service its service colour). Pinned posts and the lead are not repeated in the groups.
 - **Date groups** (`groupByDate`, church time): "This week" (from Monday), "Earlier this month", then a heading per month ("November 2026"), newest first; "Oldest first" reverses the groups and the rows. Groups glide with `listFlip`; nothing snaps.
-- **Filters live in the address** (`?view=`, `?q=`, `?sort=`), read in the page with `viewParam`, never in the load; pills are `replace` links and the search box writes with `replaceState`, so the address stays shareable and nothing goes to the server. The pill row scrolls sideways on a phone, one row, no second menu. Team pills show only for teams with a post; "For me" only for people who do not see everything.
+- **Filters live in the address** (`?view=`, `?q=`, `?sort=`), read in the page with `viewParam`, never in the load; pills are `replace` links and the search box writes with `replaceState`, so the address stays shareable and nothing goes to the server. `replaceState` is shallow (the address bar moves, `page.url` does not), so the box compares with `location.search` and reads `page` in `untrack`; a pill, Clear or Back brings the words back from the address (`src/lib/goto-options.spec.ts` fails an effect that watches the address it writes: that froze this page until 2027-01-01). The pill row scrolls sideways on a phone, one row, no second menu. Team pills show only for teams with a post; "For me" only for people who do not see everything.
 - **Empty and no-match states** are calm and plain ("Nothing matches that search", "Nothing here yet"); never red.
 - **The post page** (`/my/news/<slug>`): a reading column (`--measure-read`, `--t-read` with `--lh-read`, so Large text enlarges it), a back link ("Team news"), the audience chip, the day and "From <first name>", the body drawn by `BlockBody`, then Older and Newer links. Built only from `ui/` parts and tokens; `ui:tokens` stays at zero.
 - **Cover picture** (`NewsThumb`, one component for every size): the post page opens with a wide banner above the facts line, reserved as a box so nothing shifts (16:9 on a phone, 16:7 from 640px, `object-fit: cover`, `--r-lg`, loaded eagerly); the lead and every list card use it as their 16:9 picture (`feature`, lazy, square corners: the card clips them). The 64px square thumbnail is no longer used on `/my/news`. With no cover, or one that no longer passes the picture rule, the same box is the drawn panel in the audience's colour with the news icon (no words), so nothing is ever empty. Alt text is the library picture's own words, empty when it has none. The editor's "Cover picture" field is a thumbnail, its name, Change, Remove and "Add a new picture", with the "Nobody is in this picture" tick under it when a cover is set.
@@ -4435,6 +4435,26 @@ help?", child guides and Previous and Next below. Pictures that follow each othe
 (`layoutBlocks`, `src/lib/editor/layout.ts`). The search palette is one native `<dialog>` (full
 screen under 640px), results grouped by kind ("Fix it now" first), always reachable from a visible
 Search button.
+
+**Edit on the guide** (`/wiki/...`, 2027-01-01; `wiki/GuideWords`, docs/REFERENCE.md "Edit on the
+guide"). Fixing a word takes three taps and no page change: "Edit this guide" (by the title on a phone,
+first in the aside where that stays in view, and in the phone's Contents sheet, so it is near from
+anywhere in a long guide), change the words, Publish. The title, summary and words become the writing area where
+they stand, in the guide's own type, with the same heading at the same height on the screen
+(`src/lib/wiki/place.ts`, both ways); the toolbar is one row there (only Picture, Boxes
+and More keep their words, the rest icon, tooltip and name, and Help moves into More: a container rule in `BlockEditor`); one docked `ActionBar` holds Cancel and Publish. Publish asks
+nothing: the history's note is worked out from what changed, and the toast has Undo. Leaving with
+changes asks first. While it is open the page shows nothing else to do: the help card, sources, and
+previous and next step aside. The editor is brought in by the press, never with the page (the first
+load of a guide must not grow). Anything else about a guide (jobs, area, symptoms, drafts, history)
+stays in the full editor, and a guide with changes waiting opens there by itself. **On a lesson**
+(`/my/learn/c/<course>/<lesson>`) it is the same: "Edit this lesson" in the header, "Edit the course" as
+the quiet link beside it, and the check, the links and the docked foot step aside, so there is never a
+second action bar. When a lesson reads straight from a library guide the bar says that both change. Both pages are
+built from `EditHere` (`src/lib/wiki/edit-here.svelte.ts`) with `wiki/EditLink`, `wiki/EditArea` and
+`wiki/EditingCard`; a third place uses the same four and never its own copy. References
+(patterns only): Plain's article page, edited in its own layout; Intercom's article panel; Planning
+Center Services, where a row is changed where it stands.
 
 **Focused writing** (`/admin/wiki/<id>`, `/new`): the admin layout drops the frame, header and tab
 bar for this route. A slim sticky bar (back, title, the guide's standing as a chip, save state in

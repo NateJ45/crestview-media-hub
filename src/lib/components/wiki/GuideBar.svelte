@@ -79,6 +79,11 @@
 		contentsOpen = false;
 		wikiUi.shareOpen = true;
 	}
+	/** The words open where they stand (the guide page), at the place being read. */
+	function editHere() {
+		contentsOpen = false;
+		wikiUi.editAsked = true;
+	}
 	function print() {
 		contentsOpen = false;
 		// After the sheet has gone, or it prints over the guide.
@@ -154,14 +159,7 @@
 					<Button variant="quiet" size="sm" icon="list" href="/my/checklist">My checklist</Button>
 				{/if}
 				{#if guide.canEdit}
-					<Button
-						variant="quiet"
-						size="sm"
-						icon="edit"
-						href="/admin/wiki/{guide.page.id}?from=guide"
-					>
-						Edit
-					</Button>
+					<Button variant="quiet" size="sm" icon="edit" onclick={editHere}>Edit</Button>
 				{/if}
 			</div>
 		{/if}
