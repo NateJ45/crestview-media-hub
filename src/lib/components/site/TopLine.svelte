@@ -13,7 +13,7 @@
 	import { watchPill } from '#lib/service-status.js';
 	import { tryHref } from '#lib/content/involved.js';
 	import Logo from './Logo.svelte';
-	import { editSlugFor, FILM_PAGES, nextCorners, type Corners } from './helpers.js';
+	import { FILM_PAGES, nextCorners, type Corners } from './helpers.js';
 
 	let {
 		onDark = false,
@@ -33,9 +33,6 @@
 	const onTry = $derived(
 		page.url.pathname.startsWith('/try') || FILM_PAGES.includes(page.url.pathname)
 	);
-	// Signed-in editors (root layout `canEditPages`) get a quiet "Edit this page" on the five
-	// editable pages: beside the Watch lamp, never a second lead element.
-	const editSlug = $derived(page.data.canEditPages ? editSlugFor(page.url.pathname) : null);
 	const onSignIn = $derived(page.url.pathname.startsWith('/sign-in'));
 
 	let corners = $state<Corners>('top');
@@ -86,8 +83,8 @@
 			<Logo height={34} white={onDark} />
 		</a>
 	</div>
-	<div class="end">
-		<div class="corner extras hides" class:bare={!watch && !editSlug} inert={corners === 'hidden'}>
+	<div class="right">
+		<div class="corner extras hides" class:bare={!watch} inert={corners === 'hidden'}>
 			{#if watch}
 				<a href="/watch" class="link watch" aria-label="{watch.label}, open the live stream">
 					<StatusLamp state={watch.state} label={watch.label} />
@@ -98,11 +95,6 @@
 					<span>Try a Sunday</span><span class="end">
 						<Icon name="arrow-right" size={18} stroke={2.2} />
 					</span>
-				</a>
-			{/if}
-			{#if editSlug}
-				<a href="/admin/pages/{editSlug}?from=site" class="link edit">
-					<Icon name="edit" size={18} />Edit this page
 				</a>
 			{/if}
 		</div>
@@ -163,7 +155,9 @@
 			opacity var(--dur-2) var(--ease-out),
 			background-color var(--dur-2) var(--press);
 	}
-	.end {
+	/* Not `end`: the arrow in "Try a Sunday" is `.end` (app.css `.pub-arrow-shift`), and two parts
+	   with one transition name end the whole slide. ui:walk holds it. */
+	.right {
 		display: flex;
 		align-items: flex-start;
 		justify-content: flex-end;
@@ -173,7 +167,7 @@
 	.left {
 		view-transition-name: topline-left;
 	}
-	.end {
+	.right {
 		view-transition-name: topline-right;
 	}
 	/* Hidden on the way down; back as frosted pills on the way up. Never the sign-in. */
