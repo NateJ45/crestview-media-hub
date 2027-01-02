@@ -86,6 +86,8 @@ describe('what each kind of person is given', () => {
 			expect(d.directory).toBe(true);
 			expect('roster' in d, 'roster').toBe(false);
 			expect('creative' in d, 'creative').toBe(false);
+			// Whoever is not on the schedule is never sent to somebody who does not read that list.
+			expect(d.people.some((p: { off?: true }) => p.off)).toBe(false);
 		}
 		// Church staff and an editor have no directory and no leaders view: the old refusal.
 		for (const roles of [staff, editor]) expect(await outcome(() => open(roles))).toBe(403);
@@ -95,6 +97,7 @@ describe('what each kind of person is given', () => {
 		const d = await open(avLead);
 		expect('roster' in d).toBe(true);
 		expect('creative' in d).toBe(false);
+		expect(d.people.some((p: { off?: true }) => p.off)).toBe(true);
 		const roster = await d.roster;
 		expect(roster.people.length).toBeGreaterThan(0);
 		expect(roster.canEdit).toBe(true);
@@ -134,7 +137,11 @@ describe('what each kind of person is given', () => {
 			.bind(new Date().toISOString(), JSON.stringify(['sound']))
 			.run();
 		const asked = `${PEOPLE}&from=1`;
-		expect((await (await open(avLead, asked)).roster).prefill?.name).toBe('Sound Sam');
+		expect((await (await open(avLead, asked)).roster).prefill).toMatchObject({
+			name: 'Sound Sam',
+			jobKeys: ['sound'],
+			creative: false
+		});
 		expect((await (await open(pastor, asked)).roster).prefill).toBeNull();
 		expect((await (await open(avLead, PEOPLE)).roster).prefill).toBeNull();
 	});

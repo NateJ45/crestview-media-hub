@@ -44,7 +44,7 @@
 		<p class="next">Step {on.at} of {on.total}: {on.title}</p>
 	{/if}
 	{#if !rota}
-		<p class="adm-meta">Not on the Roster, so change this one on the table.</p>
+		<p class="adm-meta">Not on the list of people, so change this one under Levels.</p>
 	{/if}
 </div>
 

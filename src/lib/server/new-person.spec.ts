@@ -63,7 +63,7 @@ describe('"Add <name> to the Roster" from an enquiry', () => {
 			name: 'Riley New',
 			email: 'riley.new@example.org',
 			creative: true,
-			ready: true
+			jobKeys: ['sound']
 		});
 		expect(p.jobs).toMatch(/Sound/);
 		expect(enquiryTrainingJob({ job: 'cam', jobs: ['cam', 'photo'] })).toBe('camera');
@@ -74,7 +74,6 @@ describe('"Add <name> to the Roster" from an enquiry', () => {
 		const p = enquiryPrefill((await getEnquiry(db, id))!);
 		expect(p.email).toBe('');
 		expect(p.creative).toBe(false);
-		expect(p.ready).toBe(false);
 	});
 });
 

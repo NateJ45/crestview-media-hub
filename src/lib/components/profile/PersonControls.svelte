@@ -32,6 +32,7 @@
 	} from '#lib/person-edit.js';
 	import {
 		ROSTER_STATUSES,
+		STATUS_WORDS,
 		emailSlip,
 		servicesInOrder,
 		servicesLabel,
@@ -146,9 +147,9 @@
 			return;
 		}
 		leaving = false;
-		void setField('status', v, v === 'On rota' ? `${first} is on the rota.` : offWords);
+		void setField('status', v, v === 'On rota' ? `${first} is on the schedule.` : offWords);
 	}
-	const offWords = $derived(`${first} is off the rota.`);
+	const offWords = $derived(`${first} is off the schedule.`);
 	async function leave() {
 		const extra = openThem && toOpen.length ? { openJobs: 'yes' } : undefined;
 		if (await setField('status', 'Not on rota', offWords, extra)) leaving = false;
@@ -159,7 +160,7 @@
 		...edit.choices.maxPerMonth.map((v) => ({ value: v, label: v }))
 	]);
 	const getsOptions = [
-		{ value: '', label: 'While on a rota' },
+		{ value: '', label: 'While on the schedule' },
 		{ value: 'Yes', label: 'Always' },
 		{ value: 'No', label: 'Never' }
 	];
@@ -224,18 +225,13 @@
 {/each}
 
 {#if edit.roster || edit.creative !== null}
-	<QuickRows title="Rota">
-		{#snippet before()}
-			{#if edit.roster && !edit.onList}
-				<p>Put {first} on the rota to mark which jobs they can do.</p>
-			{/if}
-		{/snippet}
+	<QuickRows title="Schedule">
 		{#if edit.roster}
-			<QuickRow label="Status">
+			<QuickRow label="On the schedule">
 				<QuickPick
-					options={ROSTER_STATUSES.map((v) => ({ value: v, label: v }))}
+					options={ROSTER_STATUSES.map((v) => ({ value: v, label: STATUS_WORDS[v] }))}
 					value={leaving ? 'Not on rota' : now('status')}
-					label="{first} on the AV rota"
+					label="{first} on the AV schedule"
 					busy={busy.status}
 					onpick={setStatus}
 				/>
@@ -251,7 +247,7 @@
 								<Button type="button" busy={busy.status} busyLabel="Saving" onclick={leave}>
 									{openThem && toOpen.length
 										? `Take off and open ${toOpen.length} ${toOpen.length === 1 ? 'job' : 'jobs'}`
-										: 'Take off the rota'}
+										: 'Take off the schedule'}
 								</Button>
 								<Button type="button" variant="quiet" onclick={() => (leaving = false)}>
 									Keep on
@@ -308,18 +304,20 @@
 					type="date"
 					value={now('until')}
 					shown={now('until') ? fmtDay(now('until')) : undefined}
-					label="{first}'s last Sunday on the rota"
+					label="{first}'s last Sunday on the schedule"
 					empty="No end date"
 					clearable
 					onsave={(v) =>
 						setField(
 							'until',
 							v,
-							v ? `${first} is on the rota until ${fmtDay(v)}.` : `${first} stays on the rota.`
+							v
+								? `${first} is on the schedule until ${fmtDay(v)}.`
+								: `${first} stays on the schedule.`
 						)}
 				/>
 			</QuickRow>
-			<QuickRow label="Gets the rota email" id="{uid}-gets">
+			<QuickRow label="Gets the weekly email" id="{uid}-gets">
 				<QuickSelect
 					id="{uid}-gets"
 					options={getsOptions}
@@ -330,20 +328,20 @@
 							'getsRota',
 							v,
 							v === 'No'
-								? `${first} will not get the rota email.`
+								? `${first} will not get the weekly email.`
 								: v
-									? `${first} always gets the rota email.`
-									: `${first} gets the rota email while on a rota.`
+									? `${first} always gets the weekly email.`
+									: `${first} gets the weekly email while on the schedule.`
 						)}
 				/>
 			</QuickRow>
 		{/if}
 		{#if edit.creative !== null}
-			<QuickRow label="Creative rota">
+			<QuickRow label="On the Creative schedule">
 				<Switch
 					box
 					checked={onCreative}
-					label="Creative rota for {first}"
+					label="{first} on the Creative schedule"
 					disabled={busy.creative}
 					onchange={setCreative}
 				/>

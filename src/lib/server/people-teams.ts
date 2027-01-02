@@ -71,8 +71,7 @@ export async function peopleTeams(
 			add: managed.includes(id)
 				? pick.filter((p) => !p.onTeams.includes(id)).map(({ value, label }) => ({ value, label }))
 				: null,
-			addHref:
-				id === 'av' && can(roles, 'roster.edit') ? '/my/team/people?team=av&view=roster&add=1' : ''
+			addPerson: id === 'av' && can(roles, 'roster.edit')
 		};
 	});
 }
