@@ -226,7 +226,7 @@ describe('adding someone off the rota (Roles screen action)', () => {
 		expect(await add('Kim', PASTOR, 'admin')).toMatchObject({ ok: false, status: 400 });
 		expect(await add('sam', PASTOR)).toMatchObject({
 			ok: false,
-			message: expect.stringContaining('Someone on the Roster is called sam')
+			message: expect.stringContaining('Somebody here is called sam already.')
 		});
 		expect(await listGrants(db)).toEqual([]);
 	});

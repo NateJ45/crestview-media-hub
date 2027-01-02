@@ -112,7 +112,7 @@ export function headlines(current: DailyStats, base: DailyStats | null): Headlin
 	return [
 		make('rate', 'Jobs filled', 'Next 8 weeks', (n) => `${n}%`, ['point', 'points']),
 		make('open', 'Open slots', 'Next 8 weeks', String),
-		make('onRota', 'People on the rota', 'From the Roster', String),
+		make('onRota', 'People on the schedule', 'From People', String),
 		make('trained', 'Trained on a job', 'At least one job', String),
 		make('signedIn', 'Signed in', 'Last 30 days', String)
 	];
@@ -174,7 +174,7 @@ export function reportSentences(s: DailyStats): string[] {
 	if (s.people.onRota > 0) {
 		const t = s.people.trainedAny;
 		out.push(
-			`${cap(word(s.people.onRota))} ${plural(s.people.onRota, 'person is', 'people are')} on the rota, and ${word(t)} ${plural(t, 'person is', 'people are')} trained on at least one job.`
+			`${cap(word(s.people.onRota))} ${plural(s.people.onRota, 'person is', 'people are')} on the schedule, and ${word(t)} ${plural(t, 'person is', 'people are')} trained on at least one job.`
 		);
 	}
 	const n = s.signIns.last30;

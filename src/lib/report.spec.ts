@@ -112,7 +112,7 @@ describe('reportSentences', () => {
 		expect(reportSentences(stats('2026-11-21'))).toEqual([
 			'Nine in ten jobs over the next eight weeks have someone on them.',
 			'Five jobs still need someone.',
-			'Fourteen people are on the rota, and eleven people are trained on at least one job.',
+			'Fourteen people are on the schedule, and eleven people are trained on at least one job.',
 			'Nine people signed in to the hub in the last 30 days.'
 		]);
 	});

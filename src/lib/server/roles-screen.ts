@@ -107,7 +107,7 @@ export function rolesScreen(
 		const shown = c.charAt(0).toUpperCase() + c.slice(1);
 		if (!p) {
 			problems.push(
-				`${shown} is an AV leader, but nobody on the Roster is called that. Check their name on People matches.`
+				`${shown} is an AV leader, but nobody in People is called that. Check that the name there matches.`
 			);
 		} else if (!p.email.trim()) {
 			problems.push(
@@ -172,14 +172,14 @@ export async function addPerson(
 		}
 		return {
 			ok: true,
-			message: `That address is ${onRoster.rota}'s on the Roster, so ${onRoster.rota} is now ${ROLE_SAID[role]}.`
+			message: `That address is ${onRoster.rota}'s in People, so ${onRoster.rota} is now ${ROLE_SAID[role]}.`
 		};
 	}
 	if (people.some((p) => norm(p.rota) === name.toLowerCase())) {
 		return {
 			ok: false,
 			status: 400,
-			message: `Someone on the Roster is called ${name}. Add a surname so the two are easy to tell apart.`
+			message: `Somebody here is called ${name} already. Add a last name so the two are easy to tell apart.`
 		};
 	}
 	const r = await grantRole(db, { subject: email, kind: 'email', role, name }, by);

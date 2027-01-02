@@ -274,9 +274,9 @@ export async function markMinor(
 	const today = todayIso(now);
 	// The hub knows people by rota name; two that differ only by case cannot be told apart.
 	const same = (await listPeople(db)).filter((p) => minorKey(p.rota) === minorKey(person));
-	if (!same.length) return no('Nobody on the Roster has that name.');
+	if (!same.length) return no('Nobody in People has that name.');
 	if (same.length > 1)
-		return no('Two people on the Roster have that name. Give them different rota names first.');
+		return no('Two people have that name. Give them different names on the schedule first.');
 	if (!validTurns18(turns18, today)) return no('Pick the month they turn 18: this month or later.');
 	const rota = same[0].rota;
 	const at = now.toISOString();
@@ -633,7 +633,7 @@ export async function linkPerson(
 	now = new Date()
 ): Promise<MinorOutcome> {
 	const found = (await listPeople(db)).find((p) => minorKey(p.rota) === minorKey(person));
-	if (!found) return no('Pick someone from the Roster.');
+	if (!found) return no('Pick someone from People.');
 	const there = await db.prepare(`SELECT 1 FROM media WHERE id = ?`).bind(mediaId).first();
 	if (!there) return no('That picture is not in the library.');
 	const r = await db

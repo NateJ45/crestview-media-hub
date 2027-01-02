@@ -26,10 +26,10 @@
 			span,
 			...plan.specials.map((s) => `Add ${s.note} on ${day(s.date)}`),
 			...plan.times.map((t) => `Give the time: ${t.note} on ${day(t.date)}`),
-			...plan.leavers.map((r) => `Take ${r} off the rota: their last Sunday has passed`),
+			...plan.leavers.map((r) => `Take ${r} off the schedule: their last Sunday has passed`),
 			...plan.training.map((t) => `Add a Training row for ${t.rota}`),
 			...plan.tableProblems,
-			...plan.names.map((n) => `${day(n.date)}: "${n.name}" is not on the Roster`),
+			...plan.names.map((n) => `${day(n.date)}: "${n.name}" is not in People`),
 			...plan.wrongJob.map((w) => `${day(w.date)}, ${w.rota} on ${w.job}: ${w.why}`),
 			...plan.emails.map((r) => `${r}'s email address does not read as one`),
 			...plan.noTime.map((t) => `${t.title} on ${day(t.date)} has no time yet`)

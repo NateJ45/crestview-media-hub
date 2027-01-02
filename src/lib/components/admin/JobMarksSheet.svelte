@@ -10,7 +10,7 @@
 		open = $bindable(false),
 		job,
 		people,
-		none = 'Nobody is on the rota yet.',
+		none = 'Nobody is on the schedule yet.',
 		marks
 	}: {
 		open?: boolean;
@@ -67,7 +67,7 @@
 		<input type="hidden" name="job" value={job?.key ?? ''} />
 		<input type="hidden" name="team" value={job?.team ?? ''} />
 		{#if problem}<Notice bad>{problem}</Notice>{/if}
-		<FieldGroup label="People on the rota">
+		<FieldGroup label="People on the schedule">
 			{#each people as p, i (p)}
 				<Field
 					label={p}

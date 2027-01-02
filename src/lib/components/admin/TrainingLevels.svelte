@@ -73,7 +73,7 @@
 
 {#if training.length === 0}
 	<EmptyState art="certificate" title="No training marks yet" icon="route">
-		Everyone on the rota gets a row here when the hub tidies the rota on Monday.
+		Everyone on the schedule gets a row here when the hub tidies up on Monday.
 	</EmptyState>
 {:else}
 	<div class="dash">

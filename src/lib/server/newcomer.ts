@@ -115,7 +115,7 @@ export async function setPlan(
 ): Promise<Outcome> {
 	const people = await listPeople(db);
 	const person = people.find((p) => p.rota === input.person);
-	if (!person) return no(404, 'Nobody on the Roster has that name.');
+	if (!person) return no(404, 'Nobody in People has that name.');
 	if (!isJob(input.job)) return no(400, 'Pick the job they will be watching.');
 	const date = input.date;
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`)))
@@ -124,7 +124,7 @@ export async function setPlan(
 	if (buddy) {
 		if (buddy === person.rota) return no(400, 'Pick someone else to sit with them.');
 		const b = people.find((p) => p.rota === buddy);
-		if (!b || lower(b.status) !== 'on rota') return no(400, 'Pick a buddy who is on the rota.');
+		if (!b || lower(b.status) !== 'on rota') return no(400, 'Pick a buddy who is on the schedule.');
 	}
 	const cur = await planFor(db, person.rota);
 	if (cur && cur.date === date && cur.job === input.job && cur.buddy === buddy)

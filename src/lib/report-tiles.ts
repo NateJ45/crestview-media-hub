@@ -153,11 +153,11 @@ export function reportTiles(i: TileInput): Tile[] {
 	if (i.view === 'numbers') {
 		return [
 			{
-				label: 'People on the rota',
+				label: 'People on the schedule',
 				value: i.current.people.onRota,
 				hint:
 					snapshotChange(i.rows, today, days, i.current.people.onRota, (s) => s.people.onRota) ||
-					'From the Roster'
+					'From People'
 			},
 			{
 				label: 'Signed in',

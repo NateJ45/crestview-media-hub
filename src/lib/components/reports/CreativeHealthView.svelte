@@ -81,8 +81,8 @@
 			</tbody>
 		</Table>
 	{:else}
-		<EmptyState title="Nobody is on the Creative rota yet" icon="team" kind="first">
-			Each person on the Creative rota shows here with their Sundays.
+		<EmptyState title="Nobody is on the Creative schedule yet" icon="team" kind="first">
+			Each person on the Creative schedule shows here with their Sundays.
 			{#snippet action()}
 				{#if mayAdd}
 					<Button

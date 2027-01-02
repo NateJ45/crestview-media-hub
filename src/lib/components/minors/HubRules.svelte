@@ -27,13 +27,13 @@
 	</ul>
 	<h3>Only prompted, for a person to decide</h3>
 	<ul>
-		<li>"Check supervision" on the rota and first-Sunday pairings. Nothing is blocked.</li>
+		<li>"Check supervision" on the schedule and first-Sunday pairings. Nothing is blocked.</li>
 		<li>Social media consent: the hub posts nothing, so check before you post.</li>
 		<li>Noting who is in a picture. The hub cannot tell by itself.</li>
 		<li>A guardian's wish for copies of notices is stored. Nothing is sent.</li>
 	</ul>
 	<p class="hint">
-		The prompts only see the rota and first-Sunday plans, not who else is in the building.
+		The prompts only see the schedule and first-Sunday plans, not who else is in the building.
 	</p>
 </Card>
 

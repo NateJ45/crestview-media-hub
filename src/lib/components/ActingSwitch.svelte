@@ -42,7 +42,7 @@
 				{#if later}
 					<div class="row off" aria-disabled="true">
 						<Icon name="user" size={20} />
-						<span class="n">{c}<small>Not on a rota yet: a leader adds them</small></span>
+						<span class="n">{c}<small>Not on the schedule yet: a leader adds them</small></span>
 					</div>
 				{:else}
 					<form method="POST" action="/my/acting">

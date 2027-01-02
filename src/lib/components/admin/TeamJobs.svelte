@@ -253,7 +253,7 @@
 				</ul>
 				{#if unseenOf(team).length}
 					<p class="none">
-						Not in the lists yet: {unseenOf(team).join(', ')}. The Roster has no email for them, so
+						Not in the lists yet: {unseenOf(team).join(', ')}. The hub has no email for them, so
 						they cannot sign in to see a date. An admin can add one.
 					</p>
 				{/if}
@@ -404,7 +404,7 @@
 				<Button type="button" variant="secondary" onclick={() => (stopping = true)}>
 					Stop using this job
 				</Button>
-				<p class="quiet">It leaves the lists and the rota, and can be brought back.</p>
+				<p class="quiet">It leaves the lists and the schedule, and can be brought back.</p>
 			{:else}
 				<div class="stop" transition:expand>
 					<p>
@@ -412,8 +412,9 @@
 							From tomorrow {draft.was} leaves your team's list, its coming dates and the event pickers.
 							Past dates keep it.
 						{:else}
-							From tomorrow {draft.was} leaves every Sunday and special on the rota, the pickers, open
-							places, emails, the public pages and the Academy's paths. Past dates keep it as it was.
+							From tomorrow {draft.was} leaves every Sunday and special on the schedule, the pickers,
+							open places, emails, the public pages and the Academy's paths. Past dates keep it as it
+							was.
 						{/if}
 					</p>
 					{#if busyDates(draft.key)}
@@ -455,7 +456,7 @@
 	job={marking}
 	people={peopleOf(marking?.team ?? '')}
 	none={added.some((t) => t.team === marking?.team)
-		? 'Nobody on this team is on the Roster yet. Add people on Your team first.'
+		? 'Nobody is on this team yet. Add them on People first.'
 		: undefined}
 	marks={marks[marking?.key ?? ''] ?? {}}
 />

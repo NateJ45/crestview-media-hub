@@ -20,7 +20,7 @@
 
 <div class="phone">
 	{#if rows.length}
-		<ul class="ui-list" aria-label="Everyone on the rota">
+		<ul class="ui-list" aria-label="Everyone on the schedule">
 			{#each rows as r (r.name)}
 				<ListRow title={r.name} meta={r.meta} href={r.href}>
 					{#snippet leading()}<Avatar name={r.name} size={40} />{/snippet}

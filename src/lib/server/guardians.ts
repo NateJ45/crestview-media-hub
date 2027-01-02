@@ -317,7 +317,7 @@ export async function confirmLink(
 	by: string
 ): Promise<LinkOutcome> {
 	const name = child.trim();
-	if (!name) return { ok: false, message: "Pick the child's row on the Roster first." };
+	if (!name) return { ok: false, message: "Pick the child's name in People first." };
 	try {
 		const r = await db
 			.prepare(

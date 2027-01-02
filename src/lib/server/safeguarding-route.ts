@@ -237,8 +237,7 @@ export const childrenActions = {
 		} else {
 			const people = await listPeople(env.DB);
 			const row = people.find((p) => p.rota === child);
-			if (!row)
-				return fail(400, { form: 'ok', id, message: "Pick the child's row on the Roster." });
+			if (!row) return fail(400, { form: 'ok', id, message: "Pick the child's name in People." });
 			const w = await writeGuardianColumn(deps, rota, { ...link, child: row.rota });
 			if (!w.ok) return fail(w.status, { form: 'ok', id, message: w.message });
 		}

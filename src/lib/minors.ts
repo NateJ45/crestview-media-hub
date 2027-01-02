@@ -150,8 +150,8 @@ export function supervisionFlags(q: SupervisionInput): SupervisionFlag[] {
 				key: `booth:${s.date}:${group.label}`,
 				text:
 					there.length === 1
-						? `${q.day(s.date)}, ${group.label}: ${there[0]} is under 18 and is the only name on the rota.`
-						: `${q.day(s.date)}, ${group.label}: everyone on the rota is under 18 (${joined(there)}).`
+						? `${q.day(s.date)}, ${group.label}: ${there[0]} is under 18 and is the only name on the schedule.`
+						: `${q.day(s.date)}, ${group.label}: everyone on the schedule is under 18 (${joined(there)}).`
 			});
 		}
 	}

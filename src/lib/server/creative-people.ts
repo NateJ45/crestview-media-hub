@@ -155,11 +155,11 @@ export async function setCreativeRota(
 	const on = text(form, 'on') === 'yes';
 	const people = await listPeople(deps.db);
 	const p = people.find((x) => x.rota === name);
-	if (!p) return bad(404, 'That person is not on the Roster any more.');
+	if (!p) return bad(404, 'That person is not in People any more.');
 	const expected = p.creativeRota ? CREATIVE_ROTA_YES : '';
 	const value = on ? CREATIVE_ROTA_YES : '';
 	if (value === expected)
-		return { ok: true, message: `${name} is ${on ? 'already' : 'not'} on the Creative rota.` };
+		return { ok: true, message: `${name} is ${on ? 'already' : 'not'} on the Creative schedule.` };
 	const r = await send(
 		deps,
 		by,
@@ -172,7 +172,9 @@ export async function setCreativeRota(
 	await deps.refresh?.().catch(() => {});
 	return {
 		ok: true,
-		message: on ? `${name} is on the Creative rota now.` : `${name} is off the Creative rota now.`
+		message: on
+			? `${name} is on the Creative schedule now.`
+			: `${name} is off the Creative schedule now.`
 	};
 }
 
@@ -189,11 +191,11 @@ export async function setCreativeWishes(
 	const name = text(form, 'name');
 	const people = await listPeople(deps.db);
 	const p = people.find((x) => x.rota === name);
-	if (!p || !p.creativeRota) return bad(404, 'That person is not on the Creative rota.');
+	if (!p || !p.creativeRota) return bad(404, 'That person is not on the Creative schedule.');
 	if (p.status === 'On rota')
 		return bad(
 			403,
-			`${name} is on the AV rota too, so their services and monthly limit are changed on the AV desk.`
+			`${name} is on the AV schedule too, so their services and monthly limit are changed on the AV desk.`
 		);
 	const sent: string[] = [];
 	for (const field of ['services', 'maxPerMonth'] as const) {

@@ -199,7 +199,7 @@
 	const dayHeads = [
 		'Jobs filled',
 		'Open slots',
-		'On the rota',
+		'On the schedule',
 		'Trained',
 		'Signed in (30 days)',
 		'Confirmed',
@@ -349,16 +349,16 @@
 					link={{ href: '/my/learn/team?view=levels', label: 'Training' }}
 				>
 					<p class="reading">
-						On the rota: {thenNow(first.people.onRota, data.current.people.onRota)}. Trained on a
-						job: {thenNow(first.people.trainedAny, data.current.people.trainedAny)}. Striped means
+						On the schedule: {thenNow(first.people.onRota, data.current.people.onRota)}. Trained on
+						a job: {thenNow(first.people.trainedAny, data.current.people.trainedAny)}. Striped means
 						still learning.
 					</p>
 					<div class="pair">
 						<div class="stackcharts">
-							<h3>On the rota</h3>
+							<h3>On the schedule</h3>
 							<AreaChart
 								data={rotaPts}
-								caption="People on the rota, by day"
+								caption="People on the schedule, by day"
 								max={peopleMax}
 								format={(v) => String(v)}
 								height={110}
@@ -646,7 +646,9 @@
 		<table>
 			<thead>
 				<tr>
-					<th>Day</th><th>Jobs filled</th><th>Open slots</th><th>On the rota</th><th>Trained</th>
+					<th>Day</th><th>Jobs filled</th><th>Open slots</th><th>On the schedule</th><th>
+						Trained
+					</th>
 					<th>Signed in</th>
 				</tr>
 			</thead>
