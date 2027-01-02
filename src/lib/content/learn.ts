@@ -223,6 +223,13 @@ export function guidesFor(job: GuideJob, list: Guide[] = guides): Guide[] {
 		.sort((a, b) => rank(a) - rank(b) || (a.minutes ?? 999) - (b.minutes ?? 999));
 }
 
+/**
+ * Where a lesson that serves more than one job goes on a list grouped by job: under the first of its
+ * own jobs that has a group, so it is listed, numbered and counted once.
+ */
+export const homeJob = (g: Guide, groups: readonly GuideJob[]): GuideJob | undefined =>
+	g.jobs.find((j) => groups.includes(j));
+
 /** The one free, no-account video to start with for a job. */
 export function startHere(job: JobKey, list: Guide[] = guides): Guide | undefined {
 	return list.find((g) => g.level === 'start' && !g.account && g.jobs.includes(job));

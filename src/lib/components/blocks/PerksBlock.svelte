@@ -6,14 +6,20 @@
 	// beside it (two columns from 1024px, one under it on phones), each a title and a sentence
 	// under a hairline. No boxes round the small items and no swipe row: the page has enough
 	// carousels, and four short rows read faster than they swipe. A link under it goes to the
-	// under-18s answer. Nothing moves but the page's own scroll reveal.
+	// under-18s answer. Nothing moves but the page's own scroll reveal. With `art: 'booth'` the lead
+	// shows what its words name (2027-01-02, after Please Call Me Champ's drawing beside a ruled list
+	// and PDA's picture under its heading, both on Details): the hub's own drawings of the desk, the
+	// camera, the stream laptop and the slides, set as one group like a table in the booth.
 	import type { PerksBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import { sketchUrl, type SketchName } from '#lib/sketches.js';
 	import InlineText from './InlineText.svelte';
 
 	let { block }: { block: PerksBlock } = $props();
 	const headId = $derived(`${block.id}-h`);
 	const items = $derived(block.items.filter((i) => i.title.trim()).slice(0, 6));
+	/** Back to front. The panel is navy in both themes, so always the drawings made for the dark. */
+	const BOOTH: SketchName[] = ['slides', 'camera', 'stream', 'sound'];
 </script>
 
 <section class="perks" id={block.id} aria-labelledby={headId}>
@@ -23,9 +29,26 @@
 	</div>
 	{#if items.length}
 		<div class="grid" data-n={items.length}>
-			<div class="lead">
-				<h3>{items[0].title}</h3>
-				<p>{items[0].text}</p>
+			<div class="lead" class:drawn={block.art === 'booth'}>
+				{#if block.art === 'booth'}
+					<div class="gear" aria-hidden="true">
+						{#each BOOTH as name (name)}
+							<img
+								class={name}
+								src={sketchUrl(name, 'dark')}
+								alt=""
+								width="240"
+								height="240"
+								loading="lazy"
+								decoding="async"
+							/>
+						{/each}
+					</div>
+				{/if}
+				<div class="say">
+					<h3>{items[0].title}</h3>
+					<p>{items[0].text}</p>
+				</div>
 			</div>
 			{#if items.length > 1}
 				<ul class="rest" role="list">
@@ -88,7 +111,7 @@
 	.lead {
 		display: grid;
 		align-content: end;
-		gap: var(--s-3);
+		gap: var(--s-6);
 		min-height: 14rem;
 		padding: var(--pub-card-pad);
 		/* A card's corner while it runs the column's full width (the spacing audit keeps 16px and
@@ -96,6 +119,38 @@
 		border-radius: var(--r-lg);
 		background: var(--pub-stage);
 		min-width: 0;
+	}
+	.say {
+		display: grid;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+	/* One group, sized by its box: each drawing's place is a share of it, so nothing shifts. */
+	.gear {
+		position: relative;
+		width: 100%;
+		max-width: 18rem;
+		aspect-ratio: 400 / 232;
+	}
+	.gear img {
+		position: absolute;
+		height: auto;
+	}
+	.slides {
+		inset: -12% auto auto 49%;
+		width: 43%;
+	}
+	.camera {
+		inset: -4.5% auto auto -5%;
+		width: 48.5%;
+	}
+	.stream {
+		inset: 18% auto auto 57%;
+		width: 48.5%;
+	}
+	.sound {
+		inset: 21% auto auto 14.5%;
+		width: 56.5%;
 	}
 	.lead h3 {
 		margin: 0;
@@ -152,6 +207,16 @@
 		.rest {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
+		/* Halves, so the words keep a readable line on a small tablet. */
+		.drawn {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			align-items: end;
+		}
+		.gear {
+			order: 1;
+			justify-self: end;
+			max-width: 24rem;
+		}
 	}
 	@media (min-width: 1024px) {
 		.grid {
@@ -164,6 +229,14 @@
 		.lead {
 			min-height: 26rem;
 			border-radius: var(--r-xl);
+		}
+		.drawn {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.gear {
+			order: 0;
+			justify-self: start;
+			max-width: 30rem;
 		}
 		/* Rows share the panel's height, so the last rule sits on the panel's foot. */
 		.rest {

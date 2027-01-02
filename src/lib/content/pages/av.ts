@@ -222,6 +222,7 @@ export function avPage(): PageMeta {
 			{
 				id: 'perks',
 				type: 'perks',
+				art: 'booth',
 				title: 'What you get out of it',
 				lede: 'For teenagers, and for the parents asking whether it is worth a Sunday morning.',
 				items: [
