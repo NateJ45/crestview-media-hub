@@ -6,26 +6,46 @@
 	// can press"). Every other decision, and "Remind me later", is on the full queue, `all`
 	// (`/admin`). Streamed (`ui/Streamed`), so Home never waits on it: the heading and "See all" are
 	// there from the first paint, over as many outlined rows as the list had last time.
+	import { tick } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { Skeleton, Streamed } from '#lib/components/ui/index.js';
 	import { HOME_NEEDS, type HomeNeedRow, type HomeNeedsData } from '#lib/home/home-needs.js';
 	import { expand } from '#lib/motion.js';
-	import type HomeFill from './HomeFill.svelte';
+	import type Panel from './HomeFill.svelte';
 	import HomeSection from './HomeSection.svelte';
 
 	let { needs }: { needs: { all: string; rows?: number; list: Promise<HomeNeedsData> } } = $props();
 	const link = $derived({ href: needs.all, label: 'See all' });
 
-	let fill = $state<HomeFill>();
+	// The panel's code comes with the first row that can be filled, so nobody who leads nothing sends
+	// for it.
+	const code = () => import('./HomeFill.svelte').then((m) => m.default);
+	let Fill = $state.raw<typeof Panel>();
+	let fill = $state<Panel>();
+	$effect(() => {
+		needs.list
+			.then(async (d) => {
+				if (d.rows.some((r) => r.fill)) Fill = await code();
+			})
+			.catch(() => {});
+	});
 	/** The row just filled, hidden from the list it was pressed on until the new one lands. */
 	let gone = $state.raw<{ id: string; from: HomeNeedRow[] } | null>(null);
 	const left = (rows: HomeNeedRow[]) => rows.filter((r) => gone?.from !== rows || gone.id !== r.id);
 
-	function press(e: MouseEvent, r: HomeNeedRow) {
-		// A new tab, or a press before the panel's code is here, goes to the page that settles it.
-		if (!r.fill || !fill || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+	async function press(e: MouseEvent, r: HomeNeedRow) {
+		// A new tab is the page that settles it.
+		if (!r.fill || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
 		e.preventDefault();
 		const { slot, ...job } = r.fill;
-		fill.open({ ...job, keys: [slot], id: r.id });
+		try {
+			// A press in the first moment waits for the code, and opens the same panel.
+			Fill ??= await code();
+			await tick();
+			fill?.open({ ...job, keys: [slot], id: r.id });
+		} catch {
+			void goto(r.href);
+		}
 	}
 </script>
 
@@ -55,16 +75,12 @@
 		{#snippet children(got)}
 			{@const rows = left(got.rows)}
 			{@const total = got.total - (got.rows.length - rows.length)}
-			{#if got.rows.some((r) => r.fill)}
-				{#await import('./HomeFill.svelte') then { default: Fill }}
-					<Fill
-						bind:this={fill}
-						stamp={needs}
-						onfilled={(j) => (gone = { id: j.id, from: got.rows })}
-					/>
-				{:catch}
-					<!-- The rows are links: each still opens the queue. -->
-				{/await}
+			{#if Fill}
+				<Fill
+					bind:this={fill}
+					stamp={needs}
+					onfilled={(j) => (gone = { id: j.id, from: got.rows })}
+				/>
 			{/if}
 			<HomeSection title="Needs you" count={total || undefined} {link}>
 				<div class="card" data-panel-back>
