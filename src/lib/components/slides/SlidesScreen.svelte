@@ -47,7 +47,8 @@
 	const isNext = (item: number, slide: number) => next?.item === item && next.slide === slide;
 	const itemLive = (item: number) => screen.live === 'slide' && screen.cursor?.item === item;
 
-	// Explore: which regions a part lights.
+	// Explore: which regions a part lights. `data-region` is where each one is on the screen, so the
+	// walk round can bring it into view on a phone.
 	const dim = (...keys: PartKey[]) => (lit ? !keys.includes(lit) : false);
 	const on = (...keys: PartKey[]) => (lit ? keys.includes(lit) : false);
 
@@ -96,6 +97,7 @@
 			class="playlist region"
 			class:dim={dim('playlist')}
 			class:on={on('playlist')}
+			data-region="playlist"
 			aria-label="Playlist"
 		>
 			<h3 class="rh"><Icon name="list" size={16} /> Playlist</h3>
@@ -133,6 +135,7 @@
 			class="grid region"
 			class:dim={dim('grid', 'group')}
 			class:on={on('grid', 'group')}
+			data-region="grid"
 			aria-label="Slides: {viewItem.title}"
 		>
 			<h3 class="rh"><Icon name="slides" size={16} /> {viewItem.title}</h3>
@@ -151,7 +154,11 @@
 							<span class="num">{j + 1}</span>
 							<span class="visually-hidden">{sl.lines.join(' ')},</span>
 							{@render face(screen.view, j, 'slide')}
-							<span class="group" class:on={on('group')}>
+							<span
+								class="group"
+								class:on={on('group')}
+								data-region={j === 0 ? 'group' : undefined}
+							>
 								{sl.group}
 								{#if isLive(screen.view, j)}<span class="tag live-tag">
 										<Icon name="live" size={14} /> Live
@@ -166,7 +173,12 @@
 		</section>
 
 		<section class="outputs" aria-label="Next up and Live">
-			<div class="out region" class:dim={dim('next-up')} class:on={on('next-up')}>
+			<div
+				class="out region"
+				class:dim={dim('next-up')}
+				class:on={on('next-up')}
+				data-region="next-up"
+			>
 				<h3 class="rh"><Icon name="arrow-right" size={16} /> Next up</h3>
 				{#if next}
 					{@render face(next.item, next.slide, 'slide')}
@@ -178,7 +190,12 @@
 					<p class="cap">Nothing after this slide</p>
 				{/if}
 			</div>
-			<div class="out region live-out" class:dim={dim('live')} class:on={on('live')}>
+			<div
+				class="out region live-out"
+				class:dim={dim('live')}
+				class:on={on('live')}
+				data-region="live"
+			>
 				<h3 class="rh"><Icon name="live" size={16} /> Live</h3>
 				{@render face(
 					live.kind === 'slide' ? screen.cursor!.item : null,
@@ -200,6 +217,7 @@
 					class:dim={dim(b.key)}
 					class:on={on(b.key)}
 					class:point={pointsAt(b.key)}
+					data-region={b.key}
 					aria-keyshortcuts={b.key === 'next'
 						? 'ArrowRight Space'
 						: b.key === 'previous'
