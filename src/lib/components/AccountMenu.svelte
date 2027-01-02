@@ -6,6 +6,7 @@
 	// A popover with a mouse; a bottom Sheet on touch (`pointer: coarse`), where a small panel is fiddly.
 	// Not role="menu": it holds radio groups, so it is a labelled panel and Tab moves through it.
 	// Esc closes and returns focus to the row (the popover does that; the Sheet is a dialog).
+	import { beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
 	import { sem } from '#lib/semantics.js';
@@ -71,6 +72,9 @@
 		panel?.hidePopover();
 		sheetOpen = false;
 	}
+	// Choosing a page closes the menu at the press, so it never lies over the page that opens (both
+	// first-time testers thought nothing had happened, 2027-01-01).
+	beforeNavigate(shut);
 
 	// Into the panel on open: the chosen Appearance option, else the first real control. (The
 	// form's first input is type="hidden", which cannot take focus.)

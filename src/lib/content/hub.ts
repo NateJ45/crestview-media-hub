@@ -173,8 +173,8 @@ export interface PageDock {
 
 /**
  * The Dock follows the page it is on (2026-12-03): home gets home's sections, each inner page
- * its own, every one ending in that page's Join section. Pages not listed (sign in, privacy,
- * errors) get home's items, linking back to home, with nothing marked.
+ * its own, every one ending in that page's Join section. Pages not listed (sign in, /try, privacy,
+ * errors) are one task or one read: the Menu alone, so nothing sits over the form (2027-01-01).
  */
 export const pageDocks: Readonly<Record<string, PageDock>> = {
 	'/': {
@@ -234,12 +234,11 @@ export const pageDocks: Readonly<Record<string, PageDock>> = {
 };
 
 /**
- * The Dock for a path (no trailing slash): its own, else home's items with nothing to watch.
- * A shared gallery link (`/gs/<token>`) is for people outside the team: the Menu only.
+ * The Dock for a path (no trailing slash): its own, else the Menu only (sign in, /try, privacy,
+ * errors, and a shared gallery link `/gs/<token>`, which is for people outside the team).
  */
 export function dockFor(path: string): PageDock {
-	if (path.startsWith('/gs/')) return { items: [], sections: [], owner: {} };
-	return pageDocks[path] ?? { items: dockItems, sections: [], owner: {} };
+	return pageDocks[path] ?? { items: [], sections: [], owner: {} };
 }
 
 /** Home, first in the Menu on every other page (there the Dock holds that page's sections). */

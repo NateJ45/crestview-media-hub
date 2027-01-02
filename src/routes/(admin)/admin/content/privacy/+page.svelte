@@ -87,8 +87,20 @@
 
 	const submitById = (id: string) =>
 		(document.getElementById(id) as HTMLFormElement).requestSubmit();
+	// The hub's own words move on as it starts keeping something new; the saved ones do not. This
+	// brings them into the editor to read, compare and publish. Nothing is saved by it.
+	const suggested = $derived(title !== data.builtIn.title || body !== data.builtIn.body);
+	function useSuggested() {
+		title = data.builtIn.title;
+		body = data.builtIn.body;
+		view = 'draft';
+		toast.show({ message: 'The suggested words are in the editor, not saved yet.', tone: 'info' });
+	}
 	const menu = $derived([
 		...(data.revisions.length ? [{ label: 'History', href: '#history' }] : []),
+		...(suggested && !archived
+			? [{ label: 'Use the suggested words', onselect: useSuggested }]
+			: []),
 		...(data.canPublish && !archived && data.live
 			? [{ label: 'Take the page down', onselect: () => submitById('archive-form') }]
 			: [])
@@ -191,7 +203,7 @@
 		<form method="POST" action="?/save" use:enhance={submit}>
 			<Hidden fields={{ baseUpdatedAt: base, publish: goLive ? '1' : '0' }} />
 
-			<FormLayout wide lede="{'{coordinators}'} becomes the leaders' names.">
+			<FormLayout wide lede="Type {'{coordinators}'} where the leaders' names should go.">
 				<Field
 					label="Heading"
 					id="privacy-title"

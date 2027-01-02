@@ -4,10 +4,12 @@ import {
 	currentSection,
 	dockOwner,
 	editSlugFor,
+	formUnderDock,
 	isCurrent,
 	isPublicRoute,
 	jobFromHref,
 	nextCorners,
+	pagePath,
 	shouldOpenTry,
 	sundayFromHref,
 	tryReceipt
@@ -181,5 +183,26 @@ describe('isPublicRoute', () => {
 		expect(isPublicRoute('/(publicity)/x')).toBe(false);
 		expect(isPublicRoute(null)).toBe(false);
 		expect(isPublicRoute(undefined)).toBe(false);
+	});
+});
+
+describe('the Dock on a page', () => {
+	it('goes by the page a preview is drawing, with no trailing slash', () => {
+		expect(pagePath('/')).toBe('/');
+		expect(pagePath('/av/')).toBe('/av');
+		expect(pagePath('/preview/home')).toBe('/');
+		expect(pagePath('/preview/creative')).toBe('/creative');
+		expect(pagePath('/sign-in/code')).toBe('/sign-in/code');
+	});
+
+	it('makes way for the sign-up form only while the form is under it', () => {
+		const bar = 740;
+		expect(formUnderDock({ top: 300, bottom: 1400 }, bar)).toBe(true);
+		// Not reached yet, and already past.
+		expect(formUnderDock({ top: 741, bottom: 1900 }, bar)).toBe(false);
+		expect(formUnderDock({ top: -900, bottom: 739 }, bar)).toBe(false);
+		// No form on the page, or one that is not drawn.
+		expect(formUnderDock(null, bar)).toBe(false);
+		expect(formUnderDock({ top: 0, bottom: 0 }, bar)).toBe(false);
 	});
 });

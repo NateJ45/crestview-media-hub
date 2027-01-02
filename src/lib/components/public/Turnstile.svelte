@@ -5,9 +5,9 @@
 	// (appearance "interaction-only"), so almost everyone sees nothing and nothing moves. The
 	// widget puts its token in a hidden `cf-turnstile-response` field inside the form.
 	// Nothing at all while the site key is unset (local dev, CI): the server skips the check too.
-	// `eager` renders on mount (the /try and sign-in pages); otherwise the script loads on the
-	// first focus or press inside the form, so the home page and the dialog fetch nothing until
-	// someone starts filling the form in.
+	// `eager` renders on mount (sign-in, and the Try form's `page` layout); otherwise the script
+	// loads on the first focus or press inside the form, so home, /try and the dialog fetch nothing
+	// until someone starts filling the form in.
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { loadTurnstile, type TurnstileApi } from './turnstile-script.js';
