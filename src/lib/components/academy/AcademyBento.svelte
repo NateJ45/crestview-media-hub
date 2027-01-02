@@ -1,4 +1,6 @@
 <script lang="ts" module>
+	import type { SketchName } from '#lib/sketches.js';
+
 	export interface Lead {
 		heading: string;
 		/** The course, guide or job the next thing belongs to: the card's caption names it. */
@@ -9,8 +11,8 @@
 		bar: { value: number; max: number; label: string; count?: string } | null;
 		href: string;
 		action: string;
-		/** A key in #lib/semantics.ts: the kind of thing (a course, a guide, a path step). */
-		sem?: string;
+		/** The drawing for what comes next: its job, an open book for a guide, a certificate for the exam. */
+		art: SketchName;
 		/** Short facts beside the button: "Lesson 2 of 5", "A leader signs this off". */
 		facts?: string[];
 		/** A course's steps in order (lessons, then the final exam): "This course". */
@@ -20,9 +22,9 @@
 
 <script lang="ts">
 	// The Academy home's lead: the ONE thing to do next (carry on with what you started), its
-	// kind as an icon tile, how far along it is in words and segments, one button and the facts
+	// drawing (the job, a book, the certificate), how far along it is in words and segments, one button and the facts
 	// beside it. Your own numbers only. docs/DESIGN.md "Academy", "Home".
-	import { Bento, BentoTile, Button, IconTile, ProgressBar, SegMeter } from '../ui/index.js';
+	import { Bento, BentoTile, Button, ProgressBar, SegMeter, Sketch } from '../ui/index.js';
 	import Icon from '../Icon.svelte';
 
 	let {
@@ -66,12 +68,10 @@
 		>
 			<div class="lead">
 				{#if lead}
-					<div class="top">
-						{#if lead.sem}<span class="tile"><IconTile sem={lead.sem} size="lg" /></span>{/if}
-						<div class="words">
-							<p class="title">{lead.title}</p>
-							{#if lead.note}<p class="sub">{lead.note}</p>{/if}
-						</div>
+					<div class="art"><Sketch name={lead.art} size={120} /></div>
+					<div class="words">
+						<p class="title">{lead.title}</p>
+						{#if lead.note}<p class="sub">{lead.note}</p>{/if}
 					</div>
 					{#if steps.length}
 						<div class="after">
@@ -117,7 +117,8 @@
 						</div>
 					</div>
 				{:else}
-					<p class="sub">Nothing waiting for you. Browse a guide whenever you like.</p>
+					<div class="art"><Sketch name="book" size={120} /></div>
+					<p class="sub words">Nothing waiting for you. Browse a guide whenever you like.</p>
 					<div class="acts">
 						<Button href="/wiki" iconEnd="arrow-right">Read the guides</Button>
 					</div>
@@ -145,14 +146,34 @@
 		display: grid;
 		gap: var(--s-4);
 	}
-	.top {
-		display: flex;
-		align-items: flex-start;
-		gap: var(--s-4);
+	/* The drawing in the middle of a panel of its own: under the words' height on a wide card,
+	   across the top of it (with the words centred under it) on a phone. */
+	.art {
+		display: grid;
+		place-items: center;
 		min-width: 0;
 	}
-	.tile {
-		flex: none;
+	@media (min-width: 640px) {
+		.lead {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) 30%;
+			grid-auto-rows: auto;
+			align-content: space-between;
+			column-gap: var(--s-6);
+		}
+		.lead > * {
+			grid-column: 1;
+		}
+		.lead > .foot {
+			grid-column: 1 / -1;
+		}
+		.lead > .art {
+			grid-column: 2;
+			grid-row: 1 / span 2;
+			padding: var(--s-4);
+			border-radius: var(--r-sm);
+			background: color-mix(in srgb, var(--sf) 70%, transparent);
+		}
 	}
 	.words {
 		display: grid;
@@ -256,8 +277,10 @@
 		.after {
 			display: none;
 		}
-		.tile {
-			display: none;
+		.words {
+			justify-items: center;
+			text-align: center;
+			text-wrap: balance;
 		}
 		.sub {
 			display: -webkit-box;
