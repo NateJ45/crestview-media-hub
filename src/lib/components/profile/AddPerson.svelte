@@ -1,5 +1,5 @@
 <script lang="ts">
-	// "Add someone" to AV (DESIGN.md "Team directory and profiles"): who they are, what they can do and
+	// "Add person" to AV (DESIGN.md "Team directory and profiles"): who they are, what they can do and
 	// whether they go on the schedule, in one sheet and one save. The People page holds the one copy:
 	// "Add person", the team's card, its schedule view, an old link (?add=1) and a sign-up (?from=)
 	// all open it. Only a name and an address are asked for; the rest starts at its likeliest answer,
@@ -162,7 +162,7 @@
 	bind:open
 	side="right"
 	size="tall"
-	title="Add someone to AV"
+	title="Add a person to AV"
 	subtitle="Nothing is sent to them now."
 	dirty={!busy && changed}
 	{note}

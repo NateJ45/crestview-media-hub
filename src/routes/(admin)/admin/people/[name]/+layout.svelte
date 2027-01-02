@@ -8,7 +8,7 @@
 </script>
 
 <ListPane
-	label="People on the rota"
+	label="People on the schedule"
 	noun="person"
 	stepsOnPhone={false}
 	items={data.pane}

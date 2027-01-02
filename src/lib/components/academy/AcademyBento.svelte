@@ -15,8 +15,14 @@
 		art: SketchName;
 		/** Short facts beside the button: "Lesson 2 of 5", "A leader signs this off". */
 		facts?: string[];
-		/** A course's steps in order (lessons, then the final exam): "This course". */
+		/** The way ahead in order: a course's lessons and its exam, or a job's steps. */
 		outline?: { title: string; minutes: number; state: 'done' | 'next' | 'todo' }[];
+		/** What the list is ("This course" when not said). */
+		outlineTitle?: string;
+		/** Something else they have on the go, as one quiet link under the button. */
+		also?: { text: string; href: string };
+		/** The note is the reason this comes first, so a phone never cuts it to one line. */
+		whole?: boolean;
 	}
 </script>
 
@@ -71,11 +77,11 @@
 					<div class="art"><Sketch name={lead.art} size={120} now /></div>
 					<div class="words">
 						<p class="title">{lead.title}</p>
-						{#if lead.note}<p class="sub">{lead.note}</p>{/if}
+						{#if lead.note}<p class="sub" class:whole={lead.whole}>{lead.note}</p>{/if}
 					</div>
 					{#if steps.length}
 						<div class="after">
-							<p class="after-head">This course</p>
+							<p class="after-head">{lead.outlineTitle ?? 'This course'}</p>
 							<ol class="after-list">
 								{#each steps as a, i (i)}
 									<li class="st-{a.state}" aria-current={a.state === 'next' ? 'step' : undefined}>
@@ -115,6 +121,9 @@
 								<p class="facts">{lead.facts.join(' · ')}</p>
 							{/if}
 						</div>
+						{#if lead.also}
+							<p class="also">Or carry on with <a href={lead.also.href}>{lead.also.text}</a></p>
+						{/if}
 					</div>
 				{:else}
 					<div class="art"><Sketch name="book" size={120} now /></div>
@@ -229,6 +238,18 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
+	/* What else is on the go: one line, never a second button. */
+	.also {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.also a {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+		overflow-wrap: anywhere;
+	}
 	/* "Still to go": the course's later lessons, quiet, on the title's left edge. */
 	.after {
 		display: grid;
@@ -314,6 +335,12 @@
 			-webkit-line-clamp: 2;
 			line-clamp: 2;
 			overflow: hidden;
+		}
+		.sub.whole {
+			display: block;
+		}
+		.also {
+			text-align: center;
 		}
 		.acts {
 			flex-direction: column;

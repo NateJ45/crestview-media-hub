@@ -160,7 +160,7 @@ export const TRAINERS: readonly Trainer[] = [
 		jobs: ['stream', 'camera'],
 		areas: ['stream', 'cameras', 'cam'],
 		sem: 'job-stream',
-		line: 'Practise going live, watching the stream and choosing shots, for both services.',
+		line: 'Practice going live, watching the stream and choosing shots, for both services.',
 		action: 'Open the stream',
 		aside: 'Open the stream trainer',
 		start: 'Start on the stream screen',
