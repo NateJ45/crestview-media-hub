@@ -694,8 +694,10 @@ a second menu.
 
 - **Public pages, every width:** no bar. Two corners over the page (`TopLine`), a floating `Dock` at
   the bottom that grows into the menu panel (its Menu button), and the quiet `Closing` footer. Heroes
-  and bands are full bleed; `.page-wrap` keeps reading content to `--pub-max` (1280px) with
-  `--pub-gutter`. Details in "Public shell".
+  and bands are full bleed; `.page-wrap` keeps reading content to `--pub-max` with
+  `--pub-gutter`. Details in "Public shell". `--pub-max` is 1280px up to a 1523px screen, then grows
+  with the screen and stops at 1600px (2027-01-02: at 1920 the pages used the middle 60% and their
+  pictures were smaller than on a laptop). Text keeps its own measure, so no line gets longer.
 - **Signed-in areas from 1024px:** one navy frame (`--brand-band`, the same in light and dark) with
   the page as a panel inside it. The top bar (`--rail-h`: 56px, 64px Large, 48px Compact) and the right
   rail (`--frame-rail`) stay put while the page scrolls under them; the panel keeps `--frame-side` (8px)
@@ -3900,7 +3902,7 @@ The public pages were built quickly by several hands, so paddings and gaps drift
 | Token                                  | Value                                                            | Use                                                                                                                                     |
 | -------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `--pub-gutter`                         | 16px under 480, 24px to 1023, `clamp(32px, 5vw, 80px)` from 1024 | The page's side padding: where every section's text starts.                                                                             |
-| `--pub-max`                            | 1280px                                                           | Widest a section's box gets, gutters included. Wider screens centre it, so the left edge is `max(gutter, (width - max) / 2 + gutter)`.  |
+| `--pub-max`                            | `clamp(1280px, 84vw, 1600px)`                                    | Widest a section's box gets, gutters included. Wider screens centre it, so the left edge is `max(gutter, (width - max) / 2 + gutter)`.  |
 | `--pub-section`                        | `clamp(5rem, 10vw, 10rem)` (80px on a phone)                     | Space above and below a section's content, and between two sections on one background.                                                  |
 | `--pub-section-tight`                  | half of `--pub-section`                                          | A section that continues the one before (the roles line into the closing panel), and the first block's space under the corners.         |
 | `--pub-stack-1`                        | 16 to 20px                                                       | Heading to its lede.                                                                                                                    |
