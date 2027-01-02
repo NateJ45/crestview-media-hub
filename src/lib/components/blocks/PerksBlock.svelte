@@ -207,13 +207,15 @@
 		.rest {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
+		/* Halves, so the words keep a readable line on a small tablet. */
 		.drawn {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 			align-items: end;
 		}
 		.gear {
 			order: 1;
-			max-width: none;
+			justify-self: end;
+			max-width: 24rem;
 		}
 	}
 	@media (min-width: 1024px) {
@@ -233,6 +235,7 @@
 		}
 		.gear {
 			order: 0;
+			justify-self: start;
 			max-width: 30rem;
 		}
 		/* Rows share the panel's height, so the last rule sits on the panel's foot. */
