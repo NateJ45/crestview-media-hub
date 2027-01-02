@@ -11,6 +11,8 @@
 	// "Home"): the next-Sunday ticket and the day's tools on This Sunday, learning in the Academy,
 	// news and the rest in For you, help on /my/help. The logic is `src/lib/home/my-home.ts`.
 	import { invalidate } from '$app/navigation';
+	import { page } from '$app/state';
+	import { can } from '#lib/capabilities.js';
 	import { PageHeader } from '#lib/components/ui/index.js';
 	import AnswerCards from '#lib/components/home/AnswerCards.svelte';
 	import ComingUp from '#lib/components/home/ComingUp.svelte';
@@ -156,6 +158,7 @@
 				shoots={shoots.get(leadRow.date)}
 				oncant={oncantLead}
 				{onemail}
+				help={leadRow.date.slice(0, 10) === data.today && can(page.data.myRoles, 'gear.read')}
 			/>{/if}
 		{#if data.needs}<HomeNeeds needs={data.needs} />{/if}
 	{/snippet}

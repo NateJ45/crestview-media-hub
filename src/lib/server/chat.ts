@@ -2280,6 +2280,41 @@ export type DmOutcome = { ok: true; id: string } | { ok: false; message: string 
 const DM_NO = 'That is not available now.';
 
 /**
+ * Who of these people this viewer could write to now, for a screen outside chat that names them (a
+ * help card's "Who to grab"): the rules `openDm` checks again on the press, read once for the whole
+ * list. `ask` says whether "Ask the leaders" is theirs. Where chat is shut to the viewer the answer
+ * is nobody, and it never carries a reason.
+ */
+export async function chatReach(
+	db: D1Database,
+	v: ChatViewer,
+	among: readonly string[]
+): Promise<{ write: Set<string>; ask: boolean }> {
+	const gate = await entry(db, v);
+	if (typeof gate === 'string' || !can(v.roles, 'chat.post'))
+		return { write: new Set(), ask: false };
+	const ask = !isAskLeader(v.roles);
+	const others = among.filter((p) => p && p !== v.key);
+	if (!dmViewer(v, gate) || !others.length) return { write: new Set(), ask };
+	const [minors, { results }] = await Promise.all([
+		chatMinorsNow(db),
+		db
+			.prepare(
+				`SELECT p.rota AS person, c.dm_from AS dm FROM people p
+				 LEFT JOIN chat_prefs c ON c.person = p.rota
+				 WHERE p.email <> '' AND p.rota IN (SELECT value FROM json_each(?))`
+			)
+			.bind(JSON.stringify(others))
+			.all<{ person: string; dm: string | null }>()
+	]);
+	const anyone = can(v.roles, 'chat.oversee');
+	const open = results.filter(
+		(r) => !minors.has(minorKey(r.person)) && (anyone || r.dm !== 'leaders')
+	);
+	return { write: new Set(open.map((r) => r.person)), ask };
+}
+
+/**
  * Start (or reopen) a direct message with these people (Roster names the route resolved from
  * opaque keys). Adults only, whatever chatMinors says: a young person, someone chat is not open
  * to, or anyone unknown gives the same calm refusal, never a reason. A 1:1 between the same two

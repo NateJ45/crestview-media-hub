@@ -3341,7 +3341,7 @@ Picks (Mobbin, 2026-12-04 and 12-05; patterns only, none copied): Jitter and You
 
 **State lamp** (`GearState`): a square-cornered shape plus the word, never red or green. Working is a blue tick, Watch it an amber triangle, Out of action a solid ink cross (its card also gets an ink outline). Colour changes fade.
 
-**Panic card** (`components/panic/PanicCard.svelte`), made for a dark, noisy booth: the symptom large with a job-colour edge; up to five numbered steps as full-width buttons you tick ("Tap when tried", then "Tried"); guide links outside the buttons; "Who to grab" (a role) beside "If all else fails"; linked gear last. Unchecked defaults say "Draft to check" on the open card (the list says it once, in a line above it).
+**Panic card** (`components/panic/PanicCard.svelte`), made for a dark, noisy booth: the symptom large with a job-colour edge; up to five numbered steps as full-width buttons you tick ("Tap when tried", then "Tried"); guide links outside the buttons; "Who to grab" (a role, with the people that is today under it: "Who it is today" below) beside "If all else fails"; linked gear last. Unchecked defaults say "Draft to check" on the open card (the list says it once, in a line above it).
 
 **The `PanicCards` interface**, so the live Sunday mode can open it in a `Sheet` without changes:
 
@@ -3361,7 +3361,15 @@ const deck = await loadPanicDeck(env.DB, { jobs: await viewerJobs(env.DB, rota, 
 - `walkHref?(slug)` adds "Walk me through it" to the open card (`/my/help` passes it; the live sheet does not). See "Guided fixes".
 - `reportUrl` (default `/my/help/report`, needs `faults.report`) receives `PanicOutcome` as JSON: `{ card, step, fixed, stopping }`. `report?(outcome)` replaces the send and returns `{ ok, message }`.
 - It lays out by its own width (container query at 52rem): narrower shows the list or one card, wider shows both. It reads neither the page nor the address.
+- `names?` draws who "Who to grab" is today (`/my/help` and the live sheet; never the band's cards). See "Who it is today".
 - `foldOthers?` and `dockOutcome?` (2026-12-03, wave 2.2) are passed by `/my/help` only, never by the live sheet: see "One help door". "Still broken" is a secondary button with a plain icon at the same weight as "This fixed it", never red.
+
+**Who it is today** (`components/panic/WhoToday.svelte`, 2027-01-01). A first-timer, five minutes before a service, read "the sound operator or the leader on duty" and knew neither. So under the card's own words, which stay as the leaders wrote them, sit up to four rows: whoever is on the card's job at the service that is on or next ("Pat, On Sound at 9:30 am"), then the team's leaders, the ones serving first ("Leader, on Camera at 9:30 am"). Face, first name, what they are here as, and one 44px button:
+
+- **Call** where the team directory already shows this viewer that number (from 640px the number is there to read as well: the booth's computer has no phone in it), otherwise **Write**, which opens the conversation in Chat. Somebody with neither is named with no button and no reason given. With nobody to reach, one button: "Ask the leaders".
+- It is the page's own request (`/my/help/who`) once the card is open, two grey rows until it answers, and nothing at all when it cannot be read: the card already says who to grab.
+- After "Still broken" the rows come again under the answer (not where the card's own list is in view), the first button solid, and the answer is scrolled to: on a phone it was pressed in the docked bar. The guided walk ends on the same rows.
+- The live sheet keeps the run on screen, so there it has Call and never Write (`stay`).
 
 **Fault form** (`components/gear/FaultForm.svelte`, wave 2.2): a tall `Sheet` with two questions up front (what happened, is it stopping you). When and which service are filled from the church clock and folded into one line ("Today 9:42 AM, 9:30 service") with "Change when or which service"; with no service on today they start open, and a server problem on either opens them and takes focus. "Send report" sits in the sheet's pinned footer with the "nobody is emailed" line. After sending, the sheet stays open on a receipt (a tick, "Sent. It is on the leaders' list.", the person's own words) with "Done"; `onsent` is called once, when the sheet closes.
 
@@ -3405,7 +3413,7 @@ For someone mid-service with a phone in one hand: a help card worked through one
 
 - **Way in:** "Walk me through it", a solid button on the search help card (palette and `/search`, straight under its title so a phone shows it without scrolling) and on an open card at `/my/help` (`PanicCards` `walkHref`; the live sheet passes none, so it has no button). A page, not an overlay, so it never competes with a toast, tour or moment ("One overlay at a time") and the palette simply closes on the way.
 - **One step:** the card title small with its job edge and badge, a row of pips (done, now in the accent, ahead), "Step 2 of 5", then the step itself as the heading in `--t-2xl` (Large text grows it through the tokens), and its guide link when it has one. Under it, "Fixed it" (primary, tick) and "Still broken, next step" (secondary, arrow; "Still broken" on the last step). Side by side from 34rem, stacked below, full width, 44px and up. Never red: still broken is not a fault of the person.
-- **Endings:** "Fixed it" gives a tick on the accent tint, "Glad that worked", which step did it, "Done" and an optional "Tell the coordinators what happened". Running out gives "Grab a coordinator" with the card's role in the sentence (never a name), "If all else fails" in a quiet box, the "Something's wrong?" door (`/my/help`) and "Log it for the coordinators". The reply shows as a status line in place of the button.
+- **Endings:** "Fixed it" gives a tick on the accent tint, "Glad that worked", which step did it, "Done" and an optional "Tell the coordinators what happened". Running out gives "Grab a leader" with the card's role in the sentence, the people that is today under it with the first button solid ("Who it is today"), "If all else fails" in a quiet box, the "Something's wrong?" door (`/my/help`, secondary) and "Log it for the leaders". The reply shows as a status line in place of the button.
 - **Back is always there:** "Previous step", "Back to the last step" from an ending, and "See the whole card" from the first step.
 - **Focus and motion:** each change moves focus to the new heading (no live region, so it is read once). A new step rises 10px over `DUR.move`; reduced motion gets a fade only. Pips change colour on `--dur-swap`.
 - **Never invented:** the steps are the card's `tries` in their order, nothing else. Counts only (`walk.fixed`, `walk.grab` in `usage_counts`), never who.

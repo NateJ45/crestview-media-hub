@@ -159,6 +159,16 @@ const refsFor = async (who: keyof typeof AS, q: string) =>
 		g.hits.map((h) => h.ref)
 	);
 
+describe('which "no sound"', () => {
+	// Found 2027-01-01: a first-timer five minutes before a service got the stream's card first.
+	it('means the room until somebody says the stream', async () => {
+		expect((await top3('no sound', 'v'))[0]).toMatch(/^help:no-sound-room /);
+		expect((await top3('there is no sound', 'v'))[0]).toMatch(/^help:no-sound-room /);
+		expect((await top3('no sound online', 'v'))[0]).toMatch(/^help:no-sound-stream /);
+		expect((await top3('no sound on the stream', 'v'))[0]).toMatch(/^help:no-sound-stream /);
+	});
+});
+
 describe('privacy by persona', () => {
 	const worshipCourse = /band-basics/;
 	const checklist = /^checklist:/;

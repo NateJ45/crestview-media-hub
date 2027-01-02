@@ -6,15 +6,17 @@
 	// lays out by the width of its box, not the window (docs/DESIGN.md "Panic cards").
 	// Two props are the help door's only (`/my/help`): `foldOthers` (the cards for other jobs
 	// fold under one row) and `dockOutcome` (under 1024px the outcome lives in the docked bar).
+	// `names` draws who "Who to grab" is today (WhoToday), on the card and after "Still broken".
 	import { tick } from 'svelte';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import { ActionBar, Button, EmptyState } from '#lib/components/ui/index.js';
 	import { jobWords } from '#lib/gear.js';
-	import { expand, rise } from '#lib/motion.js';
+	import { expand, prefersReducedMotion, rise } from '#lib/motion.js';
 	import type { PanicCardView, PanicDeck, PanicOutcome } from '#lib/panic.js';
 	import Icon from '../Icon.svelte';
 	import PanicCard from './PanicCard.svelte';
+	import WhoToday from './WhoToday.svelte';
 
 	let {
 		deck,
@@ -25,8 +27,12 @@
 		walkHref,
 		foldOthers = false,
 		dockOutcome = false,
-		mapInNewTab = false
+		mapInNewTab = false,
+		names = false
 	}: {
+		/** Name the people a card's "Who to grab" means today. Only for a viewer with `gear.read`
+		 *  on the booth's cards: the band's cards have no such list. */
+		names?: boolean;
 		/** "Show on the map" opens a new tab (the live sheet). */
 		mapInNewTab?: boolean;
 		deck: PanicDeck;
@@ -57,6 +63,7 @@
 	let showOthers = $state(false);
 	let pane = $state<HTMLElement>();
 	let list = $state<HTMLElement>();
+	let end = $state<HTMLElement>();
 	const uid = $props.id();
 
 	$effect(() => {
@@ -136,6 +143,13 @@
 		busy = false;
 		asking = false;
 		result = { ...r, fixed };
+		// On a phone the outcome was pressed in the docked bar, which goes with the answer: bring the
+		// answer, and who to grab now, to where the person is looking.
+		await tick();
+		end?.scrollIntoView({
+			block: 'nearest',
+			behavior: prefersReducedMotion() ? 'auto' : 'smooth'
+		});
 	}
 
 	function stillBroken() {
@@ -143,6 +157,10 @@
 		result = null;
 	}
 </script>
+
+{#snippet today()}
+	{#if card}<WhoToday job={card.job} stay={mapInNewTab} />{/if}
+{/snippet}
 
 {#snippet row(c: PanicCardView)}
 	<li>
@@ -220,9 +238,16 @@
 									</Button>
 								</div>
 							{/if}
-							<PanicCard {card} tried={tried[card.slug] ?? []} ontry={toggle} {mapInNewTab} />
+							<PanicCard
+								{card}
+								tried={tried[card.slug] ?? []}
+								ontry={toggle}
+								{mapInNewTab}
+								who={names ? today : undefined}
+							/>
 
 							<section
+								bind:this={end}
 								class="end"
 								class:idle={dockOutcome && !asking && !result}
 								aria-label="How did it go?"
@@ -232,6 +257,9 @@
 										<Icon name={result.fixed ? 'check' : 'alert'} size={26} />
 										<span>{result.message}</span>
 									</p>
+									{#if names && !result.fixed}
+										<div class="again"><WhoToday job={card.job} stay={mapInNewTab} lead /></div>
+									{/if}
 									<Button type="button" size="lg" variant="secondary" onclick={() => open(null)}>
 										Back to all problems
 									</Button>
@@ -544,6 +572,10 @@
 			min-height: var(--btn-h-lg);
 		}
 		.back {
+			display: none;
+		}
+		/* The card's own list of names is right above it here. */
+		.again {
 			display: none;
 		}
 	}
