@@ -53,6 +53,27 @@
 		}
 		was = now;
 	});
+
+	// Until the page scrolls, its own heading is above the panel. The room left under that is
+	// measured, so the panel always ends inside the window with its foot in sight.
+	$effect(() => {
+		const el = aside;
+		if (!el) return;
+		let frame = 0;
+		const fit = () => {
+			frame = 0;
+			el.style.setProperty('--room', `${innerHeight - el.getBoundingClientRect().top}px`);
+		};
+		const soon = () => (frame ||= requestAnimationFrame(fit));
+		fit();
+		addEventListener('scroll', soon, { passive: true, capture: true });
+		addEventListener('resize', soon);
+		return () => {
+			cancelAnimationFrame(frame);
+			removeEventListener('scroll', soon, { capture: true });
+			removeEventListener('resize', soon);
+		};
+	});
 </script>
 
 {#if wide}
@@ -108,7 +129,10 @@
 		top: calc(var(--rail-h) + var(--gutter));
 		display: flex;
 		flex-direction: column;
-		max-height: calc(100dvh - var(--rail-h) - 2 * var(--frame) - 2 * var(--gutter) - var(--s-6));
+		max-height: min(
+			var(--room, 100dvh) - var(--gutter),
+			100dvh - var(--rail-h) - 2 * var(--frame) - 2 * var(--gutter) - var(--s-6)
+		);
 		min-width: 0;
 		border: 1px solid var(--ln);
 		border-radius: var(--r-md);

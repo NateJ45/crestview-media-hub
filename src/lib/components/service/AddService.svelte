@@ -139,6 +139,18 @@
 	const err = (f: string) =>
 		error?.field === f ? error.message : (needs.find((n) => n.field === f)?.message ?? null);
 	const goTo = (f: string) => document.getElementById(FIELD[f])?.focus();
+	let monthBox = $state<HTMLElement>();
+	function showMonth() {
+		monthBox?.scrollIntoView({
+			block: 'nearest',
+			behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+		});
+	}
+	/** "Pick a date" always shows the month; once a date is picked, the same press folds it away. */
+	function pressDate() {
+		if (month && !dates.length) showMonth();
+		else month = !month;
+	}
 	/** A problem is said beside its field, and the keyboard goes there. */
 	async function wrong(field: string | undefined) {
 		if (field === 'dates') month = true;
@@ -283,7 +295,7 @@
 							aria-label="{dates.length > 1 ? 'Dates' : 'Date'}: {dateWords}"
 							aria-expanded={month}
 							aria-controls="mk-month"
-							onclick={() => (month = !month)}
+							onclick={pressDate}
 						>
 							<span>{dateWords}</span>
 							<Icon name="calendar" size={18} />
@@ -327,7 +339,13 @@
 
 		{#if mode !== 'template'}
 			{#if month}
-				<div id="mk-month" class="month" transition:expand>
+				<div
+					id="mk-month"
+					class="month"
+					bind:this={monthBox}
+					transition:expand
+					onintroend={showMonth}
+				>
 					<MonthDots
 						today={data.today}
 						{days}
