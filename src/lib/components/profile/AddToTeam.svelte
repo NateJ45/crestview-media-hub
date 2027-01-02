@@ -7,7 +7,8 @@
 	import { Button, Field, Sheet } from '#lib/components/ui/index.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { expand } from '#lib/motion.js';
-	import { fitsName, type DirectoryPerson, type PeopleTeam } from '#lib/profiles.js';
+	import { fitsName } from '#lib/people-list.js';
+	import type { DirectoryPerson, PeopleTeam } from '#lib/profiles.js';
 	import { emailSlip } from '#lib/roster-edit.js';
 	import { TEAM_LABELS } from '#lib/teams.js';
 

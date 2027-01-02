@@ -2,16 +2,8 @@
 // names): what is saved, what others may see, avatars, coordinator hides and the sync.
 import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
-import {
-	checkPhone,
-	checkText,
-	cropSquare,
-	EMPTY_TEXT,
-	filterPeople,
-	fitsName,
-	withSurname,
-	PROFILE_LIMITS
-} from '#lib/profiles.js';
+import { checkPhone, checkText, cropSquare, EMPTY_TEXT, PROFILE_LIMITS } from '#lib/profiles.js';
+import { filterPeople, fitsName, withSurname } from '#lib/people-list.js';
 import type { Snapshot } from '#lib/rota-types.js';
 import { fakeJpeg, fakeWebp, memoryBucket } from './avatar.testutil';
 import { memoryD1 } from './d1-sqlite.testutil';

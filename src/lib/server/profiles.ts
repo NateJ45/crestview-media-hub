@@ -9,8 +9,6 @@ import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
 import { imageSize } from '#lib/editor/image-size.js';
 import {
 	AVATAR_MIMES,
-	byDirectoryOrder,
-	withSurname,
 	EMPTY_TEXT,
 	faceKey,
 	isEmblem,
@@ -23,6 +21,7 @@ import {
 	type Faces,
 	type ProfileText
 } from '#lib/profiles.js';
+import { byDirectoryOrder, withSurname } from '#lib/people-list.js';
 import { contactLocked, minorKey, teamPhotoAllowed } from '#lib/minors.js';
 import type { Person } from '#lib/rota-types.js';
 import { isEligible, parseCoordinators } from './access.js';

@@ -23,7 +23,7 @@
 	import { quickSave } from '#lib/forms/quick-save.js';
 	import { expand } from '#lib/motion.js';
 	import { LEVELS, LEVEL_WORDS, type Level } from '#lib/person-edit.js';
-	import { fitsName } from '#lib/profiles.js';
+	import { fitsName } from '#lib/people-list.js';
 	import { emailSlip, scheduleName, servicesInOrder, servicesLabel } from '#lib/roster-edit.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import type { EnquiryPrefill } from '#lib/server/enquiries.js';

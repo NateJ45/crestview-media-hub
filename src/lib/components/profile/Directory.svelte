@@ -48,15 +48,12 @@
 	import BandPeopleDesk from '#lib/components/worship/BandPeopleDesk.svelte';
 	import ChoirDesk from '#lib/components/worship/ChoirDesk.svelte';
 	import { rise } from '#lib/motion.js';
+	import { filterPeople, sortPeople, PEOPLE_STATUS, type PeopleStatus } from '#lib/people-list.js';
 	import {
 		faceKey,
-		filterPeople,
-		sortPeople,
 		JOB_ICONS,
-		PEOPLE_STATUS,
 		telHref,
 		type DirectoryPerson,
-		type PeopleStatus,
 		type PeopleTeam
 	} from '#lib/profiles.js';
 	import { reloadPage } from '#lib/reload.js';
