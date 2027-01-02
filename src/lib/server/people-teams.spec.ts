@@ -163,7 +163,7 @@ describe('what each person sees', () => {
 				add: teams.filter((t) => t.add).map((t) => t.id),
 				each: teams.filter((t) => t.each !== null).map((t) => t.id),
 				jobs: teams.filter((t) => t.jobsHref).map((t) => t.id),
-				roster: teams.filter((t) => t.addHref).map((t) => t.id),
+				roster: teams.filter((t) => t.addPerson).map((t) => t.id),
 				off: [...new Set(people.flatMap((p) => Object.keys(p.rows ?? {})))].sort()
 			};
 		};

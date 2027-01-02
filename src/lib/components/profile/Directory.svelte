@@ -10,6 +10,7 @@
 	// "Team | Roster" (?view=roster), the AV Roster and the Creative rota that were /admin/people and
 	// /admin/creative/people. Worship's "Team | Band | Choir" are the same shape (`bandPeople` and
 	// `choir`). A viewer without the directory sees only those views.
+	import { untrack } from 'svelte';
 	import { catalog } from '#lib/catalog.js';
 	import { usePageKeys } from '#lib/page-keys.svelte.js';
 	import { goto } from '$app/navigation';
@@ -23,6 +24,7 @@
 	import { latest } from './latest.svelte.js';
 	import ProfilePanel from './ProfilePanel.svelte';
 	import StaffList from './StaffList.svelte';
+	import AddPerson from './AddPerson.svelte';
 	import AddToTeam from './AddToTeam.svelte';
 	import JobPanel from './JobPanel.svelte';
 	import TeamCard from './TeamCard.svelte';
@@ -94,6 +96,10 @@
 	let query = $state('');
 
 	const directory = $derived(data.directory !== false);
+	// Who the plain list holds. A leader's data also has whoever is not on the schedule (`off`), found by
+	// name, by that status, or from the line under the list.
+	const listed = $derived(data.people.filter((p) => !p.off));
+	const offCount = $derived(data.people.length - listed.length);
 	// A team with nobody on it is offered only to whoever can add its first person.
 	const teams = $derived(
 		(data.teams ?? []).filter((t) => t.add || data.people.some((p) => p.teams.includes(t.id)))
@@ -115,7 +121,7 @@
 	const options = $derived(
 		directory
 			? [
-					{ value: '', label: 'Everyone', count: data.people.length },
+					{ value: '', label: 'Everyone', count: listed.length },
 					...teams.map((t) => ({
 						value: t.id,
 						label: `${TEAM_LABELS[t.id] ?? t.id} team`,
@@ -181,7 +187,9 @@
 	const statusOptions = $derived(
 		Object.entries(PEOPLE_STATUS)
 			.map(([value, label]) => ({ value, label: label as string }))
-			.filter((o) => !job || o.value !== 'none')
+			.filter(
+				(o) => (!job || o.value !== 'none') && (o.value !== 'off' || (offCount && !team && !job))
+			)
 	);
 	const status = $derived(
 		viewParam(
@@ -241,15 +249,35 @@
 	// team always had, with its own check. Only the choir's sends anything, and its line says so.
 	let addTeam = $state<PeopleTeam | null>(null);
 	let adding = $state(false);
+	// AV's is a whole new person with their jobs (AddPerson); a sign-up fills it in.
+	let addingAv = $state(false);
+	let signUp = $state.raw<RosterData['prefill']>(null);
 	function openAdd(t: PeopleTeam) {
+		if (t.addPerson) return openAv(null);
 		addTeam = t;
 		adding = true;
 	}
+	function openAv(from: RosterData['prefill']) {
+		signUp = from;
+		addingAv = true;
+	}
+	// An old link (?add=1) and "Add Robin to the team" on a sign-up (?from=<number>) open it, once.
+	const mayAddAv = $derived(teams.some((t) => t.addPerson));
+	const asked = $derived(
+		mayAddAv && picked === 'av'
+			? (rosterNow.value?.prefill?.id ?? (page.url.searchParams.get('add') === '1' ? 'new' : ''))
+			: ''
+	);
+	$effect(() => {
+		if (asked) untrack(() => openAv(rosterNow.value?.prefill ?? null));
+	});
+	const known = $derived(
+		data.people.filter((p) => !p.offRoster).map((p) => ({ rota: p.rota, name: p.name }))
+	);
 	const addItems = $derived<{ label: string; href?: string; onselect?: () => void }[]>([
 		...teams.flatMap((t): { label: string; href?: string; onselect?: () => void }[] => {
 			const label = `${TEAM_LABELS[t.id] ?? t.id} team`;
-			if (t.add) return [{ label, onselect: () => openAdd(t) }];
-			return t.addHref ? [{ label, href: t.addHref }] : [];
+			return t.add || t.addPerson ? [{ label, onselect: () => openAdd(t) }] : [];
 		}),
 		...(data.bandPeople
 			? [{ label: 'Band', href: '/my/team/people?team=worship&view=band&add=1' }]
@@ -315,7 +343,7 @@
 	// Keeps the team in the address while the profile opens and closes.
 	function withWho(name: string | null) {
 		const url = new URL(page.url.href);
-		url.searchParams.delete('open');
+		for (const k of ['open', 'add', 'from']) url.searchParams.delete(k);
 		if (name === null) url.searchParams.delete('who');
 		else url.searchParams.set('who', name);
 		return url.pathname + url.search;
@@ -389,7 +417,7 @@
 			? 'Contact details show only where someone chose to share them.'
 			: undefined}
 		status={view === 'team'
-			? `${data.people.length} ${data.people.length === 1 ? 'person' : 'people'}`
+			? `${listed.length} ${listed.length === 1 ? 'person' : 'people'}`
 			: undefined}
 		actions={mayAdd ? addMenu : undefined}
 		phoneMenu={mayAdd
@@ -440,7 +468,7 @@
 
 	{#if view === 'roster' && picked === 'av'}
 		{#if rosterNow.value}
-			<RosterDesk desk={rosterNow.value} />
+			<RosterDesk desk={rosterNow.value} onadd={() => openAv(null)} />
 		{:else if rosterNow.settled}
 			<LoadProblem words="The Roster could not load." {retry} busy={retrying} />
 		{:else}
@@ -526,8 +554,8 @@
 										{#if p.tags.length && p.does}<span aria-hidden="true"> · </span>{/if}
 										{p.does}
 									</span>
-								{:else if !p.jobs.length}
-									<span class="sub">No jobs yet</span>
+								{:else if p.off || !p.jobs.length}
+									<span class="sub">{p.off ? 'Not on the schedule' : 'No jobs yet'}</span>
 								{/if}
 							</span>
 							<span class="short"><JobChips jobs={p.jobs} compact /></span>
@@ -578,6 +606,15 @@
 			</EmptyState>
 		{/if}
 
+		{#if offCount && !team && !job && !status && !query.trim()}
+			<p class="off">
+				{offCount === 1 ? '1 person is' : `${offCount} people are`} on the list but not on the schedule.
+				<Button type="button" variant="quiet" size="sm" onclick={() => pick('status', 'off')}>
+					Show {offCount === 1 ? 'them' : 'them all'}
+				</Button>
+			</p>
+		{/if}
+
 		{#if staffShown.length}
 			<div transition:rise>
 				<StaffList staff={staffShown} />
@@ -586,7 +623,21 @@
 	{/if}
 </div>
 
-<AddToTeam team={addTeam} bind:open={adding} />
+<AddToTeam
+	team={addTeam}
+	bind:open={adding}
+	people={data.people}
+	onopen={(rota) => void goto(withWho(rota), stay)}
+/>
+{#if mayAddAv}
+	<AddPerson
+		bind:open={addingAv}
+		{known}
+		services={rosterNow.value?.choices.services}
+		from={signUp}
+		onopen={(rota) => void goto(withWho(rota), stay)}
+	/>
+{/if}
 
 <Sheet bind:open={() => !!selected, setOpen} title={panel?.name ?? 'Profile'} side="right">
 	{#if panel}
@@ -674,6 +725,16 @@
 	}
 	.people li + li {
 		border-top: 1px solid var(--ln);
+	}
+	/* Under the list: who is on it but not on the schedule, for a leader. */
+	.off {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	.row {
 		position: relative;

@@ -221,6 +221,9 @@ export interface DirectoryPerson {
 	hidden: { picture: boolean; text: boolean } | null;
 	/** For coordinators only: there is something that could be hidden. */
 	has: { picture: boolean; text: boolean } | null;
+	/** On the hub's list of people but on no team and not on the schedule: sent only to somebody who
+	 * reads that list (`rota.read`), and shown only when looked for. */
+	off?: true;
 	/** Listed from a team row or grant, with no Roster row: `rota` is their shown name, numbered
 	 * ("Jordan Lee (2)") when somebody else already has it. */
 	offRoster?: true;
@@ -238,8 +241,8 @@ export interface PeopleTeam {
 	jobsHref: string;
 	/** Who could be added, behind opaque keys; null when this person may not add anyone. */
 	add: { value: string; label: string }[] | null;
-	/** Where people are added when that is the Roster's business (AV); '' otherwise. */
-	addHref: string;
+	/** AV, for `roster.edit`: "Add someone" is a new person with their jobs (`AddPerson`). */
+	addPerson: boolean;
 }
 
 /** One list, nobody twice, by name. With a team picked, that team's leads come first. */
@@ -254,18 +257,23 @@ export function sortPeople(
 /** The People page's "Status" filter: what a person's jobs already say on the page. */
 export const PEOPLE_STATUS = {
 	trained: 'Trained',
-	training: 'In training',
-	none: 'No jobs yet'
+	training: 'Learning',
+	none: 'No jobs yet',
+	/** Only for somebody who reads the whole list (`DirectoryPerson.off`). */
+	off: 'Not on the schedule'
 } as const;
 export type PeopleStatus = keyof typeof PEOPLE_STATUS;
 
 /** With a job picked the status is about that job ("in training on Sound"), else about any job. */
 const hasStatus = (p: DirectoryPerson, status: PeopleStatus, job: string) =>
-	status === 'none'
-		? !p.jobs.length
-		: p.jobs.some((j) => j.level === status && (!job || j.job === job));
+	status === 'off'
+		? !!p.off
+		: status === 'none'
+			? !p.jobs.length && !p.off
+			: p.jobs.some((j) => j.level === status && (!job || j.job === job));
 
-/** The directory's one filter: a team (null = everyone) and a name. */
+/** The directory's one filter: a team (null = everyone) and a name. Somebody who is not on the schedule
+ *  (`off`) is in no plain list: typing their name finds them, or picking that status. */
 export function filterPeople(
 	people: readonly DirectoryPerson[],
 	team: TeamId | null,
@@ -276,6 +284,7 @@ export function filterPeople(
 	const q = query.trim().toLowerCase();
 	return people.filter(
 		(p) =>
+			(!p.off || !!q || status === 'off') &&
 			(!team || p.teams.includes(team)) &&
 			(!job || p.jobs.some((j) => j.job === job)) &&
 			(!status || hasStatus(p, status, job)) &&
@@ -290,6 +299,20 @@ export const nameWords = (name: string) =>
 		.replace(/['’.]/g, '')
 		.split(/[^\p{L}\p{N}]+/u)
 		.filter(Boolean);
+
+/** Does a name fit what is typed so far? Each typed word starts one of theirs, in order; a last name
+ *  shown as an initial ("Sam E.") fits the whole word it stands for. */
+export function fitsName(name: string, typed: string): boolean {
+	const words = nameWords(typed).filter(Boolean);
+	const theirs = nameWords(name).filter(Boolean);
+	return (
+		words.length > 0 &&
+		words.every((w, n) => {
+			const t = theirs[n] ?? '';
+			return !!t && (t.startsWith(w) || (n > 0 && t.length === 1 && w.startsWith(t)));
+		})
+	);
+}
 
 /**
  * The name the team sees: what they go by (display name or rota name) plus the Roster surname

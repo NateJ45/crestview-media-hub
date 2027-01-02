@@ -1,89 +1,149 @@
 <script lang="ts">
-	// "Add someone" to one team (docs/REFERENCE.md "Profiles and team directory"): one sheet for the
-	// People page, opened from a team's card and from "Add person". It posts `teamAdd`, the same write
-	// as a lead's "Your team" page, which checks the team again. Nobody is emailed.
-	import { Button, Field, Segmented, Sheet } from '#lib/components/ui/index.js';
+	// "Add someone" to a team whose people are kept in the hub (docs/REFERENCE.md "Profiles and team
+	// directory"); AV's own is `AddPerson`. One name box: whoever is here already shows under it, each
+	// with "Add", and somebody new needs an address too. It posts `teamAdd`, the same write as a lead's
+	// "Your team" page, which checks the team again. Nobody is emailed. Saved, their panel opens.
+	import { Button, Field, Sheet } from '#lib/components/ui/index.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
-	import type { PeopleTeam } from '#lib/profiles.js';
+	import { expand } from '#lib/motion.js';
+	import { fitsName, type DirectoryPerson, type PeopleTeam } from '#lib/profiles.js';
+	import { emailSlip } from '#lib/roster-edit.js';
 	import { TEAM_LABELS } from '#lib/teams.js';
 
-	let { team, open = $bindable(false) }: { team: PeopleTeam | null; open?: boolean } = $props();
+	let {
+		team,
+		open = $bindable(false),
+		people,
+		onopen
+	}: {
+		team: PeopleTeam | null;
+		open?: boolean;
+		/** The page's own people: whoever joins the team shows here after the save. */
+		people: readonly DirectoryPerson[];
+		onopen: (rota: string) => void;
+	} = $props();
 
+	const id = $props.id();
 	const name = $derived(team ? (TEAM_LABELS[team.id] ?? team.id) : '');
-	let addBusy = $state(false);
-	let from = $state('roster');
-	let person = $state('');
 	let typed = $state('');
 	let email = $state('');
+	let left = $state(false);
+	let busy = $state(false);
+	// Which button is on its way: one person's "Add", or the form's own ('').
+	let pressed = $state('');
 	// Every opening starts empty: what was typed for one team never carries to the next.
-	$effect(() => {
+	$effect.pre(() => {
 		if (!open) return;
-		from = 'roster';
-		person = typed = email = '';
+		typed = email = '';
+		left = false;
 	});
-	const ready = $derived(from === 'roster' ? !!person : !!typed.trim() && !!email.trim());
+	const found = $derived((team?.add ?? []).filter((p) => fitsName(p.label, typed)).slice(0, 5));
+	const first = $derived(typed.trim().split(/\s+/)[0] ?? '');
+	const ready = $derived(!!typed.trim() && !!email.trim() && !emailSlip(email));
+	const on = () => people.filter((p) => team && p.teams.includes(team.id)).map((p) => p.rota);
+	let had: string[] = [];
 </script>
 
-<Sheet bind:open title="Add someone to {name}" width="narrow">
+<Sheet
+	bind:open
+	side="right"
+	title="Add someone to {name}"
+	subtitle="Nothing is sent to them now."
+	dirty={!busy && !!(typed.trim() || email.trim())}
+>
 	<form
+		id="{id}-form"
 		class="add"
 		method="POST"
 		action="?/teamAdd"
 		use:busyEnhance={{
-			busy: (b) => (addBusy = b),
+			busy: (b) => (busy = b),
 			toast: true,
 			reset: false,
+			before: ({ submitter }) => {
+				pressed = submitter?.getAttribute('value') ?? '';
+				had = on();
+			},
 			after: (r) => {
-				if (r.type === 'success') open = false;
+				if (r.type !== 'success') return;
+				open = false;
+				const joined = on().filter((p) => !had.includes(p));
+				if (joined.length === 1) onopen(joined[0]);
 			}
 		}}
 	>
 		<input type="hidden" name="team" value={team?.id ?? ''} />
 		<input type="hidden" name="level" value="member" />
-		<Segmented
-			name="add-from"
-			legend="Who is joining"
-			bind:value={from}
-			options={[
-				{ value: 'roster', label: 'On the Roster' },
-				{ value: 'new', label: 'Someone else' }
-			]}
+		<Field
+			id="{id}-name"
+			label="Name"
+			name="name"
+			autocomplete="off"
+			maxlength={80}
+			hint="Start typing. Whoever is in the hub already shows here."
+			bind:value={typed}
 		/>
-		{#if from === 'roster'}
-			<Field
-				type="select"
-				id="team-add-person"
-				label="Who"
-				name="personKey"
-				bind:value={person}
-				options={[{ value: '', label: 'Choose someone' }, ...(team?.add ?? [])]}
-			/>
-		{:else}
-			<Field
-				id="team-add-name"
-				label="Their name"
-				name="name"
-				autocomplete="off"
-				maxlength={80}
-				bind:value={typed}
-			/>
-			<Field
-				id="team-add-email"
-				label="Their email address"
-				name="email"
-				type="email"
-				autocomplete="off"
-				hint="They sign in with it. Nothing is sent to them now."
-				bind:value={email}
-			/>
+		{#if found.length}
+			<ul aria-label="In the hub already" transition:expand>
+				{#each found as p (p.value)}
+					<li>
+						<span>{p.label}</span>
+						<Button
+							type="submit"
+							variant="secondary"
+							size="sm"
+							name="personKey"
+							value={p.value}
+							aria-label="Add {p.label}"
+							busy={busy && pressed === p.value}
+						>
+							Add
+						</Button>
+					</li>
+				{/each}
+			</ul>
 		{/if}
-		<Button type="submit" busy={addBusy} disabled={!ready}>Add to {name}</Button>
+		<Field
+			id="{id}-email"
+			label="Email"
+			name="email"
+			type="email"
+			autocomplete="off"
+			hint="Only for somebody new: they sign in with it."
+			error={left ? emailSlip(email) : null}
+			onblur={() => (left = true)}
+			bind:value={email}
+		/>
 	</form>
+	{#snippet footer()}
+		<Button type="button" variant="secondary" onclick={() => (open = false)}>Cancel</Button>
+		<Button type="submit" form="{id}-form" busy={busy && !pressed} disabled={!ready}>
+			{ready ? `Add ${first} to ${name}` : `Add to ${name}`}
+		</Button>
+	{/snippet}
 </Sheet>
 
 <style>
 	.add {
 		display: grid;
 		gap: var(--s-4);
+	}
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-radius: var(--r-lg);
+		box-shadow: var(--ring);
+	}
+	li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		min-height: var(--row-list);
+		padding-inline: var(--s-4);
+	}
+	li + li {
+		border-top: 1px solid var(--ln);
 	}
 </style>

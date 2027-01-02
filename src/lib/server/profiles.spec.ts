@@ -8,6 +8,7 @@ import {
 	cropSquare,
 	EMPTY_TEXT,
 	filterPeople,
+	fitsName,
 	PROFILE_LIMITS
 } from '#lib/profiles.js';
 import type { Snapshot } from '#lib/rota-types.js';
@@ -191,6 +192,17 @@ describe('the team directory', () => {
 		// Nothing picked is the list as it was.
 		expect(filterPeople(all, null, '')).toHaveLength(all.length);
 	});
+
+	it('has whoever is not on the schedule only for a leader, and only when looked for', async () => {
+		const all = await loadDirectory(db, { person: 'Sam', moderate: false, all: true });
+		const plain = await directory();
+		const names = (list: typeof all) => list.map((p) => p.rota);
+		expect(all.find((p) => p.rota === 'Drew')).toMatchObject({ off: true, teams: [], email: '' });
+		expect(names(filterPeople(all, null, ''))).toEqual(names(plain));
+		expect(names(filterPeople(all, null, 'dre'))).toContain('Drew');
+		expect(names(filterPeople(all, null, '', '', 'off'))).toEqual(names(all.filter((p) => p.off)));
+		expect(names(filterPeople(all, null, '', '', 'none'))).not.toContain('Drew');
+	});
 });
 
 describe('avatars', () => {
@@ -320,6 +332,18 @@ describe('a leader hide', () => {
 
 	it('does nothing for someone with no profile', async () => {
 		expect(await setHidden(db, 'Sam', 'Lee', 'text', true)).toBe(false);
+	});
+});
+
+describe('finding a name as it is typed', () => {
+	it('fits word by word, in order, and a last initial stands for the whole name', () => {
+		expect(fitsName('Sam Example', 'sa')).toBe(true);
+		expect(fitsName('Sam Example', 'Sam ex')).toBe(true);
+		expect(fitsName('Sam E.', 'Sam Example')).toBe(true);
+		expect(fitsName('Sam Example', 'example')).toBe(false);
+		expect(fitsName('Sam E.', 'Sam Test')).toBe(false);
+		expect(fitsName('Sam', 'Sam Example')).toBe(false);
+		expect(fitsName('Sam Example', '  ')).toBe(false);
 	});
 });
 

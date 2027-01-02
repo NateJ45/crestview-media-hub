@@ -21,6 +21,7 @@ const env: { DB: ReturnType<typeof memoryD1>; PUBLIC_ORIGIN: string } = {
 };
 const route = await import('../../routes/(team)/my/team/leader/+server.js');
 const { marksTeams } = await import('./person-edit');
+const { callAction } = await import('./sheet');
 
 const avLead = rolesOf('coordinator');
 const creativeLead = rolesOf('volunteer', [], ['creative:member', 'creative:lead']);
@@ -72,6 +73,27 @@ describe('who is given what', () => {
 		expect(edit.roster?.email).toContain('@');
 		expect(edit.creative).toBeNull();
 		expect(edit.access).toBeNull();
+	});
+
+	it('somebody not on the schedule can be given a job, and the first mark is kept', async () => {
+		const act = (a: Parameters<typeof callAction>[1]) => callAction({ DB: env.DB }, a);
+		const added = await act({
+			action: 'addRosterPerson',
+			by: 'Pat',
+			name: 'Dana Newcomer',
+			email: 'dana@example.org'
+		});
+		expect(added).toMatchObject({ ok: true, rota: 'Dana' });
+		const sound = async () =>
+			(await asked(avLead, 'Dana')).edit.teams
+				.find((t) => t.team === 'av')
+				?.jobs.find((j) => j.job === 'sound');
+		expect(await sound()).toMatchObject({ mark: '', under: 'Dana Newcomer' });
+		const mark = { action: 'setTraining', by: 'Pat', job: 'sound', value: 'Training' } as const;
+		expect(await act({ ...mark, name: 'Dana Newcomer', expected: '' })).toMatchObject({ ok: true });
+		expect((await sound())?.mark).toBe('Training');
+		// Nobody on the list by that name: nothing is made for them.
+		expect(await act({ ...mark, name: 'Nobody At All' })).toMatchObject({ ok: false });
 	});
 
 	it('a Creative leader gets Photo and Video alone: no glance, no Roster row, no email', async () => {

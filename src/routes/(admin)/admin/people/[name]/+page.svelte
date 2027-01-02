@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { jobName } from '#lib/catalog.js';
+	import { LEVEL_WORDS, levelOf } from '#lib/person-edit.js';
 	// One person, as a record: a header with the key facts as chips and ONE primary action
 	// ("Sign off the next step"), then four tabs at every width (Overview, Learning, Sundays,
 	// Care). Signing off opens one sheet (which Sunday, a note); later steps are listed, never
@@ -399,11 +400,7 @@
 							job={path.tone as 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video'}
 							name={path.label}
 						/>
-						Training tab:
-						<Badge tone={levelTone(path.level)}>
-							{path.level === 'Training' ? 'Learning' : path.level || 'Not filled in'}
-						</Badge>
-						{#if !data.trainingName}<span class="adm-muted">(no row on the Training tab)</span>{/if}
+						<Badge tone={levelTone(path.level)}>{LEVEL_WORDS[levelOf(path.level)]}</Badge>
 					</p>
 					<PathSteps steps={path.steps} nextId={path.nextId} tone={path.tone} {guideTitle}>
 						{#snippet action(s)}

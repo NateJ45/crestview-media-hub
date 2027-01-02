@@ -499,6 +499,9 @@ export async function loadDirectory(
 		added?: readonly TeamId[];
 		/** Teams whose members this viewer may take off: their row numbers come with the people. */
 		manages?: readonly TeamId[];
+		/** This viewer reads the whole list of people (`rota.read`): whoever is on no team and not on
+		 * the schedule comes too, marked `off`, so a person just added can be opened. */
+		all?: boolean;
 	},
 	today = todayIso()
 ): Promise<DirectoryPerson[]> {
@@ -559,10 +562,11 @@ export async function loadDirectory(
 				teamRows.filter((m) => isThem(p, m) && !held.find((h) => h.team === m.team)?.derived),
 				viewer.manages
 			);
-			return { p, row, coordinator, mine, teams, leads, rows };
+			const off = !onRota(p) && !coordinator && !teams.size;
+			return { p, row, coordinator, mine, teams, leads, rows, off };
 		})
-		.filter(({ p, coordinator, teams }) => onRota(p) || coordinator || teams.size > 0)
-		.map(({ p, row, coordinator, mine, teams, leads, rows }): DirectoryPerson => {
+		.filter(({ off }) => !off || viewer.all)
+		.map(({ p, row, coordinator, mine, teams, leads, rows, off }): DirectoryPerson => {
 			const prof = byPerson.get(faceKey(p.rota)) ?? blankProfile(p.rota);
 			const tags = [
 				...(coordinator ? ['AV leader'] : []),
@@ -582,6 +586,7 @@ export async function loadDirectory(
 				tags,
 				teams: teamOrder.filter((t) => teams.has(t)),
 				leads: teamOrder.filter((t) => leads.has(`${t}:lead`)),
+				...(off ? { off } : {}),
 				...rows,
 				jobs: TRAINING_JOBS.flatMap((job) => {
 					const level = (row?.[job] ?? '').trim().toLowerCase();
