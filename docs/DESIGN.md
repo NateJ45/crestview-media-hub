@@ -917,7 +917,11 @@ The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw 
 - **`TopLine`:** two corners fixed over the top, not a bar. Left: the Media Team logo (`Logo`, 34px tall, 28px under 480px via `--logo-fit`; "The logo" under "Frame").
   Right: "Try a Sunday" (from 480px; hidden on `/try`, on home, where the hero and the Dock's Join carry it, and on `/creative`, whose hero carries it) and, always, **"Team sign in"** to
   `/sign-in` (signed in: "Back to the hub", see below), an outlined pill with an icon and words at every width (over the film it is filled with `--chrome` at 72%, so white words keep 4.5:1 over any frame).
-  It never hides on scroll and nothing replaces it. **Scrolled state** (2026-12-05): while
+  It never hides on scroll and nothing replaces it, with one exception (2027-01-02): while the
+  closing's own "Team sign in" (`data-signin-twin`) is on screen, the corner's steps aside, out of the
+  tab order too, because there it lay over the closing's last words; it is back as soon as that link
+  is not in view, never leaves the top of a page, and never goes while it holds the keyboard.
+  **Scrolled state** (2026-12-05): while
   someone reads down the page (`data-corners='hidden'`) it folds to its icon, a round `--tap`
   button in its pill, so it no longer lies over headings and the controls at a section's right
   edge. The words stay inside the link (`.w`, its name for a screen reader, never `display:
