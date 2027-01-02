@@ -16,6 +16,8 @@ export const wikiUi = $state<{
 	activeHeading: string;
 	/** "Share this guide" (the sheet is in the guide page; the Contents sheet's foot opens it). */
 	shareOpen: boolean;
+	/** "Edit" was pressed in the Contents sheet: the guide page opens its words for editing. */
+	editAsked: boolean;
 	/** This visit's reading progress, for the guide bar (wiki/ReadingTrack placement="bar"). */
 	read: BarReading | null;
 }>({
@@ -24,5 +26,6 @@ export const wikiUi = $state<{
 	treeKeep: false,
 	activeHeading: '',
 	shareOpen: false,
+	editAsked: false,
 	read: null
 });

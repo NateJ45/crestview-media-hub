@@ -4391,6 +4391,20 @@ help?", child guides and Previous and Next below. Pictures that follow each othe
 screen under 640px), results grouped by kind ("Fix it now" first), always reachable from a visible
 Search button.
 
+**Edit on the guide** (`/wiki/...`, 2027-01-01; `wiki/GuideWords`, docs/REFERENCE.md "Edit on the
+guide"). Fixing a word takes three taps and no page change: "Edit this guide" (by the title on a phone,
+first in the aside where that stays in view, and in the phone's Contents sheet, so it is near from
+anywhere in a long guide), change the words, Publish. The title, summary and words become the writing area where
+they stand, in the guide's own type, with the same heading at the same height on the screen
+(`src/lib/wiki/place.ts`, both ways); one docked `ActionBar` holds Cancel and Publish. Publish asks
+nothing: the history's note is worked out from what changed, and the toast has Undo. Leaving with
+changes asks first. While it is open the page shows nothing else to do: the help card, sources, and
+previous and next step aside. The editor is brought in by the press, never with the page (the first
+load of a guide must not grow). Anything else about a guide (jobs, area, symptoms, drafts, history)
+stays in the full editor, and a guide with changes waiting opens there by itself. References
+(patterns only): Plain's article page, edited in its own layout; Intercom's article panel; Planning
+Center Services, where a row is changed where it stands.
+
 **Focused writing** (`/admin/wiki/<id>`, `/new`): the admin layout drops the frame, header and tab
 bar for this route. A slim sticky bar (back, title, the guide's standing as a chip, save state in
 words with a dot, Preview, Save draft, Publish, a quiet menu; back reads "Back to the guide" when opened from the guide's own Edit, `?from=guide`, else

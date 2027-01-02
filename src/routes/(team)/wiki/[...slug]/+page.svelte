@@ -26,9 +26,16 @@
 	import { JOBS, areaLabel } from '#lib/wiki/types.js';
 	import SourceDocs from '#lib/components/library/SourceDocs.svelte';
 	import SharePanel from '#lib/components/SharePanel.svelte';
+	import { tick, type Component, type ComponentProps } from 'svelte';
+	import { goto, invalidate } from '$app/navigation';
 	import { page as route } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import { assignHref } from '#lib/learning-assign.js';
+	import { toast } from '#lib/toast.svelte.js';
+	import { keepPlace, placeIn, type Place } from '#lib/wiki/place.js';
+	import { openWords, type OpenWords } from '#lib/wiki/words.js';
+	// The type only: the editor itself comes in when someone presses Edit.
+	import type GuideWords from '#lib/components/wiki/GuideWords.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -56,12 +63,73 @@
 	let helped = $state<'yes' | 'no' | null>(null);
 	const doing = $derived(`Reading the guide "${p.title}"`);
 
-	// A new guide: close the share sheet and forget the answer to "did this help?".
+	// A new guide: close the share sheet and forget the answer to "did this help?". By its id, so
+	// reading the same guide again (after a publish) is not a new one.
+	const pageId = $derived(p.id);
 	$effect(() => {
-		void p.id;
+		void pageId;
 		wikiUi.shareOpen = false;
 		helped = null;
+		words = null;
 	});
+
+	// "Edit" turns the words into the writing area where they stand (wiki/GuideWords, DESIGN.md
+	// "Edit on the guide"). The link still goes to the full editor: with no script, in a new tab,
+	// and for a guide whose changes are not published yet.
+	const fullEditor = $derived(`/admin/wiki/${p.id}?from=guide`);
+	let words = $state.raw<OpenWords | null>(null);
+	let Editor = $state.raw<Component<ComponentProps<typeof GuideWords>> | null>(null);
+	let opening = $state(false);
+	let bodyEl = $state<HTMLElement>();
+	let place: Place | null = null;
+
+	/** A plain press edits here; with a modifier key the link opens the full editor as links do. */
+	function editHere(e: MouseEvent) {
+		if (e.ctrlKey || e.metaKey || e.shiftKey || e.button > 0) return;
+		e.preventDefault();
+		void edit();
+	}
+	// The phone's Contents sheet has the same Edit (wiki/GuideBar).
+	$effect(() => {
+		if (!wikiUi.editAsked) return;
+		wikiUi.editAsked = false;
+		void edit();
+	});
+	async function edit() {
+		if (opening || words) return;
+		opening = true;
+		const id = p.id;
+		try {
+			const [got, mod] = await Promise.all([
+				openWords(id),
+				import('#lib/components/wiki/GuideWords.svelte')
+			]);
+			if (id !== p.id) return;
+			if (got.ok) {
+				place = placeIn(bodyEl);
+				Editor = mod.default;
+				words = got.words;
+			} else if (got.full) await goto(fullEditor);
+			else toast.show({ message: got.message, tone: 'error' });
+		} catch {
+			// The editor itself did not load: the full one is a page of its own.
+			await goto(fullEditor);
+		} finally {
+			opening = false;
+		}
+	}
+	async function doneEditing(published: boolean) {
+		if (published) await invalidate('guide:words');
+		if (!words) return;
+		const back = placeIn(editorEl);
+		words = null;
+		await tick();
+		keepPlace(() => bodyEl, back);
+		[...document.querySelectorAll<HTMLElement>('[data-edit] a')]
+			.find((a) => a.offsetParent)
+			?.focus({ preventScroll: true });
+	}
+	let editorEl = $state<HTMLElement>();
 
 	// The answer is counted (counts only, never who) so coordinators can see which guides to
 	// improve on /admin/report. Counting must never get in the way of reading.
@@ -147,11 +215,6 @@
 				{#if assign}
 					<a class="tool" href={assign}><Icon name="route" size={18} />Assign</a>
 				{/if}
-				{#if data.canEdit}
-					<a class="tool edit" href="/admin/wiki/{p.id}?from=guide">
-						<Icon name="edit" size={18} />Edit
-					</a>
-				{/if}
 			</div>
 		</div>
 
@@ -165,162 +228,205 @@
 			</p>
 		{/if}
 
-		<GuideCover {look} {section} href={data.crumbs[0] ? `/wiki/${data.crumbs[0].slug}` : '/wiki'} />
-		<h1>{p.title}</h1>
-		{#if p.summary}<p class="lede">{p.summary}</p>{/if}
-		<p class="meta" class:bare={!jobs.length}>
-			{#each jobs as j (j.id)}<Badge tone={j.tone}>{j.label}</Badge>{/each}
-			<span class="edited">
-				<Icon name="clock" size={16} />{data.minutes} min read · {editedLine(
-					p.updatedAt,
-					p.updatedBy
-				)}
-			</span>
-		</p>
+		{#if !words}
+			<GuideCover
+				{look}
+				{section}
+				href={data.crumbs[0] ? `/wiki/${data.crumbs[0].slug}` : '/wiki'}
+			/>
+			<h1>{p.title}</h1>
+			{#if p.summary}<p class="lede">{p.summary}</p>{/if}
+			<div class="under" class:bare={!jobs.length && !data.canEdit}>
+				<p class="meta" class:bare={!jobs.length}>
+					{#each jobs as j (j.id)}<Badge tone={j.tone}>{j.label}</Badge>{/each}
+					<span class="edited">
+						<Icon name="clock" size={16} />{data.minutes} min read · {editedLine(
+							p.updatedAt,
+							p.updatedBy
+						)}
+					</span>
+				</p>
+				{#if data.canEdit}
+					<!-- By the title while the aside is folded; first in the aside, which stays in view,
+					     when it is beside the guide. -->
+					<span class="pa-folded-only" data-edit>
+						<a class="tool edit" href={fullEditor} aria-busy={opening} onclick={editHere}>
+							<Icon name="edit" size={18} />{opening ? 'Opening' : 'Edit this guide'}
+						</a>
+					</span>
+				{/if}
+			</div>
+		{/if}
 	</header>
 
-	{#if data.track}
-		<ReadingTrack
-			page={p.id}
-			reading={data.reading}
-			placement="bar"
-			onread={(r) => (wikiUi.read = r)}
-		>
-			<GuideBody doc={data.doc} pageKey={p.id} tickPrefix="cv-wiki-ticks" sizes={data.sizes} />
-		</ReadingTrack>
+	{#if words && Editor}
+		<div bind:this={editorEl}>
+			{#key words}
+				<Editor id={p.id} {words} {place} ondone={doneEditing} />
+			{/key}
+		</div>
 	{:else}
-		<GuideBody doc={data.doc} pageKey={p.id} tickPrefix="cv-wiki-ticks" sizes={data.sizes} />
-	{/if}
+		<div class="words" bind:this={bodyEl}>
+			{#if data.track}
+				<ReadingTrack
+					page={p.id}
+					reading={data.reading}
+					placement="bar"
+					onread={(r) => (wikiUi.read = r)}
+				>
+					<GuideBody doc={data.doc} pageKey={p.id} tickPrefix="cv-wiki-ticks" sizes={data.sizes} />
+				</ReadingTrack>
+			{:else}
+				<GuideBody doc={data.doc} pageKey={p.id} tickPrefix="cv-wiki-ticks" sizes={data.sizes} />
+			{/if}
+		</div>
 
-	<!-- Below the guide while the aside is folded; in the aside (same answer, same state) beside it.
+		<!-- Below the guide while the aside is folded; in the aside (same answer, same state) beside it.
 	     One calm panel (2026-12-05): the question and its two answers on one line, then who to ask,
 	     a fix to suggest and the way back to the search, as quiet links. -->
-	<section class="help pa-folded-only" aria-labelledby="help-h">
-		<div class="help-top">
-			<h2 id="help-h" class="help-h">Did this guide help?</h2>
-			{#if helped === null}
-				<div class="help-acts">
-					<Button variant="secondary" size="sm" icon="thumbs-up" onclick={() => answer('yes')}>
-						Yes
-					</Button>
-					<Button variant="secondary" size="sm" icon="thumbs-down" onclick={() => answer('no')}>
-						No, I'm stuck
-					</Button>
-				</div>
-			{/if}
-		</div>
-		{#if helped !== null}{@render helpBody()}{/if}
-		<div class="help-foot">
-			{#if p.ask && helped === null}<span>Who to ask: <strong>{p.ask}</strong></span>{/if}
-			<SuggestFix kind="confusing" {doing} />
-			{#if searchState.lastQuery}
-				<Button variant="quiet" size="sm" icon="search" onclick={() => backToSearch()}>
-					Back to search
-				</Button>
-			{/if}
-		</div>
-	</section>
-	<p class="edited-end">{data.minutes} min read. {editedLine(p.updatedAt, p.updatedBy)}</p>
-
-	<SourceDocs docs={data.sources} />
-
-	{#if data.children.length}
-		<section class="kids" aria-labelledby="kids-h">
-			<h2 id="kids-h" class="h2">In this section</h2>
-			<div class="kid-rows">
-				<Card pad="flush" label="In this section">
-					<ul class="ui-list">
-						{#each data.children as c (c.id)}
-							<ListRow
-								title={c.title}
-								meta={c.summary || undefined}
-								metaLines={2}
-								href="/wiki/{c.slug}"
-							/>
-						{/each}
-					</ul>
-				</Card>
+		<section class="help pa-folded-only" aria-labelledby="help-h">
+			<div class="help-top">
+				<h2 id="help-h" class="help-h">Did this guide help?</h2>
+				{#if helped === null}
+					<div class="help-acts">
+						<Button variant="secondary" size="sm" icon="thumbs-up" onclick={() => answer('yes')}>
+							Yes
+						</Button>
+						<Button variant="secondary" size="sm" icon="thumbs-down" onclick={() => answer('no')}>
+							No, I'm stuck
+						</Button>
+					</div>
+				{/if}
 			</div>
-			<ul class="grid">
-				{#each data.children as c (c.id)}
-					<li>
-						<Card href="/wiki/{c.slug}" pad="md">
-							<span class="k-title">{c.title}</span>
-							{#if c.summary}<span class="k-sum">{c.summary}</span>{/if}
-						</Card>
-					</li>
-				{/each}
-			</ul>
+			{#if helped !== null}{@render helpBody()}{/if}
+			<div class="help-foot">
+				{#if p.ask && helped === null}<span>Who to ask: <strong>{p.ask}</strong></span>{/if}
+				<SuggestFix kind="confusing" {doing} />
+				{#if searchState.lastQuery}
+					<Button variant="quiet" size="sm" icon="search" onclick={() => backToSearch()}>
+						Back to search
+					</Button>
+				{/if}
+			</div>
 		</section>
-	{/if}
+		<p class="edited-end">{data.minutes} min read. {editedLine(p.updatedAt, p.updatedBy)}</p>
 
-	{#if data.prev || data.next}
-		<nav class="pn" aria-label="Previous and next guide">
-			{#if data.prev}
-				<Card href="/wiki/{data.prev.slug}" pad="md">
-					<span class="pn-dir">
-						<span class="flip"><Icon name="arrow-right" size={20} /></span>Previous
-					</span>
-					<span class="pn-title">{data.prev.title}</span>
-				</Card>
-			{:else}<span></span>{/if}
-			{#if data.next}
-				<Card href="/wiki/{data.next.slug}" pad="md">
-					<span class="pn-dir end">Next<Icon name="arrow-right" size={20} /></span>
-					<span class="pn-title end">{data.next.title}</span>
-				</Card>
-			{/if}
-		</nav>
+		<SourceDocs docs={data.sources} />
+
+		{#if data.children.length}
+			<section class="kids" aria-labelledby="kids-h">
+				<h2 id="kids-h" class="h2">In this section</h2>
+				<div class="kid-rows">
+					<Card pad="flush" label="In this section">
+						<ul class="ui-list">
+							{#each data.children as c (c.id)}
+								<ListRow
+									title={c.title}
+									meta={c.summary || undefined}
+									metaLines={2}
+									href="/wiki/{c.slug}"
+								/>
+							{/each}
+						</ul>
+					</Card>
+				</div>
+				<ul class="grid">
+					{#each data.children as c (c.id)}
+						<li>
+							<Card href="/wiki/{c.slug}" pad="md">
+								<span class="k-title">{c.title}</span>
+								{#if c.summary}<span class="k-sum">{c.summary}</span>{/if}
+							</Card>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+
+		{#if data.prev || data.next}
+			<nav class="pn" aria-label="Previous and next guide">
+				{#if data.prev}
+					<Card href="/wiki/{data.prev.slug}" pad="md">
+						<span class="pn-dir">
+							<span class="flip"><Icon name="arrow-right" size={20} /></span>Previous
+						</span>
+						<span class="pn-title">{data.prev.title}</span>
+					</Card>
+				{:else}<span></span>{/if}
+				{#if data.next}
+					<Card href="/wiki/{data.next.slug}" pad="md">
+						<span class="pn-dir end">Next<Icon name="arrow-right" size={20} /></span>
+						<span class="pn-title end">{data.next.title}</span>
+					</Card>
+				{/if}
+			</nav>
+		{/if}
 	{/if}
 
 	{#snippet aside()}
-		<!-- With no trainer link the card holds only the beside-only tools, so it folds away with them. -->
-		<Card class={trainer ? '' : 'pa-beside-only'} title="This guide" pad="md">
-			<!-- Print, share, checklist and edit are in the header tools while folded; the trainer link stays. -->
-			<div class="pa-beside-only">
+		{#if words}
+			<Card class="pa-beside-only" title="Editing" pad="md">
+				<p class="help-p">
+					Change any words, then Publish. The team keeps the old version until you do. Who it is
+					for, symptoms and history are in the full editor.
+				</p>
 				<div class="pa-acts">
-					<Button variant="secondary" full icon="print" onclick={print}>Print</Button>
-					<Button variant="secondary" full icon="link" onclick={share}>Share</Button>
-					{#if checklist}
-						<Button variant="secondary" full icon="list" href="/my/checklist">My checklist</Button>
-					{/if}
-					{#if assign}
-						<Button variant="secondary" full icon="route" href={assign}>Assign</Button>
-					{/if}
-					{#if data.canEdit}
-						<Button variant="secondary" full icon="edit" href="/admin/wiki/{p.id}?from=guide">
-							Edit this page
-						</Button>
-					{/if}
-					{#if searchState.lastQuery}
-						<Button variant="secondary" full icon="search" onclick={() => backToSearch()}>
-							Back to search
-						</Button>
-					{/if}
-					<SuggestFix kind="confusing" {doing} />
+					<Button variant="quiet" icon="edit" href={fullEditor}>Open the full editor</Button>
 				</div>
-			</div>
-			{#if trainer}
-				<div class="pa-acts trainer">
-					<Button variant="secondary" full iconEnd="arrow-right" href={trainer.href}>
-						{trainer.aside}
-					</Button>
-					{#if !route.data.settings.checked[trainer.id]}
-						<span class="chk"><Badge tone="info">{CHECKING_CHIP}</Badge></span>
-					{/if}
+			</Card>
+		{:else}
+			<!-- With no trainer link the card holds only the beside-only tools, so it folds away with them. -->
+			<Card class={trainer ? '' : 'pa-beside-only'} title="This guide" pad="md">
+				<!-- Print, share, checklist and edit are in the header tools while folded; the trainer link stays. -->
+				<div class="pa-beside-only">
+					<div class="pa-acts">
+						{#if data.canEdit}
+							<span data-edit>
+								<Button variant="secondary" full icon="edit" href={fullEditor} onclick={editHere}>
+									{opening ? 'Opening' : 'Edit this guide'}
+								</Button>
+							</span>
+						{/if}
+						<Button variant="secondary" full icon="print" onclick={print}>Print</Button>
+						<Button variant="secondary" full icon="link" onclick={share}>Share</Button>
+						{#if checklist}
+							<Button variant="secondary" full icon="list" href="/my/checklist">
+								My checklist
+							</Button>
+						{/if}
+						{#if assign}
+							<Button variant="secondary" full icon="route" href={assign}>Assign</Button>
+						{/if}
+						{#if searchState.lastQuery}
+							<Button variant="secondary" full icon="search" onclick={() => backToSearch()}>
+								Back to search
+							</Button>
+						{/if}
+						<SuggestFix kind="confusing" {doing} />
+					</div>
+				</div>
+				{#if trainer}
+					<div class="pa-acts trainer">
+						<Button variant="secondary" full iconEnd="arrow-right" href={trainer.href}>
+							{trainer.aside}
+						</Button>
+						{#if !route.data.settings.checked[trainer.id]}
+							<span class="chk"><Badge tone="info">{CHECKING_CHIP}</Badge></span>
+						{/if}
+					</div>
+				{/if}
+			</Card>
+			{#if worthContents(headings)}
+				<div class="aside-toc">
+					<Card title="On this page" pad="flush">
+						<OnThisPage {headings} />
+					</Card>
 				</div>
 			{/if}
-		</Card>
-		{#if worthContents(headings)}
-			<div class="aside-toc">
-				<Card title="On this page" pad="flush">
-					<OnThisPage {headings} />
-				</Card>
-			</div>
+			<Card class="pa-beside-only" title="Did this guide help?" pad="md">
+				<div class="pa-acts">{@render helpBody()}</div>
+			</Card>
 		{/if}
-		<Card class="pa-beside-only" title="Did this guide help?" pad="md">
-			<div class="pa-acts">{@render helpBody()}</div>
-		</Card>
 	{/snippet}
 </PageAside>
 
@@ -383,6 +489,24 @@
 		box-shadow: var(--ring-firm);
 		margin-left: var(--s-1);
 	}
+	/* Under the title: what it is for and when it was edited, and a leader's Edit at the far end
+	   (on its own on a phone, where the edited line waits at the end of the guide). */
+	.under {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-1) var(--s-3);
+		margin: var(--s-3) 0 0;
+		padding-bottom: var(--s-3);
+	}
+	.under.bare {
+		display: none;
+	}
+	.under .tool.edit {
+		margin-left: 0;
+		background: var(--sf);
+	}
 	.tool:focus-visible {
 		outline: 3px solid var(--sky);
 		outline-offset: 2px;
@@ -428,8 +552,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--s-1) var(--s-3);
-		margin: var(--s-3) 0 0;
-		padding-bottom: var(--s-3);
+		margin: 0;
 		font-size: var(--t-sm);
 		color: var(--ink2);
 	}
@@ -445,11 +568,15 @@
 		color: var(--ink2);
 	}
 	@media (min-width: 1024px) {
+		.under,
+		.under.bare {
+			display: flex;
+			padding-bottom: var(--s-4);
+			border-bottom: 1px solid var(--ln);
+		}
 		.meta,
 		.meta.bare {
 			display: flex;
-			padding-bottom: var(--s-5);
-			border-bottom: 1px solid var(--ln);
 		}
 		.meta .edited {
 			display: inline-flex;
