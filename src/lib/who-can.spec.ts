@@ -142,8 +142,12 @@ describe('the line on a page', () => {
 	beforeEach(() => {
 		shown.data = { myRoles: sam, whoLeads: who({ av: ['Morgan'] }) };
 	});
+	// What was drawn, without the marks Svelte leaves between its parts.
 	const html = (props: { can: WhoCanWhat; team?: string; names?: boolean } = { can: 'on' }) =>
-		render(WhoCan, { props }).body.replace(/<!--.*?-->/g, '');
+		render(WhoCan, { props })
+			.body.split('<!--')
+			.map((part, i) => (i ? part.slice(part.indexOf('-->') + 3) : part))
+			.join('');
 
 	it('says who can, with the button', () => {
 		expect(html()).toMatch(/Only the AV team's leader can change who is on:\s*<strong[^>]*>Morgan/);
