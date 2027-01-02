@@ -22,6 +22,7 @@
 	// with the job and the date, reads who could take it, and draws the one list, `PickPeople`, whose
 	// writes go to that date's page. The page draws `ServicePanel` itself.
 	import { onDestroy, untrack } from 'svelte';
+	import { DUR } from '#lib/motion.js';
 	import { firstNames, seatsNamed } from '#lib/open-jobs.js';
 	import { reloadPage } from '#lib/reload.js';
 	import { neededWords, servicePath } from '#lib/service-page.js';
@@ -88,6 +89,8 @@
 		reader.drop();
 		if (filled && job) onfilled?.(job, filled);
 		servicePanel.close();
+		// The job that was pressed is folding away: focus goes to its row once it has gone.
+		if (filled) setTimeout(() => servicePanel.settle(), DUR.move * 2);
 	}
 </script>
 
