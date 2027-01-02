@@ -491,6 +491,10 @@
 	}
 	/* Touch: always there, but only the icon until it is used (the word is still read out). */
 	@media (hover: none) {
+		/* Room for the icon is kept beside a heading of any length, so it never drops to a line of its own. */
+		.h:has(.h-copy) .h-text {
+			max-width: calc(100% - var(--tap) - var(--s-3));
+		}
 		.h-copy {
 			opacity: 1;
 			padding: 0 var(--s-2);

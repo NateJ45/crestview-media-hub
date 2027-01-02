@@ -196,17 +196,17 @@ export function enquiryTrainingJob(e: { job: string; jobs?: readonly string[] })
 /**
  * What "Add <name> to the Roster" fills in from an enquiry (package 6 of docs/flow-audit/PLAN.md):
  * the name, the address when the contact is an email (never a phone: the Roster's phone stays
- * out of the hub), the jobs in words, and whether they asked for Photo or Video (the Creative
- * rota box starts ticked). For a page that checked `enquiries.read`.
+ * out of the hub), the jobs in words and as keys, and whether they asked for Photo or Video (the
+ * Creative schedule box starts ticked). For a page that checked `enquiries.read`.
  */
 export interface EnquiryPrefill {
 	id: string;
 	name: string;
 	email: string;
 	jobs: string;
+	/** The AV jobs among them, as the hub's own job keys: "What can they do?" starts at Learning. */
+	jobKeys: string[];
 	creative: boolean;
-	/** Tried or joined: the person is ready for "On rota", so the box starts ticked. */
-	ready: boolean;
 }
 
 export function enquiryPrefill(e: Enquiry): EnquiryPrefill {
@@ -216,8 +216,11 @@ export function enquiryPrefill(e: Enquiry): EnquiryPrefill {
 		name: e.name.trim(),
 		email: contactKind(e.contact) === 'email' ? e.contact.trim() : '',
 		jobs: jobListWords(jobs),
-		creative: jobs.some((j) => j === 'photo' || j === 'video'),
-		ready: e.stage === 'tried' || e.stage === 'joined'
+		jobKeys: jobs.flatMap((j) => {
+			const key = j === 'photo' || j === 'video' ? undefined : TRAINING_OF[j as EnquiryJob];
+			return key ? [key] : [];
+		}),
+		creative: jobs.some((j) => j === 'photo' || j === 'video')
 	};
 }
 

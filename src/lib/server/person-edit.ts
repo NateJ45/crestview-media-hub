@@ -95,9 +95,9 @@ export async function personEdit(
 			: [];
 	const creativeLead = mayLead(roles, 'creative');
 	return {
-		onList: !!row,
 		teams: [
-			...(marksAv && row
+			// Anybody on the list: the first mark makes their training row (av-rota.ts `setTrainingHub`).
+			...(marksAv && (row || person.full.trim())
 				? team(
 						'av',
 						'av',

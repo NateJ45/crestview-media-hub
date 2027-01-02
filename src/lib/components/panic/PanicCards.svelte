@@ -195,7 +195,12 @@
 	{:else}
 		<div class="cols" class:open={!!card}>
 			<nav class="list" aria-label="What is wrong" data-tour="help-cards" bind:this={list}>
-				{#if anyDraft}<p class="drafts">Some cards are drafts still being checked.</p>{/if}
+				{#if anyDraft}
+					<p class="drafts">
+						Some cards are drafts nobody has checked yet.
+						{#if foldOthers}<a href="/my/help?view=manage">Check them</a>{/if}
+					</p>
+				{/if}
 				{#each groups as g, gi (g.title)}
 					<h2 class="group" id="{uid}-g{gi}">{g.title}</h2>
 					<ul aria-labelledby="{uid}-g{gi}">

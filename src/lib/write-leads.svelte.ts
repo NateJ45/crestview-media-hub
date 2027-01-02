@@ -14,6 +14,8 @@ export interface LeadNote {
 	team: string;
 	/** What was on screen, in a few words: the note starts with it ("Camera, Sunday, January 10"). */
 	about: string;
+	/** The page it is about (its path), when a leader has to open it to put it right: a guide. */
+	link: string;
 	/** What it was opened from: the sheet grows out of it. */
 	from: HTMLElement | null;
 }
@@ -35,7 +37,7 @@ export function writeSheet(): Promise<unknown> {
 }
 
 export function writeToLeads(note: Pick<LeadNote, 'can'> & Partial<LeadNote>): void {
-	writeLeads.note = { team: 'av', about: '', from: null, ...note };
+	writeLeads.note = { team: 'av', about: '', link: '', from: null, ...note };
 	writeSheet().catch(() => {
 		writeLeads.note = null;
 		toast.show({ message: 'This did not open. Check your connection.', tone: 'error' });

@@ -11,7 +11,7 @@
 	import Icon from '../Icon.svelte';
 	import { page } from '$app/state';
 	import { leave } from '#lib/motion.js';
-	import { WEEK_ITEMS, type WeekItem } from '#lib/coordinator-week.js';
+	import { weekItems, type WeekItem } from '#lib/coordinator-week.js';
 	import { tourStore } from '#lib/tours/store.svelte.js';
 	import type { TourState } from '#lib/tours/types.js';
 	import type { CoordinatorWeek } from '#lib/server/coordinator-week.js';
@@ -27,9 +27,11 @@
 		week.done.includes(i.id) ||
 		!!view.seen[`week:${i.id}`]?.outcomes.includes('finished') ||
 		(i.id === 'tour' && !!view.seen['tour:welcome-admin']?.outcomes.includes('finished'));
-	const count = $derived(WEEK_ITEMS.filter(isDone).length);
+	// Only the steps this leader may do (a team lead has no help cards or live run to open).
+	const items = $derived(weekItems(page.data.myRoles));
+	const count = $derived(items.filter(isDone).length);
 	const away = $derived(!!view.seen['week:card'] || view.off || view.live);
-	const next = $derived(WEEK_ITEMS.find((i) => !isDone(i)));
+	const next = $derived(items.find((i) => !isDone(i)));
 
 	let open = $state(false);
 
@@ -66,32 +68,20 @@
 
 {#if !away}
 	<div class="week {extra}" out:leave>
-		<Card
-			sem="get-set-up"
-			title="Your first week"
-			figure="{count} of {WEEK_ITEMS.length}"
-			pad="flush"
-		>
+		<Card sem="get-set-up" title="Your first week" figure="{count} of {items.length}" pad="flush">
 			<div class="wk-body">
 				{#if open}
 					<ol id="week-steps">
-						{#each WEEK_ITEMS as i, n (i.id)}
+						{#each items as i, n (i.id)}
 							{@render row(i, n)}
 						{/each}
 					</ol>
 				{:else if next}
 					<ol id="week-steps">
-						{@render row(next, WEEK_ITEMS.indexOf(next))}
+						{@render row(next, items.indexOf(next))}
 					</ol>
 				{/if}
-				<SegMeter
-					value={count}
-					max={WEEK_ITEMS.length}
-					label="First week"
-					unit="done"
-					thin
-					hideLabel
-				/>
+				<SegMeter value={count} max={items.length} label="First week" unit="done" thin hideLabel />
 				<div class="fold">
 					<Button
 						size="sm"
@@ -100,7 +90,7 @@
 						aria-controls="week-steps"
 						onclick={() => (open = !open)}
 					>
-						{open ? 'Hide steps' : `Show all ${WEEK_ITEMS.length} steps`}
+						{open ? 'Hide steps' : `Show all ${items.length} steps`}
 					</Button>
 					<Button size="sm" variant="quiet" onclick={notNow}>Not now</Button>
 				</div>

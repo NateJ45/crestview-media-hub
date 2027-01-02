@@ -20,7 +20,7 @@ describe('signOffEffect', () => {
 	it('says Learning for a shadow or beside step from Not trained', () => {
 		const s = signOffEffect({ person: 'Pat', job: 'Camera', level: '', kind: 'shadow' });
 		expect(s).toBe(
-			'Pat becomes Learning on Camera on the Training tab. Only sign off what you saw. This only goes up.'
+			'Pat becomes Learning on Camera. Only sign off what you saw. This only goes up.'
 		);
 		expect(s).not.toContain('cover lists');
 	});
@@ -28,7 +28,7 @@ describe('signOffEffect', () => {
 	it('names no change when the tab already holds the level (never lowered)', () => {
 		const a = signOffEffect({ person: 'Pat', job: 'Camera', level: 'Trained', kind: 'alone' });
 		expect(a).toBe(
-			'Pat is already Trained on Camera, so the Training tab stays as it is. Only sign off what you saw.'
+			'Pat is already Trained on Camera, so that stays as it is. Only sign off what you saw.'
 		);
 		expect(a).not.toContain('becomes');
 		const b = signOffEffect({ person: 'Pat', job: 'Camera', level: 'Training', kind: 'beside' });
@@ -54,7 +54,7 @@ describe('board words', () => {
 			'Pat becomes Trained on Camera and will appear on cover lists and in offers for it. This only goes up.'
 		);
 		expect(boardMoveEffect({ person: 'Pat', job: 'Camera', to: 'learning' })).toBe(
-			'Pat becomes Learning on Camera on the Training tab. This only goes up.'
+			'Pat becomes Learning on Camera. This only goes up.'
 		);
 		expect(boardConfirmLabel('trained')).toBe('Yes, mark Trained');
 		expect(boardConfirmLabel('learning')).toBe('Yes, mark Learning');

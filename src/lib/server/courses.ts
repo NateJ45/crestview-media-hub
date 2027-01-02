@@ -230,6 +230,16 @@ export async function passedCourses(db: D1Database, person: string): Promise<Set
 	return new Set(results.map((r) => r.course));
 }
 
+/** The same for everybody, in one read: who has passed which courses. */
+export async function passedByPerson(db: D1Database): Promise<Map<string, Set<string>>> {
+	const { results } = await db
+		.prepare(`SELECT DISTINCT person, course FROM course_attempts WHERE passed = 1`)
+		.all<{ person: string; course: string }>();
+	const out = new Map<string, Set<string>>();
+	for (const r of results) out.set(r.person, (out.get(r.person) ?? new Set()).add(r.course));
+	return out;
+}
+
 export type CourseOutcome =
 	{ ok: true; message: string } | { ok: false; status: number; message: string };
 

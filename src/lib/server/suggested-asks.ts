@@ -531,7 +531,9 @@ export async function askView(
 					: holder !== ''
 						? closedAs('taken')
 						: null);
-		return { closed, facts: row ? await avFacts(db, row, a.slot, a.suggested_by ?? '') : null };
+		// A place taken off the rota since has no facts to show: the page says the ask has closed.
+		const there = row && holder !== undefined;
+		return { closed, facts: there ? await avFacts(db, row, a.slot, a.suggested_by ?? '') : null };
 	}
 	const a = found.worship;
 	const closed =

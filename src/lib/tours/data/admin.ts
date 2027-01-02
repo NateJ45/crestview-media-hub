@@ -289,26 +289,30 @@ export const adminTours: Tour[] = [
 		['/my/learn/team'],
 		[
 			at(
-				'training-view',
-				'Table or board',
-				'Levels is for reading. The board is where a Sunday is signed off.'
+				'training-now',
+				'Who is ready for you',
+				'Sign off is one press, for the day they were on the job. Undo puts it back.'
+			),
+			at(
+				'training-now',
+				'Who is on the way',
+				'Everybody else with a step done, longest on one step first, so you can see who is stuck.'
 			),
 			at(
 				'training-main',
-				'Who can do what',
-				'Who is trained for each job, person by person.',
+				'Everybody, one job at a time',
+				'Who is learning and who is trained. Moving someone up signs off their step; it never moves anyone down.',
 				'top'
 			),
 			at(
-				null,
-				'The board only goes up',
-				'Moving someone up signs off their step. Moving down is not allowed here.'
+				'training-view',
+				'Levels, passed and assigned',
+				'The same menu has everybody in one table, who has passed a course, and what you have given people to learn.'
 			),
-			at('training-view', 'Sign off a Sunday', 'Use it once someone has really done the step.'),
 			at(
 				null,
-				'Passed and assigned',
-				'The same menu shows who has passed a course, and what you have given people to learn.'
+				'Give somebody the next thing',
+				'Under Assigned you pick the people, and a guide or a course for them to do next.'
 			)
 		]
 	),

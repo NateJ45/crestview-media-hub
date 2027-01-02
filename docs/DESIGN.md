@@ -859,7 +859,7 @@ at the far end search (a field, "Ctrl K") and the person.
   Roster address) and takes focus for a fine pointer only, never on a phone. Round 2 (2026-12-02,
   after Details Grail and Ando): `/sign-in`, `/sign-in/code` and `/sign-in/check-email` sit on one
   quiet navy stage (`components/signin/SignInStage.svelte`, the same inset panel as the /try closing
-  band): one column at every width ("Sign in is one column" below), with two step dots and their
+  band; `/sign-out` too, without the step dots): one column at every width ("Sign in is one column" below), with two step dots and their
   words (Your email, The code; `aria-current="step"`), a `--t-display` title, the lede, the form and
   the quiet help. `signin/EmailField` is the one large field (bound value, problem tied by
   `aria-describedby`), `signin/SharedTick` the shared-computer tick, and the buttons are the closing
@@ -899,7 +899,7 @@ at the far end search (a field, "Ctrl K") and the person.
 clears the corners (`--topline-h`); the home hero runs under them. `--dock-clear` keeps the foot
 of the page above the Dock; a sticky card uses `--sticky-top`.
 Moving between public pages (2026-12-11): a page the browser prerendered on hover or press opens as a whole-page load, and `@view-transition { navigation: auto }` on public pages fades it like a router move (motion allowed only), so nothing snaps; home's film opening is skipped on a prerendered home page. Rules and why: docs/REFERENCE.md "Security headers", Speculation rules.
-The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw no Dock, so the page's docked `ActionBar` on the bottom edge has nothing floating over it (wave 2.9). A notice (`GoNotice`) already carries its own sign-in button, so its page passes `prompt={false}` and never repeats it (public polish, 2026-12-05). The bare "not switched on yet" answer for an unset `LINK_SECRET` (`notSwitchedOn`) is a small self-contained page with a heading and a Team sign in button, dark-mode aware, no assets. The sign-in form is `novalidate`: a bad or empty email shows the field's own calm message, never the browser's tooltip.
+The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw no Dock, so the page's docked `ActionBar` on the bottom edge has nothing floating over it (wave 2.9). A notice (`GoNotice`) is a whole page with its own button, so it never repeats the quiet sign-in link. The bare "not switched on yet" answer for an unset `LINK_SECRET` (`notSwitchedOn`) is a small self-contained page with a heading and a Team sign in button, dark-mode aware, no assets. The sign-in form is `novalidate`: a bad or empty email shows the field's own calm message, never the browser's tooltip.
 
 - **The shape** (2026-11-28): the public side is one landing page (home) with a few pages beside
   it. Since 2026-12-09 home is the front door of "Crestview Media & Worship": the three teams as
@@ -917,7 +917,11 @@ The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw 
 - **`TopLine`:** two corners fixed over the top, not a bar. Left: the Media Team logo (`Logo`, 34px tall, 28px under 480px via `--logo-fit`; "The logo" under "Frame").
   Right: "Try a Sunday" (from 480px; hidden on `/try`, on home, where the hero and the Dock's Join carry it, and on `/creative`, whose hero carries it) and, always, **"Team sign in"** to
   `/sign-in` (signed in: "Back to the hub", see below), an outlined pill with an icon and words at every width (over the film it is filled with `--chrome` at 72%, so white words keep 4.5:1 over any frame).
-  It never hides on scroll and nothing replaces it. **Scrolled state** (2026-12-05): while
+  It never hides on scroll and nothing replaces it, with one exception (2027-01-02): while the
+  closing's own "Team sign in" (`data-signin-twin`) is on screen, the corner's steps aside, out of the
+  tab order too, because there it lay over the closing's last words; it is back as soon as that link
+  is not in view, never leaves the top of a page, and never goes while it holds the keyboard.
+  **Scrolled state** (2026-12-05): while
   someone reads down the page (`data-corners='hidden'`) it folds to its icon, a round `--tap`
   button in its pill, so it no longer lies over headings and the controls at a section's right
   edge. The words stay inside the link (`.w`, its name for a screen reader, never `display:
@@ -978,9 +982,13 @@ none`) and come back on hover, on keyboard focus and, from 720px, with the other
   keyboard; from 720px it stays at the end of the form. The thanks is a receipt: two labelled
   rows, Job and Sunday ("Any Sunday" when none was picked), from `tryReceipt` in
   `site/helpers.ts`, drawn by `site/Receipt.svelte`, never the visitor's name or contact, with Close in the footer. The sheet
-  never closes itself. `/try/thanks` draws the same rows from `?job=` and `?sunday=`, which the
-  action adds to its redirect and the page checks again; opened with no real job it goes to
-  `/try`, so nobody is thanked for a form they never sent.
+  never closes itself. `/try/thanks` (without scripts) is the form's own panel a moment later (2027-01-02,
+  `TryFormClosing` with `sent`): the same rows stand where the form was, over two ways to spend the
+  wait, and the steps beside it start at the next one. The rows come from `?job=` and `?sunday=`,
+  which the action adds to its redirect and the page checks again; opened with no real job it goes
+  to `/try`, so nobody is thanked for a form they never sent. Both thank-yous say who it went to
+  (`goneTo`): the leaders' names when one team was asked for, and no names when it went to more
+  than one team.
 - **A refused send goes to the first problem** (every `TryForm`): it takes the focus and scrolls
   to mid screen. The home and `/creative` forms post to `/try`, so a mistake there lands on that
   page, where the field would otherwise be well below the fold.
@@ -994,7 +1002,7 @@ none`) and come back on hover, on keyboard focus and, from 720px, with the other
   (2027-01-01: it used to list nine places, four of them sections of home, and sign in twice);
   signed in it offers Search and three hub places. From 1024px the words sit left and the list right. A 500 says it was our
   side and who to tell: the leaders' names from Setup (`coordinatorList`, "a leader" when there
-  are none), never a name in the copy. The `/go` link pages are not restyled here.
+  are none), never a name in the copy. The `/go` link pages have their own look ("One-tap email link").
 
 ### Closing form, roles line and filled Join (2026-11-30)
 
@@ -1642,8 +1650,15 @@ any add or edit of one record from a table.
 
 **Words for a non-technical leader** (every label, hint, button, error, empty state):
 
-1. Say what the thing is for, in the words a leader already uses (Sunday, rota, leader, team),
+1. Say what the thing is for, in the words a leader already uses (Sunday, schedule, leader, team),
    never a system word (document, kind, slug, payload, role key, mirror, D1, endpoint).
+   **One word for one thing** (2027-01-02): the dates and who is on them are the **schedule**
+   ("Robin is on the schedule", "the weekly email"), the list of who there is is **people**
+   ("People", "the list"). Never "rota", "Roster" or "Training tab" in anything read: a new leader
+   took them for three places. How far along somebody is on a job is always **Not yet**,
+   **Learning** or **Trained** (`LEVEL_WORDS`). Only words people read: columns, stored values
+   ("On rota"), keys, addresses and code names stay. A screen that still says the old words is
+   changed when it is next worked on.
 2. A label is a noun ("Service time"), a button is the verb and the thing ("Publish this page",
    not "Submit"), a hint is one short sentence about what to type or what happens.
 3. Say what a change does to other people before it happens ("Everyone on the team gets a
@@ -1889,7 +1904,8 @@ Lightyear's "Did this answer your question?" at the very end (Mobbin); none copi
   add something.
 - **End of a guide, in this order**: "Did this guide help?" (two equal buttons; "No" opens
   the stuck panel, which also offers "Tell us what was missing"), "Suggest a fix" (both open
-  the Feedback sheet with the guide named; `feedback.send` only), the edited line (phones),
+  the note to whoever can, "Suggest a fix on a guide" below; `feedback.send` only; somebody who
+  may edit gets "Put it right here" in their place, which opens the words), the edited line (phones),
   source documents, "In this section" (phone rows under 640px, cards above), previous and
   next, then "Back to search" ("Search the guides" when there was no search). With the aside
   beside the guide, the "This guide" card holds the tools, "Back to search" and "Suggest a fix".
@@ -1912,6 +1928,17 @@ Lightyear's "Did this answer your question?" at the very end (Mobbin); none copi
   on its own row, the answer under it, and a foot of "Who to ask", "Suggest a fix" and "Back
   to search". The "This guide" aside card shows only beside the guide (`pa-beside-only`) so
   it never folds into an empty card. On touch a heading's copy link is its icon alone.
+  **The words and their card** (2027-01-02) stand next to each other in the middle of the page
+  (`PageAside pair`), not at the two ends of a wide panel, and **one button leads the card**: "Edit
+  this guide" for somebody who may change it, "Mark as read" for everybody else (`wiki/GuideDone`;
+  reading to the end marks it by itself). Assign, Share, Print, the checklist and "Suggest a fix" are
+  one quiet list under it. **A guide that is a step** of the reader's own learning path
+  (`guideStep` in `server/academy.ts`) says "Step 2 of 5, Sound" and its button is "I have read
+  this": one press ticks the step, with Undo, and turns into the next step. On a phone that block is
+  under the words. It looks only at the guide's own jobs, never one they are Trained on, and for a job
+  they are not on yet it shows only when they came from that job's path. Nothing about the step is in
+  the address, so a guide's saved copy keeps one key. A guide about a job has that job's drawing beside
+  its title where there is room (36rem).
 - `BlockBody` text is `--t-read` with `--lh-read`, never a fixed size: Large text enlarges a
   guide. The "Enlarge" tag on a picture is always drawn (touch has no hover).
 
@@ -1960,6 +1987,8 @@ Every new piece of editable content (a public page, a checklist, an announcement
 **Settings** (one value each, no draft): the `settings`/`hub` document (`src/lib/hub-settings.ts`, `src/lib/server/hub-settings.ts`, `/admin/switches?show=links`, `settings.edit`) holds the "Being checked" marks (desk, slides, stream trainers and the usual order). Each setting saves on change and Restore publishes at once, each with a note and a revision ("Hub settings saves each setting"). Readers use `page.data.settings` (root layout) or `getHubSettings(db)` on the server; the constants in `trainers.ts` and `content/order.ts` are only the defaults. A new hub-wide setting is a field there with its default and a check in `validateHubSettings`, plus a line in `SETTING_SPECS` (`src/lib/hub-setting-set.ts`: its kind, label and any extra capability) and a row on the page.
 
 **Job wording** (2026-12-01): the `documents` kind `job` (slug = job key, meta only: text, time, when, need, cta, why, learn; `src/lib/job-wording.ts`, `src/lib/server/job-wording.ts`, `/admin/content/jobs`, `pages.edit`). **Which wins:** the published job document beats the job text in a page's `jobCards` block, field by field and only where it has a value, so there is one place to change a job's words; key, team, photo and clip stay in code or the block, and name, colour and icon in the job catalogue (docs/REFERENCE.md "Jobs"). `loadPage` applies it (`withJobWording`) to the code default and to a published page; `jobDetails`, `jobTime`, `jobWhy` and `jobLearn` in `content/jobs.ts` are the defaults. Public job cards carry a quiet `EditThis` ("Edit job wording", `JobEdit.svelte`, from the root layout's `canEditPages`). The page editor's Jobs field says so in a one-line hint.
+
+**Suggest a fix on a guide or a lesson** (2027-01-02): a first-time reader pressed it and met a form "about the hub". It is a note to whoever can change those words ("Who can", above: `SuggestFix about="the guide …"`, keys `guide`, `lesson` and `worshipGuide`): who that is by first name, the guide's name with a link back to it, and two ways to begin ("This needs putting right", "Something is missing"). `guideTeam` picks whose leaders are named. Where chat is not open to the reader it is the Feedback sheet as before, with the guide named. On `/admin/feedback` a note about a guide or a lesson has **Put it right**, which opens it with its words ready to edit (`?edit=1`, `EditHere.arrive`; the address drops it at once, and somebody who may not edit only reads).
 
 **What stays in code** (screen words, tours, drills, trainer words) gets `SuggestFix` (`#lib/components/feedback/SuggestFix.svelte`): it opens the Feedback sheet with the page path and a starting line, so the request lands on `/admin/feedback`. The trainers carry both at their foot (`TrainerFixRow`).
 
@@ -2228,12 +2257,14 @@ write to those people from where they stand. One part and one list of words, for
 - **Something that looks pressable** ("1 needed", a name in a schedule) opens the same answer on a press:
   `writeToLeads({ can: 'on', team, about, from: e.currentTarget })` (`src/lib/write-leads.svelte.ts`).
 - **`can` is a key of `WHO_CAN`** (`src/lib/who-can.ts`): `on`, `people`, `myJobs`, `tryJob`, `jobs`, `signOff`,
-  `signUps`, `service`, `order`, `guide`, `leads`. A new thing gets a line there (its words, its quick
+  `signUps`, `service`, `order`, `guide`, `worshipGuide`, `lesson`, `leads`. A new thing gets a line there (its words, its quick
   first words, and `lead` or its capability), never a sentence of its own in a page. Who can is read from
   the capability map, so the sentence cannot drift from the check.
 - **A team with no leader to name** says so and names the hub's admin to somebody who leads a team ("Jordan,
   the hub's admin, can too."), and the note goes there, so no line is a dead end.
-- **`about`** is what is on screen in a few words, as a person would say it. The note starts with it.
+- **`about`** is what is on screen in a few words, as a person would say it. The note starts with it. Where a
+  leader has to open the page to put it right (a guide), `writeToLeads` takes its path as `link` too, and those
+  words are the link in Chat.
 - **The note** (`frame/WriteLeads`, one sheet, over any page or panel; the first press puts it on the page, so
   the frame does not carry it) says who can and who will read it before anything is typed. Quick words fill the field and never send. Most people's note goes to
   their own "Ask the leaders" conversation; somebody who leads a team writes to the other leaders directly.
@@ -2257,7 +2288,8 @@ write to those people from where they stand. One part and one list of words, for
 - A toast is solid: an error's tint sits over the card colour, so the page never shows through. The same
   words twice are one toast (the newer), except Undo toasts (2026-12-20).
 - An Undo toast stays at least 8 seconds (`TOAST_UNDO_DURATION`), others 5. On a phone toasts sit
-  above the tab bar, a live strip and a docked bar (`--above-bar`).
+  above the tab bar, a live strip and a docked bar (`--above-bar`). The words keep at least 11rem: a button
+  too long to stand beside them ("Put Robin T on the schedule") drops under them.
 - `Button busyLabel` (and `Action.busyLabel`): after 300ms of `busy` the label becomes a short
   verb ("Saving"); the width does not change.
 - `Skeleton variant="rows"` for a list whose rows start with a picture, `"words"` for a title over one
@@ -2392,7 +2424,7 @@ entries. An icon and its hue always sit beside a word. `state-check` ("To check"
 blue and cream, with no ring round them (Nathan). They give a few moments some character; icons still do the
 work everywhere else.
 
-- **Where:** the Academy home's lead card (`academy/AcademyBento`, `lead.art`) and its "Your jobs" cards from 640px (`academy/JobProgress`), the top of a job's sheet (`team/JobGuide`: `JOB_SKETCH`), a whole page or card with nothing in it (`EmptyState` picks the one that goes with its `icon`, or takes `art`; `art={null}` keeps the plain icon where something went wrong), first steps (`door`) and a finished checklist (`clipboard`).
+- **Where:** the Academy home's lead card (`academy/AcademyBento`, `lead.art`) and its "Your jobs" cards from 640px (`academy/JobProgress`), the top of a job's sheet and of a guide about a job (`team/JobGuide`, the guide page: `JOB_SKETCH`), a whole page or card with nothing in it (`EmptyState` picks the one that goes with its `icon`, or takes `art`; `art={null}` keeps the plain icon where something went wrong), first steps (`door`) and a finished checklist (`clipboard`).
   `rest` (the empty chair) is for "nothing needs you", `tray` for a list that has nothing in it yet.
 - **Never** in a menu, row, button, tab, chart, live screen, filtered list, `compact` empty state or
   error, and at most one on a screen at a time beside a job sheet. The one exception is "Your jobs" on the
@@ -2928,7 +2960,8 @@ References (patterns only): Canva Design School's course page (one lead with its
 The leaders' place in the Academy, `/my/learn/team`: the fifth Academy tab, shown only by `leadsTraining` (`rota.edit` for the sign-off board, `learning.assign` for assigned learning; `src/lib/team.ts`), and where Lead's "Training" opens. It draws what the leaders' pages draw, never a copy:
 
 - One "Show" menu (`ViewMenu`, 2026-12-19): **Sign off**, **Levels**, **Who has passed** and **Assigned**, only those the person may open; with one there is no menu. This is the only training page: `/admin/training` and `/admin/training/assigned` forward here.
-- **Sign off**: `admin/TrainingBoard` for one AV job (`StageBoard`, `TrainingCard`, the ask-first `ConfirmSheet` with the Sunday), up only, refused downward on the server; someone who may only read (`rota.read`) sees it with no controls. **Levels** is `admin/TrainingLevels`, the same table as before with the same split.
+- **Who is ready, first** (2027-01-02, `admin/TrainingNow`, rules in `src/lib/training-now.ts`): the page opens with the answer to "who is waiting for me?". **Ready for you** lists everybody whose next step is a leader's, longest wait first, with the day they were on that job and, when there is one, **one press that signs it off for that day** (`?/signoff`, the same `signOff` the board uses) and an Undo that puts the training mark back too. On a phone the button sits under the words. With no day on the job yet the row says "Needs a day on Camera first" and opens the person. With nobody ready it says "Nobody is waiting for you to sign off right now." **On the way** is everybody else with a step done, longest on the same step first ("3 weeks on this step"), so who is stuck shows without a menu. The queue elsewhere (the bell, Needs you) counts by the same rule (`waitingForSignOff`, where a passed course counts as its step done).
+- **Sign off**, under it: `admin/TrainingBoard` for one AV job (`StageBoard`, `TrainingCard`, the ask-first `ConfirmSheet` with the Sunday), opening on the job with most people ready, up only, refused downward on the server; someone who may only read (`rota.read`) sees it with no controls. The columns are **Not yet**, **Learning** and **Trained**. A card of somebody under way carries their steps filling in and the one they are on ("Step 3 of 5: Shadow someone on camera"), a card that is ready says "Ready for you", and a card with nothing ticked is just the name. **Levels** is `admin/TrainingLevels`, the same table as before with the same split.
 - **Assigned** (`learning.assign`): `AssignBoard` and `AssignGive`; "Give learning" is the header's one button, only on this view.
 - The view and job are `?view=` and `?job=` read in the page (`viewParam`), so a switch asks nothing of the server.
 - The Academy rules hold: nothing red, no countdowns, calm words; volunteers never see it (no tab, a refusal on the route) and keep seeing only their own numbers. It is not on `ACADEMY_PLACES` or the instant lists: a page people act on is fetched fresh.
@@ -3089,8 +3122,11 @@ Every email the hub builds comes from `src/lib/server/email-kit.ts`: the sign-in
 
 - **From 720px** the list is one table-style box (`--sf`, `--ring`, `--r-lg`) with a quiet header row (`--sf2`, `--t-sm`, aria-hidden: Name, Teams, Jobs, Contact) and `--row-list` rows. Header and rows share one column template (`--dir-cols`), so the columns line up: 40px avatar, the person (name with a small "You" pill, one line under it with the role word in `--ink2` then the "what I do" note, cut with an ellipsis), their teams in words ("AV, Creative"), and EVERY job as a pill (no "+n"; a long list wraps inside its cell). From 1024px a fourth column holds `IconButton`s for Email and Call, only where the person shares them. The name is the row's link and its `::after` covers the row, so a press anywhere opens the profile while the contact buttons stay their own; hover is `--sf2`, the open person's row `--accbg`. The toolbar is ONE line from 1024px: the name box (12 to 16rem) and the team menu beside it.
 - **Below 720px** the same rows are the phone list (`--row-phone`, a hairline between: 40px avatar, name, the same line under it, the whole row one link). Jobs sit UNDER the name, at the left, as `JobChips compact` (so a long name is never cut to make room for them): at most two chips with the short word in the job's colour ("Sound", "PP", `JOB_SHORT` in `profiles.ts`) and "+n" for the rest, filled for Trained and dashed for Training; the full job name and level are in the words a screen reader hears, so a job never rests on colour or an icon alone. The filter is one `ViewMenu`, "Team", at every width (Everyone, then each team with anyone on it, with how many; `filterPeople`; the tour's `directory-filters` anchor is on it), held in `?team=`. Nothing matching draws `EmptyState kind="filtered"`, whose button clears the team and the name box. The "Your card is only your initial so far" prompt is one quiet line on the page surface (a small icon, the sentence, a "Set up my profile" button; the second sentence and the icon appear from 640px), never a tinted block.
-- **Filters and Add person** (2026-12-19): a `FilterBar` (name box, then Team, Job and Status; one "Filter (n)" button and Sheet on a phone). "Add person" is an outline `Menu` at the right of the title, one line per team; on a phone it is the title's "More" ("Add to: Creative team"). It goes while a team is picked, because the card has it. Reference: Planning Center's People screen (filters over the list, one add button at the top right), for placement only.
-- **The team card** (`profile/TeamCard`, 2026-12-19) sits between the toolbar and the people while a team is picked: the team's name with "Add someone" (`secondary`, small) at the right, "Leaders" and "Jobs" as word pairs (for whoever may say who can do them, each job is a `Chip` link with its icon and how many are trained, which opens its panel, and "Add a job" is a `QuickEdit` with only a name to type; 2027-01-01), then, under a hairline, the "Different people at each service" `Switch` with one line saying what it does now. Same order for every team; a line with nothing to say or not theirs to change is left out. Adding is a narrow `Sheet`; "Take off the ... team" is at the foot of the person's profile and asks once more in place. Patterns: Bonsai and Sprig on Mobbin (one name box, the add button level with it), Klaviyo (a side sheet for adding to a team).
+- **Filters and Add person** (2026-12-19): a `FilterBar` (name box, then Team, Job and Status; one "Filter (n)" button and Sheet on a phone). "Add person" opens the sheet itself for a leader with one team to add to (`PageHeader primary`: filled at the right, by the thumb on a phone; 2027-01-02), and that sheet ends with "Somebody for another team?" and who to ask. With several teams it is an outline `Menu` at the right of the title, one line per team, each opening its sheet in place; on a phone it is the title's "More" ("Add to: Creative team"). It goes while a team is picked, because the card has it. Reference: Planning Center's People screen (filters over the list, one add button at the top right), for placement only.
+- **The team card** (`profile/TeamCard`, 2026-12-19) sits between the toolbar and the people while a team is picked: the team's name with "Add someone" (`secondary`, small) at the right, "Leaders" and "Jobs" as word pairs (for whoever may say who can do them, each job is a `Chip` link with its icon and how many are trained, which opens its panel, and "Add a job" is a `QuickEdit` with only a name to type; 2027-01-01), then, under a hairline, the "Different people at each service" `Switch` with one line saying what it does now. Same order for every team; a line with nothing to say or not theirs to change is left out. Adding is a `Sheet` (next point); "Take off the ... team" is at the foot of the person's profile and asks once more in place. Patterns: Bonsai and Sprig on Mobbin (one name box, the add button level with it), Klaviyo (a side sheet for adding to a team).
+- **Add someone to AV** (`profile/AddPerson`, 2027-01-02) is one right-hand `Sheet` and one save, wherever it is opened from: Name (the hint says what the schedule will call them, and why when it is not the first name alone: `scheduleName`, the rule the save uses too), Email, then the same rows as the person's own panel (`QuickRows`), which here fill the form and save with it: "What can they do?" with Not yet, Learning or Trained for each job, and "On the schedule", Yes to begin with, with one sentence saying what that means for them. Beside the button stands what is still missing, then what the press will do ("They go on the schedule."). Somebody who may be the same person is offered under the box it is about ("Open Robin Example"), and so is whoever already has the address, by name. A sign-up opens it filled in, its jobs at Learning. Saved, the sheet closes and the new person's panel opens, with a toast saying what they can do; left off the schedule, the toast carries "Put Robin on the schedule". Patterns: Searchable and Toggl on Mobbin (what a person does is chosen while adding them), Planning Center (a name, then positions).
+- **Add someone to any other team** (`profile/AddToTeam`, 2027-01-02) is one name box: whoever is in the hub already shows under it as it is typed, each with "Add", and only somebody new needs the email box too. Saved, their panel opens.
+- **Not on the schedule** (2027-01-02): somebody on the list but on no team and not on the schedule is in no plain list. Whoever reads the whole list (`rota.read`) finds them by typing their name, with the Status "Not on the schedule", or from the one line under the list ("2 people are on the list but not on the schedule. Show them all"), and their row says so.
 - **A row's menu** ("Context menus"): `use:contextMenu` on the row (`links` set to the row's own address, so the mail and call links keep the browser's menu) with `linkMenu`: Open, Open in new tab, Copy link, then Email, Call and Copy email address only where that person shares the detail (so the menu never offers what the page would refuse), then "Edit my profile" on your own card or "Open in People" for a `rota.read` reader. Every item is already on the profile.
 
 A job chip (`profile/JobChips`) is the job's colour, an icon, the job's name and "Trained" (filled) or "Training" (dashed outline), so it never rests on colour.
@@ -3106,7 +3142,7 @@ chip as well. Words are plain text (`white-space: pre-line` for the bio),
 never linked.
 
 - **A job's panel** (`profile/JobPanel`, `?open=<job key>`, 2027-01-01): the same right-hand `Sheet`, for a leader of the job's team. "Who can do it" is a `QuickRow` per person with a `QuickPick` of Not yet, Learning, Trained, the trained first as it opened (a press never moves a row), a name box above from 13 people, and "n trained, n learning" beside the heading. "The job" is Name (`QuickEdit`), Arrives, Colour and Icon (`QuickSelect`) and, for a job added in the hub, "One person for the whole day" (`Switch`). "Stop using this job" opens its question in place, with how many coming dates have someone on it. A person's name opens their panel in its place and Back returns to the job.
-- **The leaders' part** (`profile/LeaderGlance`, changed in place since 2027-01-01): an "Under 18" chip (`minors.read` only), then `profile/PersonControls`: one ringed list per heading with a hairline between rows, the name left and its control right. "<Team> jobs" is a row per job (job `IconTile`, name, "n of m steps. Next: <step>" while Learning, a "Sign off" link where a leader signs it) with a `QuickPick` of Not yet, Learning, Trained; below 480px the pick takes its own line, a third each. "Rota" is Status (`QuickPick`), Email and Last Sunday (`QuickEdit`), Services, Most Sundays a month and the rota email (`QuickSelect`), and the Creative rota (`Switch`). "Teams and leading" (admins) is a `QuickPick` of Not on it, Member, Leader per team; where the rota itself puts them on the team, "Not on it" is left out. Then Sundays ahead (four, a short date then the jobs, Standby, Learning or Away in words) and the training note. A reader without the controls (the pastor) gets the levels as `Badge`s. It asks GET `/my/team/leader?who=` when the person opens, with a skeleton meanwhile, and again quietly after each save.
+- **The leaders' part** (`profile/LeaderGlance`, changed in place since 2027-01-01): an "Under 18" chip (`minors.read` only), then `profile/PersonControls`: one ringed list per heading with a hairline between rows, the name left and its control right. "<Team> jobs" is a row per job (job `IconTile`, name, "n of m steps. Next: <step>" while Learning, a "Sign off" link where a leader signs it) with a `QuickPick` of Not yet, Learning, Trained; below 480px the pick takes its own line, a third each. "Schedule" is On the schedule (`QuickPick`, Yes or No), Email and Last Sunday (`QuickEdit`), Services, Most Sundays a month and the weekly email (`QuickSelect`), and the Creative schedule (`Switch`). The jobs are there for anybody on the list, on the schedule or not. "Teams and leading" (admins) is a `QuickPick` of Not on it, Member, Leader per team; where the rota itself puts them on the team, "Not on it" is left out. Then Sundays ahead (four, a short date then the jobs, Standby, Learning or Away in words) and the training note. A reader without the controls (the pastor) gets the levels as `Badge`s. It asks GET `/my/team/leader?who=` when the person opens, with a skeleton meanwhile, and again quietly after each save.
 
 **Church staff** (2026-12-03, `profile/StaffList`) sits under the team, after any empty state: a `SectionHeader` ("Church staff" with a count and a one-line lede), then the same rows as the team list (2026-12-06; one box, `--sf`, `--ring`, `--r-lg`, a hairline between): a 40px `Avatar` (the person's photo from `/staff-photo`, else their initial on a tint), the name in semibold and the job title at `--t-sm` `--ink2`, and a tap-to-email line (mail icon plus the address, `--acc`, `--btn-h` tall, `--tap` under `pointer: coarse`, one line ending in an ellipsis only when there is no room, the full address as its tooltip). Below 720px the address sits under the name (`--row-phone`); from 720px a row is `--row-list` with name and title on one line and the address in its own column at the right. The text column can shrink, so 320px and Large text wrap rather than scroll. No chips, badges or profile sheet: staff are not team members. The editor has a "Photos" block under the list (`profile/StaffPhotos`: Add, Replace or Remove photo per person, with the avatar crop). It follows the name box (name or title), hides under a team, job or AV leaders filter and when nothing matches, and rises in and out with `rise`. The editor's preview (`/admin/content/staff`) draws the same component.
 
@@ -3436,7 +3472,8 @@ Volunteers never see "Draft to check" (only `panic.edit` and the editor's previe
 `/my/help` is the only place "Something's wrong?" leads (docs/ACADEMY-PLAN.md phase 1). Three layers, in order: **Fix it now** (`PanicCards`, the viewer's next-Sunday job first), **Look it up** (their jobs' most asked troubleshooting guides from `fixesFor`, "Every troubleshooting guide" and guide search) and **Report it** (the problem form: `/my/problem` when `FORMS_IN_APP` is on, else the Google Form). On a phone an open card takes the screen and the other two layers wait below it.
 
 - Every other entrance is ONE row or button to `/my/help`: Home on a serving morning, the Live lead's "Something's wrong?", the checklist's "Need something?", the Academy home, the Gear page and the Guides home (whose "Troubleshooting" card stays a list of guides with the help row on top). Never add a second list of fixes or a second report link elsewhere.
-- **Wide screens never show the empty pane** (2026-12-01): from 1024px, with no `?card=`, the page opens the first card of the viewer's own job (else the first card) by passing it as `start`; decided after mount with `matchMedia`, never on a phone. Rows no longer repeat "Draft to check": one calm line above the list says "Some cards are drafts still being checked." and the open card keeps its own "Draft to check" badge, both for the people who write cards only (`panic.edit`) since 2026-12-11.
+- **Wide screens never show the empty pane** (2026-12-01): from 1024px, with no `?card=`, the page opens the first card of the viewer's own job (else the first card) by passing it as `start`; decided after mount with `matchMedia`, never on a phone. Rows no longer repeat "Draft to check": one calm line above the list says "Some cards are drafts nobody has checked yet." with "Check them" beside it, and the open card keeps its own "Draft to check" badge, both for the people who write cards only (`panic.edit`) since 2026-12-11.
+- **Changing a card from the page itself** (2027-01-02; a first-time leader came here to fix a card and found nothing to press): people with `panic.edit` see "Change the cards" as a button in the header (in the menu on a phone) and "Edit this card" on the open card, never on the live run's sheet.
 - Readers without `gear.read` (the worship team, church staff) have no help page: they keep the troubleshooting guides.
 - Live Sunday keeps its own sheet (`LiveHelp`), which is the same cards inside the run (their part comes with their words when the sheet opens, because the live page has the tightest script limit). Its "Show on the map" links open in a new tab (`PanicCards mapInNewTab`) so the run stays on screen.
 - **Your job first** (2026-12-03, wave 2.2): `/my/help` passes `foldOthers`, so cards for other jobs fold under one row, "Other jobs, n" (your own and "Any job" stay open; with no job of your own nothing folds).
@@ -4043,10 +4080,10 @@ Cal.com and Luma on Mobbin (patterns only).
   the card comes straight after the title. Never five controls on one row.
 - **Job cards fill the column** (`JobCardsGrid`): columns are `1fr`, so the cards' edges sit on
   the heading's. A pair is wide, so from 1024px its pictures take a 4:3 frame.
-- **One-tap pages** (`GoPage`): the page's answer is the only button. Under the card it runs
-  the card's full width from 1024px; on a phone two buttons never share a line (the answer is
-  full width by the thumb, the other way above it). "Sign in to see all your Sundays" is a
-  quiet link, never a second button.
+- **One-tap pages** (`GoPage`): the page's answer is the only button, the column's full width; on a
+  phone two buttons never share a line (the answer is full width by the thumb, the other way above
+  it). "Sign in to see all your Sundays" is a quiet link, never a second button. Somebody already
+  signed in gets "Open My Schedule" instead.
 
 #### Latest sermons block (2026-12-04, dark until the Subsplash feed is on)
 
@@ -4404,7 +4441,7 @@ public pages, pictures and emails share two templates. `ContentList` is a page h
 ONE status line, ONE primary "New ..." action, the view tabs), a `Toolbar` (search with a
 `searchHint`, a `Segmented` for views such as Published and Archived) and a `DataTable` whose row
 actions are a row link and a `Menu`; an empty list drops the headers and its `EmptyState` names
-the header's action (no second primary). Rows show only what differs. A list of separate documents (team news, meetings) puts `RowArchive` in the `actions` column: Archive or Bring back from the row through the item's own `?/archive` and `?/unarchive` actions, with a toast and Undo (2026-12-10, the admin rethink's Content step; the single-document lists such as terms, verses and staff keep their draft and Publish, since readers see the published copy). `ContentEditor` is ONE top
+the header's action (no second primary). Rows show only what differs. A list of separate documents (team news, meetings) puts `RowArchive` in the `actions` column: Archive or Bring back from the row through the item's own `?/archive` and `?/unarchive` actions, with a toast and Undo (the table draws an `actions` snippet only when a column has `type: 'actions'`; 2026-12-10, the admin rethink's Content step; the single-document lists such as terms, verses and staff keep their draft and Publish, since readers see the published copy). `ContentEditor` is ONE top
 row (back link, title, save state in grey words, the primary action at right) over the form
 (`FormLayout` wide, or a custom body); secondary actions (Archive, History, Preview, Publish
 later) sit in the `Menu`. Pieces: `ContentHeader`, `HistoryTable`, `VersionDiff`, `PictureGrid`,
@@ -4536,9 +4573,18 @@ list (`menuOf`). On a phone the row is the title, the summary and one line of st
 document library list has the same toolbar (counted views, a title search) and an empty state per
 view.
 
-**One-tap email link** (`/go/<kind>/<token>`, `GoPage`, `GoNotice`): a centred column (max 40rem)
-on the public frame: one lead card with at most one primary action, then one calm secondary prompt.
-A link that has run out is a `GoNotice` in words with a sign-in button, never an error page.
+**One-tap email link** (`/go/<kind>/<token>`, `GoPage`, `GoFacts`, `GoNotice`; redone 2027-01-02): a
+centred column (max 40rem) on the public frame, with no card. The question, or its answer, is the
+`h1` at `--t-display` ("Can you cover Sound on Sunday, January 10?", "Thanks, Sam"); one line under it;
+the facts as ruled rows (`GoFacts`: label quiet, answer in ink, a job with its own mark); then the one
+button. A yes or no with no wrong answer is two equal buttons side by side from 640px, the one the
+email pressed first and filled. After a yes the tick is drawn once and a row says who is on with them
+("On with you: Jamie, Taylor and Morgan"), the same names as behind "See who's on". The foot of these
+pages, and of signing in and out, is its links in one row (`Closing`, `quiet`): nothing under the
+question is as loud as the question. When the answer comes back the heading takes the focus, so the
+page says what happened. A link that has run out is a `GoNotice`: the same page with plain words and one
+button (My Schedule for somebody already signed in, else sign in), never an error page. References:
+Open's confirmed booking, Meetup's two answers and Amie's when and where (Mobbin, patterns only).
 
 ## Accessibility: WCAG 2.2 AA (2026-12-04)
 
@@ -5386,7 +5432,7 @@ Calmer hub, 2026-12-14. No tips, no "New here?" strips, no tour invitations.
 
 The focused editors have no shell: they draw `TourSlot part="help"` in their bar, and the admin layout adds `TourHost`.
 
-**Coordinator's first week** (`CoordinatorWeekCard`): a card on Today with six tiles (rows on a phone), each with one button; done is a green tick and the word.
+**Coordinator's first week** (`CoordinatorWeekCard`): a card on Today with six tiles (rows on a phone), each with one button; done is a green tick and the word. A leader sees only the steps that leader may do (`weekItems(roles)`, 2027-01-02): a lead of one small team has no help cards or live run to open, so those two are not listed and do not count.
 
 ## My Sundays home, time words, rail and toast (2026-11-29, fix-home)
 
@@ -5405,7 +5451,7 @@ The focused editors have no shell: they draw `TourSlot part="help"` in their bar
 Designed at 375px first; the desktop layout is the adaptation. These replace the matching lines above where they differ.
 
 - **Order.** Phone: lead, cover asks, open jobs, your next Sundays, fixes, path, "Get set up". From 1024px the right column leads with what needs you (cover asks, then open jobs) and "Get set up" comes after them (`.my .b-first { order: 4 }`): a job waiting on an answer outranks housekeeping.
-- **After a yes** the ticket says "The leaders can see this. Nothing is sent." with "Add to calendar" beside it (the one Sunday's `.ics`). The same line is on `/go/confirm`. A yes that stopped counting because the person's jobs on that Sunday changed shows the neutral chip "Your jobs changed. Say it again?" (`SundayCard.lapsed`), never red.
+- **After a yes** the ticket says "The leaders can see this. Nothing is sent." with "Add to calendar" beside it (the one Sunday's `.ics`). `/go/confirm` says it in one sentence: "You're down for Sunday, January 10, and the leaders can see it." A yes that stopped counting because the person's jobs on that Sunday changed shows the neutral chip "Your jobs changed. Say it again?" (`SundayCard.lapsed`), never red.
 - **The rail chip lands on the answer**: while the next Sunday is unanswered the chip links to `/my#answer`.
 - **A cover ask carries what you need to decide** (`CoverAsks`): one sentence ("Sam asked if you can do Camera on Sun, Dec 14."), then a fact row (service and time, "Arrive by", the room), "On with you:" first names, and the day it runs until as a fixed date ("After Tue, Dec 9, Sam will ask someone else."), never time left. Two equal default-size buttons side by side; where both cannot keep their words on one line (320px, Large text) they stack at full width (`flex: 1 1 0; min-width: max-content` in a wrapping row). After a yes: "Add to calendar".
 - **Open jobs** are dense `ListRow`s with `facts` (service and time, arrive by) and a small "I'll do it", which saves at once (a "Yours" `StatusChip` until the row leaves) with Undo in the toast.

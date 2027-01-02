@@ -107,15 +107,21 @@ export function pathProgress(
 
 /**
  * Is this person waiting on a leader for this job? True when they have started the path (a
- * stored tick), the Training tab does not already say Trained, and the next step by those
- * ticks is one a leader signs off. The leaders' queue (`signOffsWaiting`) and the volunteer's
- * own "have been told" line both ask this, so the line is only ever shown when it is true.
+ * stored tick, or a course passed: `passed`), the Training tab does not already say Trained, and
+ * the next step is one a leader signs off. The leaders' queue (`signOffsWaiting`), the top of Team
+ * training (`learnersNow`) and the volunteer's own "have been told" line keep this one rule, so the
+ * line is only ever shown when it is true.
  */
 export function waitingForSignOff(
 	steps: PathStep[],
-	marks: Pick<ProgressMark, 'stepId'>[],
-	level: unknown
+	ticks: Pick<ProgressMark, 'stepId'>[],
+	level: unknown,
+	passed: ReadonlySet<string> = new Set()
 ): boolean {
+	const marks = [
+		...ticks,
+		...steps.filter((s) => s.kind === 'course' && passed.has(s.ref)).map((s) => ({ stepId: s.id }))
+	];
 	if (!marks.length) return false;
 	if (
 		String(level ?? '')
@@ -187,12 +193,14 @@ export function starterSteps(job: TrainingJob): PathStep[] {
 export interface LeaderWords {
 	/** "Sam or Pat", "Sam, Pat or Jordan", one name, or "A leader" when none are known. */
 	names: string;
+	/** The same people together: "Sam and Pat", "Sam, Pat and Jordan". */
+	all: string;
 	/** One person (or "A leader"): the verb takes its singular form. */
 	one: boolean;
 }
 
 /**
- * Setup C10's names (the root layout's `coordinators`) as first names joined with "or".
+ * Setup C10's names (the root layout's `coordinators`) as first names, joined with "or" and with "and".
  * An empty or blank list gives "A leader".
  */
 export function leaderWords(list: readonly string[] | null | undefined): LeaderWords {
@@ -201,12 +209,11 @@ export function leaderWords(list: readonly string[] | null | undefined): LeaderW
 		const f = n.trim().split(/\s+/)[0];
 		if (f && !firsts.includes(f)) firsts.push(f);
 	}
-	if (firsts.length === 0) return { names: 'A leader', one: true };
-	if (firsts.length === 1) return { names: firsts[0], one: true };
-	return {
-		names: `${firsts.slice(0, -1).join(', ')} or ${firsts[firsts.length - 1]}`,
-		one: false
-	};
+	if (firsts.length === 0) return { names: 'A leader', all: 'A leader', one: true };
+	if (firsts.length === 1) return { names: firsts[0], all: firsts[0], one: true };
+	const last = firsts.pop();
+	const rest = firsts.join(', ');
+	return { names: `${rest} or ${last}`, all: `${rest} and ${last}`, one: false };
 }
 
 /**
@@ -214,14 +221,15 @@ export function leaderWords(list: readonly string[] | null | undefined): LeaderW
  * earlier step is done (the leaders have then been told). Never says "locked".
  */
 export function leaderStepHint(w: LeaderWords, ready: boolean): string {
-	return ready
-		? `You're ready. ${w.names} ${w.one ? 'has' : 'have'} been told and will sign this off on a Sunday you serve.`
-		: `${w.names} ${w.one ? 'signs' : 'sign'} this off after you have done it on a Sunday.`;
+	if (!ready) return `${w.names} signs this off after you have done it on a Sunday.`;
+	return w.one
+		? `You're ready. ${w.names} has been told and will sign this off on a Sunday you serve.`
+		: `You're ready. ${w.all} have been told, and one of them will sign this off on a Sunday you serve.`;
 }
 
-/** "Next: <title>. Sam or Pat sign it off." for the docked bar on a Sunday step. */
+/** "Next: <title>. Sam or Pat signs it off." for the docked bar on a Sunday step. */
 export function leaderNextNote(title: string, w: LeaderWords): string {
-	return `Next: ${title}. ${w.names} ${w.one ? 'signs' : 'sign'} it off.`;
+	return `Next: ${title}. ${w.names} signs it off.`;
 }
 
 const SITE_NAMES: Record<string, string> = {
@@ -256,6 +264,21 @@ export function siteName(url: string): string | null {
 	if (SITE_NAMES[root]) return SITE_NAMES[root];
 	const name = labels[labels.length - (twoPart ? 3 : 2)];
 	return name ? name.charAt(0).toUpperCase() + name.slice(1) : null;
+}
+
+/** The step of a learning path a guide is, as this person has it now (`guideStep` on the server). */
+export interface GuideStep {
+	job: TrainingJob;
+	id: string;
+	title: string;
+	/** "Step 2 of 5". */
+	n: number;
+	total: number;
+	done: boolean;
+	/** The step after it, '' when nothing is left. */
+	next: string;
+	/** They are on that path already: begun, or marked as learning. */
+	mine: boolean;
 }
 
 /** Where a step goes, and the words on its button. */
