@@ -40,6 +40,7 @@
 		type Screen,
 		type ScreenAction
 	} from '#lib/slides.js';
+	import { prefersReducedMotion } from '#lib/motion.js';
 	import { sem } from '#lib/semantics.js';
 
 	let partId = $state<FollowPart['id']>('opening');
@@ -68,6 +69,8 @@
 	);
 	const cur = $derived(steps[step]);
 	const words = $derived(wordsOf(cur.say));
+	/** The word the leader waits on, without the line's full stop: it is quoted in a sentence. */
+	const waitWord = $derived((words.at(-1) ?? '').replace(/[.,;:!?]+$/, ''));
 	const wordAt = $derived(speed === 'step' ? words.length : Math.floor(pos - starts[step]));
 	const upcoming = $derived(steps[step + 1]);
 	const hint = $derived(
@@ -188,8 +191,16 @@
 		phase = 'done';
 	}
 
+	/** On a phone the leader's line goes to the top as it starts, so the buttons are all in view too. */
+	let cue = $state<HTMLElement>();
+	function inView() {
+		if (matchMedia('(max-width: 719.98px)').matches)
+			cue?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+	}
+
 	function play() {
 		if (phase === 'done') reset();
+		if (phase === 'ready') inView();
 		if (speed === 'step') {
 			if (phase === 'ready') pos = starts[1] - 1;
 			phase = 'playing';
@@ -280,7 +291,7 @@
 	</PhoneToolbar>
 	<p class="what">{part.what}</p>
 
-	<section class="cue" aria-label="The leader">
+	<section class="cue" aria-label="The leader" bind:this={cue}>
 		<div class="cue-head">
 			<span class="who">
 				<Icon name={cur.pace === 'sung' ? 'music' : 'mic'} size={16} />
@@ -334,7 +345,7 @@
 				<p class="show">
 					<Icon name="bulb" size={20} />
 					<span>
-						<strong>This is the moment.</strong> The leader is waiting on “{words.at(-1)}”. Press
+						<strong>This is the moment.</strong> The leader is waiting on “{waitWord}”. Press
 						<strong>{dueWords}</strong> now.
 					</span>
 				</p>
@@ -416,9 +427,13 @@
 		background: var(--face);
 		color: var(--faceink);
 	}
-	/* The quiet "Start over" on the dark face: the face's own ink, so it keeps AA contrast. */
+	/* The quiet "Start over" on the dark face: the face's own ink, so it keeps AA contrast, under the
+	   pointer too (the light theme's own hover is a light fill). */
 	.go :global(.btn.quiet) {
 		color: var(--faceink);
+	}
+	.go :global(.btn.quiet:hover) {
+		background: color-mix(in srgb, var(--faceink) 16%, transparent);
 	}
 	.cue-head {
 		display: flex;
@@ -476,7 +491,7 @@
 	}
 	.dock-next {
 		margin-left: var(--s-2);
-		min-height: 36px;
+		min-height: var(--tap);
 		padding: 0 var(--s-3);
 		border: 1px solid var(--ln);
 		border-radius: var(--r-pill);
