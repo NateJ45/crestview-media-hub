@@ -34,7 +34,16 @@
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import PathPicker from '#lib/components/academy/PathPicker.svelte';
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
-	import { STEP_INFO, leaderNextNote, leaderWords, pathProgress } from '#lib/training-paths.js';
+	import {
+		STEP_INFO,
+		leaderNextNote,
+		leaderWords,
+		pathProgress,
+		stepDoor,
+		type PathStep,
+		type StepDoor
+	} from '#lib/training-paths.js';
+	import { longDate } from '#lib/team.js';
 	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import PhoneToolbar from '#lib/components/ui/PhoneToolbar.svelte';
 	import type { PageProps } from './$types';
@@ -119,18 +128,29 @@
 		if (STEP_INFO[s.kind].who === 'coordinator') {
 			return { primary: show, note: leaderNextNote(s.title, leaders) };
 		}
-		const note = `Next: ${s.title}`;
-		if (s.kind === 'guide' && s.ref) {
-			return { primary: { label: 'Open the guide', href: `/wiki/${s.ref}` }, note };
-		}
-		if (s.kind === 'course' && s.ref) {
-			return { primary: { label: 'Open the course', href: `/my/learn/c/${s.ref}` }, note };
-		}
-		if (s.kind === 'video' && s.ref) {
-			return { primary: { label: 'Watch the video', href: s.ref }, note };
-		}
-		return { primary: show, note };
+		const to = stepDoor(s) ?? door(s);
+		return {
+			primary: to ? { label: to.out ? 'Watch the video' : to.label, href: to.href } : show,
+			note: `Next: ${s.title}`
+		};
 	});
+	// A step with nothing linked still opens something: a guide step the job's guides, a Sunday
+	// step the next day they are on this job.
+	const day = $derived(data.ahead.find((a) => a.job === path.job)?.date ?? '');
+	function door(s: PathStep): StepDoor | null {
+		if (s.kind === 'guide' && jobGuides.length)
+			return {
+				href: `/my/learn/library?kind=guide&job=${path.job}`,
+				label: `See the ${path.label} guides`
+			};
+		if (STEP_INFO[s.kind].who === 'coordinator' && day)
+			return {
+				href: `/my/schedule/${day}`,
+				label: `Open ${longDate(day)}`,
+				note: `You are down for ${path.label} that day.`
+			};
+		return null;
+	}
 	type Tone = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	// The four sections; a phone shows the one in the address (?view=), Path by default.
 	const VIEWS = [
@@ -226,6 +246,7 @@
 				steps={path.steps}
 				nextId={path.nextId}
 				tone={path.tone}
+				{door}
 				{guideTitle}
 				courseTitle={(slug) => data.courses.find((c) => c.slug === slug)?.title ?? 'the course'}
 			>

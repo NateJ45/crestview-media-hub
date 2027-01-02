@@ -4,12 +4,14 @@
 	// What can be done to a step (tick, sign off, take back) comes in through `action`.
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import { Button } from '#lib/components/ui/index.js';
 	import {
 		STEP_INFO,
 		leaderStepHint,
-		siteName,
+		stepDoor,
 		type LeaderWords,
-		type PathStep
+		type PathStep,
+		type StepDoor
 	} from '#lib/training-paths.js';
 	import { stepPoints } from '#lib/xp.js';
 
@@ -28,6 +30,7 @@
 		leaders,
 		told = false,
 		key = false,
+		door,
 		action
 	}: {
 		steps: Step[];
@@ -57,6 +60,8 @@
 		told?: boolean;
 		/** A one-line key under the track: which steps you tick and which a leader signs off. */
 		key?: boolean;
+		/** Where a step with nothing linked goes (a job's guides, the Sunday they are on it). */
+		door?: (s: Step) => StepDoor | null;
 		action?: Snippet<[Step]>;
 	} = $props();
 
@@ -72,6 +77,17 @@
 		leaders && STEP_INFO[s.kind].who === 'coordinator'
 			? leaderStepHint(leaders, ready(i))
 			: STEP_INFO[s.kind].hint;
+	// Every step opens the thing it names: what a leader linked, else what the page knows.
+	const doorOf = (s: Step) => stepDoor(s) ?? door?.(s) ?? null;
+	/** The linked thing's own name, when the step's title does not say it. */
+	const nameOf = (s: Step) =>
+		!s.ref
+			? ''
+			: s.kind === 'guide'
+				? guideTitle(s.ref)
+				: s.kind === 'course'
+					? courseTitle(s.ref)
+					: '';
 	const hasWho = (who: 'self' | 'coordinator') => steps.some((s) => STEP_INFO[s.kind].who === who);
 	const doneWords = (s: Step) => {
 		const m = s.mark!;
@@ -100,16 +116,22 @@
 {/snippet}
 
 {#snippet detail(s: Step, i: number)}
-	{#if s.kind === 'guide' && s.ref}
-		<a class="ref" href={`/wiki/${s.ref}`}>Open the guide: {guideTitle(s.ref)}</a>
-	{:else if s.kind === 'course' && s.ref}
-		<a class="ref" href={`/my/learn/c/${s.ref}`}>Open the course: {courseTitle(s.ref)}</a>
-	{:else if s.kind === 'video' && s.ref}
-		{@const site = siteName(s.ref)}
-		<a class="ref" href={s.ref} target="_blank" rel="noopener noreferrer">
-			<span class="out" aria-hidden="true"><Icon name="external" size={16} stroke={2.2} /></span>
-			{site ? `Watch the video on ${site}` : 'Watch the video'}
-			<span class="visually-hidden">(opens in a new tab)</span>
+	{@const d = doorOf(s)}
+	{@const name = nameOf(s)}
+	<!-- On the reader's own path the next step's door is the one solid button; the rest are links. -->
+	{@const lead = interactive && s.id === nextId}
+	{#if d && !lead}
+		<a
+			class="ref"
+			href={d.href}
+			target={d.out ? '_blank' : undefined}
+			rel={d.out ? 'noopener noreferrer' : undefined}
+		>
+			{#if d.out}<span class="out" aria-hidden="true">
+					<Icon name="external" size={16} stroke={2.2} />
+				</span>{/if}
+			{d.label}{name ? `: ${name}` : ''}
+			{#if d.out}<span class="visually-hidden">(opens in a new tab)</span>{/if}
 		</a>
 	{/if}
 	{#if s.mark}
@@ -117,9 +139,26 @@
 			{doneWords(s)}{#if s.mark.note}. {s.mark.note}{/if}
 		</p>
 	{:else}
-		<p class="hint">{hintFor(s, i)}</p>
+		<p class="hint">
+			{#if lead && name}<b class="name">{name}</b>{/if}
+			{#if d?.note}{d.note}{/if}
+			{hintFor(s, i)}
+		</p>
 	{/if}
-	{#if action}<div class="act">{@render action(s)}</div>{/if}
+	{#if (lead && d) || action}
+		<div class="act">
+			{#if lead && d}
+				<Button
+					href={d.href}
+					icon={d.out ? 'external' : undefined}
+					iconEnd={d.out ? undefined : 'arrow-right'}
+				>
+					{d.label}{#if d.out}<span class="visually-hidden"> (opens in a new tab)</span>{/if}
+				</Button>
+			{/if}
+			{#if action}{@render action(s)}{/if}
+		</div>
+	{/if}
 {/snippet}
 
 {#if key && (hasWho('self') || hasWho('coordinator'))}
@@ -335,7 +374,18 @@
 		color: var(--ink2);
 	}
 	.act {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
 		margin-top: var(--s-3);
+	}
+	.act:empty {
+		display: none;
+	}
+	.name {
+		display: block;
+		color: var(--ink);
+		font-weight: var(--w-semi);
 	}
 	/* Interactive: each step folds to its title (a details), opens to what it needs. */
 	.fold > summary {

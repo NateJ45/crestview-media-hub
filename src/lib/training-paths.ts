@@ -134,6 +134,12 @@ function midWords(job: TrainingJob): string {
 	return ['Stream', 'Camera', 'Photo', 'Video'].includes(name) ? name.toLowerCase() : name;
 }
 
+/** "learn the sound desk", "learn ProPresenter": a job's whole path as one phrase. */
+export function learnWords(job: TrainingJob): string {
+	const w = midWords(job);
+	return ['sound desk', 'stream', 'camera'].includes(w) ? `learn the ${w}` : `learn ${w}`;
+}
+
 const RULES = 'church-photo-rules';
 const CREATIVE_PHOTO = {
 	course: 'photo-101',
@@ -250,6 +256,30 @@ export function siteName(url: string): string | null {
 	if (SITE_NAMES[root]) return SITE_NAMES[root];
 	const name = labels[labels.length - (twoPart ? 3 : 2)];
 	return name ? name.charAt(0).toUpperCase() + name.slice(1) : null;
+}
+
+/** Where a step goes, and the words on its button. */
+export interface StepDoor {
+	href: string;
+	label: string;
+	/** Another site: opens in a new tab. */
+	out?: boolean;
+	/** One sentence beside it ("You are down for ProPresenter that day."). */
+	note?: string;
+}
+
+/** What a step with something linked opens; null for a Sunday step or an empty link. */
+export function stepDoor(s: Pick<PathStep, 'kind' | 'ref'>): StepDoor | null {
+	if (!s.ref) return null;
+	if (s.kind === 'guide') return { href: `/wiki/${s.ref}`, label: 'Open the guide' };
+	if (s.kind === 'course') return { href: `/my/learn/c/${s.ref}`, label: 'Open the course' };
+	if (s.kind !== 'video') return null;
+	const site = siteName(s.ref);
+	return {
+		href: s.ref,
+		label: site ? `Watch the video on ${site}` : 'Watch the video',
+		out: true
+	};
 }
 
 /**

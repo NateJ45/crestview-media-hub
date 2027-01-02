@@ -5,6 +5,7 @@ import {
 	leaderStepHint,
 	leaderWords,
 	siteName,
+	stepDoor,
 	waitingForSignOff
 } from './training-paths.js';
 
@@ -62,6 +63,22 @@ describe('siteName', () => {
 		expect(siteName('https://localhost/a')).toBeNull();
 		expect(siteName('http://192.168.0.1/a')).toBeNull();
 		expect(siteName('mailto:sam@example.com')).toBeNull();
+	});
+});
+
+describe('stepDoor: every step opens the thing it names', () => {
+	it('opens what a leader linked, and nothing for a Sunday step or an empty link', () => {
+		expect(stepDoor({ kind: 'guide', ref: 'slides' })).toEqual({
+			href: '/wiki/slides',
+			label: 'Open the guide'
+		});
+		expect(stepDoor({ kind: 'course', ref: 'photo-101' })?.href).toBe('/my/learn/c/photo-101');
+		expect(stepDoor({ kind: 'video', ref: 'https://youtu.be/x' })).toMatchObject({
+			label: 'Watch the video on YouTube',
+			out: true
+		});
+		expect(stepDoor({ kind: 'guide', ref: '' })).toBeNull();
+		expect(stepDoor({ kind: 'shadow', ref: '' })).toBeNull();
 	});
 });
 

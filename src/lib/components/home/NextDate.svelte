@@ -5,7 +5,9 @@
 	// exists, never a new write). Only drawn for a date they said yes to. On the day itself
 	// "Something's wrong?" stands beside "Open this service": five minutes before a service nobody
 	// should have to look for it. The one card that wears the branded band (DESIGN.md "The branded band").
+	import Icon from '#lib/components/Icon.svelte';
 	import { BrandBand, Button } from '#lib/components/ui/index.js';
+	import type { HomeStart } from '#lib/home/home-cards.js';
 	import {
 		cardDate,
 		dateHref,
@@ -22,7 +24,8 @@
 		shoots = [],
 		oncant,
 		onemail,
-		help = false
+		help = false,
+		start = null
 	}: {
 		row: ComingRow;
 		/** How many charts, recordings and links are on it, when they sing or play that day. */
@@ -34,6 +37,8 @@
 		onemail?: (date: string) => void;
 		/** It is today and they may open the help cards: "Something's wrong?" is one press away. */
 		help?: boolean;
+		/** They are not trained on this job yet: its path, as one line ("Start here"). */
+		start?: HomeStart | null;
 	} = $props();
 	const uid = $props.id();
 </script>
@@ -54,6 +59,12 @@
 		{/each}
 		{#if row.others.length}
 			<p class="others"><span class="k">On with you</span> {row.others.join(', ')}</p>
+		{/if}
+		{#if start}
+			<a class="start" href={start.href}>
+				<span class="start-w"><b>Start here:</b> {start.text}</span>
+				<Icon name="chevron" size={18} />
+			</a>
 		{/if}
 		<div class="btns">
 			<Button href={dateHref(row.date)}>Open this service</Button>
@@ -117,6 +128,28 @@
 	.k {
 		color: var(--ink2);
 		margin-inline-end: var(--s-1);
+	}
+	/* One pressable line: the job's own path, for somebody still learning it. */
+	.start {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		min-height: var(--tap);
+		margin-top: var(--s-3);
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-md);
+		background: color-mix(in srgb, var(--ink) 8%, transparent);
+		color: var(--ink);
+		font-size: var(--t-base);
+		text-decoration: none;
+	}
+	.start:hover {
+		background: color-mix(in srgb, var(--ink) 14%, transparent);
+	}
+	.start-w {
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 	.btns {
 		display: flex;

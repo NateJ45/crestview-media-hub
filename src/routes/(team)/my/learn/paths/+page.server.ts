@@ -8,9 +8,11 @@ import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { TRAINING_JOBS } from '#lib/admin-info.js';
 import { parseWiki } from '#lib/editor/index.js';
-import { listPeople, listTraining, sundaysFor, todayIso } from '#lib/server/db.js';
+import { listPeople, listTraining, todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
+import { jobGuide } from '#lib/server/academy.js';
 import { jobPaths } from '#lib/server/people-profile.js';
+import { aheadJobs } from '#lib/server/my-dashboard.js';
 import {
 	isTrainingJob,
 	livePaths,
@@ -43,11 +45,7 @@ import {
 } from '#lib/server/creative-forms.js';
 import { can } from '#lib/capabilities.js';
 import { personKey } from '#lib/server/person-key.js';
-import { JOBS } from '#lib/team.js';
 import type { Actions, PageServerLoad } from './$types';
-
-/** A rota job's name as My jobs keys it ('ProPresenter' is the "pro" path). */
-const pathJob = (role: string) => (role === 'ProPresenter' ? 'pro' : role.toLowerCase());
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'guides.read', url);
@@ -64,13 +62,18 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		listPages(env.DB),
 		// The cards only (title and job); they open on the one help page.
 		can(locals.roles, 'gear.read') ? loadPanicDeck(env.DB).catch(() => null) : null,
-		// The rows they are on in the next six weeks, for the job My jobs opens on.
-		rota ? sundaysFor(env.DB, rota, todayIso(), 6) : []
+		// The jobs on their next dates, for the job My jobs opens on and the day a Sunday step names.
+		rota ? aheadJobs(env.DB, rota, todayIso()) : []
 	]);
 	const me = rota ? people.find((p) => p.rota === rota) : undefined;
 	const row = me ? trainingRow(training, me) : undefined;
 	const levels = Object.fromEntries(TRAINING_JOBS.map((j) => [j, row?.[j] ?? '']));
-	const list = jobPaths(paths, marks, levels, await passedCourses(env.DB, key));
+	// A guide step nobody has linked yet opens the job's own guide, so no step only names a thing.
+	const list = jobPaths(paths, marks, levels, await passedCourses(env.DB, key)).map((p) => {
+		const ref = p.steps.some((s) => s.kind === 'guide' && !s.ref) ? jobGuide(p.job, pages) : '';
+		if (!ref) return p;
+		return { ...p, steps: p.steps.map((s) => (s.kind === 'guide' && !s.ref ? { ...s, ref } : s)) };
+	});
 	// Start on the job asked for, else one you are learning, else one you have begun, else your
 	// first job. The workspace's own jobs are looked at first (Photo and Video in Creative).
 	const asked = url.searchParams.get('job');
@@ -79,13 +82,14 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		{ roles: locals.roles, person: key },
 		'/my/learn/paths'
 	);
-	// The jobs they are rostered for in the next six weeks, soonest first (never away days).
-	const ahead = coming
-		.filter((s) => !s.away)
-		.flatMap((s) => s.jobs.map((k) => pathJob(JOBS[k].role)));
 	const pick =
 		(isTrainingJob(asked) && asked) ||
-		firstJob(list, creative, creative || me?.creativeRota === true, ahead);
+		firstJob(
+			list,
+			creative,
+			creative || me?.creativeRota === true,
+			coming.map((a) => a.job)
+		);
 	// Jobs where the leaders' queue already lists you for a sign-off (the same test as
 	// `signOffsWaiting`): only there may the path say they "have been told". Nothing is sent.
 	// Each job on its own team's rota (a Creative-only person is told about Photo and Video).
@@ -105,6 +109,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		paths: list,
 		told,
 		job: pick,
+		// The days they are on each job soon, for its Sunday steps.
+		ahead: coming,
 		intros: Object.fromEntries(paths.map((p) => [p.job, parseWiki(p.body)])),
 		guides: pages
 			.filter((p) => p.area !== 'course' && !p.archivedAt)
