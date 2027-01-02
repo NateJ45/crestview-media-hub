@@ -87,7 +87,7 @@
 			<li>
 				<Sketch name={JOB_SKETCH[j.tone]} size={96} />
 				<h3><a href={pathOf(j)}>{j.label}</a></h3>
-				{#if trained(j)}<Badge tone="ok" icon="check">Trained</Badge>{/if}
+				{#if trained(j)}<Badge tone="ok">Trained</Badge>{/if}
 				<p class="next">{words(j)}</p>
 				{#if filling(j)}{@render meter(j)}{/if}
 				<div class="foot">
