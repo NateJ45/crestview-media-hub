@@ -93,32 +93,46 @@
 			row?.querySelector<HTMLElement>(':scope > :last-child')?.focus({ preventScroll: true });
 		if (bringIt) bring();
 	}
+	/** From here up the words sit beside the picture. */
+	const beside = () => matchMedia('(min-width: 1024px)').matches;
 	const pick: WalkPick<K> = async (key, bringIt = true) => {
 		const i = parts.findIndex((p) => p.key === key);
-		if (i >= 0) await show(i, bringIt);
+		// Beside a list the words are in sight already, so a press in it never moves the page.
+		if (i >= 0) await show(i, bringIt && !beside());
 	};
 	onMount(() => {
 		if (asked) bring();
 	});
 
-	/** While the words are docked: scroll no further than it takes to see the lit part above them. */
+	/**
+	 * While the words stay in sight (docked, or beside a long list): scroll no further than it takes
+	 * to see the lit part with them.
+	 */
 	function bring() {
 		if (!card || getComputedStyle(card).position !== 'sticky') return;
-		// In 3D the whole view is the place: the model turns to the part by itself.
-		const at =
-			frame?.querySelector<HTMLElement>(
-				`[data-region="${part.key}"], [data-control="${part.key}"]`
-			) ?? frame?.querySelector<HTMLElement>('canvas');
-		if (!at) return;
 		// The frame already keeps its top bar and tab bar clear (scroll-padding); the card is ours.
 		const page = getComputedStyle(document.documentElement);
 		const top = parseFloat(page.scrollPaddingTop) || 0;
 		const tabs = parseFloat(page.scrollPaddingBottom) || 0;
 		const gap = 12;
-		const foot = card.offsetHeight + parseFloat(getComputedStyle(card).bottom) + gap;
+		const foot =
+			gap + (beside() ? tabs : card.offsetHeight + parseFloat(getComputedStyle(card).bottom));
+		const room = innerHeight - top - gap - foot;
+		// A photo is marked as a whole and again at the exact spot: the whole of it when there is
+		// room, else the spot. In 3D the whole view is the place: the model turns by itself.
+		const marks = [
+			...(frame?.querySelectorAll<HTMLElement>(
+				`[data-region="${part.key}"], [data-control="${part.key}"]`
+			) ?? [])
+		];
+		const at =
+			marks.find((m) => m.offsetHeight <= room) ??
+			marks.at(-1) ??
+			frame?.querySelector<HTMLElement>('canvas');
+		if (!at) return;
 		at.style.scrollMarginBlock = `${gap}px ${foot - tabs}px`;
 		at.scrollIntoView({
-			block: at.offsetHeight <= innerHeight - top - gap - foot ? 'nearest' : 'start',
+			block: at.offsetHeight <= room ? 'nearest' : 'start',
 			// A panel wider than the phone scrolls inside its own box.
 			inline: 'center',
 			behavior: prefersReducedMotion() ? 'auto' : 'smooth'

@@ -293,14 +293,19 @@
 								{/if}
 							{/each}
 							{#if ring}
-								<span
-									class="ring"
-									aria-hidden="true"
-									style:left="{ring.cx}%"
-									style:top="{ring.cy}%"
-									style:width="max(1.5rem, {ring.w}%)"
-									style:height="max(1.5rem, {ring.h}%)"
-								></span>
+								<!-- The same place twice: the ring glides to it, and the walk scrolls to the mark
+								     under it when the whole picture is too tall for the window. -->
+								{#each ['mark', 'ring'] as place (place)}
+									<span
+										class={place}
+										aria-hidden="true"
+										data-control={place === 'mark' ? lit : undefined}
+										style:left="{ring.cx}%"
+										style:top="{ring.cy}%"
+										style:width="max(1.5rem, {ring.w}%)"
+										style:height="max(1.5rem, {ring.h}%)"
+									></span>
+								{/each}
 								<span
 									class="tag"
 									class:below={tagBelow}
@@ -588,7 +593,8 @@
 	.frame {
 		position: relative;
 		aspect-ratio: 1600 / 1067;
-		overflow: hidden;
+		/* Clipped, not hidden: a hidden box can still be scrolled by the walk, and the photo with it. */
+		overflow: clip;
 		border-radius: var(--r-lg);
 		background: var(--frame-bg);
 		box-shadow: var(--elev-raised);
@@ -633,14 +639,17 @@
 			display: none;
 		}
 	}
+	.mark,
 	.ring {
 		position: absolute;
 		transform: translate(-50%, -50%);
+		pointer-events: none;
+	}
+	.ring {
 		border-radius: var(--r-sm);
 		/* The page's own focus colour with a light halo, and a soft dim over everything else. */
 		--own-shadow: 0 0 0 2px var(--white), 0 0 0 5px var(--acc), 0 0 0 100vmax var(--desk-dim);
 		box-shadow: var(--own-shadow);
-		pointer-events: none;
 	}
 	.tag {
 		position: absolute;
