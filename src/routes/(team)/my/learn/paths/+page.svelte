@@ -30,6 +30,7 @@
 	import { pathNeeds, stepsLeftWords } from '#lib/page-aside.js';
 	import { can } from '#lib/capabilities.js';
 	import { jobRecord } from '#lib/catalog.js';
+	import { inPlain } from '#lib/job-plain.js';
 	import { leadNames, mayDo } from '#lib/who-can.js';
 	import { drillHref, drillsForPath } from '#lib/practice/drills.js';
 	import { page } from '$app/state';
@@ -246,8 +247,8 @@
 		<Card label="Try {path.label}">
 			<div class="stack">
 				<p class="pa-text">
-					<strong>{path.label} is not one of your jobs yet.</strong> These steps are how people learn
-					it. Look through them, and ask when you would like to try.
+					<strong>{path.label}{inPlain(path.job)} is not one of your jobs yet.</strong> These steps are
+					how people learn it. Look through them, and ask when you would like to try.
 				</p>
 				<WhoCan can="tryJob" {team} about="Trying {path.label}" />
 			</div>
