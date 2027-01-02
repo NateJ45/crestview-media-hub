@@ -316,5 +316,9 @@ export async function fillOpenSlot(
 	form.set('slot', input.slot);
 	form.set('value', input.person);
 	form.set('expected', '');
-	return runEdit('slot', form, by, deps);
+	const r = await runEdit('slot', form, by, deps);
+	// There is no cell to save again here: say who has the place now.
+	return !r.ok && r.status === 409 && r.current
+		? { ...r, message: `${r.current} is on it now, so nothing was changed.` }
+		: r;
 }

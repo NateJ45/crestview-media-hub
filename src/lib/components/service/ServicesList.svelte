@@ -2,9 +2,11 @@
 	// The list of services (DESIGN.md "The services list"): a month with a dot on every service day at
 	// the left, and the services in folding groups by kind: Sundays, each repeating service, and the
 	// special ones. A row says the day, the services and times, your own jobs, and what is still open,
-	// and goes to that day's page. Below 1024px the month is behind one button. No other person's name
-	// is here: Many weeks and By person hold those. People who may read shoots get one quiet
-	// "Shoots" button under the month, to the team's Shoots page.
+	// and goes to that day's page. A leader also has each open job of their own teams under the row, for
+	// eight weeks, as a button that opens the people who could take it (`OpenJobs`, `FillPlace`).
+	// Below 1024px the month is behind one button. No other person's name is here, except to their own
+	// leader who can't or was asked: Many weeks and By person hold those. People who may read shoots
+	// get one quiet "Shoots" button under the month, to the team's Shoots page.
 	import { tick } from 'svelte';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
@@ -13,9 +15,12 @@
 	import { serviceName } from '#lib/catalog.js';
 	import type { RotaDay } from '#lib/full-rota.js';
 	import type { ManyWeeksData } from '#lib/server/many-weeks.js';
-	import { openWords, servicePath } from '#lib/service-page.js';
+	import { ownOpenWords, servicePath } from '#lib/service-page.js';
 	import { dayDateIn } from '#lib/team.js';
+	import { withoutPlaces, type OpenJob } from '#lib/open-jobs.js';
+	import FillPlace from './FillPlace.svelte';
 	import MonthDots from './MonthDots.svelte';
+	import OpenJobs from './OpenJobs.svelte';
 	import ServiceLayout from './ServiceLayout.svelte';
 
 	let { data, past }: { data: ManyWeeksData; past: boolean } = $props();
@@ -58,8 +63,42 @@
 			);
 		return [...new Set(list)].join('; ');
 	};
-	// Every team on the day's page together, counted as that page counts them (open-places.ts).
-	const placesOf = (d: RotaDay) => (past ? undefined : data.places?.[d.id]);
+	let fill = $state<FillPlace>();
+	/** What was filled a moment ago, off the list while the page's own data is on its way. */
+	let just = $state.raw<{ row: string; at: string; job: OpenJob; n: number; from: unknown }[]>([]);
+	let picked: { row: string; at: string; job: OpenJob } | undefined;
+	const less = (d: RotaDay) => just.filter((f) => f.row === d.id && f.from === data.places);
+
+	// Every team on the day's page together, counted as that page counts them (open-places.ts); a
+	// leader of some of them reads their own first.
+	const placesOf = (d: RotaDay) => {
+		if (past) return { own: '', others: '', open: false };
+		const n = less(d).reduce((sum, f) => sum + f.n, 0);
+		const off = (p?: { open: number; total: number }) => p && { ...p, open: p.open - n };
+		const [all, own] = [off(data.places?.[d.id]), off(data.own?.[d.id])];
+		return { ...ownOpenWords(all, own), open: !!(own?.total ? own : all)?.open };
+	};
+	const gapsOf = (d: RotaDay) =>
+		past
+			? []
+			: less(d).reduce((l, f) => withoutPlaces(l, f.at, f.job, f.n), data.gaps?.[d.id] ?? []);
+	const dayOf = (d: RotaDay) => dayDateIn(d.date, data.today ?? '');
+	const gapId = (d: RotaDay, at: string, j: OpenJob) => `${d.id}|${at}|${j.team}|${j.job}`;
+	function pick(d: RotaDay, at: string, j: OpenJob) {
+		picked = { row: d.id, at, job: j };
+		fill?.open({
+			date: d.date,
+			rowId: d.id,
+			keys: j.keys,
+			job: j.job,
+			day: dayOf(d),
+			at: at || (d.special ? d.note : ''),
+			id: gapId(d, at, j)
+		});
+	}
+	function filled(n: number) {
+		if (picked) just = [...just, { ...picked, n, from: data.places }];
+	}
 
 	async function goTo(id: string) {
 		folded[id] = false;
@@ -119,9 +158,11 @@
 				<ul class="rows">
 					{#each all[g.id] ? g.rows : g.rows.slice(0, FIRST) as d (d.id)}
 						{@const you = mine(d)}
-						<li>
+						{@const gaps = gapsOf(d)}
+						{@const places = placesOf(d)}
+						<li data-panel-back>
 							<a href={hrefFor(d.date)}>
-								<span class="date">{dayDateIn(d.date, data.today ?? '')}</span>
+								<span class="date">{dayOf(d)}</span>
 								<span class="what">
 									{#each what(d) as w (w)}<span>{w}</span>{/each}
 									{#if d.changed}<span class="soft">Changed for this date</span>{/if}
@@ -129,9 +170,21 @@
 								<span class="you">
 									{#if you}You: {you}{/if}
 								</span>
-								<span class="state" class:open={!!placesOf(d)?.open}>{openWords(placesOf(d))}</span>
+								<span class="state" class:open={places.open}>
+									{places.own}
+									{#if places.others}<span class="soft">{places.others}</span>{/if}
+								</span>
 								<span class="go"><Icon name="chevron" size={16} /></span>
 							</a>
+							{#if gaps.length}
+								<OpenJobs
+									lines={gaps}
+									day={dayOf(d)}
+									now={fill?.current() ?? ''}
+									id={(at, j) => gapId(d, at, j)}
+									onpick={(at, j) => pick(d, at, j)}
+								/>
+							{/if}
 						</li>
 					{/each}
 				</ul>
@@ -151,6 +204,7 @@
 	{/each}
 {/snippet}
 
+<FillPlace bind:this={fill} stamp={data} onfilled={(_, n) => filled(n)} />
 <ServiceLayout view="middle" {left} {middle} />
 
 <style>
@@ -269,6 +323,7 @@
 		overflow-wrap: anywhere;
 	}
 	.state {
+		display: grid;
 		text-align: end;
 	}
 	.state.open {

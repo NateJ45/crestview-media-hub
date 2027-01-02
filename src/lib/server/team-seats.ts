@@ -236,7 +236,7 @@ export async function teamLeadSeats(
 				.map((p) => ({
 					name: p.rota,
 					label: p.rota,
-					why: [learning(p) ? 'Still learning' : 'Trained'],
+					why: [learning(p) ? 'Learning' : 'Trained'],
 					lastServed: null,
 					learning: learning(p),
 					warnings: []
