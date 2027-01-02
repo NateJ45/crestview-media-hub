@@ -219,7 +219,7 @@
 		position: relative;
 		aspect-ratio: 16 / 9;
 		overflow: hidden;
-		border-radius: var(--r-md);
+		border-radius: var(--r-lg);
 		background: var(--ph);
 	}
 	.screen video {

@@ -192,7 +192,7 @@
 		cursor: pointer;
 	}
 	.rm:hover {
-		background: var(--sf3);
+		background: var(--sf2);
 		color: var(--ink);
 	}
 	.rm:focus-visible {

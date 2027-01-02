@@ -95,8 +95,8 @@
 		gap: var(--s-2);
 		margin-block: var(--s-3);
 		padding: var(--s-3);
-		border: 1px solid var(--line);
-		border-radius: var(--r-md);
+		border: 1px solid var(--ln);
+		border-radius: var(--r-sm);
 	}
 	.band-rehearsal-title {
 		margin: 0;
