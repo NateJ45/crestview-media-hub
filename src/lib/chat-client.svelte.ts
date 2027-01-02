@@ -128,6 +128,8 @@ export class Feed {
 	loadingNewer = $state(false);
 	/** "Mark unread from here" was used: this visit stops moving the read marker forward. */
 	holdRead = $state(false);
+	/** The room is on screen. False while the sheet it sits in is shut (`show`): nothing is read then. */
+	shown = $state(true);
 	/** First names of the other people typing here now (the hub's answer; see `typingAsk`). */
 	typers = $state<string[]>([]);
 
@@ -481,7 +483,8 @@ export class Feed {
 
 	/** Tell the hub how far this person has read, and refresh the rail's counts at most every 10s. */
 	markRead() {
-		if (this.thread || this.holdRead || document.visibilityState !== 'visible') return;
+		if (this.thread || this.holdRead || !this.shown || document.visibilityState !== 'visible')
+			return;
 		// "Mark a room read: at the end" (Settings): wait until the reader is at the newest message.
 		if (this.readAtEnd && !this.atEnd) return;
 		const last = untrack(() => this.messages.at(-1)?.id);
@@ -493,6 +496,19 @@ export class Feed {
 		void this.post({ op: 'read', last })
 			.then((res) => res.ok && roomRead(this.room))
 			.catch(() => {});
+	}
+
+	/**
+	 * The sheet this room sits in opened or shut (the live run's crew chat). The room stays drawn
+	 * behind a shut sheet, so a half-typed message is kept, but what arrives meanwhile counts as
+	 * unread. Each opening is a new visit: its "New" line starts where this person had read to.
+	 */
+	async show(on: boolean): Promise<void> {
+		this.shown = on;
+		const d = await this.load();
+		if (on || this.shown || !d) return;
+		this.openedAt = d.readUpTo;
+		this.holdRead = false;
 	}
 
 	/** Follow or unfollow this reply thread (the person's own mark). True when the hub kept it. */
