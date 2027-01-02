@@ -4,17 +4,27 @@
 	// column of its own, keyed by its rota row and service, so two special services on one day are two
 	// columns. Everyone reads it; a leader also fills a gap or opens a person where they are, in the
 	// service page's own panel with its own writes (`PickPeople`, `PersonPanel`), posted to that
-	// date's page. Nobody is dragged and nothing is changed in bulk here.
+	// date's page. For anybody else "1 needed" and a name still answer a press: a place they may take
+	// themselves is offered (`TakePlace`), and the rest say who can change it (`writeToLeads`).
+	// Nobody is dragged and nothing is changed in bulk here.
 	// The page never moves sideways: the grid scrolls inside its own box. On a phone the job names sit
 	// in the cells, one Sunday's two services fill the width, and the scroll stops at each date.
 	import { onDestroy, tick, untrack } from 'svelte';
-	import { Button, EmptyState, Skeleton, StatusChip, StatusKey } from '#lib/components/ui/index.js';
+	import {
+		Button,
+		EmptyState,
+		Skeleton,
+		StatusChip,
+		StatusKey,
+		WhoCan
+	} from '#lib/components/ui/index.js';
 	import LeadWait from '#lib/components/service/LeadWait.svelte';
 	import { LeadReader } from '#lib/components/service/lead-reader.svelte.js';
 	import PersonPanel from '#lib/components/service/PersonPanel.svelte';
 	import PickPeople from '#lib/components/service/PickPeople.svelte';
 	import ServiceLayout from '#lib/components/service/ServiceLayout.svelte';
 	import { servicePanel } from '#lib/components/service/service-panel.svelte.js';
+	import TakePlace from '#lib/components/service/TakePlace.svelte';
 	import {
 		ORDER_WORDS,
 		cellWords,
@@ -29,6 +39,7 @@
 	} from '#lib/many-weeks.js';
 	import {
 		dayTitle,
+		ledBy,
 		neededWords,
 		orderPath,
 		serviceFromParam,
@@ -36,7 +47,10 @@
 		type CardTeam,
 		type PersonSeat
 	} from '#lib/service-page.js';
+	import type { OpenJob } from '#lib/server/slot-offers.js';
 	import { dayDateIn } from '#lib/team.js';
+	import { namesInWords } from '#lib/who-can.js';
+	import { writeToLeads } from '#lib/write-leads.svelte.js';
 
 	let {
 		stamp,
@@ -247,6 +261,30 @@
 		});
 	}
 
+	// ---------- for somebody who does not lead the team ----------
+	let offered = $state.raw<{ job: OpenJob; team: string; about: string } | null>(null);
+	/** A gap they could take is offered; any other, or who is on, says who can change it. */
+	function ask(e: MouseEvent, d: WeekDate, team: CardTeam, job: string, c: WeekCell, on = false) {
+		const who = on ? `${namesInWords(c.on.map((s) => s.name))} on ` : '';
+		const about = who + cellWords(job, c.service, d.date);
+		const offer = on
+			? undefined
+			: weeks?.offers?.find(
+					(o) => o.serviceId === c.service.rowId && c.open.some((s) => s.key === o.slot)
+				);
+		if (!offer)
+			return writeToLeads({
+				can: 'on',
+				team: ledBy(team),
+				about,
+				from: e.currentTarget as HTMLElement
+			});
+		offered = { job: offer, team: ledBy(team), about };
+		drew = true;
+		servicePanel.show({ title: job, subtitle: where(d.date, c.service), body: takeBody });
+	}
+	const own = $derived(teams.find((t) => t.yours));
+
 	// The songs, or the whole order. The usual order's songs are only gaps to fill, so it is just named.
 	const items = (s: WeekService) =>
 		every ? s.order.items : s.order.from === 'usual' ? [] : s.order.items.filter((i) => i.song);
@@ -296,6 +334,10 @@
 	{/if}
 {/snippet}
 
+{#snippet takeBody()}
+	{#if offered}<TakePlace {...offered} ondone={done} />{/if}
+{/snippet}
+
 {#snippet seatWords(s: PersonSeat, d: WeekDate)}
 	<span class="who">{s.name}{s.you ? ' (you)' : ''}</span>
 	{#if !d.past}
@@ -306,6 +348,13 @@
 			short="always"
 		/>
 	{/if}
+{/snippet}
+
+{#snippet names(d: WeekDate, job: string, c: WeekCell)}
+	<span class="job">{job}</span>
+	{#each c.on as s (s.key)}
+		<span class="seat" class:you={s.you}>{@render seatWords(s, d)}</span>
+	{/each}
 {/snippet}
 
 {#snippet placeCell(d: WeekDate, team: CardTeam, job: string, c: WeekCell)}
@@ -324,9 +373,9 @@
 		tabindex="-1"
 	>
 		{#if c.on.length || gap}
-			<span class="job">{job}</span>
-			{#each c.on as s (s.key)}
-				{#if mayFill}
+			{#if mayFill}
+				<span class="job">{job}</span>
+				{#each c.on as s (s.key)}
 					<button
 						type="button"
 						class="seat"
@@ -337,22 +386,38 @@
 						{@render seatWords(s, d)}
 						<span class="visually-hidden">, {cellWords(job, c.service, d.date)}</span>
 					</button>
-				{:else}
-					<span class="seat" class:you={s.you}>{@render seatWords(s, d)}</span>
-				{/if}
-			{/each}
-			{#if gap && mayFill}
+				{/each}
+			{:else if d.past || !c.on.length}
+				{@render names(d, job, c)}
+			{:else if c.on.some((s) => s.you)}
+				<!-- To read: one press for the whole place. Your own opens the day. -->
+				<a class="whole" href={servicePath(d.date)}>
+					{@render names(d, job, c)}
+					<span class="visually-hidden">, {cellWords(job, c.service, d.date)}</span>
+				</a>
+			{:else}
+				<button
+					type="button"
+					class="whole"
+					aria-haspopup="dialog"
+					onclick={(e) => ask(e, d, team, job, c, true)}
+				>
+					{@render names(d, job, c)}
+					<span class="visually-hidden">, {cellWords(job, c.service, d.date)}</span>
+				</button>
+			{/if}
+			{#if gap && !d.past}
 				<button
 					type="button"
 					class="gap"
 					class:maybe={!c.open.length}
 					aria-haspopup="dialog"
-					onclick={() => show(d, team, job, c)}
+					onclick={(e) => (mayFill ? show(d, team, job, c) : ask(e, d, team, job, c))}
 				>
 					{gap}<span class="visually-hidden">, {cellWords(job, c.service, d.date)}</span>
 				</button>
 			{:else if gap}
-				<span class="gap" class:maybe={d.past}>{gap}</span>
+				<span class="gap maybe">{gap}</span>
 			{/if}
 		{/if}
 	</td>
@@ -512,6 +577,9 @@
 					{/if}
 				</table>
 			</div>
+			{#if own && !past}
+				<WhoCan can="on" team={ledBy(own.team)} about="The schedule, {range}" />
+			{/if}
 		</div>
 	{/if}
 {/snippet}
@@ -682,6 +750,23 @@
 	.who {
 		min-width: 0;
 	}
+	.whole {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: center;
+		width: 100%;
+		padding: 0;
+		border: 0;
+		border-radius: var(--r-sm);
+		background: none;
+		color: var(--ink);
+		font: inherit;
+		text-align: start;
+		text-decoration: none;
+	}
+	.whole:hover {
+		background: var(--sf2);
+	}
 	button {
 		border-radius: var(--r-sm);
 		cursor: pointer;
@@ -715,6 +800,7 @@
 	}
 	@media (pointer: coarse) {
 		button,
+		.whole,
 		.order,
 		.days a {
 			min-height: var(--tap);

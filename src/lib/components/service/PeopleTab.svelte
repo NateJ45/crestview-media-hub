@@ -7,9 +7,10 @@
 	// yes folds to one line. A leader of a team also gets, on that team's card: how many of a job
 	// are needed (minus and plus), Fill, a person's own panel, and the team's menu. Every list and
 	// window opens in the page's one panel (`service-panel.svelte.ts`), never another page. Colour
-	// is always beside a word. Where the viewer may not change a team, an open place they are free
-	// and trained for has "I'll do it", and any other place, or a name, says who can (`writeToLeads`).
-	import { onDestroy } from 'svelte';
+	// is always beside a word. "1 needed" always answers a press: a leader picks somebody, whoever may
+	// take it themselves is offered it (`TakePlace`), and anybody else reads who can change it and may
+	// write to them (`writeToLeads`), which a name answers too.
+	import { onDestroy, tick } from 'svelte';
 	import { page } from '$app/state';
 	import {
 		Button,
@@ -27,6 +28,7 @@
 	import {
 		dayTitle,
 		foldedWords,
+		ledBy,
 		neededWords,
 		placesWords,
 		type PageTeam,
@@ -59,6 +61,7 @@
 	import LatePart from './LatePart.svelte';
 	import { postLead } from './lead-post.js';
 	import { servicePanel } from './service-panel.svelte.js';
+	import TakePlace from './TakePlace.svelte';
 
 	let {
 		people,
@@ -149,21 +152,34 @@
 		).filter((s) => s.saidNo).length;
 
 	// ---------- a team the viewer does not lead ----------
-	/** Whose leaders decide a card's places: the band and the choir are Worship's. */
-	const ledBy = (c: TeamCard): string =>
-		c.team === 'band' || c.team === 'choir' ? 'worship' : c.team;
-	const notMine = (c: TeamCard) => !past && !mayDo(page.data.myRoles, 'on', ledBy(c));
-	/** What a press on an open place or a name answers: who can change it, and a note to them. */
-	function whoCan(e: MouseEvent, b: ServiceBlock, c: TeamCard, what: string) {
-		writeToLeads({
-			can: 'on',
-			team: ledBy(c),
-			about: `${what}, ${where(b)}, ${dayTitle(date)}`,
-			from: e.currentTarget as HTMLElement
-		});
+	const notMine = (c: TeamCard) => !past && !mayDo(page.data.myRoles, 'on', ledBy(c.team));
+	const about = (b: ServiceBlock, what: string) => `${what}, ${where(b)}, ${dayTitle(date)}`;
+	/** Who can change a place or a name, and a note to them. */
+	const whoCan = (from: HTMLElement, b: ServiceBlock, c: TeamCard, what: string) =>
+		writeToLeads({ can: 'on', team: ledBy(c.team), about: about(b, what), from });
+	/** The place among these that the viewer may take themselves. */
+	const offerOf = (b: ServiceBlock, seats: readonly PersonSeat[]) =>
+		offers.find(
+			(o) => o.serviceId === b.rowId && seats.some((s) => s.mark === 'open' && s.key === o.slot)
+		);
+	/** "1 needed", pressed: on a job, or on the card's own line for its first open one. */
+	async function needed(e: MouseEvent, b: ServiceBlock, c: TeamCard, g?: JobGroup) {
+		const from = e.currentTarget as HTMLElement;
+		if (notMine(c)) {
+			const offer = offerOf(b, g?.open ?? c.seats);
+			if (!offer) return whoCan(from, b, c, g?.job ?? c.label);
+			offered = { job: offer, team: ledBy(c.team), about: about(b, offer.job) };
+			drew = true;
+			servicePanel.show({ title: offer.job, subtitle: where(b), body: takeBody });
+			return;
+		}
+		// The leader's part may still be on its way: the press waits for it, it is never lost.
+		await Promise.resolve(lead).catch(() => null);
+		await tick();
+		const at = g ?? groupsOf(c).find((x) => seatsOf(b, x.open).length);
+		if (at) fill(b, at);
 	}
-	const offerOf = (b: ServiceBlock, g: JobGroup) =>
-		offers.find((o) => o.serviceId === b.rowId && g.open.some((s) => s.key === o.slot));
+	let offered = $state.raw<{ job: OpenJob; team: string; about: string } | null>(null);
 	let taking = $state('');
 	async function take(o: OpenJob) {
 		if (taking) return;
@@ -446,6 +462,9 @@
 		{#snippet children(m)}<m.AddJob groups={addGroups} busy={stepping} onadd={add} />{/snippet}
 	</LatePart>
 {/snippet}
+{#snippet takeBody()}
+	{#if offered}<TakePlace {...offered} ondone={done} />{/if}
+{/snippet}
 {#snippet words(s: PersonSeat)}
 	<span class="who">
 		{s.name}{#if s.you}{' '}(you){/if}
@@ -540,17 +559,17 @@
 									{#if cant}
 										<StatusChip state="state-cant" label="{cant} can't" variant="text" />
 									{/if}
-									{#if open && notMine(c)}
+									{#if open && !past}
 										<button
 											type="button"
-											class="pill"
+											class="pill tap-hit"
 											aria-haspopup="dialog"
-											onclick={(e) => whoCan(e, b, c, c.label)}
+											onclick={(e) => needed(e, b, c)}
 										>
-											{neededWords(open)}<span class="visually-hidden">: {c.label}, who can help</span>
+											{neededWords(open)}<span class="visually-hidden">
+												: {c.label}, {where(b)}
+											</span>
 										</button>
-									{:else if open}
-										<span class="pill">{neededWords(open)}</span>
 									{/if}
 								</p>
 							</header>
@@ -559,26 +578,28 @@
 									{@const step = stepOf(b, c, g)}
 									{@const openLead = seatsOf(b, g.open)}
 									{@const short = g.open.filter((s) => !s.optional).length}
-									{@const offer = notMine(c) ? offerOf(b, g) : undefined}
+									{@const offer = notMine(c) ? offerOf(b, g.open) : undefined}
 									<li class="job" style:--tone={g.tone ? `var(--${g.tone})` : undefined}>
 										<div class="job-head" class:tooled={!!step}>
 											<span class="job-name">{g.job}</span>
 											<span class="mid">
-												{#if short && !offer && notMine(c)}
+												{#if past && short}
+													<span class="pill maybe">Nobody</span>
+												{:else if short}
+													<!-- Off the Tab path where the button beside it does the same. -->
 													<button
 														type="button"
-														class="pill"
+														class="pill tap-hit"
 														aria-haspopup="dialog"
-														onclick={(e) => whoCan(e, b, c, g.job)}
+														tabindex={openLead.length || offer ? -1 : undefined}
+														onclick={(e) => needed(e, b, c, g)}
 													>
 														{neededWords(short)}<span class="visually-hidden">
-															: {g.job}, who can help
+															: {g.job}, {where(b)}
 														</span>
 													</button>
-												{:else if g.open.length}
-													<span class="pill" class:maybe={!short}>
-														{short ? neededWords(short) : 'Optional'}
-													</span>
+												{:else if g.open.length && !past}
+													<span class="pill maybe">Optional</span>
 												{/if}
 												{#if step}
 													<span class="tools">
@@ -628,7 +649,8 @@
 															type="button"
 															class="row"
 															aria-haspopup="dialog"
-															onclick={(e) => whoCan(e, b, c, `${s.name} on ${s.job}`)}
+															onclick={(e) =>
+																whoCan(e.currentTarget, b, c, `${s.name} on ${s.job}`)}
 														>
 															{@render words(s)}
 														</button>
@@ -683,7 +705,7 @@
 	{/each}
 
 	{#if ownCard && !past}
-		<WhoCan can="on" team={ledBy(ownCard)} about={dayTitle(date)} />
+		<WhoCan can="on" team={ledBy(ownCard.team)} about={dayTitle(date)} />
 	{/if}
 
 	{#if people.standby || people.learning || people.away}
@@ -808,6 +830,24 @@
 	.pill.maybe {
 		background: var(--sf2);
 		color: var(--ink2);
+	}
+	/* The same dashed gap as in Many weeks: it is there to be pressed. */
+	button.pill {
+		border: 1px dashed currentColor;
+		background: none;
+		font-family: inherit;
+		line-height: inherit;
+		cursor: pointer;
+		transition:
+			background-color var(--dur-1) var(--press),
+			opacity var(--dur-1);
+	}
+	button.pill:hover {
+		background: var(--warnbg);
+	}
+	button.pill:focus-visible {
+		outline: var(--ring-w-2) solid var(--acc);
+		outline-offset: var(--ring-w-1);
 	}
 	.job {
 		padding: var(--s-1) var(--s-3);

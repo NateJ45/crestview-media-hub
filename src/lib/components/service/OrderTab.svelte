@@ -7,7 +7,14 @@
 	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { reloadPage } from '#lib/reload.js';
-	import { Button, EmptyState, IconButton, Menu, StatusChip } from '#lib/components/ui/index.js';
+	import {
+		Button,
+		EmptyState,
+		IconButton,
+		Menu,
+		StatusChip,
+		WhoCan
+	} from '#lib/components/ui/index.js';
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import MusicSection from '#lib/components/music/MusicSection.svelte';
 	import SendMusic from '#lib/components/music/SendMusic.svelte';
@@ -26,7 +33,7 @@
 	import { expand, rise } from '#lib/motion.js';
 	import { linesOf, orderTotal, viewWords, type OrderView } from '#lib/order-rows.js';
 	import type { UsageKey } from '#lib/order-use.js';
-	import { serviceFromParam, type OrderPart } from '#lib/service-page.js';
+	import { dayTitle, serviceFromParam, type OrderPart } from '#lib/service-page.js';
 	import type { StartSource } from '#lib/service-order-edit.js';
 	import type { ServiceName } from '#lib/team.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -428,8 +435,15 @@
 					<EmptyState art="service" title="No order for this service yet" icon="list">
 						{view.docs.length
 							? "This week's document is in the hub, but its items could not be picked out of it."
-							: 'It shows here when the leaders plan it.'}
+							: 'It shows here as soon as it is planned.'}
 					</EmptyState>
+				{/if}
+				{#if date >= today}
+					<WhoCan
+						can="order"
+						team="worship"
+						about="The order, {viewWords(view)}, {dayTitle(date)}"
+					/>
 				{/if}
 			</div>
 		{/key}

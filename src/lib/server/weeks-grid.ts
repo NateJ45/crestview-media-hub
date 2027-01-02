@@ -47,6 +47,7 @@ import { serviceOrdersFor, sharedOrdersFor } from './service-orders.js';
 import type { ServiceViewer } from './service-page/context.js';
 import { buildPeople, hasAvSide } from './service-page/people.js';
 import { minutes } from './service-page/times.js';
+import { openJobsFor } from './slot-offers.js';
 import { partId, seatTeams } from './team-part.js';
 import { docsOf, docsSince, newestOrder, weekDocs, type WorshipDoc } from './worship-docs.js';
 
@@ -197,7 +198,14 @@ export async function loadWeeks(
 	const plain = await servicesInRange(db, span.from, span.to);
 	if (leads.includes('band')) await makeBand(db, plain, today);
 	const rows = await withTeamSeats(db, plain);
-	const [meta, confirms, bandServices, positions, why, orders] = await Promise.all([
+	// What they may take themselves: My Schedule's "Open to take", for the days on screen.
+	const takes =
+		!!viewer.rota &&
+		!viewer.acting &&
+		!isGuestKey(viewer.person) &&
+		!(leads.includes('av') && leads.includes('creative')) &&
+		span.to >= today;
+	const [meta, confirms, bandServices, positions, why, orders, offers] = await Promise.all([
 		getMeta(db),
 		Promise.all([
 			confirmationsBetween(db, span.from, span.to),
@@ -209,7 +217,8 @@ export async function loadWeeks(
 		band ? listBandServices(db, span.from, span.to) : [],
 		band ? listPositions(db) : [],
 		awayWhy(db, !viewer.acting && readsRotaReasons(roles), rows, today),
-		ordersOn(db, rows, span, can(roles, 'worship.manage') && !viewer.acting)
+		ordersOn(db, rows, span, can(roles, 'worship.manage') && !viewer.acting),
+		takes ? openJobsFor(db, viewer.rota, today).catch(() => []) : []
 	]);
 	const [states, guests] = await Promise.all([
 		band ? bandSeatStates(db, bandServices) : {},
@@ -275,7 +284,13 @@ export async function loadWeeks(
 			away: people.away?.count ? withReasons(people.away.names, people.awayWhy) : ''
 		};
 	});
-	return { dates, earlier: span.earlier, later: span.later, leads };
+	return {
+		dates,
+		earlier: span.earlier,
+		later: span.later,
+		leads,
+		offers: offers.filter((j) => byDate.has(j.date.slice(0, 10)))
+	};
 }
 
 function columnOf(
