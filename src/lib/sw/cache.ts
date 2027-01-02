@@ -38,6 +38,20 @@ export const OLD_CACHES = ['cv-team-pages', 'cv-team-pages-2'];
 export const OWNER_KEY = '/__sw/owner';
 
 export const BRAND_FILES = ['/icons/icon-192.png', '/favicon.png', '/manifest.webmanifest'];
+
+/**
+ * The stores a worker throws away when it takes over (`app` is its own): the files of older builds
+ * and OLD_CACHES. Never a newer build's. Two updates can overlap: the newer one is filling its store
+ * while this one takes over, and without its files it cannot open the app with no signal. A build is
+ * named by its time; a name that is no number is thrown away.
+ */
+export function staleStores(names: readonly string[], app: string): string[] {
+	const built = (name: string) => Number(name.slice(APP_PREFIX.length));
+	return names.filter(
+		(n) =>
+			OLD_CACHES.includes(n) || (n.startsWith(APP_PREFIX) && n !== app && !(built(n) > built(app)))
+	);
+}
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 const DATA = '/__data.json';
@@ -346,6 +360,9 @@ async function cacheFirst(deps: SwDeps, name: string, req: Request): Promise<Res
 	if (hit) return hit;
 	const res = await deps.fetch(req);
 	if (name === FONTS && (res.ok || res.type === 'opaque')) await cache.put(req, res.clone());
+	// A build's files are all stored when it installs, so a missing one means the store was lost: keep
+	// it as it comes by. A full disk must not stop the page.
+	if (name === deps.app && res.status === 200) cache.put(req, res.clone()).catch(() => {});
 	return res;
 }
 
