@@ -857,7 +857,7 @@ at the far end search (a field, "Ctrl K") and the person.
   Roster address) and takes focus for a fine pointer only, never on a phone. Round 2 (2026-12-02,
   after Details Grail and Ando): `/sign-in`, `/sign-in/code` and `/sign-in/check-email` sit on one
   quiet navy stage (`components/signin/SignInStage.svelte`, the same inset panel as the /try closing
-  band): one column at every width ("Sign in is one column" below), with two step dots and their
+  band; `/sign-out` too, without the step dots): one column at every width ("Sign in is one column" below), with two step dots and their
   words (Your email, The code; `aria-current="step"`), a `--t-display` title, the lede, the form and
   the quiet help. `signin/EmailField` is the one large field (bound value, problem tied by
   `aria-describedby`), `signin/SharedTick` the shared-computer tick, and the buttons are the closing
@@ -897,7 +897,7 @@ at the far end search (a field, "Ctrl K") and the person.
 clears the corners (`--topline-h`); the home hero runs under them. `--dock-clear` keeps the foot
 of the page above the Dock; a sticky card uses `--sticky-top`.
 Moving between public pages (2026-12-11): a page the browser prerendered on hover or press opens as a whole-page load, and `@view-transition { navigation: auto }` on public pages fades it like a router move (motion allowed only), so nothing snaps; home's film opening is skipped on a prerendered home page. Rules and why: docs/REFERENCE.md "Security headers", Speculation rules.
-The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw no Dock, so the page's docked `ActionBar` on the bottom edge has nothing floating over it (wave 2.9). A notice (`GoNotice`) already carries its own sign-in button, so its page passes `prompt={false}` and never repeats it (public polish, 2026-12-05). The bare "not switched on yet" answer for an unset `LINK_SECRET` (`notSwitchedOn`) is a small self-contained page with a heading and a Team sign in button, dark-mode aware, no assets. The sign-in form is `novalidate`: a bad or empty email shows the field's own calm message, never the browser's tooltip.
+The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw no Dock, so the page's docked `ActionBar` on the bottom edge has nothing floating over it (wave 2.9). A notice (`GoNotice`) is a whole page with its own button, so it never repeats the quiet sign-in link. The bare "not switched on yet" answer for an unset `LINK_SECRET` (`notSwitchedOn`) is a small self-contained page with a heading and a Team sign in button, dark-mode aware, no assets. The sign-in form is `novalidate`: a bad or empty email shows the field's own calm message, never the browser's tooltip.
 
 - **The shape** (2026-11-28): the public side is one landing page (home) with a few pages beside
   it. Since 2026-12-09 home is the front door of "Crestview Media & Worship": the three teams as
@@ -976,9 +976,13 @@ none`) and come back on hover, on keyboard focus and, from 720px, with the other
   keyboard; from 720px it stays at the end of the form. The thanks is a receipt: two labelled
   rows, Job and Sunday ("Any Sunday" when none was picked), from `tryReceipt` in
   `site/helpers.ts`, drawn by `site/Receipt.svelte`, never the visitor's name or contact, with Close in the footer. The sheet
-  never closes itself. `/try/thanks` draws the same rows from `?job=` and `?sunday=`, which the
-  action adds to its redirect and the page checks again; opened with no real job it goes to
-  `/try`, so nobody is thanked for a form they never sent.
+  never closes itself. `/try/thanks` (without scripts) is the form's own panel a moment later (2027-01-02,
+  `TryFormClosing` with `sent`): the same rows stand where the form was, over two ways to spend the
+  wait, and the steps beside it start at the next one. The rows come from `?job=` and `?sunday=`,
+  which the action adds to its redirect and the page checks again; opened with no real job it goes
+  to `/try`, so nobody is thanked for a form they never sent. Both thank-yous say who it went to
+  (`goneTo`): the leaders' names when one team was asked for, and no names when it went to more
+  than one team.
 - **A refused send goes to the first problem** (every `TryForm`): it takes the focus and scrolls
   to mid screen. The home and `/creative` forms post to `/try`, so a mistake there lands on that
   page, where the field would otherwise be well below the fold.
@@ -992,7 +996,7 @@ none`) and come back on hover, on keyboard focus and, from 720px, with the other
   (2027-01-01: it used to list nine places, four of them sections of home, and sign in twice);
   signed in it offers Search and three hub places. From 1024px the words sit left and the list right. A 500 says it was our
   side and who to tell: the leaders' names from Setup (`coordinatorList`, "a leader" when there
-  are none), never a name in the copy. The `/go` link pages are not restyled here.
+  are none), never a name in the copy. The `/go` link pages have their own look ("One-tap email link").
 
 ### Closing form, roles line and filled Join (2026-11-30)
 
@@ -3996,10 +4000,10 @@ Cal.com and Luma on Mobbin (patterns only).
   the card comes straight after the title. Never five controls on one row.
 - **Job cards fill the column** (`JobCardsGrid`): columns are `1fr`, so the cards' edges sit on
   the heading's. A pair is wide, so from 1024px its pictures take a 4:3 frame.
-- **One-tap pages** (`GoPage`): the page's answer is the only button. Under the card it runs
-  the card's full width from 1024px; on a phone two buttons never share a line (the answer is
-  full width by the thumb, the other way above it). "Sign in to see all your Sundays" is a
-  quiet link, never a second button.
+- **One-tap pages** (`GoPage`): the page's answer is the only button, the column's full width; on a
+  phone two buttons never share a line (the answer is full width by the thumb, the other way above
+  it). "Sign in to see all your Sundays" is a quiet link, never a second button. Somebody already
+  signed in gets "Open My Schedule" instead.
 
 #### Latest sermons block (2026-12-04, dark until the Subsplash feed is on)
 
@@ -4489,9 +4493,15 @@ list (`menuOf`). On a phone the row is the title, the summary and one line of st
 document library list has the same toolbar (counted views, a title search) and an empty state per
 view.
 
-**One-tap email link** (`/go/<kind>/<token>`, `GoPage`, `GoNotice`): a centred column (max 40rem)
-on the public frame: one lead card with at most one primary action, then one calm secondary prompt.
-A link that has run out is a `GoNotice` in words with a sign-in button, never an error page.
+**One-tap email link** (`/go/<kind>/<token>`, `GoPage`, `GoFacts`, `GoNotice`; redone 2027-01-02): a
+centred column (max 40rem) on the public frame, with no card. The question, or its answer, is the
+`h1` at `--t-display` ("Can you cover Sound on Sunday, January 10?", "Thanks, Sam"); one line under it;
+the facts as ruled rows (`GoFacts`: label quiet, answer in ink, a job with its own mark); then the one
+button. A yes or no with no wrong answer is two equal buttons side by side from 640px, the one the
+email pressed first and filled. When the answer comes back the heading takes the focus, so the page
+says what happened. A link that has run out is a `GoNotice`: the same page with plain words and one
+button (My Schedule for somebody already signed in, else sign in), never an error page. References:
+Open's confirmed booking, Meetup's two answers and Amie's when and where (Mobbin, patterns only).
 
 ## Accessibility: WCAG 2.2 AA (2026-12-04)
 

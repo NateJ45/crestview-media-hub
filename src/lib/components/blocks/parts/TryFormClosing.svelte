@@ -3,13 +3,19 @@
 	// inset from the page edges, with the heading and one reassuring line, and the form as two
 	// numbered steps (TryForm layout "closing"). The section keeps the `pub-closing-band` marker
 	// (the Dock hides while a field inside has focus); the panel settles as it comes into view.
+	// `/try/thanks` is this same panel a moment later: what was asked for is where the form was, and
+	// the steps left are beside it.
 	import { page } from '$app/state';
 	import type { LiveData, TryFormBlock } from '#lib/blocks/types.js';
 	import { onMount } from 'svelte';
 	import { backdropRef } from '#lib/blocks/closing.js';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import { pickVideo } from '#lib/blocks/videos.js';
+	import Icon from '#lib/components/Icon.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
+	import Receipt from '#lib/components/site/Receipt.svelte';
+	import type { ReceiptRow } from '#lib/components/site/helpers.js';
 	import { photoSrc, photoSrcset } from '#lib/content/photos.js';
 	import TryForm from '#lib/components/public/TryForm.svelte';
 	import { lineReveal } from '#lib/components/public/page-motion.js';
@@ -21,16 +27,19 @@
 		block,
 		form,
 		job,
-		shadowSunday = null
+		shadowSunday = null,
+		sent = null
 	}: {
 		block: TryFormBlock;
 		form?: LiveData['form'];
 		job?: LiveData['job'];
 		shadowSunday?: LiveData['shadowSunday'];
+		/** /try/thanks: the form has gone, and this is what it asked for. */
+		sent?: ReceiptRow[] | null;
 	} = $props();
 	const headId = $derived(`${block.id}-h`);
-	// On /try this is the page, so its heading is the h1.
-	const level = $derived(page.url.pathname === '/try' ? 'h1' : 'h2');
+	// On /try (and its thanks) this is the page, so its heading is the h1.
+	const level = $derived(page.url.pathname.startsWith('/try') ? 'h1' : 'h2');
 	// The block's facts (what it is, the time it asks, how to start; on /try, what happens next):
 	// a quiet ruled list under the words from 1024px, so the column beside the form is never an
 	// empty slab, and after the form on a phone, where the form comes first.
@@ -51,7 +60,10 @@
 		if (paused) video.pause();
 		else video.play().catch(() => {});
 	});
-	const facts = $derived(block.items.filter((f) => f.title.trim() && f.text.trim()).slice(0, 3));
+	// Once it is sent the first step (filling the form in) is behind them.
+	const facts = $derived(
+		block.items.filter((f) => f.title.trim() && f.text.trim()).slice(sent ? 1 : 0, 3)
+	);
 </script>
 
 <section class="band pub-closing-band" id={block.id} aria-labelledby={headId}>
@@ -88,22 +100,37 @@
 		{/if}
 		<div class="in">
 			<div class="words">
+				{#if sent}
+					<span class="tick" aria-hidden="true"><Icon name="check" size={28} stroke={2.6} /></span>
+				{/if}
 				<svelte:element this={level} id={headId} class="pub-display-2" use:lineReveal>
 					{block.title}
 				</svelte:element>
 				<p class="lede">{block.lede}</p>
 			</div>
-			<div class="form">
-				<TryForm
-					layout="closing"
-					idPrefix="{block.id}-try"
-					values={form?.values}
-					errors={form?.errors}
-					problem={form?.problem ?? null}
-					job={job as Choice}
-					team={block.team ?? 'all'}
-					sunday={shadowSunday}
-				/>
+			<div class="form" class:sent>
+				{#if sent}
+					<h2 class="card-h">What you asked for</h2>
+					<Receipt rows={sent} stage />
+					<h2 class="card-h">While you wait</h2>
+					<div class="next pub-on-stage">
+						<Button href="/#first" size="lg" iconEnd="arrow-right">
+							See how a first Sunday goes
+						</Button>
+						<Button href="/learn" variant="secondary" size="lg">Watch a short lesson</Button>
+					</div>
+				{:else}
+					<TryForm
+						layout="closing"
+						idPrefix="{block.id}-try"
+						values={form?.values}
+						errors={form?.errors}
+						problem={form?.problem ?? null}
+						job={job as Choice}
+						team={block.team ?? 'all'}
+						sunday={shadowSunday}
+					/>
+				{/if}
 			</div>
 			{#if clip}
 				<span class="pause">
@@ -189,7 +216,8 @@
 	.pic .facts dd {
 		color: var(--pub-on-stage);
 	}
-	.pic .form {
+	.pic .form,
+	.sent {
 		padding: var(--pub-panel-pad);
 		border-radius: var(--r-xl);
 		background: color-mix(in srgb, var(--pub-stage) 92%, var(--pub-on-stage));
@@ -267,6 +295,34 @@
 	}
 	.form {
 		min-width: 0;
+	}
+	.tick {
+		display: grid;
+		place-items: center;
+		width: var(--s-12);
+		height: var(--s-12);
+		border-radius: var(--r-pill);
+		background: var(--okbg);
+		color: var(--ok);
+	}
+	.sent {
+		display: grid;
+		gap: var(--s-4);
+	}
+	.card-h {
+		font-family: var(--sans);
+		font-size: var(--t-lg);
+		font-weight: var(--w-semi);
+	}
+	.next {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+	@media (max-width: 719.98px) {
+		.next :global(.btn) {
+			flex: 1 0 100%;
+		}
 	}
 	.facts {
 		display: grid;

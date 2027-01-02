@@ -12,7 +12,8 @@ import {
 	pagePath,
 	shouldOpenTry,
 	sundayFromHref,
-	tryReceipt
+	tryReceipt,
+	goneTo
 } from './helpers.js';
 
 const click = (over = {}) => ({
@@ -144,6 +145,22 @@ describe('sundayFromHref', () => {
 		expect(sundayFromHref('/try?sunday=soon')).toBeNull();
 		expect(sundayFromHref('/try')).toBeNull();
 		expect(sundayFromHref(null)).toBeNull();
+	});
+});
+
+describe('goneTo', () => {
+	const leaders = { av: ['Pat', 'Sam', 'Lee'], creative: ['Casey', 'Lee'], worship: ['Robin'] };
+	it("names the one team's leaders", () => {
+		expect(goneTo('sound,cam', leaders)).toBe('It has gone to Pat, Sam and Lee.');
+		expect(goneTo('photo', leaders)).toBe('It has gone to Casey and Lee.');
+		expect(goneTo('choir', leaders)).toBe('It has gone to Robin.');
+	});
+	it('names nobody when more than one list hears about it', () => {
+		expect(goneTo('sound,photo', leaders)).toBe(
+			'It has gone to the leaders of each team you chose.'
+		);
+		expect(goneTo('any', leaders)).toBe('It has gone to the team leaders.');
+		expect(goneTo('sound', { ...leaders, av: [] })).toBe('It has gone to the team leaders.');
 	});
 });
 
