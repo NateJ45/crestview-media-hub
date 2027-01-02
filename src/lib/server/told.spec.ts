@@ -126,7 +126,7 @@ describe('what it says is what happens', () => {
 		expect(await said('av', [{ person: 'Jordan', on: false }])).toBe(BOTH_WAYS);
 		await put('tradSound', '');
 		expect(await reached('Jordan')).toEqual({
-			notes: ['Sun, Nov 29: you are off the rota'],
+			notes: ['Sun, Nov 29: you are off the schedule'],
 			mails: 1
 		});
 	});

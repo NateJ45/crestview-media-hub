@@ -116,8 +116,8 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 			ref: `new:${sundays[0]}`,
 			title:
 				sundays.length === 1
-					? `New Sunday on the rota: ${shortDay(sundays[0])}`
-					: `${sundays.length} new Sundays on the rota`,
+					? `New Sunday on the schedule: ${shortDay(sundays[0])}`
+					: `${sundays.length} new Sundays on the schedule`,
 			detail: `${dayList(sundays)}.`,
 			change: `${sundays.length}:${sundays.at(-1)}`
 		});
@@ -155,7 +155,7 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 					date,
 					ref: id,
 					title: !now
-						? `${shortDay(date)}: you are off the rota`
+						? `${shortDay(date)}: you are off the schedule`
 						: !was
 							? `${shortDay(date)}: you are now ${words === 'away' ? 'marked away' : `on ${words}`}`
 							: `${shortDay(date)} changed: now ${words === 'away' ? 'marked away' : words}`,
@@ -224,7 +224,8 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 	return out.slice(0, RUN_CAP);
 }
 
-const OFF = /: you are off the rota$/;
+/** Lines stored before 2027-01-02 say "rota". */
+const OFF = /: you are off the (schedule|rota)$/;
 const AWAY = /(: you are now |changed: now )marked away$/;
 const ON = /(: you are now on |changed: now )(.+)$/;
 const SEVERAL = /^You are on \d+ new Sundays$/;

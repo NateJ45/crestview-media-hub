@@ -104,22 +104,24 @@ describe('rota change emails', () => {
 		row('Pat', '2027-03-07', 'Sun 7 Mar: you are now on Sound, Traditional');
 		expect(await run()).toBe(0);
 		// Jordan was taken off and put back: only the last word goes, with the job held now.
-		row('Jordan', '2027-03-07', 'Sun 7 Mar: you are off the rota');
+		row('Jordan', '2027-03-07', 'Sun 7 Mar: you are off the schedule');
 		row('Jordan', '2027-03-07', 'Sun 7 Mar: you are now on Slides', '2027-03-01T14:10:00.000Z');
 		expect(await run()).toBe(1);
 		const [m] = sent();
-		expect(m.text).not.toMatch(/off the rota|no job|Slides/);
+		expect(m.text).not.toMatch(/off the schedule|no job|Slides/);
 		expect(m.text).toContain('you are now on ');
 	});
-	it('still tells someone they are off', async () => {
+	// "rota" is how the same line was stored before 2027-01-02.
+	it.each(['schedule', 'rota'])('still tells someone they are off (the %s)', async (word) => {
+		const title = `Sun 7 Mar: you are off the ${word}`;
 		db.raw
 			.prepare(
 				`INSERT INTO notifications (id, person, kind, date, ref, title, detail, created_at)
-				 VALUES ('off', 'Sam', 'sunday', '2027-03-07', '2027-03-07', 'Sun 7 Mar: you are off the rota', 'Was Sound.', ?)`
+				 VALUES ('off', 'Sam', 'sunday', '2027-03-07', '2027-03-07', ?, 'Was Sound.', ?)`
 			)
-			.run(EARLIER);
+			.run(title, EARLIER);
 		expect(await run()).toBe(1);
-		expect(sent()[0].text).toContain('you are off the rota');
+		expect(sent()[0].text).toContain(`you are off the ${word}`);
 	});
 	it('holds in quiet hours and respects Off', async () => {
 		change('Sam');

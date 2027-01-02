@@ -5,7 +5,7 @@
 import type { SketchName } from '#lib/sketches.js';
 
 const BY_LABEL: Record<string, SketchName> = {
-	Rota: 'calendar',
+	Schedule: 'calendar',
 	'My Schedule': 'calendar',
 	'This Sunday': 'service',
 	'Sunday reminder': 'service',

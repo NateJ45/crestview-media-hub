@@ -72,7 +72,7 @@ describe('the diff', () => {
 		const [jordan] = forPerson(rows, 'Jordan');
 		expect(jordan.title).toContain('Sound, Traditional');
 		// Robin held ProPresenter and is off it; nobody else hears anything.
-		expect(forPerson(rows, 'Robin')[0].title).toContain('off the rota');
+		expect(forPerson(rows, 'Robin')[0].title).toContain('off the schedule');
 		expect(new Set(rows.map((r) => r.person))).toEqual(new Set(['Pat', 'Jordan', 'Robin']));
 		for (const row of rows) {
 			const others = ['Pat', 'Jordan', 'Robin', 'Morgan', 'Lee'].filter((n) => n !== row.person);
@@ -107,7 +107,7 @@ describe('the diff', () => {
 		const rows = scheduleNotices(side(base()), next, TODAY);
 		const team = forPerson(rows, EVERYONE);
 		expect(team).toHaveLength(1);
-		expect(team[0].title).toBe('2 new Sundays on the rota');
+		expect(team[0].title).toBe('2 new Sundays on the schedule');
 		expect(forPerson(rows, 'Pat').map((r) => r.title)).toEqual(['You are on 2 new Sundays']);
 	});
 
