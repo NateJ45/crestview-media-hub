@@ -417,7 +417,7 @@
 				data.peopleLink &&
 					!p.you &&
 					!p.offRoster && {
-						label: 'Open in People',
+						label: 'Full profile',
 						icon: 'user' as const,
 						href: `/admin/people/${encodeURIComponent(p.rota)}`
 					}

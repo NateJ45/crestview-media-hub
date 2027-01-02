@@ -7,7 +7,7 @@ import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { render } from 'svelte/server';
 import fixture from '../../../fixtures/snapshot.json';
 import { rolesOf, type AnyRole } from '#lib/capabilities.js';
-import { setCatalog } from '#lib/catalog.js';
+import { catalog, setCatalog } from '#lib/catalog.js';
 import type { DirectoryPerson } from '#lib/profiles.js';
 import type { Action, Snapshot } from '#lib/rota-types.js';
 import {
@@ -44,6 +44,7 @@ const { loadTeamFeatures, loadTeamNames } = await import('./teams-db');
 const { createTeam, setEachService } = await import('./teams-manage');
 const { managedTeams, peopleTeams, shownAddedTeams } = await import('./people-teams');
 const { loadDirectory } = await import('./profiles');
+const { rosterDesk } = await import('./roster-route');
 const { loadServicePage } = await import('./service-page/index');
 const { leadActionsWith } = await import('./service-page/lead-actions');
 const { personKeyOf } = await import('./teams-screen');
@@ -133,10 +134,12 @@ describe('what each person sees', () => {
 		// Somebody off the schedule is sent to the leaders who can put them on it, and to nobody else.
 		expect(after.some((p) => p.off)).toBe(moderate);
 		const four = ['av', 'creative', 'worship', 'youth'];
+		const added = ['Welcome leader', 'Kitchen leader'];
 		const cut = (p: DirectoryPerson) => {
 			const { rows: _rows, ...rest } = p;
 			return {
 				...rest,
+				tags: p.tags.filter((t) => !added.includes(t)),
 				teams: p.teams.filter((t) => four.includes(t)),
 				leads: p.leads.filter((t) => four.includes(t))
 			};
@@ -155,6 +158,11 @@ describe('what each person sees', () => {
 				expect([who, t, seen.has(t)]).toEqual([who, t, own.includes(t)]);
 				expect([who, t, teams.some((x) => x.id === t)]).toEqual([who, t, own.includes(t)]);
 			}
+			// Nor does a tag give it away: who leads it is said only to the same people.
+			expect([who, people.some((p) => p.tags.includes('Welcome leader'))]).toEqual([
+				who,
+				own.includes('xyz')
+			]);
 		}
 	});
 
@@ -426,6 +434,29 @@ describe('the same people all day', () => {
 	});
 });
 
+it('a job added in the hub shows on whoever can do it, in the list and in the table', async () => {
+	const run = async (a: Record<string, unknown>) =>
+		expect((await callAction({ DB: db } as never, { by: 'Pat', ...a } as Action)).ok).toBe(true);
+	await run({ action: 'addJob', team: 'av', name: 'Lights' });
+	const job = catalog().jobs.find((j) => j.name === 'Lights')!.key;
+	const before = (await load('av')).people;
+	const sam = before.find((p) => p.rota === 'Sam')!;
+	expect(before.some((p) => p.jobs.some((j) => j.job === job))).toBe(false);
+	await run({ action: 'setTraining', name: 'Sam Example', job, value: 'Training' });
+	await mirror();
+	const now = (await load('volunteer')).people.find((p) => p.rota === 'Sam')!;
+	expect(now.jobs).toEqual([
+		...sam.jobs,
+		expect.objectContaining({ job, label: 'Lights', level: 'training' })
+	]);
+	const desk = await rosterDesk(
+		{ roles: ROLES.av, rota: 'Pat' } as App.Locals,
+		new URL('https://hub.example/my/team/people?team=av&view=roster')
+	);
+	expect(desk!.jobs.Sam).toEqual(now.jobs);
+	expect(desk!.jobList).toContainEqual({ value: job, label: 'Lights' });
+});
+
 it('every team has the same card, and a volunteer’s has no controls', async () => {
 	const { people, teams, manages } = await load('admin');
 	const html = (t: (typeof teams)[number], marked: readonly string[] = []) =>
@@ -435,6 +466,7 @@ it('every team has the same card, and a volunteer’s has no controls', async ()
 				people: people.filter((p) => p.teams.includes(t.id)),
 				marks: marked.includes(t.id),
 				jobHref: (key: string) => `/my/team/people?open=${key}`,
+				personHref: (rota: string) => `/my/team/people?who=${rota}`,
 				onjob: () => {},
 				onadd: () => {}
 			}
@@ -451,15 +483,26 @@ it('every team has the same card, and a volunteer’s has no controls', async ()
 	}
 	const plain = (await load('volunteer')).teams;
 	expect(plain.map((t) => t.id)).toEqual(['av', 'creative', 'worship', 'youth']);
-	for (const t of plain) expect(html(t)).not.toMatch(/<button|<form|<a /);
+	// Who leads a team is the one thing to press, for everybody: each name opens that person.
+	const led = /Led by.*?<\/p>/s;
+	const av = plain.find((t) => t.id === 'av')!;
+	expect(html(av).match(led)?.[0]).toMatch(/<a href="\/my\/team\/people\?who=\w+">/);
+	expect(html(plain.find((t) => t.id === 'youth')!)).not.toMatch(led);
+	const rest = (t: (typeof teams)[number]) => html(t).replace(led, '');
+	for (const t of plain) expect(rest(t)).not.toMatch(/<button|<form|<a /);
 	// Instead it says who can, with the one button that writes to them; a leader of it never sees that.
 	shown.data = { myRoles: ROLES.volunteer, whoLeads: { names: {}, write: 'ask', direct: [] } };
 	for (const t of plain) {
 		expect(html(t)).toMatch(/Only a leader of the .+ team can add people or change their jobs\./);
-		expect(html(t).match(/<button|<form|<a /g)).toEqual(['<button']);
+		expect(rest(t).match(/<button|<form|<a /g)).toEqual(['<button']);
 		expect(html(t)).toContain('Ask the leaders');
 	}
 	shown.data = { myRoles: ROLES.admin, whoLeads: { names: {}, write: 'direct', direct: [] } };
 	for (const t of teams) expect(html(t, manages)).not.toContain('Only a leader');
+	// Kitchen has no leader: whoever may choose one is told so, and where; nobody else is.
+	const kitchen = teams.find((t) => t.id === 'abc')!;
+	expect(html(kitchen, manages)).toMatch(/No leader yet\..*Choose a leader/s);
+	shown.data = { myRoles: ROLES.av };
+	expect(html(kitchen)).not.toContain('No leader yet');
 	shown.data = {};
 });

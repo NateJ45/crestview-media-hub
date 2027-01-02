@@ -7,6 +7,7 @@
 	import { goto } from '$app/navigation';
 	import { Button, DataTable, EmptyState, FilterBar } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
+	import { copyText } from '#lib/components/ui/context-menu.svelte.js';
 	import { copyJoinLink } from '#lib/components/admin/JoinLink.svelte';
 	import { fmtDay } from '#lib/admin-format.js';
 	import { plural } from '#lib/format.js';
@@ -83,6 +84,21 @@
 	);
 	const onCount = $derived(desk.people.filter(onIt).length);
 
+	const profileHref = (p: Person) => `/admin/people/${encodeURIComponent(p.rota)}`;
+	// Every item is on the row or in the panel it opens.
+	const rowMenu = (p: Person) => [
+		p.email
+			? [
+					{ label: 'Email', icon: 'mail' as const, href: `mailto:${p.email}` },
+					{
+						label: 'Copy email address',
+						onselect: () => copyText(p.email, 'Email address copied.')
+					}
+				]
+			: [],
+		[{ label: 'Full profile', icon: 'user' as const, href: profileHref(p) }]
+	];
+
 	// A phone row is the person and their jobs; the rest is one press away, in the panel.
 	const off = () => true;
 	const columns: Column<Person>[] = [
@@ -153,7 +169,8 @@
 			{columns}
 			rows={list}
 			rowKey={(p) => p.rota}
-			href={(p) => panelHref?.(p.rota) ?? `/admin/people/${encodeURIComponent(p.rota)}`}
+			href={(p) => panelHref?.(p.rota) ?? profileHref(p)}
+			rowmenu={rowMenu}
 			caption="Everybody on the list: jobs, services, how often and email"
 		>
 			{#snippet toolbar()}
