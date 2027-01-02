@@ -166,10 +166,19 @@ async function choiceFor({ db, controls }: Run, item: Reader): Promise<EmailChoi
 	return choice;
 }
 
-/** Would this email reach anyone, as `sendToMember` decides it? Reads only; never says why not. */
+/**
+ * How this email would reach somebody, as `sendToMember` decides it: at once, in their weekly one,
+ * or 'off' for not at all. Reads only; never says why not.
+ */
+export async function emailSpeed(run: Run, item: Reader): Promise<EmailChoice> {
+	const choice = await choiceFor(run, item);
+	if (choice === 'off') return choice;
+	return (await recipientsFor(run, item.person, item.guardian)).length ? choice : 'off';
+}
+
+/** Would this email reach anyone? */
 export const canEmail = async (run: Run, item: Reader): Promise<boolean> =>
-	(await choiceFor(run, item)) !== 'off' &&
-	(await recipientsFor(run, item.person, item.guardian)).length > 0;
+	(await emailSpeed(run, item)) !== 'off';
 
 export async function sendToMember(run: Run, item: Outgoing): Promise<Outcome> {
 	const { db, env, now } = run;

@@ -11,7 +11,7 @@
 	import { expand } from '#lib/motion.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import type { BandDetail, BandPart } from '#lib/service-times.js';
-	import { postLead } from './lead-post.js';
+	import { postLead, saidAndTold } from './lead-post.js';
 
 	let {
 		band,
@@ -71,7 +71,7 @@
 		const r = await postLead('bandSlot', { serviceKey, positionId, seat: n, person, expected: '' });
 		adding = false;
 		if (!r.ok) return toast.show({ message: r.message, tone: 'error' });
-		toast.show({ message: 'Put on the band and on the seat.', tone: 'ok' });
+		toast.show({ message: saidAndTold('Put on the band and on the seat.', r), tone: 'ok' });
 		person = '';
 		seat = '';
 	}

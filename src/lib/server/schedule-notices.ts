@@ -285,6 +285,26 @@ export function stillTrue<T extends { ref: string; date: string; title: string; 
 	});
 }
 
+/**
+ * A burst of edits that ends where it began, such as putting somebody on and pressing Undo: nothing
+ * has changed for them, so there is nothing to write to them about. Their first line says how it
+ * was ("New on your schedule.", "Was Sound."); any word about a time is its own news. So is a day
+ * marked away in between: they said they can't, and a leader who puts them back has to tell them.
+ */
+export function backAsItWas(
+	rows: readonly { ref: string; title: string; detail: string }[],
+	services: readonly Service[],
+	person: string
+): boolean {
+	return rows.every((r) => {
+		if (AWAY.test(r.title) || (!OFF.test(r.title) && !ON.test(r.title))) return false;
+		const row = services.find((s) => s.id === r.ref);
+		const before = rows.find((x) => x.ref === r.ref)!.detail;
+		const now = row ? partWords(partOf(row, person), row.date, placeOn(row)) : '';
+		return before === (now ? `Was ${now}.` : 'New on your schedule.');
+	});
+}
+
 /** A pull this long after a leader's press is about something else. */
 const RECORDED_MINUTES = 30;
 
@@ -373,22 +393,31 @@ export async function recordScheduleNotices(
 					now
 				)
 			: [];
-		// The same change seen twice in a day (two pulls at once) is stored once.
+		// The same change seen twice (two pulls at once) is stored once: when it is already the last
+		// word on that service, within the hour. After another word it is news again: taken off, put
+		// back with Undo and taken off for good is three lines, and the third is the one that holds.
+		const hour = new Date(now.getTime() - 3_600_000).toISOString();
 		const statements = rows.map((r) =>
 			db
 				.prepare(
 					`INSERT OR IGNORE INTO notifications (id, person, kind, date, ref, title, detail, created_at)
-					 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+					 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 WHERE NOT EXISTS (
+					   SELECT 1 FROM notifications n
+					   WHERE n.person = ?2 AND n.kind = ?3 AND n.ref = ?5 AND n.title = ?6 AND n.detail = ?7
+					     AND n.created_at >= ?9 AND NOT EXISTS (
+					       SELECT 1 FROM notifications m WHERE m.person = n.person AND m.kind = n.kind
+					         AND m.ref = n.ref AND m.created_at > n.created_at))`
 				)
 				.bind(
-					rowId([r.person, r.kind, r.ref, r.change, at.slice(0, 13)]),
+					rowId([r.person, r.kind, r.ref, r.change, at]),
 					r.person,
 					r.kind,
 					r.date,
 					r.ref,
 					r.title,
 					r.detail,
-					at
+					at,
+					hour
 				)
 		);
 		const old = addDays(at.slice(0, 10), -KEEP_DAYS);
