@@ -1,0 +1,395 @@
+<script lang="ts">
+	// What a leader changes about one person, where the person is shown (the panel on People;
+	// DESIGN.md "Team directory"): each job's level, On rota or not, how to reach them, services,
+	// how often, and for an admin their place on each team. One press saves, a toast says what
+	// happened and offers Undo. `edit` holds only what this viewer may save (person-edit.ts), and
+	// every post goes to an action that checks it again, so a part that is missing here was never
+	// sent. `glance` adds how far along each job is, for whoever may read it.
+	import { untrack } from 'svelte';
+	import {
+		Button,
+		QuickEdit,
+		QuickPick,
+		QuickRow,
+		QuickRows,
+		QuickSelect,
+		Switch
+	} from '#lib/components/ui/index.js';
+	import LeftBehind from '#lib/components/admin/LeftBehind.svelte';
+	import { fmtDay } from '#lib/admin-format.js';
+	import { quickSave, type QuickSave } from '#lib/forms/quick-save.js';
+	import { expand } from '#lib/motion.js';
+	import type { Glance } from '#lib/people-glance.js';
+	import {
+		LEVELS,
+		LEVEL_WORDS,
+		levelOf,
+		levelPost,
+		levelSaid,
+		type EditJob,
+		type Level,
+		type PersonEdit
+	} from '#lib/person-edit.js';
+	import {
+		ROSTER_STATUSES,
+		emailSlip,
+		servicesInOrder,
+		servicesLabel,
+		type RosterField
+	} from '#lib/roster-edit.js';
+	import { signOffHref } from '#lib/signoff-pick.js';
+	import type { Place } from '#lib/server/access-screen.js';
+	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
+
+	let {
+		rota,
+		name,
+		edit,
+		glance,
+		signOff,
+		onchange
+	}: {
+		rota: string;
+		name: string;
+		edit: PersonEdit;
+		glance: Glance | null;
+		signOff: boolean;
+		/** Something was saved, refused or put back: read the panel again. */
+		onchange: () => void;
+	} = $props();
+
+	const first = $derived(name.trim().split(/\s+/)[0] || name);
+	const uid = $props.id();
+
+	// What was just picked shows at once, and gives way to the next answer from the hub.
+	let picked = $state<Record<string, string>>({});
+	let busy = $state<Record<string, boolean>>({});
+	$effect(() => {
+		void edit;
+		// One still on its way keeps what was picked: this answer may have left before it.
+		untrack(() => {
+			picked = Object.fromEntries(Object.entries(picked).filter(([k]) => busy[k]));
+		});
+	});
+
+	// Each control saves on its own, so two quick presses on two jobs both count.
+	async function save(
+		key: string,
+		value: string,
+		was: string,
+		s: Omit<QuickSave, 'after'>
+	): Promise<boolean> {
+		if (busy[key]) return false;
+		busy[key] = true;
+		picked[key] = value;
+		const ok = await quickSave({
+			...s,
+			after: (undone) => {
+				if (undone) picked[key] = was;
+				onchange();
+			}
+		});
+		if (!ok) picked[key] = was;
+		busy[key] = false;
+		return ok;
+	}
+
+	// ---- Jobs ----
+	const jobKey = (j: EditJob) => `job:${j.job}`;
+	const level = (j: EditJob) => (picked[jobKey(j)] as Level | undefined) ?? levelOf(j.mark);
+	const levels = (j: EditJob) =>
+		LEVELS.map((l) => ({
+			value: l,
+			label: LEVEL_WORDS[l],
+			off: j.upOnly && LEVELS.indexOf(l) < LEVELS.indexOf(level(j))
+		}));
+	function setLevel(team: TeamId, j: EditJob, v: string) {
+		const was = level(j);
+		const who = { rota, full: j.under };
+		const { action, fields } = levelPost(team, j, who, v, picked[jobKey(j)] ?? j.mark);
+		void save(jobKey(j), v, was, {
+			action,
+			fields,
+			said: levelSaid(first, j.label, v as Level),
+			undo: j.upOnly ? undefined : levelPost(team, j, who, was, v).fields
+		});
+	}
+	const progress = (j: EditJob) => glance?.jobs.find((g) => g.job === j.job);
+
+	// ---- The Roster row ----
+	type Field = Exclude<RosterField, 'creativeRota'>;
+	const now = (f: Field) => picked[f] ?? edit.roster?.[f] ?? '';
+	function setField(f: Field, v: string, words: string, extra: Record<string, string> = {}) {
+		const was = now(f);
+		const post = (value: string, expected: string) => ({
+			name: rota,
+			[f]: value,
+			[`expected_${f}`]: expected
+		});
+		return save(f, v, was, {
+			action: '/my/team/people?/rosterPerson',
+			fields: { ...post(v, was), ...extra },
+			said: 'openJobs' in extra ? undefined : words,
+			// Jobs opened for cover may be taken by then, so that save is not put back from here.
+			undo: 'openJobs' in extra ? undefined : post(was, v)
+		});
+	}
+
+	// Coming off the rota with jobs still ahead asks what happens to them first, in place.
+	let leaving = $state(false);
+	let openThem = $state(true);
+	const toOpen = $derived(edit.holds.filter((h) => h.mine));
+	function setStatus(v: string) {
+		if (v === 'Not on rota' && edit.holds.length) {
+			openThem = true;
+			leaving = true;
+			return;
+		}
+		leaving = false;
+		void setField('status', v, v === 'On rota' ? `${first} is on the rota.` : offWords);
+	}
+	const offWords = $derived(`${first} is off the rota.`);
+	async function leave() {
+		const extra = openThem && toOpen.length ? { openJobs: 'yes' } : undefined;
+		if (await setField('status', 'Not on rota', offWords, extra)) leaving = false;
+	}
+
+	const maxOptions = $derived([
+		{ value: '', label: 'No limit' },
+		...edit.choices.maxPerMonth.map((v) => ({ value: v, label: v }))
+	]);
+	const getsOptions = [
+		{ value: '', label: 'While on a rota' },
+		{ value: 'Yes', label: 'Always' },
+		{ value: 'No', label: 'Never' }
+	];
+
+	// ---- The Creative rota and teams ----
+	const onCreative = $derived(picked.creative ? picked.creative === 'yes' : !!edit.creative);
+	const setCreative = (on: boolean) => {
+		const post = (v: boolean) => ({ name: rota, on: v ? 'yes' : 'no' });
+		void save('creative', on ? 'yes' : 'no', on ? 'no' : 'yes', {
+			action: '/my/team/people?/creativeRota',
+			fields: post(on),
+			undo: post(!on)
+		});
+	};
+	const places = (t: { team: TeamId; place: { floor: boolean } }) => [
+		...(t.place.floor ? [] : [{ value: 'none', label: 'Not on it' }]),
+		{ value: 'member', label: 'Member' },
+		{ value: 'lead', label: 'Leader' }
+	];
+	const place = (team: TeamId, stored: Place) => picked[`team:${team}`] ?? stored;
+	function setPlace(team: TeamId, v: string, was: string) {
+		const key = edit.access?.key ?? '';
+		const post = (value: string) => ({ who: key, name: rota, field: team, value });
+		void save(`team:${team}`, v, was, {
+			action: '/admin/people/roles?/set',
+			fields: post(v),
+			undo: post(was)
+		});
+	}
+</script>
+
+{#each edit.teams as t (t.team)}
+	<QuickRows title="{t.label} jobs">
+		{#each t.jobs as j (j.job)}
+			{@const g = progress(j)}
+			{@const learning = g && level(j) === 'Training' && g.total ? g : null}
+			{#snippet steps()}
+				{#if learning}
+					{learning.done} of {learning.total} steps{#if learning.next}. Next: {learning.next.title}
+						{#if learning.next.leader && signOff && learning.av}
+							<a href={signOffHref(rota, learning.job)}>Sign off</a>
+						{/if}
+					{/if}
+				{/if}
+			{/snippet}
+			<QuickRow
+				label={j.label}
+				tile={{ icon: j.icon, hue: j.hue }}
+				pick
+				sub={learning ? steps : undefined}
+			>
+				<QuickPick
+					options={levels(j)}
+					value={level(j)}
+					label="{first} on {j.label}"
+					busy={busy[jobKey(j)]}
+					onpick={(v) => setLevel(t.team, j, v)}
+				/>
+			</QuickRow>
+		{/each}
+	</QuickRows>
+{/each}
+
+{#if edit.roster || edit.creative !== null}
+	<QuickRows title="Rota">
+		{#snippet before()}
+			{#if edit.roster && !edit.onList}
+				<p>Put {first} on the rota to mark which jobs they can do.</p>
+			{/if}
+		{/snippet}
+		{#if edit.roster}
+			<QuickRow label="Status">
+				<QuickPick
+					options={ROSTER_STATUSES.map((v) => ({ value: v, label: v }))}
+					value={leaving ? 'Not on rota' : now('status')}
+					label="{first} on the AV rota"
+					busy={busy.status}
+					onpick={setStatus}
+				/>
+				{#snippet below()}
+					{#if leaving}
+						<div
+							class="leave"
+							transition:expand
+							onintroend={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
+						>
+							<LeftBehind who={first} jobs={edit.holds} off bind:open={openThem} />
+							<div class="acts">
+								<Button type="button" busy={busy.status} busyLabel="Saving" onclick={leave}>
+									{openThem && toOpen.length
+										? `Take off and open ${toOpen.length} ${toOpen.length === 1 ? 'job' : 'jobs'}`
+										: 'Take off the rota'}
+								</Button>
+								<Button type="button" variant="quiet" onclick={() => (leaving = false)}>
+									Keep on
+								</Button>
+							</div>
+						</div>
+					{/if}
+				{/snippet}
+			</QuickRow>
+			<QuickRow label="Email">
+				{#if edit.roster.email === null}
+					<span class="kept">Kept off this panel. The full profile has it.</span>
+				{:else}
+					<QuickEdit
+						type="email"
+						value={now('email')}
+						label="{first}'s email"
+						empty="Add an email"
+						clearable
+						check={emailSlip}
+						onsave={(v) =>
+							setField('email', v, v ? `${first}'s email is saved.` : 'Email removed.')}
+					/>
+				{/if}
+			</QuickRow>
+			<QuickRow label="Services" id="{uid}-sv">
+				<QuickSelect
+					id="{uid}-sv"
+					options={servicesInOrder(edit.choices.services).map((v) => ({
+						value: v,
+						label: servicesLabel(v)
+					}))}
+					value={now('services')}
+					busy={busy.services}
+					onpick={(v) => setField('services', v, `${first}: ${servicesLabel(v).toLowerCase()}.`)}
+				/>
+			</QuickRow>
+			<QuickRow label="Most Sundays a month" id="{uid}-max">
+				<QuickSelect
+					id="{uid}-max"
+					options={maxOptions}
+					value={now('maxPerMonth')}
+					busy={busy.maxPerMonth}
+					onpick={(v) =>
+						setField(
+							'maxPerMonth',
+							v,
+							v ? `${first}: ${v} a month at most.` : `${first}: no monthly limit.`
+						)}
+				/>
+			</QuickRow>
+			<QuickRow label="Last Sunday">
+				<QuickEdit
+					type="date"
+					value={now('until')}
+					shown={now('until') ? fmtDay(now('until')) : undefined}
+					label="{first}'s last Sunday on the rota"
+					empty="No end date"
+					clearable
+					onsave={(v) =>
+						setField(
+							'until',
+							v,
+							v ? `${first} is on the rota until ${fmtDay(v)}.` : `${first} stays on the rota.`
+						)}
+				/>
+			</QuickRow>
+			<QuickRow label="Gets the rota email" id="{uid}-gets">
+				<QuickSelect
+					id="{uid}-gets"
+					options={getsOptions}
+					value={now('getsRota')}
+					busy={busy.getsRota}
+					onpick={(v) =>
+						setField(
+							'getsRota',
+							v,
+							v === 'No'
+								? `${first} will not get the rota email.`
+								: v
+									? `${first} always gets the rota email.`
+									: `${first} gets the rota email while on a rota.`
+						)}
+				/>
+			</QuickRow>
+		{/if}
+		{#if edit.creative !== null}
+			<QuickRow label="Creative rota">
+				<Switch
+					box
+					checked={onCreative}
+					label="Creative rota for {first}"
+					disabled={busy.creative}
+					onchange={setCreative}
+				/>
+			</QuickRow>
+		{/if}
+	</QuickRows>
+{/if}
+
+{#if edit.access}
+	<QuickRows
+		title="Teams and leading"
+		aside={edit.access.admin ? 'Also an admin, set outside the hub' : undefined}
+	>
+		{#each edit.access.teams as t (t.team)}
+			<QuickRow label={TEAM_LABELS[t.team]}>
+				<QuickPick
+					options={places(t)}
+					value={place(t.team, t.place.place)}
+					label="{first} on {TEAM_LABELS[t.team]}"
+					busy={busy[`team:${t.team}`]}
+					onpick={(v) => setPlace(t.team, v, place(t.team, t.place.place))}
+				/>
+			</QuickRow>
+		{/each}
+	</QuickRows>
+{/if}
+
+<style>
+	p {
+		margin: 0;
+	}
+	p,
+	.kept {
+		color: var(--ink3);
+		font-size: var(--t-sm);
+	}
+	.leave {
+		display: grid;
+		gap: var(--s-3);
+		flex-basis: 100%;
+		min-width: 0;
+		scroll-margin-block: var(--s-4);
+	}
+	.acts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+</style>

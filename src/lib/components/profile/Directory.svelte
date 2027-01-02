@@ -24,6 +24,7 @@
 	import ProfilePanel from './ProfilePanel.svelte';
 	import StaffList from './StaffList.svelte';
 	import AddToTeam from './AddToTeam.svelte';
+	import JobPanel from './JobPanel.svelte';
 	import TeamCard from './TeamCard.svelte';
 	import { filterStaff, type StaffMember } from '#lib/church-staff.js';
 	import {
@@ -74,6 +75,8 @@
 			mineEmpty: boolean;
 			moderate: boolean;
 			peopleLink: boolean;
+			/** The teams whose jobs this viewer may mark someone for (person-edit.ts). */
+			manages?: string[];
 			/** False for a leader who may read the views below but not the directory (the pastor). */
 			directory?: boolean;
 			/** The AV Roster (rota.read), streamed; absent for anyone without it. */
@@ -124,7 +127,7 @@
 		if (id) url.searchParams.set('team', id);
 		else url.searchParams.delete('team');
 		// Another team starts on its own card; a view, a sheet or a prefill belonged to the last one.
-		for (const k of ['view', 'add', 'from', 'job', 'status']) url.searchParams.delete(k);
+		for (const k of ['view', 'add', 'from', 'job', 'status', 'open']) url.searchParams.delete(k);
 		void goto(url.pathname + url.search, { reset: false, replaceState: true });
 	}
 
@@ -294,6 +297,7 @@
 	// Keeps the team in the address while the profile opens and closes.
 	function withWho(name: string | null) {
 		const url = new URL(page.url.href);
+		url.searchParams.delete('open');
 		if (name === null) url.searchParams.delete('who');
 		else url.searchParams.set('who', name);
 		return url.pathname + url.search;
@@ -305,6 +309,20 @@
 	}
 	function setOpen(open: boolean) {
 		if (!open && who) void goto(withWho(null), { ...stay, replaceState: true });
+	}
+	// A job's own panel (JobPanel), for a leader of its team. One panel at a time: a person's name in
+	// it opens theirs in its place, and Back returns to the job.
+	const openJob = $derived.by(() => {
+		const key = page.url.searchParams.get('open') ?? '';
+		const job = catalog().jobs.find((j) => j.key === key && !j.retired);
+		return job && !selected && data.manages?.includes(job.team) ? key : null;
+	});
+	function withJob(key: string | null) {
+		const url = new URL(page.url.href);
+		url.searchParams.delete('who');
+		if (key === null) url.searchParams.delete('open');
+		else url.searchParams.set('open', key);
+		return url.pathname + url.search;
 	}
 	// The row's menu (DESIGN.md "Context menus"): only what the profile already offers. Contact
 	// items exist only where the person shares that detail, so nothing here can be refused.
@@ -439,6 +457,9 @@
 					<TeamCard
 						{team}
 						people={data.people.filter((p) => p.teams.includes(team.id))}
+						marks={data.manages?.includes(team.id)}
+						jobHref={withJob}
+						onjob={(key) => void goto(withJob(key), stay)}
 						onadd={() => openAdd(team)}
 					/>
 				{/key}
@@ -550,7 +571,12 @@
 <Sheet bind:open={() => !!selected, setOpen} title={panel?.name ?? 'Profile'} side="right">
 	{#if panel}
 		{#key panel.rota}
-			<ProfilePanel person={panel} moderate={data.moderate} peopleLink={data.peopleLink} />
+			<ProfilePanel
+				person={panel}
+				moderate={data.moderate}
+				peopleLink={data.peopleLink}
+				manages={data.manages}
+			/>
 		{/key}
 	{/if}
 	{#snippet footer()}
@@ -559,6 +585,16 @@
 		{/if}
 	{/snippet}
 </Sheet>
+
+{#if data.manages?.length}
+	<JobPanel
+		jobKey={openJob}
+		personHref={withWho}
+		onclose={() => {
+			if (openJob) void goto(withJob(null), { ...stay, replaceState: true });
+		}}
+	/>
+{/if}
 
 <style>
 	.tools {

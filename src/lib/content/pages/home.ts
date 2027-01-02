@@ -28,10 +28,8 @@ export function homePage(): PageMeta {
 				title: 'Three teams. One Sunday.',
 				lede: 'Sound and screens, photos and video, voices and instruments. Pick the team that sounds like you: no experience needed, and someone is always beside you.',
 				photo: mediaRef(photos.hero),
-				buttons: [
-					{ label: 'Try a Sunday', href: tryHref },
-					{ label: 'Meet the teams', href: '#teams' }
-				],
+				// One button: the strip under it already links to each team's page.
+				buttons: [{ label: 'Try a Sunday', href: tryHref }],
 				badges: [],
 				sunday: 'show',
 				knockout: 'Make Sunday happen',
@@ -56,7 +54,7 @@ export function homePage(): PageMeta {
 				type: 'teams',
 				eyebrow: 'Three teams',
 				title: 'Find your place on Sunday',
-				lede: 'Each team has its own leaders, its own rhythm and room for you. Point at one to see what it does.',
+				lede: 'Each team has its own leaders, its own rhythm and room for you.',
 				items: [
 					{
 						team: 'av',
@@ -64,8 +62,8 @@ export function homePage(): PageMeta {
 						text: 'The sound, the words on the screens, the live stream and the cameras. You keep the room and the people watching at home together.',
 						points: ['Sound', 'Slides', 'Live stream', 'Camera'],
 						time: 'A few Sundays a quarter, one service each time',
+						// A still of the big screen, the AV Team's own work: the general film opens on a window.
 						photo: mediaRef(photos.pp),
-						clip: 'media:hub-hero-16x9-v2',
 						link: { label: 'Meet the AV Team', href: '/av' }
 					},
 					{

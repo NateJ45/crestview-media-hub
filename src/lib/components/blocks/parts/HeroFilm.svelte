@@ -21,6 +21,7 @@
 	import { pickVideo } from '#lib/blocks/videos.js';
 	import { loadMotion } from '#lib/components/public/gsap.js';
 	import { LINE_RISE, LINE_SPLIT } from '#lib/components/public/scroll-reveal.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import { photos, photoSrc, photoSrcset } from '#lib/content/photos.js';
@@ -72,7 +73,7 @@
 	let video = $state<HTMLVideoElement>();
 	let active = $state(0); // the playing chapter
 	let progress = $state(0); // 0 to 1 through the playing chapter
-	let stripEl = $state<HTMLElement>();
+	let pointed = false; // a team in the strip is pointed at or focused: its chapter stays on
 	let paused = $state(false); // the visitor's choice (or reduced motion / Save-Data): stays paused
 	let onScreen = true;
 
@@ -98,7 +99,15 @@
 			sync();
 		}
 	}
-	const onEnded = () => pick(active + 1);
+	const onEnded = () => pick(pointed ? active : active + 1);
+	// Pointing at or focusing a team shows its chapter; the click itself goes to the team's page.
+	// Not while the film is paused (by the visitor, reduced motion or Save-Data): no clip is fetched
+	// and the picture on screen stays.
+	function point(i: number) {
+		pointed = true;
+		if (chapterReady && !paused && active !== i) pick(i);
+	}
+	const unpoint = () => (pointed = false);
 	// A chapter ends after CHAPTER_MAX seconds (the library clips run about half a minute each), or
 	// when its clip ends if that is sooner.
 	const CHAPTER_MAX = 12;
@@ -108,21 +117,6 @@
 		progress = Math.min(1, video.currentTime / len);
 		if (video.currentTime >= len) onEnded();
 	};
-	function onKey(e: KeyboardEvent) {
-		const step =
-			e.key === 'ArrowRight' || e.key === 'ArrowDown'
-				? 1
-				: e.key === 'ArrowLeft' || e.key === 'ArrowUp'
-					? -1
-					: 0;
-		const to =
-			e.key === 'Home' ? 0 : e.key === 'End' ? PUBLIC_TEAMS.length - 1 : step ? active + step : -1;
-		if (to < 0) return;
-		e.preventDefault();
-		pick(to);
-		const n = (to + PUBLIC_TEAMS.length) % PUBLIC_TEAMS.length;
-		stripEl?.querySelectorAll<HTMLElement>('button.name')[n]?.focus();
-	}
 
 	onMount(() => {
 		let alive = true;
@@ -348,9 +342,8 @@
 			{/if}
 		</div>
 
-		<div class="scrim" bind:this={scrim} aria-hidden="true"></div>
-
-		<div class="content">
+		<div class="content" class:strips={strip}>
+			<div class="scrim" bind:this={scrim} aria-hidden="true"></div>
 			<div class="words">
 				<h1 id="{uid}-h" class="pub-display-1" bind:this={h1}>{block.title}</h1>
 				<p class="lede" bind:this={ledeEl}>
@@ -377,7 +370,7 @@
 				{/if}
 			</div>
 			{#if strip}
-				<nav class="strip" aria-label="The three teams" bind:this={stripEl}>
+				<nav class="strip" aria-label="The three teams">
 					<ul role="list">
 						{#each PUBLIC_TEAMS as team, i (team)}
 							{@const info = TEAM_INFO[team]}
@@ -386,29 +379,26 @@
 								class:on={chapterReady && active === i}
 								style:--tone="var(--{info.tone})"
 							>
-								{#if chapterReady}
-									<button
-										type="button"
-										class="name tap"
-										aria-current={active === i ? 'true' : undefined}
-										onclick={() => pick(i)}
-										onkeydown={onKey}
-									>
-										<span class="dot" aria-hidden="true"></span>{info.name}
-									</button>
+								<a
+									class="team"
+									href={info.path}
+									onpointerenter={() => point(i)}
+									onpointerleave={unpoint}
+									onfocus={() => point(i)}
+									onblur={unpoint}
+								>
 									<span class="rule" aria-hidden="true">
-										<span class="fillbar" style:transform="scaleX({active === i ? progress : 0})"
+										<span
+											class="fillbar"
+											style:transform="scaleX({chapterReady && active === i ? progress : 0})"
 										></span>
 									</span>
-									{#if active === i}
-										<a class="visit" href={info.path}>About the team</a>
-									{/if}
-								{:else}
-									<a class="name tap" href={info.path}>
-										<span class="dot" aria-hidden="true"></span>{info.name}
-									</a>
-									<span class="rule" aria-hidden="true"></span>
-								{/if}
+									<span class="name"><span class="dot" aria-hidden="true"></span>{info.name}</span>
+									<span class="does">{info.short}</span>
+									<span class="arrow" aria-hidden="true">
+										<Icon name="arrow-right" size={18} />
+									</span>
+								</a>
 							</li>
 						{/each}
 					</ul>
@@ -425,8 +415,8 @@
 		display: flex;
 		flex-direction: column;
 		justify-content: flex-end;
-		height: 100svh;
-		min-height: 560px;
+		/* At least a screen, never a fixed one: Large text on a small phone grows it instead of cutting it. */
+		min-height: max(100svh, 560px);
 		overflow: hidden;
 		background: var(--pub-stage);
 		color: var(--pub-on-stage);
@@ -502,24 +492,41 @@
 	:global(html.js:not(.calm).hero-open) .actions {
 		opacity: 0;
 	}
-	.scrim {
+	/* A light band behind the corners. */
+	.film::before {
+		content: '';
 		position: absolute;
-		inset: 0;
+		inset: 0 0 auto;
 		z-index: 1;
+		height: calc(var(--topline-h) + 48px);
 		pointer-events: none;
-		background:
-			linear-gradient(
-				180deg,
-				color-mix(in srgb, var(--pub-stage) 60%, transparent) 0,
-				transparent calc(var(--topline-h) + 48px)
-			),
-			linear-gradient(
-				0deg,
-				color-mix(in srgb, var(--pub-stage) 94%, transparent) 0,
-				color-mix(in srgb, var(--pub-stage) 82%, transparent) 30%,
-				color-mix(in srgb, var(--pub-stage) 40%, transparent) 55%,
-				transparent 80%
-			);
+		background: linear-gradient(
+			180deg,
+			color-mix(in srgb, var(--pub-stage) 60%, transparent) 0,
+			transparent
+		);
+	}
+	/* The veil is as tall as the words, not a share of the screen, so the headline keeps its contrast
+	   on any phone, at Large text and over a white frame (measured: 3:1 at worst for the headline,
+	   4.5:1 for the rest). It fades out in the space above the first line. */
+	.scrim {
+		--veil-in: linear-gradient(
+			180deg,
+			transparent 0,
+			#000 calc(var(--topline-h) + var(--s-6) - var(--s-2))
+		); /* raw-ok: a mask, black is "show" */
+		position: absolute;
+		inset: 0 calc(50% - 50vw);
+		z-index: -1;
+		pointer-events: none;
+		background: linear-gradient(
+			0deg,
+			color-mix(in srgb, var(--pub-stage) 94%, transparent) 0,
+			color-mix(in srgb, var(--pub-stage) 84%, transparent) 45%,
+			color-mix(in srgb, var(--pub-stage) 60%, transparent) 100%
+		);
+		-webkit-mask-image: var(--veil-in);
+		mask-image: var(--veil-in);
 	}
 	.content {
 		position: relative;
@@ -587,58 +594,56 @@
 		color: var(--pub-on-stage);
 	}
 
-	/* The team strip: three names on a hairline, the playing one lit with its team colour and a
-	   progress rule. Colour sits beside a word, never alone. */
+	/* The team strip: three links to the team pages, each a name and what the team does under a
+	   hairline that fills while its chapter plays. Colour sits beside a word, never alone. */
 	.strip ul {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: var(--s-3);
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
-	.chapter {
+	.team {
+		position: relative;
 		display: grid;
-		align-content: start;
-		gap: var(--s-1);
+		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) auto;
+		align-items: center;
+		gap: var(--s-1) var(--s-3);
+		min-height: calc(var(--tap) + var(--s-1));
+		padding-block: var(--s-2);
+		color: var(--pub-on-stage);
+		text-decoration: none;
+	}
+	.team:focus-visible {
+		outline: var(--ring-w-2, 2px) solid var(--pub-on-stage);
+		outline-offset: 2px;
+		border-radius: var(--r-sm);
 	}
 	.name {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-2);
-		min-height: var(--tap);
-		padding: 0;
-		border: 0;
-		background: transparent;
-		color: var(--pub-quiet-on-stage);
-		font: inherit;
-		font-size: var(--t-sm);
 		font-weight: var(--w-bold);
 		line-height: var(--lh-tight, 1.2);
-		text-align: start;
-		text-decoration: none;
-		cursor: pointer;
-		transition: color var(--dur-2) var(--ease-out);
 	}
-	.name:hover,
-	.chapter.on .name {
-		color: var(--pub-on-stage);
+	.does {
+		font-size: var(--t-sm);
+		line-height: var(--lh-tight, 1.2);
+		color: var(--pub-quiet-on-stage);
 	}
-	.name:focus-visible,
-	.visit:focus-visible {
-		outline: var(--ring-w-2, 2px) solid var(--pub-on-stage);
-		outline-offset: 2px;
+	.arrow {
+		display: inline-flex;
+		transition: transform var(--dur-2) var(--ease-out);
 	}
 	.dot {
 		flex: none;
 		width: 10px; /* raw-ok: a colour chip */
 		height: 10px; /* raw-ok: a colour chip */
 		border-radius: var(--r-pill);
-		background: var(--tone);
+		background: color-mix(in srgb, var(--tone) 72%, var(--white));
 	}
 	.rule {
-		position: relative;
-		display: block;
+		position: absolute;
+		inset: 0 0 auto;
 		height: 2px; /* raw-ok: a hairline progress rule */
 		overflow: hidden;
 		background: color-mix(in srgb, var(--pub-on-stage) 28%, transparent);
@@ -646,33 +651,38 @@
 	.fillbar {
 		position: absolute;
 		inset: 0;
-		background: var(--tone);
+		background: color-mix(in srgb, var(--tone) 72%, var(--white));
 		transform-origin: 0 50%;
 		transform: scaleX(0);
 	}
-	.chapter.on .rule {
-		background: color-mix(in srgb, var(--pub-on-stage) 40%, transparent);
-	}
-	.visit {
-		display: inline-flex;
-		align-items: center;
-		min-height: var(--tap);
+	.chapter.on .does {
 		color: var(--pub-on-stage);
-		font-size: var(--t-xs);
-		font-weight: var(--w-bold);
-		text-decoration: underline;
-		text-underline-offset: 4px;
 	}
-	@media (max-width: 479.98px) {
+	@media (hover: hover) {
+		.team:hover .arrow {
+			transform: translateX(var(--s-1));
+		}
+		.team:hover .does {
+			color: var(--pub-on-stage);
+		}
+	}
+	/* Side by side: the name and its arrow on one line, the words under it. */
+	@media (min-width: 720px) {
 		.strip ul {
-			gap: var(--s-2);
-			align-items: end; /* the rules line up when a name wraps */
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--s-5);
+		}
+		.team {
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-content: start;
+			padding-block: var(--s-4) var(--s-2);
 		}
 		.name {
-			align-items: flex-start;
-			flex-direction: column;
-			gap: var(--s-1);
-			padding-block: var(--s-2);
+			font-size: var(--t-md);
+		}
+		.does {
+			grid-row: 2;
+			grid-column: 1 / -1;
 		}
 	}
 
@@ -705,6 +715,28 @@
 	@media (min-width: 1024px) {
 		.content {
 			gap: var(--s-6);
+		}
+		.lede {
+			max-width: 30em;
+		}
+		/* With the strip the words are a tall left column, so the veil comes from the left and the
+		   right of the picture stays clear. */
+		.strips .scrim {
+			background:
+				linear-gradient(
+					0deg,
+					color-mix(in srgb, var(--pub-stage) 92%, transparent) 0,
+					color-mix(in srgb, var(--pub-stage) 74%, transparent) 28%,
+					transparent 56%
+				),
+				linear-gradient(
+					90deg,
+					color-mix(in srgb, var(--pub-stage) 84%, transparent) 0,
+					color-mix(in srgb, var(--pub-stage) 74%, transparent) 42%,
+					color-mix(in srgb, var(--pub-stage) 62%, transparent) 56%,
+					color-mix(in srgb, var(--pub-stage) 14%, transparent) 78%,
+					transparent 92%
+				);
 		}
 	}
 </style>

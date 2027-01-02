@@ -27,6 +27,12 @@ export const ROSTER_FIELD_WORDS: Record<RosterField, string> = {
 	creativeRota: 'Creative rota (Photo and Video)'
 };
 
+/** What is wrong with a typed address, in plain words; null for a whole one, and for none. */
+export const emailSlip = (v: string): string | null =>
+	v.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
+		? 'Enter the whole address, like name@example.com.'
+		: null;
+
 /** Roster S "Creative rota" (contract 1.10): the Sheet holds 'Yes' or blank. */
 export const CREATIVE_ROTA_YES = 'Yes';
 

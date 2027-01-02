@@ -75,6 +75,16 @@ export const JOB_ICON_CHOICES = [
 	'music'
 ] as const;
 export type JobIconName = (typeof JOB_ICON_CHOICES)[number];
+export const JOB_ICON_WORDS: Readonly<Record<JobIconName, string>> = {
+	mic: 'Microphone',
+	slides: 'Slides',
+	live: 'Broadcast',
+	camera: 'Camera',
+	image: 'Picture',
+	video: 'Video',
+	sliders: 'Sliders',
+	music: 'Music'
+};
 
 export interface Job {
 	/** Permanent: stored rows and code mean a job by this. */

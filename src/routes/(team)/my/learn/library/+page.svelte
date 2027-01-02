@@ -146,7 +146,7 @@
 				<LibraryShelf
 					shelf={s}
 					courses={courseMap}
-					cap={f.job ? undefined : 5}
+					cap={f.job ? undefined : 6}
 					otherTeams={s.id === firstOther}
 				/>
 			{/each}

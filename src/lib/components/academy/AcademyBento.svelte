@@ -175,6 +175,27 @@
 			background: color-mix(in srgb, var(--sf) 70%, transparent);
 		}
 	}
+	/* The home's one moment: the drawing is drawn in once, left to right, as the card arrives, and
+	   tips a little under the pointer. With reduced motion it is simply there. */
+	@media (prefers-reduced-motion: no-preference) {
+		.art :global(.sketch) {
+			animation: draw-in var(--dur-count) var(--ease-in-out) var(--dur-1) backwards;
+			transition: transform var(--dur-3) var(--ease-spring);
+		}
+	}
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		.lead:hover .art :global(.sketch) {
+			transform: rotate(-3deg) scale(1.06);
+		}
+	}
+	@keyframes draw-in {
+		from {
+			clip-path: inset(0 100% 0 0);
+		}
+		to {
+			clip-path: inset(0);
+		}
+	}
 	.words {
 		display: grid;
 		gap: var(--s-1);

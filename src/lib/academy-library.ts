@@ -155,6 +155,8 @@ export function libraryItems(input: {
 	practice: boolean;
 	/** Your own reading by page id: guides show "37% read" or "Read" (nothing before you start). */
 	reading?: ReadonlyMap<string, Pick<Reading, 'percent' | 'readAt'>>;
+	/** The ids of the drills you have passed: their rows say "Passed". */
+	passed?: ReadonlySet<string>;
 }): LibraryItem[] {
 	const courses: LibraryItem[] = input.courses.map((c) => ({
 		kind: 'course',
@@ -195,7 +197,7 @@ export function libraryItems(input: {
 					summary: d.skill,
 					href: drillHref(d),
 					jobs: d.paths.filter(isTrainingJob),
-					state: ''
+					state: input.passed?.has(d.id) ? 'Passed' : ''
 				}))
 			]
 		: [];

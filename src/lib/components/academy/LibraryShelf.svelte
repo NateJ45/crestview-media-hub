@@ -2,7 +2,8 @@
 	// One shelf of the Academy Library (DESIGN.md "Library"): a job (or "For everyone") with its
 	// courses as cards, easiest first, then ONE list under them: practice, guides to learn from and
 	// guides that fix things in one run, each row saying its kind (the Planning Center resources list:
-	// one list, a word on every row, no second layer of heads). On a job's shelf the list is capped at
+	// one list, a word on every row, no second layer of heads) and what you get from it, with your own
+	// progress at the right. Two columns from 1024px. On a job's shelf the list is capped at
 	// `cap` with the shelf's own "Open shelf" link for the rest; "For everyone" shows all of it; a
 	// shelf opened on its own (`?job=`) passes no cap.
 	import CourseCard from '#lib/components/courses/CourseCard.svelte';
@@ -44,8 +45,8 @@
 	);
 	const job = $derived(shelf.id === 'everyone' || shelf.id === 'worship' ? null : shelf.id);
 	const cut = <T,>(list: T[]) => (cap ? list.slice(0, cap) : list);
-	// One list: practice, then guides, then fixes. A job's shelf says the kind on each row; "For
-	// everyone" keeps the jobs after it.
+	// One list: practice, then guides, then fixes. A row says its kind and what it teaches; "For
+	// everyone" keeps the jobs between them.
 	const rows = $derived([...shelf.practice, ...shelf.learn, ...shelf.fix]);
 	const rowMeta = (i: LibraryItem) =>
 		[
@@ -55,7 +56,7 @@
 				: i.jobs.length > 3
 					? 'Every job'
 					: i.jobs.map((j) => TRAINING_INFO[j].job).join(', '),
-			i.state
+			i.summary
 		]
 			.filter(Boolean)
 			.join(' · ');
@@ -107,9 +108,22 @@
 
 	{#if rows.length}
 		<Card pad="flush" label="{shelf.label}: practice and guides">
-			<ul class="ui-list" data-vt-cards>
+			<ul class="ui-list" class:two-up={rows.length > 1} data-vt-cards>
 				{#each job ? cut(rows) : rows as i (i.id)}
-					<ListRow title={i.title} meta={rowMeta(i)} href={i.href} size="dense" />
+					{#snippet state()}
+						<Badge tone={i.state === 'Passed' || i.state === 'Read' ? 'ok' : 'info'}>
+							{i.state}
+						</Badge>
+					{/snippet}
+					<ListRow
+						title={i.title}
+						meta={rowMeta(i)}
+						metaLines={2}
+						sem={i.kind === 'practice' ? 'practice' : 'guides'}
+						href={i.href}
+						size="dense"
+						trailing={i.state ? state : undefined}
+					/>
 				{/each}
 			</ul>
 		</Card>
@@ -167,6 +181,13 @@
 		content: '';
 		position: absolute;
 		inset: calc(-1 * var(--s-3)) calc(-1 * var(--s-2));
+	}
+	/* Two columns with an odd last row: it takes the whole line rather than leave a hole. */
+	@media (min-width: 1024px) {
+		.shelf :global(.two-up > li:last-child:nth-child(odd)) {
+			grid-column: 1 / -1;
+			border-inline-end: 0;
+		}
 	}
 	/* auto-fit: a shelf with three courses fills a wide screen instead of leaving a blank band. */
 	.courses {
