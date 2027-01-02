@@ -11,7 +11,6 @@
 	import EmailField from '#lib/components/signin/EmailField.svelte';
 	import SharedTick from '#lib/components/signin/SharedTick.svelte';
 	import SignInStage from '#lib/components/signin/SignInStage.svelte';
-	import { coordinatorList } from '#lib/content/involved.js';
 	import { authClient, passkeysWork } from '#lib/auth-client.js';
 	import { SHARED_HEADER } from '#lib/shared-computer.js';
 	import { rise } from '#lib/motion.js';
@@ -129,7 +128,7 @@
 						: 'Email me a code'}
 			</Button>
 			{#if canPasskey && !viaGuardian}
-				<Button variant="secondary" size="lg" icon="user" onclick={withPasskey}>
+				<Button variant="secondary" size="lg" icon="lock" onclick={withPasskey}>
 					Use face or fingerprint
 				</Button>
 			{/if}
@@ -143,12 +142,7 @@
 	</form>
 
 	{#snippet after()}
-		<p>
-			The code comes with a link too, and you stay signed in on this device for months unless you
-			tick "shared computer".
-		</p>
-		<p>The email never comes? Ask a leader: {coordinatorList(page.data.coordinators)}.</p>
-		<p>Not on the team yet? <a href="/#join">See how to try a Sunday</a>.</p>
+		<p>Not on a team yet? <a href="/try">Try a Sunday</a>.</p>
 		{#if page.data.privacyLive}
 			<p><a href="/privacy">What the hub keeps about you</a>.</p>
 		{/if}
@@ -158,6 +152,6 @@
 <style>
 	.form {
 		display: grid;
-		gap: var(--pub-stack-2);
+		gap: var(--s-5);
 	}
 </style>

@@ -4,7 +4,8 @@
 	// corner controls (which stay ink on the page colour). One centred column (polish pass,
 	// 2026-12-05): two step dots (Email, then Code, each with its word), the title and the line
 	// under it, the screen's form, then the quiet help. No glow, no picture, nothing beside the
-	// field: the one thing to do is the thing to look at.
+	// field: the one thing to do is the thing to look at. All of it fits the first screen of a small
+	// laptop (1280 by 720) and the field and its button that of a small phone (2027-01-01).
 	import type { Snippet } from 'svelte';
 	import { lineReveal } from '#lib/components/public/page-motion.js';
 
@@ -54,7 +55,7 @@
 		display: flex;
 		align-items: center;
 		min-height: calc(100svh - var(--topline-h) - var(--pub-panel-inset));
-		padding-block: var(--pub-section-tight) max(var(--pub-section-tight), var(--dock-clear));
+		padding-block: clamp(var(--s-10), 7.5svh, var(--pub-section));
 		border-radius: var(--r-xl);
 		background: var(--pub-stage);
 		color: var(--pub-on-stage);
@@ -64,7 +65,7 @@
 	   action, then the quiet help, in reading order. Nothing sits beside the field to look at. */
 	.in {
 		display: grid;
-		gap: var(--pub-stack-2);
+		gap: clamp(var(--s-6), 4svh, var(--s-8));
 		width: 100%;
 		max-width: calc(34rem + 2 * var(--pub-panel-pad));
 		margin-inline: auto;
@@ -73,8 +74,12 @@
 	}
 	.words {
 		display: grid;
-		gap: var(--pub-stack-1);
+		gap: var(--s-3);
 		align-content: start;
+	}
+	/* One task, so the title names the page and leaves the room to the field. */
+	.words h1 {
+		font-size: var(--t-display);
 	}
 	.lede {
 		max-width: 30rem;
@@ -119,7 +124,7 @@
 	.after {
 		display: grid;
 		gap: var(--s-2);
-		padding-top: var(--pub-stack-2);
+		padding-top: var(--s-5);
 		border-top: 1px solid color-mix(in srgb, var(--pub-on-stage) 18%, transparent);
 		color: var(--pub-quiet-on-stage);
 		font-size: var(--t-base);
@@ -160,6 +165,19 @@
 	.band :global(.si-actions .btn) {
 		flex: 1 1 100%;
 		justify-content: center;
+	}
+	/* The code boxes end where the buttons under them do. */
+	.band :global(.code) {
+		max-width: none;
+	}
+	/* No step or line ends on one word of its own. */
+	.band :global(:is(p, li)) {
+		text-wrap: pretty;
+	}
+	/* The other way in, under the buttons: a link by the look of it, like the help's. */
+	.band :global(.form > .quiet) {
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.dot {

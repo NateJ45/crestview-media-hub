@@ -55,7 +55,7 @@
 </script>
 
 <section class="band pub-closing-band" id={block.id} aria-labelledby={headId}>
-	<div class="panel" class:pic={!!(clip || still)} use:panelSettle>
+	<div class="panel" class:pic={!!(clip || still)} class:whole={level === 'h1'} use:panelSettle>
 		{#if clip || still}
 			<div class="back" aria-hidden="true">
 				{#if still}
@@ -149,6 +149,10 @@
 		background: var(--pub-stage);
 		color: var(--pub-on-stage);
 		transition: background-color var(--dur-2) var(--press);
+	}
+	/* The form as the whole page (/try): no section above it to keep a distance from. */
+	.whole {
+		padding-block: var(--pub-section-tight);
 	}
 	/* The picture: a little taller than the panel so it can drift a few percent with the scroll
 	   (CSS scroll timeline where the browser has one; still otherwise and under reduced motion). */

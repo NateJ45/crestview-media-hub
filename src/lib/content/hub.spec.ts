@@ -106,9 +106,9 @@ describe('hub content', () => {
 		}
 	});
 
-	it("falls back to home's Dock, watching nothing, on pages without their own", () => {
-		expect(dockFor('/sign-in')).toEqual({ items: dockItems, sections: [], owner: {} });
-		expect(dockFor('/try').sections).toEqual([]);
+	it('is the Menu alone on pages without sections of their own', () => {
+		for (const path of ['/sign-in', '/sign-in/code', '/try', '/try/thanks', '/privacy', '/nope'])
+			expect(dockFor(path)).toEqual({ items: [], sections: [], owner: {} });
 		// A shared gallery link, for people outside the team: the Menu only.
 		expect(dockFor('/gs/abc').items).toEqual([]);
 		expect(dockFor('/creative').items[0].href).toBe('#gallery');
