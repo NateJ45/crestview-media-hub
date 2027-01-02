@@ -16,6 +16,7 @@
 // posts of every waiting card; a date before `from` (today, or tomorrow once today's services
 // are over) never waits for an answer.
 import { jobName, serviceName } from '#lib/catalog.js';
+import type { Mark } from '#lib/month-grid.js';
 import { withAmPm } from '#lib/team.js';
 import { serviceMinutes } from '#lib/service-status.js';
 import { slotTeam } from '#lib/slots.js';
@@ -517,8 +518,6 @@ export function shootsOn(shoots: readonly HomeShoot[]): Map<string, HomeShoot[]>
 
 // ---------- The month ----------
 
-export type Mark = 'on' | 'wait' | 'away';
-
 /**
  * The marks for the calendar: waiting beats on; away (struck through) beats both. `held` are the days
  * they hold an AV or Creative job on: a stretch never takes those (the job stays theirs), so they keep
@@ -567,48 +566,6 @@ export function dayPlans(
 			add(r.date, r.title, null, r.href);
 	for (const s of shoots) add(day(s.date), s.title);
 	return new Map([...by].map(([d, p]) => [d, { ...p, words: p.words.join(', ') }]));
-}
-
-export interface MonthCell {
-	/** yyyy-MM-dd, or null for a blank before the 1st. */
-	date: string | null;
-	day: number;
-	mark: Mark | null;
-	today: boolean;
-}
-
-/** One month as Sunday-first rows of seven; `ym` is "2026-12". */
-export function monthGrid(ym: string, marked: Map<string, Mark>, today: string): MonthCell[][] {
-	const [y, mo] = ym.split('-').map(Number);
-	const first = new Date(Date.UTC(y, mo - 1, 1, 12));
-	const lead = first.getUTCDay();
-	const days = new Date(Date.UTC(y, mo, 0, 12)).getUTCDate();
-	const cells: MonthCell[] = [];
-	for (let n = 0; n < lead; n++) cells.push({ date: null, day: 0, mark: null, today: false });
-	for (let d = 1; d <= days; d++) {
-		const iso = `${ym}-${String(d).padStart(2, '0')}`;
-		cells.push({ date: iso, day: d, mark: marked.get(iso) ?? null, today: iso === today });
-	}
-	while (cells.length % 7) cells.push({ date: null, day: 0, mark: null, today: false });
-	const rows: MonthCell[][] = [];
-	for (let n = 0; n < cells.length; n += 7) rows.push(cells.slice(n, n + 7));
-	return rows;
-}
-
-/** "2026-12" shifted by `by` months. */
-export function shiftMonth(ym: string, by: number): string {
-	const [y, m] = ym.split('-').map(Number);
-	const d = new Date(Date.UTC(y, m - 1 + by, 1, 12));
-	return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-}
-
-/** "December 2026" */
-export function monthWords(ym: string): string {
-	return new Date(`${ym}-01T12:00:00Z`).toLocaleDateString('en-US', {
-		month: 'long',
-		year: 'numeric',
-		timeZone: 'UTC'
-	});
 }
 
 // ---------- Words ----------

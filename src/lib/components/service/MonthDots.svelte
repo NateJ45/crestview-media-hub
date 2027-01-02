@@ -5,7 +5,7 @@
 	// under the month. Days away are never marked or pressed here: that is My Schedule's month.
 	import { untrack } from 'svelte';
 	import { IconButton } from '#lib/components/ui/index.js';
-	import { monthGrid, monthWords, shiftMonth } from '#lib/home/my-home.js';
+	import { monthGrid, monthWords, shiftMonth } from '#lib/month-grid.js';
 	import { dayTitle } from '#lib/service-page.js';
 
 	let {

@@ -1582,9 +1582,18 @@ computers, and Cloudflare's own figures. What had made it slower since the 11 De
   room.
 - **Code only some people press for comes late** (2027-01-02): `new Late(() => import(...))`
   (`src/lib/late.svelte.ts`) asks for it with `soon()` once the page is idle and with `now()` when
-  something opens; `LatePart` draws it, grey lines first and "Try again" if it does not come. Ask with
-  `soon()` only where this person can use it: the People section's leader panels follow the leader
-  part, and the pick-a-person list is asked for only where the page shows a place they may fill.
+  something opens; `LatePart` draws it, grey lines first and "Try again" if it does not come, and
+  drawing it asks for it, so what opens it has nothing to remember. Ask with `soon()` only where this
+  person can use it: the People section's leader panels follow the leader part, and the pick-a-person
+  list is asked for only where the page shows a place they may fill. What a service date opens is in
+  `components/service/late-parts.ts`, one of each for the whole page: "Your part" for the people on
+  that day, the leaders' panels, a shoot's shot list, the planner's document.
+- **What only some people see first comes with the page, for them alone**: the order's editor is
+  brought by the service date's own load (`[date]/+page.ts`) for somebody who may change the order, so
+  the server still draws it filled in and it works at once. Everybody else's page never carries it.
+- **A small helper in a big file brings the whole file.** A link to a spot map took the map's drawing
+  code along, and a month of dates took all of My Schedule's helpers: they are `spot-links.ts` and
+  `month-grid.ts` now.
 - **wrangler stays at 4.176.0** (2027-01-01): 4.176.2 and 4.177 send the same files less compressed from
   `wrangler dev`, which the Lighthouse job measures (`/try` 372 KB to 470 KB, score 0.76, floor 0.79).
   The live site is compressed by Cloudflare, not by this.
