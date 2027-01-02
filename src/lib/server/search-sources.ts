@@ -19,8 +19,7 @@ import { getHubSettings } from './hub-settings.js';
 import { TRAINERS, mayOpenTrainers } from '#lib/trainers.js';
 import { areaLabel } from '#lib/wiki/types.js';
 import { addDays, comingSunday, dateWords, shortDay } from '#lib/search/dates.js';
-import { jobPlace, MY_SETTINGS, SWITCH_PLACES, type Place } from '#lib/search/places.js';
-import { TEAM_LABELS } from '#lib/teams.js';
+import { addPlaces, jobPlace, MY_SETTINGS, SWITCH_PLACES, type Place } from '#lib/search/places.js';
 import type { SearchIndex, SearchItem, SearchNow } from '#lib/search/types.js';
 import { voiceOn } from './search/voice.js';
 import { NOT_NEEDED, isCreativeSlot } from '#lib/rota-types.js';
@@ -640,28 +639,17 @@ const actionsSource: SearchSource = {
 		// The two forms on People, open as it lands, for the first team this person leads.
 		const [team] = marksTeams(viewer.roles);
 		if (team) {
-			const where = `People, ${TEAM_LABELS[team] ?? team}`;
-			const people = `/my/team/people?team=${encodeURIComponent(team)}`;
-			out.push(
-				{
-					kind: 'action',
-					key: 'action:add-person',
-					href: `${people}&add=1`,
-					title: 'Add a person',
-					where,
-					text: '',
-					keywords: ['add', 'new', 'person', 'volunteer', 'people', 'team']
-				},
-				{
-					kind: 'action',
-					key: 'action:add-job',
-					href: `${people}&newjob=1`,
-					title: 'Add a job',
-					where,
-					text: '',
-					keywords: ['add', 'new', 'job', 'role', 'position']
-				}
-			);
+			const [person, job] = addPlaces(team);
+			const row = (key: string, p: Place): SearchItem => ({
+				kind: 'action',
+				key,
+				href: p.href,
+				title: p.title,
+				where: p.where,
+				text: p.text,
+				keywords: p.words.split(' ')
+			});
+			out.push(row('action:add-person', person), row('action:add-job', job));
 		}
 		if (can(viewer.roles, 'team.enter'))
 			out.push(

@@ -177,6 +177,9 @@ DCA" still finds the term, because its keywords carry "what is" and "meaning". A
 names a kind ("lapel mics checklist", "sound guides") gives that kind `namedKind` points
 (`NAMED_KINDS` in `weights.ts`).
 
+The quick list in the browser ranks by itself (`rank.ts`): a row named exactly what was typed
+leads its group, and so that group leads the palette, unless the words are about something wrong.
+
 The golden set (`golden.spec.ts`, 47 queries) must put the right thing in the top three.
 A change that breaks one is a change somebody in the booth would notice.
 

@@ -4,11 +4,13 @@
 // Per query word: an exact word beats a word that starts with it, which beats a near miss
 // (Damerau-Levenshtein 1 for words of 4+ letters, 2 for 8+). A word found in the keywords
 // counts 5, the title 4, a heading 3, the text 1. Every query word must match somewhere in
-// the item, or the item is not a hit.
+// the item, or the item is not a hit. A row named exactly what was typed counts 6 a word, more
+// than a word found anywhere else, so it leads ("camera" finds the job Camera first).
 import type { SearchItem, SearchResult } from './types.js';
 
 const WEIGHT = { keywords: 5, title: 4, heading: 3, text: 1 } as const;
 const QUALITY = { exact: 1, prefix: 0.8, fuzzy: 0.55 } as const;
+const NAMED = { whole: 6, start: 1 } as const;
 const SNIPPET = 140;
 const PER_KEY = 2;
 
@@ -118,6 +120,7 @@ export function searchItems<T extends SearchItem>(
 ): (T & SearchResult)[] {
 	const tokens = queryWords(query);
 	if (!tokens.length) return [];
+	const typed = tokens.join(' ');
 	const scored: { hit: T & SearchResult; order: number }[] = [];
 
 	items.forEach((e, order) => {
@@ -144,6 +147,9 @@ export function searchItems<T extends SearchItem>(
 			if (top === 0) return; // every word must match somewhere
 			score += top;
 		}
+		const name = fields.title.map((w) => w.norm).join(' ');
+		if (name === typed) score = NAMED.whole * tokens.length;
+		else if (name.startsWith(typed)) score += NAMED.start;
 		const { snippet, marks } = snippetOf(text, fields.text, tokens, bodyAt);
 		scored.push({
 			order,

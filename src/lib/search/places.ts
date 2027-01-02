@@ -31,6 +31,28 @@ export function jobPlace(job: { key: string; team: string; name: string }): Plac
 	};
 }
 
+/** The two forms on People, open as they land. Only for whoever leads the team, like a job. */
+export const addPlaces = (team: string): [Place, Place] => {
+	const people = `/my/team/people?team=${encodeURIComponent(team)}`;
+	const row = (param: string, title: string, text: string, words: string): Place => ({
+		href: `${people}&${param}=1`,
+		title,
+		where: `People, ${TEAM_LABELS[team] ?? team}`,
+		text,
+		words,
+		cap: 'guides.read'
+	});
+	return [
+		row(
+			'add',
+			'Add a person',
+			'Their name, email and what they can do.',
+			'new person volunteer team'
+		),
+		row('newjob', 'Add a job', 'It needs only a name.', 'new job role position')
+	];
+};
+
 const mine = (
 	id: string,
 	title: string,

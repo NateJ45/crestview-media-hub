@@ -23,7 +23,7 @@ import { getGlossary } from '../glossary.js';
 import { TERMS_PAGE, termAnchor } from '#lib/glossary.js';
 import { areaLabel } from '#lib/wiki/types.js';
 import { addDays, dateWords, shortDay } from '#lib/search/dates.js';
-import { jobPlace, MY_SETTINGS, SWITCH_PLACES, type Place } from '#lib/search/places.js';
+import { addPlaces, jobPlace, MY_SETTINGS, SWITCH_PLACES, type Place } from '#lib/search/places.js';
 import { listChecklists, listPeople, listTraining, servicesInRange, todayIso } from '../db.js';
 import { loadCatalog } from '../catalog.js';
 import { publishedPage } from '../public-pages.js';
@@ -726,7 +726,10 @@ const placeUnit = (p: Place): SearchUnit => ({
 	note: p.where
 });
 
-/** Every job in use: its panel on People, for whoever leads its team (`lead:<team>`, viewer.ts). */
+/**
+ * Every job in use: its panel on People, for whoever leads its team (`lead:<team>`, viewer.ts). With
+ * the two forms there, "Add a person" and "Add a job", for each of those teams.
+ */
 const jobs: Indexer = {
 	source: 'jobs',
 	topics: ['code'],
@@ -741,9 +744,12 @@ const jobs: Indexer = {
 				.first<{ s: string }>()
 		)?.s ?? '',
 	async build(db) {
-		return (await loadCatalog(db)).jobs
-			.filter((j) => !j.retired)
-			.map((j) => ({ ...placeUnit(jobPlace(j)), aud: [`lead:${j.team}`] }));
+		const used = (await loadCatalog(db)).jobs.filter((j) => !j.retired);
+		const unit = (team: string, p: Place) => ({ ...placeUnit(p), aud: [`lead:${team}`] });
+		return [
+			...used.map((j) => unit(j.team, jobPlace(j))),
+			...[...new Set(used.map((j) => j.team))].flatMap((t) => addPlaces(t).map((p) => unit(t, p)))
+		];
 	}
 };
 

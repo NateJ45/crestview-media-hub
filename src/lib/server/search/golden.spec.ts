@@ -134,7 +134,8 @@ export const GOLDEN: [string, RegExp, Who?][] = [
 	['notifications', /^screen:\/my\/settings#notifications/],
 	['passkey', /^screen:\/my\/settings#phone/],
 	['direct messages', /^screen:\/admin\/switches\?show=links#hs-team-chat/, 'c'],
-	['camera job', /^screen:\/my\/team\/people\?team=av&open=camera/, 'c']
+	['camera job', /^screen:\/my\/team\/people\?team=av&open=camera/, 'c'],
+	['add a person', /^screen:\/my\/team\/people\?team=av&add=1/, 'c']
 ];
 
 const top3 = async (q: string, who: Who) => {
