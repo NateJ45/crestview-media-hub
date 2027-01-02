@@ -75,5 +75,8 @@
 		"prosemirror-tables": "^1.8.5",
 		"prosemirror-view": "^1.46.0",
 		"three": "0.188.0"
+	},
+	"overrides": {
+		"ws@>=8 <8.23.4": "8.23.4"
 	}
 }
