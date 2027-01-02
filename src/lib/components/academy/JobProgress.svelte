@@ -63,66 +63,69 @@
 	</span>
 {/snippet}
 
-<!-- A phone: one compact row per job; the drawing and the ways in live on the job's page. -->
-<ul class="ui-list narrow">
-	{#each jobs as j (j.job)}
-		{#snippet under()}{@render meter(j)}{/snippet}
-		<ListRow
-			title={j.label}
-			sem="job-{j.tone}"
-			href={pathOf(j)}
-			meta={row(j)}
-			metaLines={2}
-			status={filling(j) ? under : undefined}
-		/>
-	{/each}
-</ul>
-
-<div class="wide">
-	<!-- One to six jobs all fill their rows (see the style): no hole. -->
-	<ul class="jobs" data-n={Math.min(jobs.length, 6)}>
+<!-- One block, so the card puts no gap between the rows and "Other jobs". -->
+<div>
+	<!-- A phone: one compact row per job; the drawing and the ways in live on the job's page. -->
+	<ul class="ui-list narrow">
 		{#each jobs as j (j.job)}
-			{@const go = main(j)}
-			{@const trainer = trainerOf(j)}
-			<li>
-				<Sketch name={JOB_SKETCH[j.tone]} size={96} />
-				<h3><a href={pathOf(j)}>{j.label}</a></h3>
-				{#if trained(j)}<Badge tone="ok">Trained</Badge>{/if}
-				<p class="next">{words(j)}</p>
-				{#if filling(j)}{@render meter(j)}{/if}
-				<div class="foot">
-					<Button variant="secondary" href={go.href}>
-						{go.label}<span class="visually-hidden">, {j.label}</span>
-					</Button>
-					<p class="links">
-						{#if trainer && !trained(j)}
-							<a href={pathStartHref(trainer, j.job)}>
-								Practice<span class="visually-hidden">, {trainer.title}</span>
-							</a>
-						{/if}
-						{#if j.guideHref}
-							<a href={j.guideHref}>Guides<span class="visually-hidden">, {j.label}</span></a>
-						{/if}
-						{#if j.courses.length === 1}
-							<a href="/my/learn/c/{j.courses[0].slug}">{j.courses[0].title}</a>
-						{:else if j.courses.length}
-							<a href="/my/learn/library?kind=course&job={j.job}">
-								{j.courses.length} courses<span class="visually-hidden">, {j.label}</span>
-							</a>
-						{/if}
-					</p>
-				</div>
-			</li>
+			{#snippet under()}{@render meter(j)}{/snippet}
+			<ListRow
+				title={j.label}
+				sem="job-{j.tone}"
+				href={pathOf(j)}
+				meta={row(j)}
+				metaLines={2}
+				status={filling(j) ? under : undefined}
+			/>
 		{/each}
 	</ul>
-</div>
 
-{#if others.length}
-	<details class="others">
-		<summary>Other jobs, {others.length}</summary>
-		<Self jobs={others} {practice} />
-	</details>
-{/if}
+	<div class="wide">
+		<!-- One to six jobs all fill their rows (see the style): no hole. -->
+		<ul class="jobs" data-n={Math.min(jobs.length, 6)}>
+			{#each jobs as j (j.job)}
+				{@const go = main(j)}
+				{@const trainer = trainerOf(j)}
+				<li>
+					<Sketch name={JOB_SKETCH[j.tone]} size={96} />
+					<h3><a href={pathOf(j)}>{j.label}</a></h3>
+					{#if trained(j)}<Badge tone="ok">Trained</Badge>{/if}
+					<p class="next">{words(j)}</p>
+					{#if filling(j)}{@render meter(j)}{/if}
+					<div class="foot">
+						<Button variant="secondary" href={go.href}>
+							{go.label}<span class="visually-hidden">, {j.label}</span>
+						</Button>
+						<p class="links">
+							{#if trainer && !trained(j)}
+								<a href={pathStartHref(trainer, j.job)}>
+									Practice<span class="visually-hidden">, {trainer.title}</span>
+								</a>
+							{/if}
+							{#if j.guideHref}
+								<a href={j.guideHref}>Guides<span class="visually-hidden">, {j.label}</span></a>
+							{/if}
+							{#if j.courses.length === 1}
+								<a href="/my/learn/c/{j.courses[0].slug}">{j.courses[0].title}</a>
+							{:else if j.courses.length}
+								<a href="/my/learn/library?kind=course&job={j.job}">
+									{j.courses.length} courses<span class="visually-hidden">, {j.label}</span>
+								</a>
+							{/if}
+						</p>
+					</div>
+				</li>
+			{/each}
+		</ul>
+	</div>
+
+	{#if others.length}
+		<details class="others">
+			<summary>Other jobs, {others.length}</summary>
+			<Self jobs={others} {practice} />
+		</details>
+	{/if}
+</div>
 
 <style>
 	@media (max-width: 639.98px) {
