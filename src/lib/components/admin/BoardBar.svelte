@@ -10,12 +10,21 @@
 		value,
 		max,
 		unit,
+		zero,
 		children
-	}: { label: string; value: number; max: number; unit: string; children?: Snippet } = $props();
+	}: {
+		label: string;
+		value: number;
+		max: number;
+		unit: string;
+		/** Words while nobody is there yet, when "None yet, 11 to go" would not say eleven what. */
+		zero?: string;
+		children?: Snippet;
+	} = $props();
 </script>
 
 <div class="bb">
-	<div class="meter"><ProgressBar {label} {value} {max} {unit} /></div>
+	<div class="meter"><ProgressBar {label} {value} {max} {unit} {zero} /></div>
 	{#if children}<div class="pick">{@render children()}</div>{/if}
 </div>
 
