@@ -55,7 +55,7 @@
 		display: flex;
 		align-items: center;
 		min-height: calc(100svh - var(--topline-h) - var(--pub-panel-inset));
-		padding-block: clamp(var(--s-6), 5svh, var(--s-16));
+		padding-block: clamp(var(--s-10), 7.5svh, var(--pub-section));
 		border-radius: var(--r-xl);
 		background: var(--pub-stage);
 		color: var(--pub-on-stage);
