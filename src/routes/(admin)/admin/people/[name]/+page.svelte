@@ -28,6 +28,7 @@
 		Field,
 		JobCell,
 		ListRow,
+		QuickEdit,
 		Segmented,
 		Sheet,
 		Streamed,
@@ -39,6 +40,8 @@
 	import InterestList from '#lib/components/admin/InterestList.svelte';
 	import PersonCourses from '#lib/components/courses/PersonCourses.svelte';
 	import { STEP_INFO } from '#lib/training-paths.js';
+	import { emailSlip } from '#lib/roster-edit.js';
+	import { quickSave } from '#lib/forms/quick-save.js';
 	import { longDate } from '#lib/team.js';
 	import { signedOffWords, signOffEffect } from '#lib/signoff-words.js';
 	import { postAction } from '#lib/forms/enhance.js';
@@ -49,6 +52,23 @@
 
 	let { data, form }: PageProps = $props();
 	const canSign = $derived(can(page.data.myRoles, 'rota.edit'));
+	// The one place a locked under-18's address can be changed: their side panel leaves it off.
+	const canEdit = $derived(can(page.data.myRoles, 'roster.edit'));
+	const first = $derived(data.person.full?.trim().split(/\s+/)[0] || data.person.rota);
+	function saveEmail(v: string) {
+		const was = data.person.email ?? '';
+		const post = (email: string, expected_email: string) => ({
+			name: data.person.rota,
+			email,
+			expected_email
+		});
+		return quickSave({
+			action: '/my/team/people?/rosterPerson',
+			fields: post(v, was),
+			said: v ? `${first}'s email is saved.` : 'Email removed.',
+			undo: post(was, v)
+		});
+	}
 	const guideTitle = (slug: string) =>
 		data.guides.find((g) => g.slug === slug)?.title ?? 'the guide';
 
@@ -236,7 +256,9 @@
 	{/snippet}
 	{#snippet meta()}
 		<Avatar name={data.person.rota} size={40} />
-		<Badge tone={data.person.status === 'On rota' ? 'ok' : 'neutral'}>{data.person.status}</Badge>
+		<Badge tone={data.person.status === 'On rota' ? 'ok' : 'neutral'}>
+			{data.person.status === 'On rota' ? 'On the schedule' : 'Not on the schedule'}
+		</Badge>
 		{#if data.under18?.record}<Under18Mark />{/if}
 	{/snippet}
 </AdminHeader>
@@ -268,9 +290,26 @@
 				<dl class="facts">
 					<dt>Email</dt>
 					<dd>
-						{#if data.person.email}<a class="tap-hit" href={`mailto:${data.person.email}`}>
+						{#if canEdit}
+							<div class="reach">
+								<QuickEdit
+									type="email"
+									value={data.person.email ?? ''}
+									label="{first}'s email"
+									empty="Add an email"
+									clearable
+									check={emailSlip}
+									onsave={saveEmail}
+								/>
+								{#if data.person.email}
+									<a class="tap-hit" href="mailto:{data.person.email}">Write to {first}</a>
+								{/if}
+							</div>
+						{:else if data.person.email}
+							<a class="tap-hit" href="mailto:{data.person.email}">
 								{data.person.email.split('@')[0]}<wbr />@{data.person.email.split('@')[1] ?? ''}
-							</a>{:else}Not on the Roster{/if}
+							</a>
+						{:else}None yet{/if}
 					</dd>
 					{#if data.person.best}<dt>Best way</dt>
 						<dd>{data.person.best}</dd>{/if}
@@ -284,7 +323,7 @@
 					<dd>{data.person.maxPerMonth || 'Not said'}</dd>
 					{#each prefs as [k, v] (k)}<dt>{k}</dt>
 						<dd>{v}</dd>{/each}
-					{#if data.person.until}<dt>Paused until</dt>
+					{#if data.person.until}<dt>Last Sunday</dt>
 						<dd>{longDate(data.person.until)}</dd>{/if}
 				</dl>
 			</Card>
@@ -295,8 +334,7 @@
 							{data.mailProblem.kind === 'complained'
 								? 'They marked an email from the hub as spam, so nothing they can switch off is being sent. Sign-in codes still go.'
 								: "The last email to this address bounced, so it isn't reaching them."}
-							Check the address in the Roster (Edit), then mark it fixed. Saving a new address clears
-							this by itself.
+							Check the address, then mark it fixed. Saving a new one clears this by itself.
 						</p>
 						<form method="POST" action="?/mailFixed" use:enhance={() => done('mail-fixed')}>
 							<Button type="submit" size="sm" busy={busy === 'mail-fixed'}>Fixed</Button>
@@ -334,7 +372,7 @@
 					<dd>
 						{#if nextOn}<a class="tap-hit" href={hrefFor('sundays')} data-sveltekit-reset="false">
 								{longDate(nextOn.date)}
-							</a>{:else}Nothing on the rota yet{/if}
+							</a>{:else}Nothing on the schedule yet{/if}
 					</dd>
 				</dl>
 			</Card>
@@ -363,7 +401,7 @@
 			</Card>
 			<Card sem="next-sundays" title="Next Sundays">
 				{#if data.upcoming.length === 0}
-					<EmptyState compact title="Nothing on the rota yet" icon="calendar" />
+					<EmptyState compact title="Nothing on the schedule yet" icon="calendar" />
 				{:else}
 					<ul class="ui-list">
 						{#each data.upcoming.slice(0, 3) as u (u.id)}
@@ -441,7 +479,7 @@
 			pad="flush"
 		>
 			{#if data.upcoming.length === 0}
-				<EmptyState title="Nothing on the rota yet" icon="calendar" />
+				<EmptyState title="Nothing on the schedule yet" icon="calendar" />
 			{:else}
 				<ul class="ui-list">
 					{#each data.upcoming as u (u.id)}
@@ -474,7 +512,7 @@
 						{:else}
 							<p class="adm-muted">
 								{side.view.name} cannot sign in right now{side.view.reason === 'no-email'
-									? ': their Roster row has no email address.'
+									? ': there is no email address for them.'
 									: '.'}
 							</p>
 						{/if}
@@ -606,6 +644,12 @@
 	.facts dd {
 		margin: 0;
 		overflow-wrap: anywhere;
+	}
+	.reach {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-4);
 	}
 	.lvl {
 		display: flex;

@@ -1,13 +1,14 @@
 <script lang="ts">
 	// Team directory (DESIGN.md "Team directory and profiles"): ONE list, a row a person (nobody
 	// twice), then Church staff. From 720px a row is a table line (person, teams, every job, and
-	// from 1024px email and call where they share them) under one quiet column header; below it
-	// the phone list. A name box with Team, Job and Status is the whole filter (a phone has them
+	// from 1024px email and call where they share them) under one quiet column header, which is also
+	// the key to the job labels (filled is trained, dashed is learning); below it the phone list, with
+	// the jobs in words. Whoever leads a team has it beside their name. A name box with Team, Job and Status is the whole filter (a phone has them
 	// behind one "Filter" button); a picked team shows its card (TeamCard) over its people. "Add
 	// person" lists the ways of adding this viewer already has. One person's profile opens in a sheet or side panel. The team
 	// (?team=) and the open person (?who=) are in the address, read here and never by the server.
 	// Leaders' views (step 11): a picked team the viewer leads (or, for the pastor, may read) has Tabs
-	// "Team | Roster" (?view=roster), the AV Roster and the Creative rota that were /admin/people and
+	// "Team | Scheduling" (?view=roster), the AV and Creative lists that were /admin/people and
 	// /admin/creative/people. Worship's "Team | Band | Choir" are the same shape (`bandPeople` and
 	// `choir`). A viewer without the directory sees only those views.
 	import { onMount, untrack } from 'svelte';
@@ -19,7 +20,6 @@
 	import { faceFor } from '#lib/components/ui/face-for.js';
 	import { contextMenu, copyText, linkMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import CreativeDesk from './CreativeDesk.svelte';
-	import JobChips from './JobChips.svelte';
 	import RosterDesk from './RosterDesk.svelte';
 	import { latest } from './latest.svelte.js';
 	import ProfilePanel from './ProfilePanel.svelte';
@@ -29,6 +29,7 @@
 	import { filterStaff, type StaffMember } from '#lib/church-staff.js';
 	import {
 		Avatar,
+		Badge,
 		Button,
 		EmptyState,
 		FilterBar,
@@ -48,14 +49,15 @@
 	import BandPeopleDesk from '#lib/components/worship/BandPeopleDesk.svelte';
 	import ChoirDesk from '#lib/components/worship/ChoirDesk.svelte';
 	import { rise } from '#lib/motion.js';
-	import { filterPeople, sortPeople, PEOPLE_STATUS, type PeopleStatus } from '#lib/people-list.js';
 	import {
-		faceKey,
-		JOB_ICONS,
-		telHref,
-		type DirectoryPerson,
-		type PeopleTeam
-	} from '#lib/profiles.js';
+		filterPeople,
+		jobLine,
+		needsJobs,
+		sortPeople,
+		PEOPLE_STATUS,
+		type PeopleStatus
+	} from '#lib/people-list.js';
+	import { faceKey, telHref, type DirectoryPerson, type PeopleTeam } from '#lib/profiles.js';
 	import { reloadPage } from '#lib/reload.js';
 	import { viewParam } from '#lib/view-param.js';
 	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
@@ -79,9 +81,9 @@
 			manages?: string[];
 			/** False for a leader who may read the views below but not the directory (the pastor). */
 			directory?: boolean;
-			/** The AV Roster (rota.read), streamed; absent for anyone without it. */
+			/** AV's Scheduling view (rota.read), streamed; absent for anyone without it. */
 			roster?: Promise<RosterData | null>;
-			/** The Creative rota (a lead of Creative, an admin or the pastor), streamed; absent otherwise. */
+			/** Creative's (a lead of Creative, an admin or the pastor), streamed; absent otherwise. */
 			creative?: Promise<CreativeData | null>;
 			/** Worship's Band and Choir views (band.people, choir.manage): present only for those who may. */
 			bandPeople?: Promise<BandData | null>;
@@ -138,7 +140,7 @@
 	// ----- The leaders' views, as Tabs on a picked team -----
 	const VIEW_WORDS: Record<string, string> = {
 		team: 'Team',
-		roster: 'Roster',
+		roster: 'Scheduling',
 		band: 'Band',
 		choir: 'Choir'
 	};
@@ -347,7 +349,14 @@
 	const panel = $derived(selected ?? last);
 
 	const levelWord = (j: DirectoryPerson['jobs'][number]) =>
-		j.level === 'trained' ? 'trained' : 'training';
+		j.level === 'trained' ? 'trained' : 'learning';
+	// Who leads stands beside the name; any other tag ("Editor") and their own words go under it.
+	const leadTag = (t: string) => t.endsWith(' leader');
+	const under = (p: DirectoryPerson) =>
+		[...p.tags.filter((t) => !leadTag(t)), p.does].filter(Boolean).join(' · ');
+	// A phone row has no columns: the jobs in words, else the team, and what is still missing.
+	const phoneLine = (p: DirectoryPerson) =>
+		jobLine(p.jobs) || [teamWords(p), needsJobs(p) && 'no jobs yet'].filter(Boolean).join(' · ');
 	// The Contact column is drawn only while someone shares an address or number: an empty column
 	// down every row says nothing.
 	const hasContact = $derived(shown.some((p) => p.email || p.phone));
@@ -450,17 +459,6 @@
 		<Menu label="Add person" items={[...addItems, ...askItems]} />
 	{/snippet}
 
-	{#if data.mineEmpty && view === 'team'}
-		<div class="prompt" data-tour="my-profile-prompt" transition:rise>
-			<span class="prompt-ic" aria-hidden="true"><Icon name="user" size={18} /></span>
-			<p>
-				<strong>Your card is only your initial so far.</strong>
-				<span class="extra">A picture or a line about you helps new people know who is who.</span>
-			</p>
-			<Button href="/my/details#profile" variant="secondary" size="sm">Set up my profile</Button>
-		</div>
-	{/if}
-
 	<div class="tools" bind:this={tools} class:one={view !== 'team'}>
 		{#if view === 'team'}
 			<FilterBar
@@ -490,11 +488,15 @@
 
 	{#if view === 'roster' && picked === 'av'}
 		{#if rosterNow.value}
-			<RosterDesk desk={rosterNow.value} onadd={() => openAv(null)} />
+			<RosterDesk
+				desk={rosterNow.value}
+				onadd={() => openAv(null)}
+				panelHref={directory ? withWho : undefined}
+			/>
 		{:else if rosterNow.settled}
-			<LoadProblem words="The Roster could not load." {retry} busy={retrying} />
+			<LoadProblem words="The list could not load." {retry} busy={retrying} />
 		{:else}
-			<Skeleton variant="rows" lines={6} delay={0} label="Loading the Roster" />
+			<Skeleton variant="rows" lines={6} delay={0} label="Loading the list" />
 		{/if}
 	{:else if view === 'roster' && picked === 'creative'}
 		{#if creativeNow.value}
@@ -529,6 +531,7 @@
 						people={data.people.filter((p) => p.teams.includes(team.id))}
 						marks={data.manages?.includes(team.id)}
 						jobHref={withJob}
+						personHref={withWho}
 						onjob={(key) => void goto(withJob(key), stay)}
 						onadd={() => openAdd(team)}
 					/>
@@ -546,7 +549,11 @@
 				<div class="head" aria-hidden="true">
 					<span class="h-person">Name</span>
 					<span>Teams</span>
-					<span>Jobs</span>
+					<span class="h-jobs">
+						Jobs
+						<span class="jchip key">Trained</span>
+						<span class="jchip key learning">Learning</span>
+					</span>
 					<span class="h-contact">Contact</span>
 				</div>
 				<ul class="people" aria-label="Team members" data-tour="person-card">
@@ -569,18 +576,21 @@
 										{p.name}
 									</a>
 									{#if p.you}<span class="you">You</span>{/if}
+									{#each p.tags.filter(leadTag) as t (t)}<Badge tone="info">{t}</Badge>{/each}
 								</span>
-								{#if p.tags.length || p.does}
-									<span class="sub">
-										{#if p.tags.length}<span class="tag">{p.tags.join(', ')}</span>{/if}
-										{#if p.tags.length && p.does}<span aria-hidden="true"> · </span>{/if}
-										{p.does}
-									</span>
-								{:else if p.off || !p.jobs.length}
-									<span class="sub">{p.off ? 'Not on the schedule' : 'No jobs yet'}</span>
+								{#if under(p)}<span class="sub">{under(p)}</span>{/if}
+								{#if p.you && data.mineEmpty}
+									<a class="mine" href="/my/details#profile" data-tour="my-profile-prompt">
+										Add a picture and a line about you
+									</a>
 								{/if}
+								{#if p.off}
+									<span class="sub">Not on the schedule</span>
+								{:else if needsJobs(p) && !under(p)}
+									<span class="sub wide">No jobs yet</span>
+								{/if}
+								{#if phoneLine(p)}<span class="sub short">{phoneLine(p)}</span>{/if}
 							</span>
-							<span class="short"><JobChips jobs={p.jobs} compact /></span>
 							<span class="teams">
 								<span class="visually-hidden">Teams: </span>{teamWords(p)}
 							</span>
@@ -592,7 +602,7 @@
 										style:--c="var(--{j.tone})"
 										style:--bg="var(--{j.tone}bg)"
 									>
-										<Icon name={JOB_ICONS[j.job]} size={14} stroke={2.2} />
+										<Icon name={j.icon} size={14} stroke={2.2} />
 										{j.label}<span class="visually-hidden">, {levelWord(j)}</span>
 									</span>
 								{/each}
@@ -624,7 +634,7 @@
 			</EmptyState>
 		{:else}
 			<EmptyState title="Nobody is listed yet" icon="team">
-				People show here once they are on the Roster.
+				People show here once somebody adds them.
 			</EmptyState>
 		{/if}
 
@@ -717,42 +727,6 @@
 		display: grid;
 		gap: var(--s-3);
 	}
-	/* One quiet line: an icon, the sentence and the button, never a tinted block. */
-	.prompt {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-3);
-		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-lg);
-		background: var(--sf);
-		box-shadow: var(--ring);
-	}
-	.prompt-ic {
-		display: grid;
-		place-items: center;
-		flex: none;
-		width: var(--s-8);
-		height: var(--s-8);
-		border-radius: var(--r-pill);
-		background: var(--accbg);
-		color: var(--acc);
-	}
-	.prompt p {
-		flex: 1 1 10rem;
-		min-width: 0;
-		margin: 0;
-	}
-	.prompt .extra {
-		color: var(--ink2);
-	}
-	@media (max-width: 639.98px) {
-		.prompt .extra,
-		.prompt-ic {
-			display: none;
-		}
-	}
-
 	/* A phone: one list, a row a person. The name is the link and its ::after covers the row, so
 	   the whole row opens the profile while the contact buttons (from 1024px) stay their own. */
 	.team {
@@ -812,7 +786,6 @@
 		background: var(--accbg);
 	}
 	.row > :global(.av) {
-		grid-row: 1 / span 2;
 		align-self: start;
 	}
 	.names {
@@ -822,8 +795,9 @@
 	}
 	.name {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--s-2);
+		gap: 0 var(--s-2);
 		min-width: 0;
 	}
 	/* The link's own box is 24px tall (WCAG 2.5.8 target size, as axe measures it); the
@@ -856,32 +830,26 @@
 		border-radius: var(--r-pill);
 		background: var(--sf2);
 		color: var(--ink2);
-		font-size: var(--t-xs);
+		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
 		line-height: var(--lh-body);
 	}
 	.sub {
-		color: var(--ink3);
+		color: var(--ink2);
 		font-size: var(--t-sm);
 		line-height: var(--lh-snug);
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		overflow-wrap: anywhere;
 	}
-	.tag {
-		color: var(--ink2);
-		font-weight: var(--w-medium);
+	/* In your own row while it is only an initial: above the row's own press area. */
+	.mine {
+		position: relative;
+		z-index: 1;
+		justify-self: start;
+		min-height: var(--s-6);
+		font-size: var(--t-sm);
+		line-height: var(--s-6);
 	}
-	/* A phone: the short job pills sit under the name, so a long name is never cut for them. */
-	.short {
-		grid-column: 2;
-	}
-	.short :global(ul) {
-		justify-content: flex-start;
-	}
-	.short:empty {
-		display: none;
-	}
+	.wide,
 	.head,
 	.teams,
 	.jchips,
@@ -898,10 +866,15 @@
 		border-radius: var(--r-pill);
 		background: var(--bg);
 		color: var(--c);
-		font-size: var(--t-xs);
+		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
 		line-height: var(--lh-head);
 		white-space: nowrap;
+	}
+	/* The key, beside the word Jobs: the same two shapes with no job's colour. */
+	.key {
+		--c: var(--ink2);
+		--bg: var(--ln);
 	}
 	.jchip.learning {
 		background: transparent;
@@ -912,7 +885,7 @@
 	   row. Header and rows share one column template, so the columns line up. */
 	@media (min-width: 720px) {
 		.team {
-			--dir-cols: minmax(11rem, 1fr) minmax(7rem, 0.7fr) minmax(0, 2.4fr);
+			--dir-cols: minmax(13rem, 1.25fr) minmax(7rem, 0.7fr) minmax(0, 2.4fr);
 			border-radius: var(--r-lg);
 			background: var(--sf);
 			box-shadow: var(--ring);
@@ -941,6 +914,12 @@
 		.h-contact {
 			display: none;
 		}
+		.h-jobs {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--s-1h);
+		}
 		.row {
 			grid-template-columns: var(--s-10) var(--dir-cols);
 			gap: var(--s-4);
@@ -948,11 +927,13 @@
 			padding-block: var(--s-2);
 		}
 		.row > :global(.av) {
-			grid-row: auto;
 			align-self: center;
 		}
 		.short {
 			display: none;
+		}
+		.wide {
+			display: block;
 		}
 		.teams {
 			display: block;
@@ -974,7 +955,7 @@
 			grid-template-columns: minmax(12rem, 16rem);
 		}
 		.team.with-contact {
-			--dir-cols: minmax(11rem, 1fr) minmax(7rem, 0.7fr) minmax(0, 2.4fr)
+			--dir-cols: minmax(13rem, 1.25fr) minmax(7rem, 0.7fr) minmax(0, 2.4fr)
 				calc(var(--icon-btn) * 2 + var(--s-1));
 		}
 		.with-contact .h-contact {

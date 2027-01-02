@@ -43,7 +43,7 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		profileData(env.DB, params.name, todayIso()),
 		listPages(env.DB)
 	]);
-	if (!profile) error(404, 'Nobody on the Roster has that name.');
+	if (!profile) error(404, 'Nobody here has that name.');
 	const today = todayIso();
 	const rota = profile.person.rota;
 	// One side card streams (docs/PERFORMANCE.md "Streaming, 2026-12-04"): "What they see" with the
@@ -130,7 +130,7 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 
 async function who(db: D1Database, name: string) {
 	const person = findPerson(await listPeople(db), name);
-	if (!person) error(404, 'Nobody on the Roster has that name.');
+	if (!person) error(404, 'Nobody here has that name.');
 	return person;
 }
 

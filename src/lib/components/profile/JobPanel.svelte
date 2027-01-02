@@ -316,7 +316,7 @@
 						<p>
 							From tomorrow {job.name} leaves {desk.via === 'team'
 								? "your team's list, its coming dates and the event pickers"
-								: 'every Sunday and special on the rota, the pickers, open places, emails, the public pages and the Academy'}.
+								: 'every Sunday and special on the schedule, the pickers, open places, emails, the public pages and the Academy'}.
 							Past dates keep it.
 						</p>
 						{#if desk.upcoming}

@@ -129,7 +129,7 @@
 			fill
 			title={names}
 			count={data.teamRows.length}
-			lede="Members marked Rota come from their training marks or the schedule, so they change there. Everyone else you can take off."
+			lede="Members marked Schedule come from their jobs or a date they are on, so they change there. Everyone else you can take off."
 		/>
 		<TeamsMatrix
 			rows={data.teamRows}
@@ -175,8 +175,8 @@
 						legend="Who is joining"
 						bind:value={mode}
 						options={[
-							{ value: 'roster', label: 'On the Roster' },
-							{ value: 'off', label: 'Not on the rota' }
+							{ value: 'roster', label: 'Somebody already here' },
+							{ value: 'off', label: 'Somebody new' }
 						]}
 					/>
 					{#if mode === 'roster'}
@@ -187,7 +187,7 @@
 							name="personKey"
 							bind:value={person}
 							required
-							options={[{ value: '', label: 'Choose someone on the Roster' }, ...choices]}
+							options={[{ value: '', label: 'Choose a person' }, ...choices]}
 						/>
 					{:else}
 						<div class="form-row">

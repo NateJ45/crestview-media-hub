@@ -63,7 +63,7 @@
 <section class="lead" aria-label="For leaders" aria-busy={!got && !failed}>
 	{#if glance && (glance.under18 || (!edit?.roster && glance.status !== 'On rota'))}
 		<div class="top">
-			{#if !edit?.roster && glance.status !== 'On rota'}<Badge>{glance.status}</Badge>{/if}
+			{#if !edit?.roster && glance.status !== 'On rota'}<Badge>Not on the schedule</Badge>{/if}
 			{#if glance.under18}<Badge tone="info">Under 18</Badge>{/if}
 		</div>
 	{/if}
@@ -91,7 +91,7 @@
 
 		{#if jobs.length}
 			<div class="block">
-				<h3>Training</h3>
+				<h3>Jobs</h3>
 				<ul class="rows">
 					{#each jobs as j (j.job)}
 						<li>
@@ -119,13 +119,13 @@
 						{/each}
 					</ul>
 				{:else}
-					<p class="sub">Nothing on the rota ahead.</p>
+					<p class="sub">Nothing on the schedule ahead.</p>
 				{/if}
 			</div>
 
 			{#if !edit?.roster && (glance.email || glance.emailHeld)}
 				<div class="block">
-					<h3>Roster email</h3>
+					<h3>Email</h3>
 					{#if glance.email}
 						<a class="mail" href="mailto:{glance.email}">{glance.email}</a>
 					{:else}

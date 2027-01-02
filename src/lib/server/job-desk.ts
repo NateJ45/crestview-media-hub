@@ -10,8 +10,8 @@ import { levelOf } from '#lib/person-edit.js';
 import type { Person } from '#lib/rota-types.js';
 import { addedTeamPeople } from './added-team-people.js';
 import { upcomingByJob } from './catalog.js';
-import { listPeople, listTraining } from './db.js';
-import { addedMarks, marksTeams } from './person-edit.js';
+import { addedMarks, listPeople, listTraining } from './db.js';
+import { marksTeams } from './person-edit.js';
 import { trainingRow } from './training-paths.js';
 
 export async function jobDesk(

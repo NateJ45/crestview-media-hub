@@ -233,7 +233,7 @@
 							name="displayName"
 							maxlength={PROFILE_LIMITS.displayName}
 							placeholder={profile.rota}
-							hint="Leave empty to use {profile.rota}, as on the rota"
+							hint="Leave empty to use {profile.rota}, as on the schedule"
 							error={errors.displayName}
 							bind:value={displayName}
 						/>
@@ -271,7 +271,7 @@
 				<SettingsGroup
 					id="sharing"
 					title="What teammates can see"
-					help="What you switch on shows to signed-in team members in the team directory, and nowhere else. Leaders can already see the Roster."
+					help="What you switch on shows to signed-in team members in the team directory, and nowhere else. Leaders can see your email address either way."
 					state={shownEmail && shownPhone
 						? 'Email and phone'
 						: shownEmail
@@ -293,8 +293,8 @@
 						inline
 						label="Email"
 						hint={profile.email
-							? `${profile.email}, from the Roster. ${profile.sharingLocked ? '' : `${emailState}.`}`
-							: 'There is no email for you on the Roster.'}
+							? `${profile.email}, the address the leaders have for you. ${profile.sharingLocked ? '' : `${emailState}.`}`
+							: 'The leaders have no email address for you yet.'}
 					>
 						<Switch
 							box
@@ -307,7 +307,7 @@
 					<SettingRow
 						id="p-phone"
 						label="Phone number"
-						hint="The hub does not copy numbers from the rota. Add yours only if you want to share it."
+						hint="Add yours only if you want to share it. The hub keeps no other number for you."
 						stack
 					>
 						<Field

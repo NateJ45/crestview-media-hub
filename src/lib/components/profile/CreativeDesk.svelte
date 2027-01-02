@@ -4,7 +4,7 @@
 	// /admin/creative/people; docs/DESIGN.md "Creative leaders' desk"): one list of the Creative
 	// rota, the same shape as the AV People list: a row per person with their email (this team
 	// only), Sundays, Services and Most a month as plain words (Edit opens a sheet), and the Photo and Video marks
-	// with a one-press "Mark Training / Trained" (up only). Every change saves at once with a toast
+	// with a one-press "Mark learning / trained" (up only). Every change saves at once with a toast
 	// (Undo where the writer can go back; a mark only goes up, so it has none). "Sign off" opens a
 	// sheet. Adding is the header's one button. The page's own actions are the only writers.
 	import { servicesInOrder } from '#lib/roster-edit.js';
@@ -90,7 +90,7 @@
 		say(async () => {
 			await bandPost(BASE, 'creativeRota', { name: p.rota, on: 'no' });
 			ok(
-				`${p.rota} is off the Creative rota.`,
+				`${p.rota} is off the Creative schedule.`,
 				async () => void (await bandPost(BASE, 'creativeRota', { name: p.rota, on: 'yes' }))
 			);
 		});
@@ -100,7 +100,7 @@
 		say(async () => {
 			await bandPost(BASE, 'creativeRota', { name: p.rota, on: 'yes' });
 			ok(
-				`${p.rota} is on the Creative rota.`,
+				`${p.rota} is on the Creative schedule.`,
 				async () => void (await bandPost(BASE, 'creativeRota', { name: p.rota, on: 'no' }))
 			);
 		});
@@ -109,7 +109,8 @@
 		const t = v.trim().toLowerCase();
 		return t === 'trained' ? 'trained' : t.startsWith('training') ? 'learning' : 'none';
 	};
-	/** The next mark up from where it is: Training, then Trained, then none. */
+	const levelWord = (mark: string) => (mark === 'Trained' ? 'trained' : 'learning');
+	/** The next mark up from where it is: learning, then trained, then none. */
 	const nextMark = (v: string) => {
 		const l = levelOf(v);
 		return l === 'none' ? 'Training' : l === 'learning' ? 'Trained' : null;
@@ -122,7 +123,7 @@
 				value: up,
 				expected: m.level
 			});
-			toast.show({ message: `${p.rota}: ${m.label} ${up}.`, tone: 'ok' });
+			toast.show({ message: `${p.rota}: ${m.label} ${levelWord(up)}.`, tone: 'ok' });
 		});
 	const seen = (id: number) =>
 		say(async () => {
@@ -134,7 +135,7 @@
 		[
 			`${p.served} Sundays in the last year, ${p.ahead} ahead`,
 			p.lastServed ? `last ${fmtDay(p.lastServed)}` : '',
-			p.onAv ? 'also on the AV rota' : '',
+			p.onAv ? 'also on the AV schedule' : '',
 			// On the team through Roles or a Photo or Video mark, not the Creative rota itself.
 			p.onRota ? '' : `on the team by ${p.why.map((w) => w.toLowerCase()).join(' and ')}`
 		]
@@ -195,7 +196,7 @@
 		await say(async () => {
 			await bandPost(BASE, 'creativeRota', { name, on: 'yes' });
 			ok(
-				`${name} is on the Creative rota.`,
+				`${name} is on the Creative schedule.`,
 				async () => void (await bandPost(BASE, 'creativeRota', { name, on: 'no' }))
 			);
 		});
@@ -287,14 +288,20 @@
 				...(data.canRoster && p.onRota
 					? [
 							{
-								label: 'Take off the Creative rota',
+								label: 'Take off the Creative schedule',
 								danger: true,
 								onselect: () => takeOff(p)
 							}
 						]
 					: []),
 				...(data.canRoster && !p.onRota
-					? [{ label: 'Add to the Creative rota', icon: 'plus' as const, onselect: () => putOn(p) }]
+					? [
+							{
+								label: 'Add to the Creative schedule',
+								icon: 'plus' as const,
+								onselect: () => putOn(p)
+							}
+						]
 					: [])
 			]
 		]}
@@ -318,7 +325,7 @@
 									variant="secondary"
 									onclick={() => markUp(p, m, up)}
 								>
-									Mark {up}<span class="visually-hidden">, {p.rota}, {m.label}</span>
+									Mark {levelWord(up)}<span class="visually-hidden">, {p.rota}, {m.label}</span>
 								</Button>
 							{/if}
 						</span>
@@ -339,11 +346,11 @@
 			{/if}
 			{#if data.canRoster && p.onRota}
 				<Button type="button" variant="quiet" size="sm" onclick={() => takeOff(p)}>
-					Take off<span class="visually-hidden">, {p.rota}, off the Creative rota</span>
+					Take off<span class="visually-hidden">, {p.rota}, off the Creative schedule</span>
 				</Button>
 			{:else if data.canRoster}
 				<Button type="button" variant="secondary" size="sm" onclick={() => putOn(p)}>
-					Add to the rota<span class="visually-hidden">, {p.rota}, the Creative rota</span>
+					Add to the schedule<span class="visually-hidden">, {p.rota}, Creative</span>
 				</Button>
 			{/if}
 		{/snippet}
@@ -351,7 +358,7 @@
 {:else}
 	<Card title="The Creative team">
 		<EmptyState title="Nobody is on the Creative team yet" icon="team" kind="first">
-			Add someone from the AV Roster, or someone new for Creative only.
+			Add someone who is here already, or someone new for Creative only.
 			{#snippet action()}
 				{#if data.canRoster}
 					<Button variant="secondary" icon="plus" onclick={() => (adding = true)}>
@@ -364,10 +371,10 @@
 {/if}
 
 {#if data.offRoster.length}
-	<Card title="On the team, not on the Roster yet">
+	<Card title="On the team, not on the list yet">
 		<p class="meta">
-			Added to Creative on Roles but with no Roster row, so they cannot be put on a Sunday yet. Add
-			them with "Add someone" (someone new for Creative only).
+			Added to Creative by email address only, so they cannot be put on a Sunday yet. Add them with
+			"Add someone" (someone new for Creative only).
 		</p>
 		<ul class="ui-list">
 			{#each data.offRoster as o, i (o.name + i)}
@@ -435,17 +442,17 @@
 </Sheet>
 
 {#if data.canRoster}
-	<Sheet bind:open={adding} title="Add someone to the Creative rota" width="narrow">
+	<Sheet bind:open={adding} title="Add someone to the Creative schedule" width="narrow">
 		<div class="stack">
 			<Field
 				type="select"
 				id="add-name"
-				label="Someone on the AV Roster"
+				label="Someone who is here already"
 				bind:value={addName}
 				options={[{ value: '', label: 'Choose a name' }, ...opts(data.others)]}
 			/>
 			<Button type="button" variant="secondary" disabled={!addName} onclick={addPicked}>
-				Add to the Creative rota
+				Add to the Creative schedule
 			</Button>
 			<form method="POST" action="?/creativeContact" use:enhance={afterContact} class="stack">
 				<h3 class="day">Someone new, Creative only</h3>
@@ -453,12 +460,12 @@
 				<Field id="new-email" label="Email" name="email" type="email" autocomplete="off" required />
 				<Field
 					id="new-rota"
-					label="Rota name"
+					label="Name on the schedule"
 					name="rota"
 					autocomplete="off"
 					hint="Leave blank for their first name"
 				/>
-				<Button type="submit" variant="secondary">Add to the Creative rota</Button>
+				<Button type="submit" variant="secondary">Add to the Creative schedule</Button>
 				<p class="meta">Kept in the hub. No phone number is asked for.</p>
 			</form>
 		</div>
