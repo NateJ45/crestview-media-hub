@@ -1,8 +1,8 @@
 <script lang="ts">
-	// The drill rows (DESIGN.md "Practice drills", calmer hub 2026-12-15): quiet rows in one flat
-	// list, each a plain icon, the name, the job with one line, then your own state. The rows fill
-	// the width, so no slot is left empty. Only your own best; no daily goal, no streak, nothing
-	// that asks you to come back.
+	// A shelf's quick rounds (DESIGN.md "Practice drills"): quiet rows, each a plain icon, the name,
+	// one line and, once you have played it, your own state. Two across where there is room, and
+	// the shelf draws the card round them. Only your own best; no daily goal, no streak, no word on
+	// a round you have not tried, nothing that asks you to come back.
 	import Icon from '../Icon.svelte';
 	import { DRILLS, drillCard, passed, type Drill } from '#lib/practice/drills.js';
 	import { reveal } from '#lib/motion.js';
@@ -10,10 +10,13 @@
 	let {
 		results,
 		drills = DRILLS,
+		named = false,
 		tour = true
 	}: {
 		results: { drill: string; best: number; last: number; plays: number }[];
 		drills?: readonly Drill[];
+		/** Say each round's job: for a shelf of more than one. */
+		named?: boolean;
 		/** Carry the tour anchors (the first shelf only, so a key is on the page once). */
 		tour?: boolean;
 	} = $props();
@@ -22,50 +25,72 @@
 	const of = (id: string) => results.find((r) => r.drill === id);
 </script>
 
-<ul class="list" data-tour={tour ? 'drills' : undefined}>
-	{#each cards as d, i (d.id)}
-		{@const r = of(d.id)}
-		<li use:reveal={{ index: i }} data-tour={tour && i === 0 ? 'drill' : undefined}>
-			<a href={d.href}>
-				<span class="ico"><Icon name={d.icon} size={20} /></span>
-				<span class="txt">
-					<span class="nm">{d.name}</span>
-					<span class="skill">{d.job}. {d.line}</span>
-				</span>
-				<span class="state">
+<div class="rounds">
+	<ul class="list" data-tour={tour ? 'drills' : undefined}>
+		{#each cards as d, i (d.id)}
+			{@const r = of(d.id)}
+			<li use:reveal={{ index: i }} data-tour={tour && i === 0 ? 'drill' : undefined}>
+				<a href={d.href}>
+					<span class="ico"><Icon name={d.icon} size={20} /></span>
+					<span class="txt">
+						<span class="nm">{d.name}</span>
+						<span class="skill">{named ? `${d.job}. ` : ''}{d.line}</span>
+					</span>
 					{#if r}
-						<span class="st">
-							<Icon name={passed(r.best) ? 'check' : 'play'} size={14} />
-							{passed(r.best) ? 'Passed' : 'Tried'}
+						<span class="state">
+							<span class="st">
+								<Icon name={passed(r.best) ? 'check' : 'play'} size={14} />
+								{passed(r.best) ? 'Passed' : 'Tried'}
+							</span>
+							<span class="num">Best {r.best}</span>
 						</span>
-						<span class="num">Best {r.best}</span>
-					{:else}
-						<span class="st"><Icon name="play" size={14} /> {d.action}</span>
 					{/if}
-				</span>
-			</a>
-		</li>
-	{/each}
-</ul>
+					<span class="chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>
+				</a>
+			</li>
+		{/each}
+	</ul>
+</div>
 
 <style>
+	.rounds {
+		container: rounds / inline-size;
+		min-width: 0;
+	}
+	/* The rows share the height of the picture beside them. */
 	.list {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-auto-rows: 1fr;
+		height: 100%;
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		border-radius: var(--r-lg);
-		background: var(--card);
-		box-shadow: var(--ring-firm);
-		overflow: hidden;
+	}
+	li {
+		display: grid;
 	}
 	li + li {
 		border-top: 1px solid var(--ln);
 	}
+	@container rounds (min-width: 40rem) {
+		.list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		li:nth-child(2) {
+			border-top: 0;
+		}
+		li:nth-child(even) {
+			border-left: 1px solid var(--ln);
+		}
+		li:last-child:nth-child(odd) {
+			grid-column: 1 / -1;
+		}
+	}
 	a {
-		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) auto;
+		display: flex;
 		align-items: center;
-		column-gap: var(--s-3);
+		gap: var(--s-3);
 		min-height: var(--row-list);
 		padding: var(--s-3) var(--card-pad);
 		color: var(--ink);
@@ -75,15 +100,21 @@
 	a:hover {
 		background: var(--sf2);
 	}
-	.ico {
+	.ico,
+	.chev {
 		display: grid;
+		flex: none;
 		color: var(--ink2);
+	}
+	.chev {
+		color: var(--ink3);
 	}
 	.txt,
 	.state {
 		display: grid;
 	}
 	.txt {
+		flex: 1;
 		min-width: 0;
 	}
 	.skill,

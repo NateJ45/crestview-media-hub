@@ -1,26 +1,40 @@
 <script lang="ts">
-	// The Practice page body (polish 2026-12-05, DESIGN.md "Practice drills"). Fifteen equal cards
-	// in one wall read as a chore list; the page is now shelves by job, so a person finds their
-	// own job's warm-ups at a glance, with a quiet rail beside them. Main column: the practice
-	// screens (the trainers), then one shelf per job area (Sound, Slides, Stream and camera,
-	// Photo and video, For every job), each a `PracticeGrid` of that area's drills. Rail (from
-	// 1024px; under the shelves on a phone): "Your rounds", only the drills you have played, with
-	// your own best as a bar and a word; Nothing asks anyone to play: no
-	// "not tried yet" list, no daily goal, no streak, no count of what is left.
-	// Picks: Brilliant's practice shelves by topic, Duolingo's practice hub (the trainers first),
-	// Khan Academy's skill list with your own mastery beside it.
+	// The Practice page body (DESIGN.md "Practice drills"). One shelf a job area (Sound, Slides,
+	// Stream and camera, Photo and video, For every job), each with that job's practice screens and
+	// quick rounds together, and the job you are on next first, with the page's one solid button.
+	// Rail (from 1024px; under the shelves on a phone): "Your rounds", only the drills you have
+	// played, with your own best as a bar and a word. Nothing asks anyone to play: no "not tried
+	// yet" list, no daily goal, no streak, no count of what is left.
+	// Picks: Brilliant's practice shelves by topic, Duolingo's practice hub, Khan Academy's skill
+	// list with your own mastery beside it.
 	import SuggestFix from '../feedback/SuggestFix.svelte';
-	import { Card, SectionHeader } from '../ui/index.js';
-	import PracticeGrid from './PracticeGrid.svelte';
-	import PracticeScreens from '../trainers/PracticeScreens.svelte';
-	import { TRAINERS } from '#lib/trainers.js';
+	import { Card } from '../ui/index.js';
+	import PracticeShelf from './PracticeShelf.svelte';
 	import { DRILLS, passed } from '#lib/practice/drills.js';
-	import { drillShelves } from '#lib/practice/shelves.js';
+	import {
+		drillShelves,
+		nextWords,
+		ownFirst,
+		shelfOf,
+		shelfScreens,
+		type ShelfPanel
+	} from '#lib/practice/shelves.js';
+	import type { RailSunday } from '#lib/top-rail.js';
 
 	type Result = { drill: string; best: number; last: number; plays: number };
-	let { results }: { results: Result[] } = $props();
+	let {
+		results,
+		panels,
+		next = null
+	}: {
+		results: Result[];
+		panels: readonly ShelfPanel[];
+		/** The next date you are on, from the frame. */
+		next?: RailSunday | null;
+	} = $props();
 
-	const shelves = drillShelves();
+	const own = $derived(shelfOf(next?.role));
+	const shelves = $derived(ownFirst(drillShelves(), own));
 
 	const played = $derived(
 		DRILLS.map((d) => ({ d, r: results.find((x) => x.drill === d.id) })).filter((x) => !!x.r)
@@ -30,13 +44,14 @@
 
 <div class="hub">
 	<div class="main">
-		<PracticeScreens trainers={TRAINERS} more={false} />
-		{#each shelves as s, si (s.id)}
-			{@const drills = s.drills}
-			<section class="shelf" aria-labelledby="shelf-{s.id}">
-				<SectionHeader id="shelf-{s.id}" title={s.title} count={drills.length} />
-				<PracticeGrid {results} {drills} tour={si === 0} />
-			</section>
+		{#each shelves as shelf, i (shelf.id)}
+			<PracticeShelf
+				{shelf}
+				{results}
+				screens={shelfScreens(shelf, panels)}
+				next={next && shelf.id === own ? nextWords(next) : null}
+				tour={i === 0}
+			/>
 		{/each}
 	</div>
 
@@ -82,6 +97,9 @@
 		gap: var(--gutter);
 		min-width: 0;
 	}
+	.main {
+		gap: var(--s-6);
+	}
 	@media (min-width: 1024px) {
 		.hub {
 			grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
@@ -90,11 +108,6 @@
 			position: sticky;
 			top: calc(var(--rail-top) + var(--s-4));
 		}
-	}
-	.shelf {
-		display: grid;
-		gap: var(--s-3);
-		min-width: 0;
 	}
 	.bars {
 		display: grid;
