@@ -383,11 +383,18 @@ describe('Remind: people who have not answered', () => {
 		await run('nudge', avLead, { team: 'av', id: SUNDAY, people: JSON.stringify([two]) });
 		// Another team's leader cannot, and a time that was never pressed takes nothing.
 		expect(
-			(await run('nudge', creativeLead, { team: 'av', id: SUNDAY, undo: first.at }, 'Robin')).status
+			(
+				await run(
+					'nudge',
+					creativeLead,
+					{ team: 'av', id: SUNDAY, undo: String(first.at) },
+					'Robin'
+				)
+			).status
 		).toBe(403);
 		await run('nudge', avLead, { team: 'av', id: SUNDAY, undo: '2026-11-01T00:00:00.000Z' });
 		expect(await asked(db)).toHaveLength(2);
-		await run('nudge', avLead, { team: 'av', id: SUNDAY, undo: first.at });
+		await run('nudge', avLead, { team: 'av', id: SUNDAY, undo: String(first.at) });
 		expect(await asked(db)).toEqual([two]);
 		expect(await notesFor(db, one)).toEqual([]);
 		// It is as if it was never pressed: they can be reminded again the same day.

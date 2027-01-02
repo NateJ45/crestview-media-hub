@@ -75,7 +75,8 @@ export interface LeadCard {
 	key: string;
 	team: PageTeam;
 	rowId: string;
-	/** People with a place who have not said yes or no. */
+	/** People with a place who have not said yes or no. Kept for a page opened before 2027-01-02: the
+	 *  card counts the names it shows. */
 	unanswered: number;
 	/** When somebody of it was last reminded today ("9:40 am"), or null. */
 	nudgedAt: string | null;
