@@ -54,6 +54,15 @@
 	const ready = $derived(!!typed.trim() && !!email.trim() && !emailSlip(email));
 	const on = () => people.filter((p) => team && p.teams.includes(team.id)).map((p) => p.rota);
 	let had: string[] = [];
+	// Enter never picks a person by itself: it adds the new one once the form is ready, else it goes
+	// to the first match's "Add".
+	function onEnter(e: KeyboardEvent) {
+		if (e.key !== 'Enter' || !found.length) return;
+		e.preventDefault();
+		const form = (e.currentTarget as HTMLInputElement).form;
+		if (!ready) form?.querySelector<HTMLButtonElement>('ul button')?.focus();
+		else if (!busy) form?.requestSubmit();
+	}
 </script>
 
 <Sheet
@@ -102,6 +111,7 @@
 			autocomplete="off"
 			data-autofocus
 			hint="Start typing. Whoever is in the hub already shows here."
+			onkeydown={onEnter}
 			bind:value={typed}
 		/>
 		{#if found.length}
@@ -133,6 +143,7 @@
 			hint="Only for somebody new: they sign in with it."
 			error={left ? emailSlip(email) : null}
 			onblur={() => (left = true)}
+			onkeydown={onEnter}
 			bind:value={email}
 		/>
 		{@render elsewhere?.()}
