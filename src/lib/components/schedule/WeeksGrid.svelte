@@ -567,7 +567,7 @@
 		overflow: auto;
 		overscroll-behavior-x: contain;
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-lg);
 		background: var(--sf);
 	}
 	table {

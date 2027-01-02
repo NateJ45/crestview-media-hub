@@ -14,9 +14,11 @@ import {
 	KINDS,
 	areaOf,
 	compare,
+	definedTokens,
 	formatBaseline,
 	measureFile,
 	totals,
+	unknownTokens,
 	wentDown
 } from './ui-tokens-lib.mjs';
 
@@ -26,12 +28,12 @@ const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
 const option = (name) => (flag(name) ? args[args.indexOf(name) + 1] : null);
 
-function walk(d) {
+function walk(d, kind = /\.(svelte|css)$/) {
 	const out = [];
 	for (const e of readdirSync(d, { withFileTypes: true })) {
 		const p = join(d, e.name);
-		if (e.isDirectory()) out.push(...walk(p));
-		else if (/\.(svelte|css)$/.test(e.name)) out.push(p);
+		if (e.isDirectory()) out.push(...walk(p, kind));
+		else if (kind.test(e.name)) out.push(p);
 	}
 	return out;
 }
@@ -61,6 +63,23 @@ if (homeless.length) {
 	console.error(
 		'These styled files belong to no area. Add their folder to AREA_RULES in scripts/ui-tokens-lib.mjs:\n  ' +
 			homeless.join('\n  ')
+	);
+	process.exit(1);
+}
+
+// A token nobody defines is a dropped line, so there is no baseline for it: none, ever.
+const known = new Set();
+for (const path of walk(join(root, 'src'), /\.(svelte|css|ts)$/))
+	for (const name of definedTokens(readFileSync(path, 'utf8'))) known.add(name);
+const missing = walk(join(root, 'src')).flatMap((path) =>
+	unknownTokens(readFileSync(path, 'utf8'), known).map(
+		(t) => `${relative(root, path).split(sep).join('/')}:${t.line}  ${t.name}`
+	)
+);
+if (missing.length) {
+	console.error(
+		'These styles name a token that does not exist, so the browser drops the whole line (docs/DESIGN.md "Tokens"):\n  ' +
+			missing.join('\n  ')
 	);
 	process.exit(1);
 }

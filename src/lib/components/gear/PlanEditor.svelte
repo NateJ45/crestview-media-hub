@@ -268,7 +268,7 @@
 	}
 	.note {
 		margin: 0 0 var(--s-3);
-		color: var(--ink-2);
+		color: var(--ink2);
 	}
 	.link {
 		margin: 0;

@@ -262,6 +262,9 @@ breakpoint), the declarations that use a raw value where this section wants a to
   `AREA_RULES` in the lib). A file's count for a kind may never rise, and a file that is not in a
   baseline must be at zero, so new components are born clean. After removing raw values run
   `npm run ui:tokens -- --update`, which only ever lowers, and commit the baseline.
+- **A name nobody defines fails at once** (2027-01-02), with no baseline: `var(--r-md)` after `--r-md`
+  was retired makes the browser drop the whole declaration without a word, so 20 round corners were
+  square, five lines never showed and the picture viewer had no padding. `var(--x, fallback)` passes.
 - **Finding them.** `npm run ui:tokens -- --file src/lib/components/ui/Card.svelte` lists each
   raw value with its line; `-- --report` prints the per-area table and the commonest raw
   values; `-- --report --area team` adds that area's worst files.

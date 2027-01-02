@@ -234,12 +234,12 @@
 		margin-left: var(--s-2);
 		font-weight: var(--w-regular);
 		font-size: var(--t-sm);
-		color: var(--tx2);
+		color: var(--ink2);
 	}
 	.hint {
 		margin: 0;
 		font-size: var(--t-sm);
-		color: var(--tx2);
+		color: var(--ink2);
 	}
 	ol {
 		display: flex;
