@@ -5,6 +5,7 @@ import { cubicOut } from 'svelte/easing';
 import { crossfade, fade, type TransitionConfig } from 'svelte/transition';
 import { flip, type AnimationConfig } from 'svelte/animate';
 import { tick } from 'svelte';
+import { watchChange } from './press-through.js';
 
 /** The CSS duration tokens, for the helpers that animate from script (motion.spec.ts keeps
  *  them equal to app.css). `press`: --dur-1, `swap`: --dur-swap, `move`: --dur-move. */
@@ -145,6 +146,7 @@ export function softSwap(change: () => void): void {
 	const root = doc.documentElement;
 	root.dataset.nav = 'swap';
 	const vt = doc.startViewTransition(change);
+	watchChange(vt, { samePage: true });
 	void vt.finished.finally(() => {
 		if (root.dataset.nav === 'swap') delete root.dataset.nav;
 	});
@@ -579,11 +581,13 @@ export function haptic(kind: 'tap' | 'done' = 'tap'): void {
 	}
 }
 
-/** The public pages (home, Creative, Watch, Learn, Try, sign in): a navigation between two of
- *  them gets the framed page transition (`data-vt="public"`, app.css "Public page transitions"). */
+/** The public pages: a navigation between two of them gets the framed page transition (`data-vt`,
+ *  app.css "Public page transitions"). A new public page goes in this list (motion.spec.ts asks). */
 export function isPublicPath(path: string | undefined): boolean {
 	if (!path) return false;
-	return path === '/' || /^\/(creative|watch|learn|try|sign-in)(\/|$)/.test(path);
+	return (
+		path === '/' || /^\/(av|creative|worship|watch|learn|try|sign-in|privacy)(\/|$)/.test(path)
+	);
 }
 
 const isSignIn = (path: string) => /^\/sign-in(\/|$)/.test(path);
@@ -679,6 +683,7 @@ export function morphOpen(
 		const end = closing ? from : to();
 		if (end?.isConnected) name(end);
 	});
+	watchChange(vt, { samePage: true });
 	return vt.finished
 		.catch(() => {})
 		.finally(() => {
