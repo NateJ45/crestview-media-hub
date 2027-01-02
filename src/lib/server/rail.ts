@@ -54,6 +54,7 @@ import { shootsForQueue } from './shoot-pipeline.js';
 import { upkeepForQueue } from './gear-upkeep.js';
 import { newRequestsForQueue } from './media-requests.js';
 import { toCard } from './team-sundays.js';
+import { slotTeam } from '#lib/slots.js';
 import { shortCached } from './short-cache.js';
 import { planFor } from './newcomer.js';
 import { TRAINING_INFO } from '#lib/admin-info.js';
@@ -296,7 +297,8 @@ export async function homeNeeds(
 			const snoozes = rows.length ? await activeSnoozes(db, who.key, today) : {};
 			const got = homeNeedRows(
 				rows.filter((r) => !hiddenNow(r, snoozes[r.id], today)),
-				all
+				all,
+				(slot) => can(roles, 'rota.edit', slotTeam(slot))
 			);
 			if (lastRows.size >= LAST_ROWS_MAX) lastRows.clear();
 			lastRows.set(who.key, got.rows.length);
