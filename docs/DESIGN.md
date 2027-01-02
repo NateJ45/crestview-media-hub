@@ -1245,7 +1245,9 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
   and shows a "Ctrl Z" key beside Undo.
 - **Focus stays put.** An action that swaps its own button (I'll be there / Change answer, an
   Undo) moves focus to the replacement after `tick()`, never to the page top. Menus and the palette
-  return focus to what opened them.
+  return focus to what opened them. A form that saves in place keeps the keyboard on what was pressed:
+  `busyEnhance` does it (`#lib/forms/keep-focus.ts`), because SvelteKit moves focus to the top of the
+  page after every save. A finger or a mouse sees no change.
 - **Optimistic, D1 only.** An action that only writes D1 shows its result at once, no spinner:
   `busyEnhance` `optimistic` changes the page and returns the put-back, run with an error toast on
   a refusal (`rollbackWords`). "I'll be there"/"Change answer", "Answered" on `/admin`, checklist
