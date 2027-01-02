@@ -40,9 +40,11 @@
 	let live = $state(0);
 	let dismissed = $state(false);
 
-	// A new page (prev / next in place): this visit starts again.
+	// A new page (prev / next in place): this visit starts again. By its id, so the same page read
+	// again after a save is not a new one.
+	const id = $derived(page);
 	$effect(() => {
-		void page;
+		void id;
 		live = 0;
 		dismissed = false;
 	});
@@ -57,8 +59,9 @@
 	});
 	$effect(() => () => onread?.(null));
 
+	/** Only ever further: "Mark as read" is not undone by what the tracker has seen so far. */
 	function grow(p: number) {
-		live = p;
+		live = Math.max(live, p);
 	}
 
 	/** "Mark as read" on the page: kept now, without reading to the end. False when it did not save. */

@@ -6,6 +6,7 @@
 	// the page ("Who can"), and the Feedback sheet only for a reader chat is not open to.
 	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
+	import { Button } from '../ui/index.js';
 	import { can } from '#lib/capabilities.js';
 	import { mayWrite, type WhoCanWhat } from '#lib/who-can.js';
 	import { writeSheet, writeToLeads } from '#lib/write-leads.svelte.js';
@@ -15,6 +16,7 @@
 		doing = 'Words on this screen',
 		kind = 'confusing',
 		label = 'Suggest a fix',
+		row = false,
 		onopen,
 		about = '',
 		team = 'av',
@@ -31,6 +33,8 @@
 		/** A kind id from FEEDBACK_KINDS. */
 		kind?: string;
 		label?: string;
+		/** One of a list of quiet buttons (the card beside a guide): drawn as they are. */
+		row?: boolean;
 		/** Runs just before the sheet opens (close another sheet first). */
 		onopen?: () => void;
 	} = $props();
@@ -47,14 +51,14 @@
 	}
 </script>
 
-{#if can(page.data.myRoles, 'feedback.send')}
-	<button
-		type="button"
-		class="fix"
-		onpointerenter={ready}
-		onfocus={ready}
-		onclick={press}
-	>
+{#if !can(page.data.myRoles, 'feedback.send')}
+	<!-- Somebody who may not send feedback has nothing here. -->
+{:else if row}
+	<Button variant="quiet" icon="edit" onpointerenter={ready} onfocus={ready} onclick={press}>
+		{label}
+	</Button>
+{:else}
+	<button type="button" class="fix" onpointerenter={ready} onfocus={ready} onclick={press}>
 		<Icon name="edit" size={16} />{label}
 	</button>
 {/if}

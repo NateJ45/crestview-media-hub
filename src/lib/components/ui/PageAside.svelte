@@ -46,7 +46,14 @@
 	} = $props();
 </script>
 
-<div class="pa" class:compact class:pair class:doc={!!measure} style:--pa-measure={measure} use:screenShift>
+<div
+	class="pa"
+	class:compact
+	class:pair
+	class:doc={!!measure}
+	style:--pa-measure={measure}
+	use:screenShift
+>
 	<div class="grid" class:first>
 		<div class="main">{@render children()}</div>
 		<aside class="side" aria-label={label}>

@@ -51,10 +51,8 @@ export interface Trainer {
 	sem: string;
 	/** The card's one line. */
 	line: string;
-	/** The primary action on cards and the path block. */
+	/** The words of the button that opens it, on every card. */
 	action: string;
-	/** The aside link's words on guides and lessons. */
-	aside: string;
 	/** Where it is practised, for the path block title. */
 	start: string;
 	/** Is it a practice version of a real app? Then the page says so in one note. */
@@ -82,7 +80,6 @@ export const TRAINERS: readonly Trainer[] = [
 		sem: 'job-sound',
 		line: 'See every control, try the gain, EQ and fader, then test yourself.',
 		action: 'Open the desk',
-		aside: 'Open the desk trainer',
 		start: 'Start at the desk',
 		practiceNote: null,
 		keywords:
@@ -125,7 +122,6 @@ export const TRAINERS: readonly Trainer[] = [
 		sem: 'job-pp',
 		line: 'Look round a practice slides screen, then follow a service and change the words on cue.',
 		action: 'Open the slides',
-		aside: 'Open the slides trainer',
 		start: 'Start on the slides screen',
 		practiceNote: 'Practice version, not the real app',
 		keywords:
@@ -162,7 +158,6 @@ export const TRAINERS: readonly Trainer[] = [
 		sem: 'job-stream',
 		line: 'Practice going live, watching the stream and choosing shots, for both services.',
 		action: 'Open the stream',
-		aside: 'Open the stream trainer',
 		start: 'Start on the stream screen',
 		practiceNote: 'Practice version, not the real app',
 		keywords:

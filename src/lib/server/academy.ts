@@ -161,10 +161,7 @@ export async function guideStep(
 		);
 		if (at < 0 || level === 'trained') return [];
 		const { id, title } = path.steps[at];
-		const marks = [
-			...ticks.filter((m) => m.job === path.job),
-			...courseMarks(path.steps, passed)
-		];
+		const marks = [...ticks.filter((m) => m.job === path.job), ...courseMarks(path.steps, passed)];
 		return [
 			{
 				job: path.job,
@@ -180,9 +177,8 @@ export async function guideStep(
 	});
 	// A path they are on first, then one where this is still to do.
 	return (
-		found.sort(
-			(a, b) => Number(b.mine) - Number(a.mine) || Number(a.done) - Number(b.done)
-		)[0] ?? null
+		found.sort((a, b) => Number(b.mine) - Number(a.mine) || Number(a.done) - Number(b.done))[0] ??
+		null
 	);
 }
 

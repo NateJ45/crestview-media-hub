@@ -5,7 +5,8 @@
 	// section's cover band and the edited line in the header from 1024px. The end of a guide, in
 	// order: "Did this guide help?", "Suggest a fix", the edited line (phones), source
 	// documents, the guides under it, previous and next, then "Back to search".
-	import GuideCover from '#lib/components/wiki/GuideCover.svelte';
+	import GuideHead from '#lib/components/wiki/GuideHead.svelte';
+	import GuideActs from '#lib/components/wiki/GuideActs.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import BackLink from '#lib/components/ui/BackLink.svelte';
 	import GuideBody from '#lib/editor/BlockBody.svelte';
@@ -26,13 +27,13 @@
 	import EditLink from '#lib/components/wiki/EditLink.svelte';
 	import GuideDone from '#lib/components/wiki/GuideDone.svelte';
 	import GuideFacts from '#lib/components/wiki/GuideFacts.svelte';
-	import { Button, Card, ListRow, PageAside, Sheet, Sketch } from '#lib/components/ui/index.js';
-	import { JOB_SKETCH } from '#lib/sketches.js';
+	import { Button, Card, ListRow, PageAside, Sheet } from '#lib/components/ui/index.js';
 	import { jobName } from '#lib/catalog.js';
 	import { quickSave } from '#lib/forms/quick-save.js';
 	import { toast } from '#lib/toast.svelte.js';
-	import { CHECKING_CHIP, trainerById } from '#lib/trainers.js';
+	import TrainerAsideLink from '#lib/components/trainers/TrainerAsideLink.svelte';
 	import { contentsOf, worthContents } from '#lib/page-aside.js';
+	import { isRead } from '#lib/reading.js';
 	import { editedLine } from '#lib/wiki/reader.js';
 	import { isJobSection, sectionOf } from '#lib/wiki/sections.js';
 	import { JOBS, areaLabel } from '#lib/wiki/types.js';
@@ -57,7 +58,13 @@
 		if (type !== 'goto' || from?.url.pathname !== route.url.pathname)
 			cameFrom = from?.url.pathname === '/my/learn/paths';
 	});
-	const step = $derived(data.step && (data.step.mine || cameFrom) ? data.step : null);
+	// Ticked or taken back a moment ago: it shows at once, and the page's own data follows.
+	let ticked = $state<{ key: string; done: boolean } | null>(null);
+	const keyOf = (s: { job: string; id: string }) => `${s.job}/${s.id}`;
+	const step = $derived.by(() => {
+		const s = data.step && (data.step.mine || cameFrom) ? data.step : null;
+		return s && ticked?.key === keyOf(s) ? { ...s, done: ticked.done } : s;
+	});
 	// The one way back (M20): the path they came from, the nearest parent guide, else Guides.
 	const up = $derived.by(() => {
 		if (step && cameFrom)
@@ -70,9 +77,6 @@
 	const jobs = $derived(JOBS.filter((j) => p.jobs.includes(j.id) && j.tone !== look.tone));
 	const checklist = $derived(isJobSection(p.slug));
 	const headings = $derived(contentsOf(data.doc.headings));
-	// A guide about a job opens with the job's own drawing beside its title.
-	const art = $derived(JOB_SKETCH[look.tone as keyof typeof JOB_SKETCH]);
-	const trainer = $derived(data.trainer ? trainerById(data.trainer) : null);
 	// "Assign" opens Assigned learning on this guide (learning.assign; DESIGN.md "Assigned
 	// learning"). A course lesson is given through its course, so it has none.
 	const assign = $derived(
@@ -87,17 +91,21 @@
 	async function markRead() {
 		if (marking) return;
 		marking = true;
-		const kept = await track?.markRead();
 		const s = step;
 		if (s && !s.done) {
+			const key = keyOf(s);
 			const fields = { job: s.job, step: s.id };
-			await quickSave({
+			ticked = { key, done: true };
+			await track?.markRead();
+			const ok = await quickSave({
 				action: '/my/learn/paths?/tick',
 				fields: { ...fields, done: '1' },
 				said: `Done: ${s.title}.`,
-				undo: { ...fields, done: '0' }
+				undo: { ...fields, done: '0' },
+				after: (undone) => undone && (ticked = { key, done: false })
 			});
-		} else if (kept === false)
+			if (!ok) ticked = null;
+		} else if ((await track?.markRead()) === false)
 			toast.show({ message: 'That did not save. Please try again.', tone: 'error' });
 		marking = false;
 	}
@@ -111,7 +119,13 @@
 		void pageId;
 		wikiUi.shareOpen = false;
 		helped = null;
+		ticked = null;
 		edit.close();
+	});
+	// The phone's bar has the same way back (wiki/GuideBar).
+	$effect(() => {
+		wikiUi.back = step && cameFrom ? up : null;
+		return () => (wikiUi.back = null);
 	});
 
 	// "Edit" turns the words into the writing area where they stand (wiki/edit-here.svelte.ts,
@@ -169,12 +183,13 @@
 	</div>
 {/snippet}
 
-{#snippet doneHere(lead: boolean)}
+{#snippet doneHere(lead: boolean, panel = false)}
 	<GuideDone
-		read={!!wikiUi.read?.done}
+		read={wikiUi.read?.done ?? isRead(data.reading)}
 		{step}
 		next={data.next}
 		{lead}
+		{panel}
 		busy={marking}
 		onread={markRead}
 	/>
@@ -208,7 +223,7 @@
 {/snippet}
 
 <!-- Somebody who may edit is offered the words themselves; a reader says what is wrong, and to whom. -->
-{#snippet putRight(label: string)}
+{#snippet putRight(label: string, row = false)}
 	{#if data.canEdit}
 		<Button variant="quiet" size="sm" icon="edit" onclick={() => void edit.start()}>
 			Put it right here
@@ -216,6 +231,7 @@
 	{:else}
 		<SuggestFix
 			{label}
+			{row}
 			doing={`Reading the guide "${p.title}"`}
 			about={`the guide "${p.title}"`}
 			team={guideTeam(p.jobs, p.area)}
@@ -263,18 +279,13 @@
 		{/if}
 
 		{#if !edit.words}
-			<div class="top">
-				<div class="top-w">
-					<GuideCover
-						{look}
-						{section}
-						href={data.crumbs[0] ? `/wiki/${data.crumbs[0].slug}` : '/wiki'}
-					/>
-					<h1>{p.title}</h1>
-					{#if p.summary}<p class="lede">{p.summary}</p>{/if}
-				</div>
-				{#if art}<div class="art"><Sketch name={art} size={112} now /></div>{/if}
-			</div>
+			<GuideHead
+				title={p.title}
+				summary={p.summary}
+				{look}
+				{section}
+				href={data.crumbs[0] ? `/wiki/${data.crumbs[0].slug}` : '/wiki'}
+			/>
 			{#snippet editByTitle()}
 				<!-- By the title while the aside is folded; first in the aside, which stays in view, when
 				     it is beside the guide. -->
@@ -306,7 +317,7 @@
 		</div>
 
 		{#if step}
-			<div class="step pa-folded-only">{@render doneHere(true)}</div>
+			<div class="pa-folded-only">{@render doneHere(true, true)}</div>
 		{/if}
 
 		<!-- Below the guide while the aside is folded; in the aside (same answer, same state) beside it.
@@ -386,44 +397,19 @@
 		{#if edit.words}
 			<EditingCard {edit}>Who it is for, symptoms and history are in the full editor.</EditingCard>
 		{:else}
-			<!-- With no trainer link the card holds only the beside-only tools, so it folds away with them. -->
-			<Card class={trainer ? '' : 'pa-beside-only'} title="This guide" pad="md">
-				<!-- Print, share, checklist and edit are in the header tools while folded; the trainer link stays. -->
-				<div class="pa-beside-only">
-					<!-- One button leads: the words for somebody who may change them, "Mark as read" for
-					     everybody else. The rest is one quiet list. -->
-					<div class="pa-acts">
-						{#if data.canEdit}<EditLink {edit} full lead />{/if}
-						{#if data.track && (!data.canEdit || step)}
-							{@render doneHere(!data.canEdit)}
-						{/if}
-					</div>
-					<div class="more">
-						{#if assign}<Button variant="quiet" icon="route" href={assign}>Assign</Button>{/if}
-						<Button variant="quiet" icon="link" onclick={share}>Share</Button>
-						<Button variant="quiet" icon="print" onclick={print}>Print</Button>
-						{#if checklist}
-							<Button variant="quiet" icon="list" href="/my/checklist">My checklist</Button>
-						{/if}
-						{#if searchState.lastQuery}
-							<Button variant="quiet" icon="search" onclick={() => backToSearch()}>
-								Back to search
-							</Button>
-						{/if}
-						{#if !data.canEdit}{@render putRight('Suggest a fix')}{/if}
-					</div>
-				</div>
-				{#if trainer}
-					<div class="pa-acts trainer">
-						<Button variant="secondary" full iconEnd="arrow-right" href={trainer.href}>
-							{trainer.aside}
-						</Button>
-						{#if !route.data.settings.checked[trainer.id]}
-							<span class="chk">{CHECKING_CHIP}</span>
-						{/if}
-					</div>
-				{/if}
-			</Card>
+			{#snippet done()}{@render doneHere(!data.canEdit)}{/snippet}
+			{#snippet fix()}{@render putRight('Suggest a fix', true)}{/snippet}
+			<GuideActs
+				{edit}
+				canEdit={data.canEdit}
+				{assign}
+				{checklist}
+				onshare={share}
+				onprint={print}
+				done={data.track && (!data.canEdit || step) ? done : undefined}
+				fix={data.canEdit ? undefined : fix}
+			/>
+			{#if data.trainer}<TrainerAsideLink id={data.trainer} />{/if}
 			{#if worthContents(headings)}
 				<div class="aside-toc">
 					<Card title="On this page" pad="flush">
@@ -506,71 +492,6 @@
 		background: var(--warnbg);
 		box-shadow: inset 4px 0 0 var(--warn);
 		color: var(--ink);
-	}
-	.chk {
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-	/* The title and the job's drawing beside it, where there is room for both. */
-	.top {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		align-items: center;
-		gap: var(--s-6);
-		min-width: 0;
-	}
-	.top-w {
-		min-width: 0;
-	}
-	.art {
-		display: none;
-	}
-	@container guide (min-width: 36rem) {
-		.top:has(.art) {
-			grid-template-columns: minmax(0, 1fr) auto;
-		}
-		.art {
-			display: block;
-		}
-	}
-	/* Finishing the step it was opened from, under the words on a phone. */
-	.step {
-		padding: var(--s-4);
-		border-radius: var(--r-lg);
-		background: var(--skybg);
-	}
-	/* Everything else you can do with a guide: one quiet list under the button that leads. */
-	.more {
-		display: grid;
-		margin-top: var(--s-3);
-		padding-top: var(--s-2);
-		border-top: 1px solid var(--ln);
-	}
-	.more > :global(*) {
-		justify-content: flex-start;
-		min-height: var(--tap);
-	}
-	.trainer {
-		margin-top: var(--s-3);
-	}
-	.trainer:first-child {
-		margin-top: 0;
-	}
-	h1 {
-		margin: 0;
-		font-weight: var(--w-bold);
-		font-size: var(--t-2xl);
-		line-height: var(--lh-tight);
-		letter-spacing: var(--track-head);
-		color: var(--ink);
-		overflow-wrap: anywhere;
-	}
-	.lede {
-		margin: var(--s-3) 0 0;
-		font-size: var(--t-md);
-		line-height: var(--lh-body);
-		color: var(--ink2);
-		max-width: 62ch;
 	}
 	/* Phones: when it was edited waits at the end of the guide (wiki/GuideFacts). */
 	.edited-end {

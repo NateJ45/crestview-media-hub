@@ -37,7 +37,9 @@ describe('guideStep', () => {
 			.prepare('INSERT INTO people (rota, full, status, sort) VALUES (?, ?, ?, 0)')
 			.run(rota, `${rota} Example`, 'On rota');
 		db.raw
-			.prepare('INSERT INTO training (name, camera, sound, pro, stream, note, sort) VALUES (?, ?, ?, ?, ?, ?, 0)')
+			.prepare(
+				'INSERT INTO training (name, camera, sound, pro, stream, note, sort) VALUES (?, ?, ?, ?, ?, ?, 0)'
+			)
 			.run(`${rota} Example`, '', '', pro, '', '');
 	};
 	beforeEach(() => {

@@ -14,6 +14,7 @@
 		step = null,
 		next = null,
 		lead = true,
+		panel = false,
 		busy = false,
 		onread
 	}: {
@@ -24,6 +25,8 @@
 		next?: { slug: string; title: string } | null;
 		/** The main thing to do here: a solid button. Somebody who may edit has Edit for that. */
 		lead?: boolean;
+		/** On its own pale panel: under the words on a phone. */
+		panel?: boolean;
 		busy?: boolean;
 		onread: () => void;
 	} = $props();
@@ -31,11 +34,28 @@
 	const done = $derived(step ? step.done : read);
 	const path = $derived(step ? `/my/learn/paths?job=${step.job}` : '');
 	const where = $derived(step ? `Step ${step.n} of ${step.total}, ${jobName(step.job)}` : '');
+
+	// The button somebody pressed turns into the next one, so the keyboard stays where it was.
+	let box = $state<HTMLElement>();
+	let pressed = false;
+	function press() {
+		pressed = true;
+		onread();
+	}
+	$effect(() => {
+		if (!done || !pressed) return;
+		pressed = false;
+		const at = document.activeElement;
+		if (at && at !== document.body) return;
+		(box?.querySelector('a') ?? box?.querySelector<HTMLElement>('.ok'))?.focus({
+			preventScroll: true
+		});
+	});
 </script>
 
-<div class="gd">
+<div class="gd" class:panel bind:this={box}>
 	{#if done}
-		<p class="ok" role="status">
+		<p class="ok" role="status" tabindex="-1">
 			<span class="tick" aria-hidden="true"><Icon name="check" size={16} stroke={3} /></span>
 			<span>
 				<strong>You have read this.</strong>
@@ -59,7 +79,7 @@
 			icon="check"
 			variant={lead ? 'primary' : 'secondary'}
 			{busy}
-			onclick={onread}
+			onclick={press}
 		>
 			{step ? 'I have read this' : 'Mark as read'}
 		</Button>
@@ -71,6 +91,11 @@
 		display: grid;
 		gap: var(--s-3);
 		min-width: 0;
+	}
+	.panel {
+		padding: var(--s-4);
+		border-radius: var(--r-lg);
+		background: var(--skybg);
 	}
 	.ok {
 		display: flex;
