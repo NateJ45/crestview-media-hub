@@ -10,5 +10,5 @@
 	export const open = (j: FillJob) => fill?.open(j);
 </script>
 
-<FillPlace bind:this={fill} {stamp} {onfilled} />
+<FillPlace bind:this={fill} {stamp} ahead {onfilled} />
 <ServicePanel over />
