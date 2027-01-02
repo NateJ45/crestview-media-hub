@@ -25,6 +25,9 @@ export const WEIGHTS = {
 	/** Somebody has a problem: help cards jump the queue. */
 	symptomHelp: 60,
 	symptomFix: 35,
+	/** "No sound" said on its own means the room: a card about the stream waits behind the same words
+	 *  for the room, unless the query says the stream or the person is on it next. */
+	streamUnsaid: -25,
 	/** The query names this kind ("lapel mics checklist"): see NAMED_KINDS. */
 	namedKind: 12,
 	/** Matched only through a corrected spelling or another word for it. */
@@ -76,6 +79,8 @@ export interface RankContext {
 	nextJobs: string[];
 	nextRooms: string[];
 	symptom: boolean;
+	/** The query says it is about the stream ("no sound online"). */
+	stream?: boolean;
 	/** Kinds the query names by word, such as "checklist" or "course". */
 	named?: readonly UnitKind[];
 }
@@ -127,6 +132,9 @@ export function score(row: RankRow, s: Signals, c: RankContext): Scored {
 		Math.max(-WEIGHTS.helpfulMax, Math.min(WEIGHTS.helpfulMax, s.helpful * WEIGHTS.helpful))
 	);
 	if (c.symptom && row.kind === 'help') add('something is wrong', WEIGHTS.symptomHelp);
+	if (c.symptom && row.kind === 'help' && row.jobs.includes('stream'))
+		if (!c.stream && !c.nextJobs.includes('stream'))
+			add('about the stream, which was not asked', WEIGHTS.streamUnsaid);
 	if (c.named?.includes(row.kind)) add('the kind you asked for', WEIGHTS.namedKind);
 	if (c.symptom && row.kind === 'fix') add('something is wrong', WEIGHTS.symptomFix);
 	if (s.via === 'typo') add('spelling corrected', WEIGHTS.typo);

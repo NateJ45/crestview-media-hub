@@ -49,7 +49,7 @@
 		{#each coverJobs as j (j.slot)}
 			{@const names = cover[j.slot] ?? []}
 			<fieldset class="pick">
-				<legend>
+				<legend class:visually-hidden={jobs.length === 1}>
 					{#if jobs.length > 1}<Badge tone={j.tone}>{jobName(j.role)}</Badge>{/if}
 					Who could cover {jobName(j.role)}
 				</legend>

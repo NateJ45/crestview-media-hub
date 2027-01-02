@@ -14,9 +14,8 @@
 	import Sheet from '#lib/components/ui/Sheet.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { NETWORK_WORDS } from '#lib/forms/enhance.js';
-	import { coordinatorList, creativeLeads, worshipLeads } from '#lib/content/involved.js';
-
-	import { tryReceipt, type ReceiptRow, type TryJob } from './helpers.js';
+	import { coordinators, creativeLeads, worshipLeads } from '#lib/content/involved.js';
+	import { goneTo, tryReceipt, type ReceiptRow, type TryJob } from './helpers.js';
 	import Receipt from './Receipt.svelte';
 	import { teamOfJob, teamOfPath, type FormTeam } from '#lib/content/teams.js';
 
@@ -26,20 +25,16 @@
 		sunday = null
 	}: { open?: boolean; job?: TryJob; sunday?: string | null } = $props();
 
-	// From the Creative or Worship page (or for one of their jobs) the thanks names that team's
-	// leads (Hub settings); anywhere else, the AV leaders (Setup C10).
 	// The team the dialog opens on: the job's own team, else the page's (teams.ts); home is 'all'.
 	const team = $derived<FormTeam>(teamOfJob(job) ?? teamOfPath(page.url.pathname));
-	const creative = $derived(team === 'creative');
-	const worship = $derived(team === 'worship');
-	const who = $derived(
-		coordinatorList(
-			worship
-				? (page.data.settings?.worshipLeads ?? worshipLeads)
-				: creative
-					? (page.data.settings?.creativeLeads ?? creativeLeads)
-					: page.data.coordinators
-		)
+	/** What was asked for, once sent: the thanks names the leaders of that team. */
+	let sentJob = $state<string | null>(null);
+	const gone = $derived(
+		goneTo(sentJob, {
+			av: page.data.coordinators ?? coordinators,
+			creative: page.data.settings?.creativeLeads ?? creativeLeads,
+			worship: page.data.settings?.worshipLeads ?? worshipLeads
+		})
 	);
 
 	type Answer = {
@@ -83,6 +78,7 @@
 	function onresult(result: ActionResult, asked?: { job: string; sunday: string | null }) {
 		if (result.type === 'success' || result.type === 'redirect') {
 			receipt = tryReceipt(asked?.job, asked?.sunday);
+			sentJob = asked?.job ?? null;
 			sending = false;
 			done = true;
 		} else if (result.type === 'failure') {
@@ -122,8 +118,8 @@
 				<span class="tick" aria-hidden="true"><Icon name="check" size={32} stroke={2.6} /></span>
 				<h3>Thank you, we've got it</h3>
 				<p class="who">
-					{who} will get in touch to find a Sunday that suits you. If Sunday comes first, find one of
-					them after any service and say hello.
+					{gone} You'll hear back within a few days, to find a Sunday that suits you. If Sunday comes
+					first, say hello after any service.
 				</p>
 				{#if receipt}
 					<Receipt rows={receipt} />

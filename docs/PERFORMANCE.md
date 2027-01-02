@@ -1565,19 +1565,21 @@ computers, and Cloudflare's own figures. What had made it slower since the 11 De
 - **One wait, not a chain.** Search asked 17 questions one after another and now 7 (the index check,
   who may see what, the synonyms, the pinned rows and the counts need nothing from each other);
   Chat's own settings start beside the room list. The visibility rules are the same code.
-- **A component kit's index must not tie the kit together.** Every page imports from
+- **An index must not tie everything it names together.** Every page imports from
   `components/ui/index.ts`, so the bundler put every chart, table and board into one 50 KB file that
-  every signed-in page downloaded. `uiKitByPiece` in `vite.config.ts` marks that index as having no
-  effects of its own, so a page takes the pieces it uses. The search window loads just after the page
-  is up (`AppShell.svelte`), not before it.
+  every signed-in page downloaded. `indexByPiece` in `vite.config.ts` marks that index, and since
+  2027-01-02 the block editor's (`lib/editor/index.ts`), as having no effects of its own, so a page
+  takes the pieces it uses. A new index that passes heavy components on goes on the same list. The
+  search window loads just after the page is up (`AppShell.svelte`), not before it.
 - **Getting chat rooms ready is spread out**: still every room (Nathan, 2026-12-05), but one request a
   room instead of three, the first dozen 250 ms apart and the rest 1.2 s apart.
 
 ### Checks that keep it this way
 
 - `npm run ui:weight` (CI, after the build): the script each page sends on a first open, against
-  `scripts/page-weight.json`. `/my/learn/paths` has its own line (347) since 2027-01-01: SvelteKit 3.7
-  and Svelte 5.63 took it from 345 KB to 346.
+  `scripts/page-weight.json`; `-- --list` prints every page. Over the limit, look for what can load
+  late before you think of raising it. Two pages have a line of their own: a service date and a chat
+  room.
 - **Code only some people press for comes late** (2027-01-02): `new Late(() => import(...))`
   (`src/lib/late.svelte.ts`) asks for it with `soon()` once the page is idle and with `now()` when
   something opens; `LatePart` draws it, grey lines first and "Try again" if it does not come. Ask with
@@ -1593,9 +1595,18 @@ computers, and Cloudflare's own figures. What had made it slower since the 11 De
 
 ### What a page sends, and a slow phone
 
-Script a first open sends (compressed), before > after `uiKitByPiece` and the later search window:
-`/my` 344 > 279 KB, a service date 432 > 386, a chat room 486 > 424, the live page 507 > 457 (the
-heaviest). Styles on `/my` 67 > about 45 KB. The public home sends about 5 KB more script than before.
+Script a first open sends (compressed), before > after the UI kit by the piece and the later search
+window: `/my` 344 > 279 KB, a service date 432 > 386, a chat room 486 > 424, the live page 507 > 457.
+Styles on `/my` 67 > about 45 KB. The public home sends about 5 KB more script than before.
+
+Two more, 2027-01-02:
+
+- **The editor stays home.** A page that only reads (a guide's words, a canvas card) took the whole
+  block editor with it through its index: My details 342 > 286 KB, a course in admin 319 > 263, an
+  email in admin 322 > 268, Paths 346 > 310, a news post 310 > 273, First Sunday 317 > 302, a chat room
+  433 > 418.
+- **The live page's crew chat** brings its room in only when there is a crew room to open
+  (`components/live/LiveChat.svelte`): 465 > 337 KB, on the phone somebody holds backstage.
 
 Simulated phone (CPU 4x slower, 1.6 Mbit/s, 150 ms, local build, middle of three), first paint:
 

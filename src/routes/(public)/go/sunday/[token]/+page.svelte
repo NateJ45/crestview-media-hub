@@ -12,29 +12,15 @@
 
 <svelte:head><title>Who's on · Crestview Media &amp; Worship</title></svelte:head>
 
-{#if data.state === 'expired'}
-	<GoPage viewer={data.viewer} prompt={false}>
-		<GoNotice
-			title="This link has run out"
-			body="Email links only work for a few days, and for one thing each. Sign in and it's all there."
-		/>
-	</GoPage>
-{:else if data.state === 'gone'}
-	<GoPage viewer={data.viewer} prompt={false}>
-		<GoNotice
-			title="That Sunday has changed"
-			body="Here is what the rota says now."
-			current={data.words}
-		/>
-	</GoPage>
+{#if data.state !== 'ok'}
+	<GoNotice
+		kind={data.state}
+		current={data.state === 'gone' ? data.words : null}
+		viewer={data.viewer}
+	/>
 {:else}
 	{@const t = data.team}
-	<GoPage viewer={data.viewer}>
-		<header class="head">
-			<h1>Who's on</h1>
-			{#if t.date}<p class="meta"><Badge>{longDate(t.date)}</Badge></p>{/if}
-		</header>
-
+	<GoPage viewer={data.viewer} title="Who's on" lede={t.date ? longDate(t.date) : null}>
 		{#each t.rows as row (row.id)}
 			{#each row.groups as g (g.service)}
 				<Card pad="flush" label="{serviceName(g.title, t.date ?? undefined)} team">
@@ -78,21 +64,7 @@
 {/if}
 
 <style>
-	.head {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-3);
-	}
-	h1 {
-		font-family: var(--sans);
-		font-size: var(--t-2xl);
-		font-weight: var(--w-bold);
-		line-height: var(--lh-head);
-	}
 	.meta {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
 		color: var(--ink2);
 	}
 	.svc-head {

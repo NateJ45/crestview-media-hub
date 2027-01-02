@@ -51,7 +51,7 @@
 	const first = $derived(name.trim().split(/\s+/)[0] || 'them');
 	const rosterHref = $derived(
 		enquiryId
-			? `/my/team/people?team=av&view=roster&from=${encodeURIComponent(enquiryId)}`
+			? `/my/team/people?team=av&from=${encodeURIComponent(enquiryId)}`
 			: '/my/team/people?team=av&view=roster'
 	);
 

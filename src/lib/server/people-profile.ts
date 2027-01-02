@@ -132,7 +132,6 @@ export async function profileData(db: D1Database, name: string, today: string) {
 			title: c.title,
 			...cellFor(cProgress[c.slug])
 		})),
-		trainingName: row?.name ?? null,
 		trainingNote: row?.note ?? '',
 		paths: jobPaths(paths, marks, levels, await passedCourses(db, rota)),
 		upcoming: upcoming.map((u) => ({

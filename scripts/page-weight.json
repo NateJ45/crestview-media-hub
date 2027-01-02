@@ -2,8 +2,6 @@
 	"areas": { "admin": 335, "team": 345, "other": 300 },
 	"pages": {
 		"/(team)/my/schedule/[date]": 395,
-		"/(team)/my/schedule/[date]/live": 465,
-		"/(team)/my/chat/r/[room]": 432,
-		"/(team)/my/learn/paths": 347
+		"/(team)/my/chat/r/[room]": 425
 	}
 }
