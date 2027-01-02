@@ -2232,8 +2232,8 @@ write to those people from where they stand. One part and one list of words, for
 - **A team with no leader to name** says so and names the hub's admin to somebody who leads a team ("Jordan,
   the hub's admin, can too."), and the note goes there, so no line is a dead end.
 - **`about`** is what is on screen in a few words, as a person would say it. The note starts with it.
-- **The note** (`frame/WriteLeads`, one sheet, drawn by the frame over any page or panel) says who can and who
-  will read it before anything is typed. Quick words fill the field and never send. Most people's note goes to
+- **The note** (`frame/WriteLeads`, one sheet, over any page or panel; the first press puts it on the page, so
+  the frame does not carry it) says who can and who will read it before anything is typed. Quick words fill the field and never send. Most people's note goes to
   their own "Ask the leaders" conversation; somebody who leads a team writes to the other leaders directly.
   Where chat is not open to the reader, the line stands without a button.
 - `whoCanWords(team, can, page.data.whoLeads)` is the sentence alone, for a tooltip or a label.

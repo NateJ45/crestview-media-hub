@@ -1,10 +1,10 @@
 <script lang="ts">
-	// The note to whoever can (docs/DESIGN.md "Who can"), opened by `writeToLeads` and drawn once by the
-	// frame. It says who can and who will read it before anything is typed. Most people's goes to their
+	// The note to whoever can (docs/DESIGN.md "Who can"), opened by `writeToLeads`, which puts it on the
+	// page once. It says who can and who will read it before anything is typed. Most people's goes to their
 	// own "Ask the leaders" conversation, which every leader reads together; a leader's goes to the
 	// team's leaders as a direct message. The quick words only fill the field, and nothing is sent until
 	// Send. Where chat is not open to the reader it still says who can, and where to find them.
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Button, Chip, ChipRow, Field, Sheet } from '#lib/components/ui/index.js';
 	import { can } from '#lib/capabilities.js';
@@ -54,6 +54,7 @@
 	}
 
 	const close = () => (writeLeads.note = null);
+	afterNavigate(close);
 	async function send(e: SubmitEvent) {
 		e.preventDefault();
 		if (busy) return;
