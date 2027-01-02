@@ -77,6 +77,7 @@
 	// waiting; otherwise it keeps the plain sentence, so the page never claims more than is true.
 	const ready = (i: number) => told && steps.slice(0, i).every((x) => !!x.mark);
 	const hintFor = (s: Step, i: number) => {
+		if (interactive && s.kind === 'course' && !s.ref) return 'This course is not open yet.';
 		if (!leaders || STEP_INFO[s.kind].who !== 'coordinator') return STEP_INFO[s.kind].hint;
 		return asks && s.id === nextId ? '' : leaderStepHint(leaders, ready(i));
 	};

@@ -208,15 +208,9 @@ export const teamTours: Tour[] = [
 				place: 'bottom'
 			},
 			{
-				target: 'path-track',
-				title: 'The path',
-				body: 'Steps from the first video to running it alone.',
-				place: 'bottom'
-			},
-			{
 				target: 'path-steps',
-				title: 'Tick as you go',
-				body: 'Do a step, then tick it. Some Sunday steps are signed off by a leader.',
+				title: 'The steps',
+				body: 'From the first video to running it alone. Tick one when you have done it. A leader signs off the Sunday ones.',
 				place: 'top'
 			},
 			{

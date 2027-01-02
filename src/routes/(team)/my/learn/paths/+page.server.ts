@@ -54,7 +54,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	// A guest's name is only what an admin typed: never match it to a Roster row.
 	const rota = locals.role === 'guest' ? null : locals.rota;
 	const formsOn = formsInApp(env) && !!rota;
-	const [people, training, paths, marks, pages, deck, coming] = await Promise.all([
+	const [people, training, paths, marks, pages, deck, coming, passed, live] = await Promise.all([
 		listPeople(env.DB),
 		listTraining(env.DB),
 		livePaths(env.DB),
@@ -63,16 +63,21 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		// The cards only (title and job); they open on the one help page.
 		can(locals.roles, 'gear.read') ? loadPanicDeck(env.DB).catch(() => null) : null,
 		// The jobs on their next dates, for the job My jobs opens on and the day a Sunday step names.
-		rota ? aheadJobs(env.DB, rota, todayIso()) : []
+		rota ? aheadJobs(env.DB, rota, todayIso()) : [],
+		passedCourses(env.DB, key),
+		liveCourses(env.DB)
 	]);
 	const me = rota ? people.find((p) => p.rota === rota) : undefined;
 	const row = me ? trainingRow(training, me) : undefined;
 	const levels = Object.fromEntries(TRAINING_JOBS.map((j) => [j, row?.[j] ?? '']));
-	// A guide step nobody has linked yet opens the job's own guide, so no step only names a thing.
-	const list = jobPaths(paths, marks, levels, await passedCourses(env.DB, key)).map((p) => {
-		const ref = p.steps.some((s) => s.kind === 'guide' && !s.ref) ? jobGuide(p.job, pages) : '';
-		if (!ref) return p;
-		return { ...p, steps: p.steps.map((s) => (s.kind === 'guide' && !s.ref ? { ...s, ref } : s)) };
+	// A guide step nobody has linked yet opens the job's own guide, so no step only names a thing. A
+	// course that is not published has no page to open: its step says so instead (PathSteps).
+	const open = new Set(live.map((c) => c.slug));
+	const list = jobPaths(paths, marks, levels, passed).map((p) => {
+		const own = p.steps.some((s) => s.kind === 'guide' && !s.ref) ? jobGuide(p.job, pages) : '';
+		const ref = (s: (typeof p.steps)[number]) =>
+			s.kind === 'guide' ? s.ref || own : s.kind === 'course' && !open.has(s.ref) ? '' : s.ref;
+		return { ...p, steps: p.steps.map((s) => ({ ...s, ref: ref(s) })) };
 	});
 	// Start on the job asked for, else one you are learning, else one you have begun, else your
 	// first job. The workspace's own jobs are looked at first (Photo and Video in Creative).
@@ -134,7 +139,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 						hub: false
 					}
 			: null,
-		courses: (await liveCourses(env.DB)).map((c) => ({ slug: c.slug, title: c.title }))
+		courses: live.map((c) => ({ slug: c.slug, title: c.title }))
 	};
 };
 
