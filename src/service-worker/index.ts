@@ -12,7 +12,7 @@ import {
 	APP_PREFIX,
 	BRAND_FILES,
 	OFFLINE_PAGE,
-	OLD_CACHES,
+	staleStores,
 	type SwDeps
 } from '#lib/sw/cache.js';
 import { noteFrom, safePath, windowsFirst } from '#lib/sw/push.js';
@@ -55,12 +55,8 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
 	event.waitUntil(
 		(async () => {
-			const keys = await caches.keys();
-			await Promise.all(
-				keys
-					.filter((k) => (k.startsWith(APP_PREFIX) && k !== APP) || OLD_CACHES.includes(k))
-					.map((k) => caches.delete(k))
-			);
+			const old = staleStores(await caches.keys(), APP);
+			await Promise.all(old.map((name) => caches.delete(name)));
 			// Navigation preload: a page's request leaves while the worker is still waking up,
 			// and answer() uses it (event.preloadResponse). Where the browser has none, nothing.
 			await self.registration.navigationPreload?.enable().catch(() => {});
