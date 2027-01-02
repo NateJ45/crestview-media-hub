@@ -16,6 +16,7 @@
 		type = 'text',
 		check,
 		clearable = false,
+		maxlength,
 		onsave
 	}: {
 		value: string;
@@ -30,6 +31,7 @@
 		check?: (v: string) => string | null;
 		/** May be saved empty. */
 		clearable?: boolean;
+		maxlength?: number;
 		onsave: (value: string) => Promise<boolean>;
 	} = $props();
 
@@ -87,6 +89,7 @@
 			bind:value={typed}
 			{type}
 			autocomplete="off"
+			{maxlength}
 			aria-label={label}
 			aria-invalid={wrong ? 'true' : undefined}
 			aria-describedby={wrong ? `${id}-w` : undefined}
@@ -109,7 +112,7 @@
 		onclick={start}
 	>
 		<span>{value ? (shown ?? value) : empty}</span>
-		<Icon name="edit" size={16} />
+		<Icon name={value ? 'edit' : 'plus'} size={16} />
 	</button>
 {/if}
 

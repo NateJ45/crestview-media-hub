@@ -1,21 +1,30 @@
 <script lang="ts">
 	// One team on the People page (DESIGN.md "Team directory and profiles"): the same card for AV,
 	// Creative, Worship, Youth and any team added in the hub. Who leads it, its jobs, and for whoever
-	// may change them: "Different people at each service", "Add someone" and the way to its jobs.
+	// may change them: each job opens its own panel (JobPanel), "Add a job" takes a name and opens
+	// the new one, and "Different people at each service", "Add someone" and the way to the rest.
 	// What a person may not do is not drawn, and every press is checked again on the server.
-	import { Button, Switch } from '#lib/components/ui/index.js';
+	import { Button, Chip, ChipRow, QuickEdit, Switch } from '#lib/components/ui/index.js';
 	import { catalog } from '#lib/catalog.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
+	import { quickSave } from '#lib/forms/quick-save.js';
 	import type { DirectoryPerson, PeopleTeam } from '#lib/profiles.js';
 	import { TEAM_LABELS } from '#lib/teams.js';
 
 	let {
 		team,
 		people,
+		marks = false,
+		jobHref,
+		onjob,
 		onadd
 	}: {
 		team: PeopleTeam;
 		people: DirectoryPerson[];
+		/** This viewer may say who can do its jobs (`marksTeams`): each job opens its panel. */
+		marks?: boolean;
+		jobHref: (key: string) => string;
+		onjob: (key: string) => void;
 		/** Opens the page's one "Add someone" sheet (`AddToTeam`) for this team. */
 		onadd: () => void;
 	} = $props();
@@ -25,14 +34,34 @@
 	const leaders = $derived(
 		team.id === 'youth' ? [] : people.filter((p) => p.leads.includes(team.id)).map((p) => p.name)
 	);
-	const jobs = $derived(
-		(team.id === 'worship'
-			? (catalog().bandJobs ?? [])
-			: catalog().jobs.filter((j) => j.team === team.id)
+	const own = $derived(catalog().jobs.filter((j) => j.team === team.id && !j.retired));
+	const words = $derived(
+		(team.id === 'worship' ? (catalog().bandJobs ?? []).filter((j) => !j.retired) : own).map(
+			(j) => j.name
 		)
-			.filter((j) => !j.retired)
-			.map((j) => j.name)
 	);
+	const trained = (key: string) =>
+		people.filter((p) => p.jobs.some((j) => j.job === key && j.level === 'trained')).length;
+	// Only a team with its own job list has `each`, and only for whoever may change it.
+	const mayAdd = $derived(marks && team.each !== null);
+
+	// A new job needs only a name; its panel then opens for who can do it, and the rest.
+	let fresh = $state('');
+	async function addJob(job: string) {
+		const ok = await quickSave({
+			action: '/admin/setup?/job',
+			fields: { team: team.id, op: 'add', name: job },
+			said: `${job} is on the list. Say who can do it.`
+		});
+		if (ok) fresh = job;
+		return ok;
+	}
+	$effect(() => {
+		const made = fresh && own.find((j) => j.name === fresh);
+		if (!made) return;
+		fresh = '';
+		onjob(made.key);
+	});
 
 	let saving = $state(false);
 </script>
@@ -55,12 +84,41 @@
 				<dd>{leaders.join(', ')}</dd>
 			</div>
 		{/if}
-		{#if jobs.length || team.jobsHref}
-			<div>
+		{#if words.length || team.jobsHref}
+			<div class:wide={marks}>
 				<dt>Jobs</dt>
 				<dd>
-					{jobs.join(', ') || 'None yet'}
-					{#if team.jobsHref}<a href={team.jobsHref}>Change jobs</a>{/if}
+					{#if marks}
+						{#if own.length}
+							<ChipRow label="{name} jobs" wrap>
+								{#each own as j (j.key)}
+									<Chip
+										label={j.name}
+										icon={j.icon}
+										tone={j.hue}
+										count={trained(j.key)}
+										href={jobHref(j.key)}
+									/>
+								{/each}
+							</ChipRow>
+							<p class="sub">Press a job to say who can do it. The number is who is trained.</p>
+						{:else}<p>None yet</p>{/if}
+						<div class="more">
+							{#if mayAdd}
+								<QuickEdit
+									value=""
+									empty="Add a job"
+									label="the name of the new {name} job"
+									maxlength={24}
+									onsave={addJob}
+								/>
+							{/if}
+							{#if team.jobsHref}<a href={team.jobsHref}>Order and past jobs</a>{/if}
+						</div>
+					{:else}
+						{words.join(', ') || 'None yet'}
+						{#if team.jobsHref}<a href={team.jobsHref}>Change jobs</a>{/if}
+					{/if}
 				</dd>
 			</div>
 		{/if}
@@ -131,8 +189,24 @@
 	dd {
 		overflow-wrap: anywhere;
 	}
-	dd a {
+	dd > a {
 		margin-inline-start: var(--s-2);
+	}
+	dd .sub {
+		margin-top: var(--s-2);
+	}
+	/* On a phone the jobs take the card's whole width, under their word. */
+	@media (max-width: 479.98px) {
+		.wide {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+	.more {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-4);
+		margin-top: var(--s-2);
 	}
 	/* The switch keeps its full width: only the words wrap. */
 	.each {

@@ -89,6 +89,7 @@ const load = async (who: string) =>
 	(await page.load({ locals: locals(who), url: at, depends: () => {} } as never)) as {
 		people: DirectoryPerson[];
 		teams: Awaited<ReturnType<typeof peopleTeams>>;
+		manages: string[];
 	};
 
 beforeEach(async () => {
@@ -420,15 +421,27 @@ describe('the same people all day', () => {
 });
 
 it('every team has the same card, and a volunteer’s has no controls', async () => {
-	const { people, teams } = await load('admin');
-	const html = (t: (typeof teams)[number]) =>
+	const { people, teams, manages } = await load('admin');
+	const html = (t: (typeof teams)[number], marked: readonly string[] = []) =>
 		render(TeamCard, {
-			props: { team: t, people: people.filter((p) => p.teams.includes(t.id)), onadd: () => {} }
+			props: {
+				team: t,
+				people: people.filter((p) => p.teams.includes(t.id)),
+				marks: marked.includes(t.id),
+				jobHref: (key: string) => `/my/team/people?open=${key}`,
+				onjob: () => {},
+				onadd: () => {}
+			}
 		}).body;
 	for (const t of teams.filter((x) => x.id !== 'youth')) {
-		expect(html(t)).toContain('Different people at each service');
-		expect(html(t)).toContain('Add someone');
-		expect(html(t)).toContain('Change jobs');
+		const card = html(t, manages);
+		expect(card).toContain('Different people at each service');
+		expect(card).toContain('Add someone');
+		// The band's jobs are changed on its own page; every other job opens its own panel here.
+		if (t.id === 'worship') expect(card).toContain('Change jobs');
+		else expect(card).toContain('Add a job');
+		// Welcome and Kitchen have no jobs yet.
+		expect(card.includes('/my/team/people?open=')).toBe(['av', 'creative'].includes(t.id));
 	}
 	const plain = (await load('volunteer')).teams;
 	expect(plain.map((t) => t.id)).toEqual(['av', 'creative', 'worship', 'youth']);
