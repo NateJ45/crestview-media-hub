@@ -97,7 +97,7 @@
 			label="Short emails"
 			tag={SWITCH_WORDS.emails.tag}
 			reach
-			hint="The weekly rota emails in their short form, with one-tap links."
+			hint="The weekly schedule emails in their short form, with one-tap links."
 			consequence={consequenceFor('emails', data.emailsTried)}
 			state={data.emailsTried ? 'Being tried' : 'Off'}
 			stateTone={data.emailsTried ? 'wait' : 'off'}

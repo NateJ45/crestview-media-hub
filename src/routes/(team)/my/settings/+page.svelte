@@ -9,6 +9,7 @@
 	import SingleKeysChoice from '#lib/components/SingleKeysChoice.svelte';
 	import NotificationSettings from '#lib/components/notices/NotificationSettings.svelte';
 	import PhoneCard from '#lib/components/pwa/PhoneCard.svelte';
+	import { nightWords } from '#lib/push-rules.js';
 	import InstallSteps from '#lib/components/pwa/InstallSteps.svelte';
 	import PasskeyRow from '#lib/components/team/PasskeyRow.svelte';
 	import StudioCredit from '#lib/components/StudioCredit.svelte';
@@ -73,14 +74,14 @@
 			id: 'notifications',
 			label: 'Notifications',
 			summary: !data.push.on
-				? 'In the hub'
+				? 'In the bell'
 				: pushCount
 					? `${pushCount === 1 ? '1 device' : `${pushCount} devices`}`
 					: 'Alerts off'
 		},
 		{
 			id: 'phone',
-			label: 'Signing in',
+			label: 'Your devices',
 			summary: data.devices.length > 1 ? `${data.devices.length} devices` : '1 device'
 		},
 		// Off the rota there is a calendar only for a band member (their band seats).
@@ -179,7 +180,23 @@
 			</SettingsGroup>
 		{/if}
 
-		<SettingsGroup id="notifications" title="Notifications">
+		<SettingsGroup
+			id="notifications"
+			title="Notifications"
+			help={!data.canNotices
+				? undefined
+				: data.push.on
+					? 'Bell is the list at the top of the hub. Phone is a buzz on each device with alerts on. Anything that needs your answer always shows in the bell.'
+					: 'These switches choose what the bell at the top of the hub tells you, not your email. Anything that needs your answer always shows.'}
+		>
+			<!-- "Will this wake me?", answered first, whatever is switched on. -->
+			<SettingRow
+				inline
+				label="At night"
+				hint={nightWords({ on: data.push.on, devices: data.pushDevices.length })}
+				state="Quiet"
+				stateTone="on"
+			/>
 			{#if data.canNotices}
 				<NotificationSettings
 					prefs={data.notices}
@@ -211,8 +228,8 @@
 			<PhoneCard push={data.push} devices={data.pushDevices} shared={data.shared} />
 		</SettingsGroup>
 
-		<SettingsGroup id="phone" title="Signing in">
-			<SettingRow label="On your home screen" stack>
+		<SettingsGroup id="phone" title="Your devices">
+			<SettingRow label="Open the hub like an app" stack>
 				<InstallSteps />
 			</SettingRow>
 			<PasskeyRow ids={data.passkeys} shared={data.shared} />
@@ -248,7 +265,7 @@
 				{#if data.links && !data.onRota}
 					<SettingRow
 						label="Your band Sundays in your calendar"
-						hint="Where you play and when. It updates by itself when the band rota changes."
+						hint="Where you play and when. It updates by itself when the band's schedule changes."
 					>
 						<Button size="sm" variant="secondary" icon="link" onclick={copyLink}>Copy link</Button>
 						<Button size="sm" href={data.links.webcal} icon="calendar">Subscribe</Button>
@@ -256,7 +273,7 @@
 				{:else if data.links}
 					<SettingRow
 						label="Your Sundays in your calendar"
-						hint="Your job and when to arrive. It updates by itself when the rota changes."
+						hint="Your job and when to arrive. It updates by itself when the schedule changes."
 					>
 						<Button size="sm" variant="secondary" icon="link" onclick={copyLink}>Copy link</Button>
 						<Button size="sm" href={data.links.webcal} icon="calendar">Subscribe</Button>

@@ -9,7 +9,9 @@ import {
 	churchTime,
 	isQuiet,
 	messageFor,
+	nightWords,
 	pushable,
+	QUIET_WORDS,
 	sampleMessages
 } from './push-rules';
 
@@ -38,6 +40,24 @@ describe('quiet hours, church time (New York)', () => {
 		expect(isQuiet(at('2026-11-29T11:00:00Z'))).toBe(false); // Sun 06:00
 		expect(isQuiet(at('2026-11-29T12:30:00Z'))).toBe(false); // Sun 07:30
 		expect(isQuiet(at('2026-11-30T02:00:00Z'))).toBe(true); // Sun 21:00
+	});
+
+	it('says the same hours it keeps', () => {
+		expect(QUIET_WORDS).toBe('from 9pm to 8am, or until 6am on a Sunday');
+	});
+
+	it('answers "will this wake me?" for where this person stands', () => {
+		const off = nightWords({ on: false, devices: 0 });
+		const nowhere = nightWords({ on: true, devices: 0 });
+		const here = nightWords({ on: true, devices: 2 });
+		expect(off).toContain('no alerts to phones yet');
+		expect(off).toContain('will not wake you');
+		expect(nowhere).toContain('off on your devices');
+		expect(nowhere).toContain('will not wake you');
+		expect(here).toContain(QUIET_WORDS);
+		expect(here).toContain('chat included');
+		// An email keeps no hours, so no answer may promise a silent night.
+		for (const words of [off, nowhere, here]) expect(words).toContain('An email can still come');
 	});
 
 	it('follows summer time', () => {

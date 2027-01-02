@@ -13,9 +13,9 @@ export const EMAIL_SETTINGS = {
 		fallback: 'instant'
 	},
 	rota: {
-		label: 'Rota changes',
+		label: 'Schedule changes',
 		hint: 'When your own job moves, when a day you could not make is covered, and a question when someone who cannot make it suggests you.',
-		stop: 'rota change emails',
+		stop: 'schedule change emails',
 		choices: ['instant', 'weekly', 'off'],
 		fallback: 'instant'
 	},

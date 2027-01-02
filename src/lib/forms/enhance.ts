@@ -14,6 +14,7 @@
 // it cannot reach the hub it is kept on the phone (forms/outbox.ts) and sent when the signal is
 // back, and the change stays on screen with a "Saved on this phone" toast instead of going back.
 // `postAction` runs an action from code, for an Undo in a toast.
+// A save leaves the keyboard where it was (`keep-focus.ts`), never at the top of the page.
 import { deserialize, enhance, type ActionResult, type SubmitFunction } from '$app/forms';
 import { reloadPage } from '#lib/reload.js';
 import {
@@ -25,6 +26,7 @@ import {
 } from '#lib/time-limit.js';
 import { toast } from '#lib/toast.svelte.js';
 import { showFirstProblem } from './first-problem.js';
+import { giveBack, keyboardPlace } from './keep-focus.js';
 import { OWN_BUSY } from './pending.svelte.js';
 import { addParcel, fieldsOf, loadOutbox, saveOutbox } from './outbox.js';
 import { viewerMark } from '#lib/instant.js';
@@ -121,6 +123,7 @@ export function busyEnhance(node: HTMLFormElement, initial: BusyEnhanceOptions =
 		});
 		if (stopped) return;
 		inFlight = true;
+		const place = keyboardPlace(node, input.submitter);
 		opts.busy?.(true);
 		const putBack = opts.optimistic?.(input) ?? undefined;
 		const { action, formData } = input;
@@ -160,9 +163,15 @@ export function busyEnhance(node: HTMLFormElement, initial: BusyEnhanceOptions =
 				const offline = result.type === 'error' && !result.status && !result.location;
 				if (opts.update === false) {
 					if (result.type === 'success') await reloadPage();
-				} else if (!(opts.toast && offline))
+				} else if (!(opts.toast && offline)) {
 					// The answer is in; the page's own reload behind it never holds the button.
-					await reloadPage(() => update({ reset: opts.reset ?? true }));
+					const drawn = update({ reset: opts.reset ?? true });
+					if (!(await reloadPage(() => drawn)))
+						void drawn.then(
+							() => giveBack(place),
+							() => {}
+						);
+				}
 				if (opts.toast) {
 					const t = toastFor(result, opts.success);
 					if (t) toast.show(t);
@@ -172,6 +181,7 @@ export function busyEnhance(node: HTMLFormElement, initial: BusyEnhanceOptions =
 			} finally {
 				inFlight = false;
 				opts.busy?.(false);
+				if (result.type !== 'redirect') void giveBack(place);
 			}
 		};
 	});

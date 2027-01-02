@@ -1,7 +1,14 @@
 // This device, live: the browser's install offer (kept by the small script in app.html),
 // whether the hub was opened from the home screen, and this browser's push subscription.
 // Browser only; every function is safe to call where a feature is missing.
-import { installState, platformOf, pushSupport, type Platform } from './install.js';
+import {
+	installBy,
+	installState,
+	platformOf,
+	pushSupport,
+	type InstallBy,
+	type Platform
+} from './install.js';
 
 interface InstallPromptEvent extends Event {
 	prompt(): Promise<unknown>;
@@ -18,6 +25,8 @@ class Device {
 	/** False until read in the browser, so the server and first paint show nothing device-bound. */
 	ready = $state(false);
 	platform = $state<Platform>('other');
+	/** Whose install words fit this device (install.ts `installBy`). */
+	by = $state<InstallBy>('computer');
 	standalone = $state(false);
 	hasPrompt = $state(false);
 	apis = $state(false);
@@ -34,6 +43,10 @@ class Device {
 			this.permission = 'Notification' in window ? Notification.permission : null;
 		};
 		this.platform = platformOf(navigator.userAgent, navigator.maxTouchPoints);
+		this.by = installBy(
+			navigator.userAgent,
+			window.matchMedia('(hover: none) and (pointer: coarse)').matches
+		);
 		this.apis = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 		read();
 		window.addEventListener('cv-install', read);

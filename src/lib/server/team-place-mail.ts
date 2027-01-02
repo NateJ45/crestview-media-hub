@@ -140,7 +140,7 @@ async function send(
 		kind: o.soon ? 'team-place-soon' : 'team-place',
 		ref: o.ref,
 		person: rota,
-		// The same two choices the person already has for an AV job: "Your Sunday", "Rota changes".
+		// The same two choices the person already has for an AV job: "Your Sunday", "Schedule changes".
 		setting: o.soon ? 'sunday' : 'rota',
 		essential: o.soon,
 		guardian: 'copy',
