@@ -10,7 +10,7 @@
 	// word and only ever opened by the person.
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
-	import { TERMS_PAGE, termAnchor, type GlossaryTerm } from '#lib/glossary.js';
+	import { TERMS_PAGE, termAnchor, type GlossaryTerm } from '#lib/glossary-match.js';
 
 	let { term, text }: { term: GlossaryTerm; text: string } = $props();
 

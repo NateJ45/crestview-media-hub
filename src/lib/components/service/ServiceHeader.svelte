@@ -92,7 +92,12 @@
 							<span class="flip"><Icon name="chevron" size={18} /></span>
 						</a>
 					{:else}
-						<span class="arrow off" aria-disabled="true" aria-label="No earlier service day">
+						<span
+							class="arrow off"
+							role="link"
+							aria-disabled="true"
+							aria-label="No earlier service day"
+						>
 							<span class="flip"><Icon name="chevron" size={18} /></span>
 						</span>
 					{/if}
@@ -106,7 +111,12 @@
 							<Icon name="chevron" size={18} />
 						</a>
 					{:else}
-						<span class="arrow off" aria-disabled="true" aria-label="No later service day">
+						<span
+							class="arrow off"
+							role="link"
+							aria-disabled="true"
+							aria-label="No later service day"
+						>
 							<Icon name="chevron" size={18} />
 						</span>
 					{/if}

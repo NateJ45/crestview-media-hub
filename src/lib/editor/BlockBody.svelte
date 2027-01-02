@@ -13,7 +13,7 @@
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
 	import Term from '#lib/components/ui/Term.svelte';
-	import { termMatcher, type GlossaryTerm } from '#lib/glossary.js';
+	import { termMatcher, type GlossaryTerm } from '#lib/glossary-match.js';
 	import { markLinks, placeMatcher, placesFor, type LinkPiece } from '#lib/hub-places.js';
 	import type { AnyRole } from '#lib/capabilities.js';
 	import { CALLOUT_LABELS, calloutTitle, layoutBlocks } from '#lib/editor/layout.js';
