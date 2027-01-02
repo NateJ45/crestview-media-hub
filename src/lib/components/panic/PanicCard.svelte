@@ -1,7 +1,9 @@
 <script lang="ts">
 	// One "Something's wrong" card, drawn for a dark, noisy booth: the symptom, up to five
 	// big numbered steps to tick off, who to grab, and the safe fallback. Used by PanicCards
-	// and as the live preview in the editor (docs/DESIGN.md "Panic cards").
+	// and as the live preview in the editor (docs/DESIGN.md "Panic cards"). "Who to grab" is the
+	// writer's own words, a role; `who` draws the people that is today under them.
+	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { can, type AnyRole } from '#lib/capabilities.js';
 	import EditThis from '#lib/components/content/EditThis.svelte';
@@ -21,8 +23,11 @@
 		ontry,
 		headingId,
 		level = 2,
-		mapInNewTab = false
+		mapInNewTab = false,
+		who
 	}: {
+		/** Under "Who to grab": the people it is today (WhoToday). */
+		who?: Snippet;
 		/** Open "Show on the map" in a new tab: the live sheet must keep the run on screen. */
 		mapInNewTab?: boolean;
 		card: PanicCardView;
@@ -98,9 +103,10 @@
 	</ol>
 
 	<div class="after">
-		<div class="box grab">
+		<div class="box grab" class:named={!!who}>
 			<Icon name="team" size={26} />
 			<p><strong>Who to grab</strong><TermText pieces={after[0]} /></p>
+			{#if who}<div class="names">{@render who()}</div>{/if}
 		</div>
 		<div class="box fall">
 			<Icon name="alert" size={26} />
@@ -275,7 +281,7 @@
 		font-size: var(--t-md);
 		line-height: var(--lh-body);
 	}
-	.box :global(svg) {
+	.box > :global(svg) {
 		flex: none;
 	}
 	.box p {
@@ -289,7 +295,17 @@
 	.grab {
 		background: var(--accbg);
 	}
-	.grab :global(svg) {
+	.named {
+		flex-wrap: wrap;
+	}
+	.named p {
+		flex: 1;
+	}
+	.names {
+		flex: 1 0 100%;
+		min-width: 0;
+	}
+	.grab > :global(svg) {
 		color: var(--acc);
 	}
 	.fall {

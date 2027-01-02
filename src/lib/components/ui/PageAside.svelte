@@ -13,7 +13,8 @@
 	// too narrow to centre the text and still fit the aside, the text slides left first. "Centre"
 	// means the centre of the window, not of the panel: the panel sits right of the sidebar (and a
 	// guide's tree), so the page measures how far its own centre is from the window's (`--screen-shift`, `src/lib/screen-centre.ts`)
-	// and the left track takes that off. Without script the shift is 0 (centred in the panel).
+	// and the left track takes that off. Until the script has measured, `--screen-early` (app.css) is
+	// the frame's own share of it, so the text does not slide sideways when the page wakes.
 	// The snippet bits that only make sense in one state can use the global classes
 	// `pa-beside-only` and `pa-folded-only`.
 	// docs/DESIGN.md "Page aside".
@@ -117,14 +118,14 @@
 	.doc {
 		--pa-left: clamp(
 			0px,
-			50% - var(--screen-shift, 0px) - var(--pa-measure) / 2 - var(--gutter),
+			50% - var(--screen-shift, var(--screen-early, 0px)) - var(--pa-measure) / 2 - var(--gutter),
 			100% - var(--pa-measure) - var(--aside-w, 20rem) - 2 * var(--gutter)
 		);
 	}
 	.doc.compact {
 		--pa-left: clamp(
 			0px,
-			50% - var(--screen-shift, 0px) - var(--pa-measure) / 2 - var(--gutter),
+			50% - var(--screen-shift, var(--screen-early, 0px)) - var(--pa-measure) / 2 - var(--gutter),
 			100% - var(--pa-measure) - var(--aside-w, 17rem) - 2 * var(--gutter)
 		);
 	}

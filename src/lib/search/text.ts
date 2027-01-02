@@ -85,6 +85,11 @@ export function symptomIn(query: string): string[] | null {
 	return add.length ? [...new Set(add)] : null;
 }
 
+/** Words that say the trouble is with the people watching from home, not in the room. */
+const STREAM_WORDS =
+	/\b(stream\w*|live ?stream\w*|online|at home|watch(ing|ers?)?|viewers?|broadcast\w*|youtube)\b/;
+export const saysStream = (query: string): boolean => STREAM_WORDS.test(fold(query));
+
 export interface SynonymGroup {
 	/** Each entry is one word or phrase. */
 	words: string[];

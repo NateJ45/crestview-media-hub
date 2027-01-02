@@ -3,6 +3,8 @@
 	// chips or tabs under 640px. Wrap a view switch, a second chip row or a Segmented in this
 	// and it sits inline from 640px (`controls` on the left, `extra` in `trail` on the right)
 	// but behind the one "Filter (n)" button and its Sheet below 640px, never beside the tabs.
+	// CSS decides which (`fold`), so nothing jumps while the page wakes up; the script then takes the
+	// hidden row out, so its choices are never on the page twice.
 	// `active` is how many of the folded picks are not the default.
 	import type { Snippet } from 'svelte';
 	import Toolbar from './Toolbar.svelte';
@@ -44,5 +46,6 @@
 	{search}
 	start={phone.narrow ? undefined : controls}
 	trail={phone.narrow ? undefined : extra}
-	end={phone.narrow ? folded : undefined}
+	end={folded}
+	fold
 />
