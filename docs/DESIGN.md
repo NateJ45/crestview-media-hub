@@ -457,7 +457,9 @@ Geist (variable, self-hosted) for everything you read and press on the signed-in
 including page titles in /my, /admin, /wiki (700), with tabular figures and the hub look's
 tighter heading tracking (`--track-head` -0.02em, `--track-tight` -0.035em). Public pages set
 everything in Figtree (headlines 500 to 600, tight tracking); Newsreader is kept only for real
-quotations there (volunteer quotes, the verse). All sizes are rem, so browser font settings
+quotations there (volunteer quotes, the verse). Figtree arrives after the first paint, so
+`Figtree Fallback` in `src/app.css` draws the page in Arial (Liberation Sans on Linux) at Figtree's
+width, one face per weight, and no line wraps again when it lands (2027-01-02). All sizes are rem, so browser font settings
 still scale. The 16px Standard body stays: the hub look changes the face, never the size.
 
 **The type rule (Nathan, 2026-12-03): Geist on every signed-in screen; Newsreader only on public
@@ -5215,10 +5217,24 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 - **A phone has one row over the list** (2026-12-19, `.phone-row` in `ManyWeeks`): the view ("List", "List, past"), the month as an icon (`DateButton short`) and "Add". Editing the rota, past or upcoming, and Suggestions are behind the title's "More" (`PageHeader phoneMenu`). From 640px the header has them all as buttons.
 - **The month is `service/MonthDots`**, one component for the list, the service page's "Change date" and the dates in "Add a service" (`onpick`: days are buttons with `aria-pressed`, several at once). A dot is a service day, with a key under it and "service day" in its name. It is not My Schedule's `MonthCalendar`: that one carries your own answers and days away, and days away are pressed only there.
 - **Groups** fold from their heading (plain count beside it). Each shows eight rows, then "Show all 53"; focus moves to the ninth.
-- **A row** is one link in five columns: date, services and times, "You: Sound", places open, chevron. Under 40rem of its own width it stacks, with the places open at the top right. Regular weight, the date and your jobs semibold, no tint and no coloured count.
+- **A row** is one link in five columns: date, services and times, "You: Sound", places open, chevron. Under 40rem of its own width it stacks, with the places open at the top right. Regular weight, the date and your jobs semibold, no tint and no coloured count. A leader of some of the teams reads their own count first ("1 place open", or "All filled"), then "9 in other teams" in `--ink2` under it (`ownOpenWords`).
+- **Under a leader's row**, for the next eight weeks, is every open job of their own teams, as buttons: "Open places you can press", below.
 - **Add a service** is the one solid button. The panel's sentence says "Every place arrives open. Nobody is asked or told."
 - **Edit the title, Clear this service, Delete this service** (2026-12-19) each open the same panel: which service (only when the date has more than one), what is in it as a short list, one shaded line for how many people will not be told, then the button in `danger` with "Cancel" beside it. No second confirm: the panel is the confirm, and the toast has Undo.
 - **Change this service** is two steps in the panel: the fields, then the dates. The second step's heading takes focus and says how many dates change; its button says "Save 12 dates".
+
+## Open places you can press (2027-01-01)
+
+A leader fills a gap where they read about it, in two presses: the job, then "Put on". References (Mobbin, patterns only): Deputy "Adding a shift" (the empty shift is pressed where it sits and a small form opens beside it), 7shifts "Assigning an existing employee" (open shifts in a row of their own, people picked from one list), Square "Adding shifts" (the same row of open shifts). The local design library has no roster that fills gaps (looked 2027-01-01).
+
+- **Where:** under a date's row in the Services list (`service/OpenJobs`). Many weeks has the same thing in its table ("1 needed"). Everybody else sees the counts and nothing to press.
+- **What is listed** (`gaps`, `src/lib/open-jobs.ts`): one button per job with a place open, for the teams this person leads, eight weeks ahead. A line per service: its name in the date's column ("Contemporary", "All day" for Photo and Video), the jobs beside it; under 40rem the name goes over them. A job with several places says how many ("2 Vocals"). Who said they can't, or who has been asked, comes after it by first name in `--ink2` ("Stream Sam can't", "Sound asked Riley"). An optional place is not listed.
+- **Look:** a plus, amber semi-bold words (`--warn`) and a dashed outline in the same ink, never a fill; `--btn-h-sm`, so 44px by touch. While its people are open the outline is solid on `--warnbg`. A hover colour only where there is a mouse.
+- **Pressing one** opens `servicePanel` at once: the job is the title, "Sun, Jan 3, Contemporary, 1 needed" the line under it, grey lines until the names land (`LeadWait`). Then one list (`PickPeople`): "Free and trained" (the band: "Free, and plays this"; the line "Nobody trained is free." when it would be empty), "Free, still learning", then "Everyone else on the team" with the reason in words. A heading is always true of everybody under it. A person is two lines, the name and then one short line in sentences ("Learning. Last on Dec 24"), so it never wraps beside the two buttons. Up to a dozen people are all there to read; above that the last part folds and a field finds a name.
+- **"Put on" closes the panel as soon as the hub has it.** The job leaves the row and the count goes down at once (`withoutPlaces`); the page's own data follows. The toast says who is on what ("Riley is on Sound, Sun, Jan 3.") with Undo, because no name shows here. Where the new name does show (the service page, Many weeks) the panel waits for it.
+- **Somebody else got there first:** nothing is written, the panel says "Lee is on it now." with a link to that day, and the job leaves the list. The same words when the page was old before the press.
+- **Focus** goes back to the job, or to its row when the job has gone (`data-panel-back` on the row, `servicePanel.settle`), never to the top of the page.
+- **Another page that lists gaps** draws `FillPlace` and calls `open({ date, rowId, keys, job, day, at, id })`; `stamp` is the page's data, `onfilled` takes the job off its list. Never a second list of people, and never a new write.
 
 ## Service page on a phone (2026-12-15)
 

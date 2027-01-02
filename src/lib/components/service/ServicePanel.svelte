@@ -37,14 +37,18 @@
 	});
 
 	let aside = $state<HTMLElement>();
-	let was = false;
+	let was: 'beside' | 'sheet' | '' = '';
 	$effect(() => {
-		const open = panel.open && wide;
+		const now = panel.open ? (wide ? 'beside' : 'sheet') : '';
 		void panel.turn;
-		if (open) tick().then(() => aside?.focus({ preventScroll: true }));
-		// Closed by its own button or Escape: back to the opener, unless another panel took over.
-		else if (was && framePanels.open === null) tick().then(() => panel.giveBack());
-		was = open;
+		if (now === 'beside') tick().then(() => aside?.focus({ preventScroll: true }));
+		// Closed by its own button or Escape: back to the opener, unless another panel took over. The
+		// Sheet gives focus back by itself, except where the save inside it took the opener away.
+		else if (!now && was && framePanels.open === null) {
+			const from = was;
+			tick().then(() => (from === 'beside' ? panel.giveBack() : panel.settle()));
+		}
+		was = now;
 	});
 </script>
 

@@ -106,9 +106,14 @@ export async function leadOn(
 	date: string,
 	today: string
 ): Promise<LeadPart | null> {
-	const leads = leadTeams(viewer.roles as AnyRole[], true).length || seatTeams(viewer.roles).length;
-	if (!leads || viewer.acting || date < today) return null;
-	const rows = await servicesInRange(db, date, date);
+	const teams = leadTeams(viewer.roles as AnyRole[], true);
+	if (!(teams.length || seatTeams(viewer.roles).length) || viewer.acting || date < today)
+		return null;
+	// A band leader's look makes the date's band places, as opening its page does.
+	const [rows] = await Promise.all([
+		servicesInRange(db, date, date),
+		teams.includes('band') ? ensureBandDay(db, date, today, viewer) : null
+	]);
 	return leadPart(db, viewer, { date, today, rows, team: null });
 }
 

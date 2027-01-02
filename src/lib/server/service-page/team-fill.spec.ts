@@ -141,7 +141,7 @@ describe('the team’s leader', () => {
 		expect(got.seats[key]).toMatchObject({ team: 'xyz', own: true, person: '', ask: null });
 		expect(got.seats[key].candidates.map((c) => [c.name, c.why[0]])).toEqual([
 			[sam, 'Trained'],
-			[pat, 'Still learning']
+			[pat, 'Learning']
 		]);
 	});
 
