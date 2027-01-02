@@ -16,8 +16,8 @@
 	}: {
 		team: PageTeam;
 		rows: SuggestRow[];
-		/** The places that went in, for the page's Undo banner. */
-		onput: (done: PutOn[]) => void;
+		/** The places that went in, for the page's Undo banner, and how those people hear of it. */
+		onput: (done: PutOn[], told: string) => void;
 	} = $props();
 
 	let on = $state<Record<string, boolean>>({});
@@ -39,7 +39,10 @@
 		const res = await postLead('suggest', { team, picks: JSON.stringify(picks) });
 		busy = false;
 		if (!res.ok) return void (problem = res.message);
-		onput((res.data.suggested as { done?: PutOn[] } | undefined)?.done ?? []);
+		onput(
+			(res.data.suggested as { done?: PutOn[] } | undefined)?.done ?? [],
+			String(res.data.told ?? '')
+		);
 	}
 </script>
 

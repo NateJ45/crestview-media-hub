@@ -17,6 +17,10 @@ export interface LeadResult {
 	data: Record<string, unknown>;
 }
 
+/** What was done, then whether the people it is about hear of it (the server's sentence, told.ts). */
+export const saidAndTold = (said: string, r: LeadResult): string =>
+	typeof r.data.told === 'string' && r.data.told ? `${said} ${r.data.told}` : said;
+
 export async function postLead(
 	name: string,
 	fields: Record<string, string>,

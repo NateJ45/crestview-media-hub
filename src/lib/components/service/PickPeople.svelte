@@ -27,7 +27,7 @@
 		type LeadSeat,
 		type PutOn
 	} from '#lib/service-lead.js';
-	import { postLead } from './lead-post.js';
+	import { postLead, saidAndTold } from './lead-post.js';
 	import PanelFoot from './PanelFoot.svelte';
 	import { putInSeat } from './seat-write.js';
 
@@ -122,7 +122,7 @@
 		const done = (r.data.suggested as { done?: PutOn[] } | undefined)?.done ?? [];
 		ondone(people.length);
 		toast.show({
-			message: r.message,
+			message: saidAndTold(r.message, r),
 			tone: 'ok',
 			undo: async () => {
 				const u = await postLead('undoSuggest', { team, done: JSON.stringify(done) }, path);
