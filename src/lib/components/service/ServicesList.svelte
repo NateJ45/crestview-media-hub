@@ -206,7 +206,12 @@
 	{/each}
 {/snippet}
 
-<FillPlace bind:this={fill} stamp={data} onfilled={(_, n) => filled(n)} />
+<FillPlace
+	bind:this={fill}
+	stamp={data}
+	ahead={!past && !!Object.keys(data.gaps ?? {}).length}
+	onfilled={(_, n) => filled(n)}
+/>
 <ServiceLayout view="middle" {left} {middle} />
 
 <style>

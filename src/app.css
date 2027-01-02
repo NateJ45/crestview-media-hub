@@ -556,7 +556,11 @@
 	/* Public spacing system (2026-11-30; DESIGN.md "Spacing system and the spacing audit"). One scale,
 	   every public renderer reads it, scripts/ui-space.mjs proves it. Steps come from --s-*. */
 	--pub-gutter: 16px; /* the page's side padding: where every section's text starts (24px from 480, a clamp from 1024) */
-	--pub-max: 1280px; /* widest a section's box gets, gutters included; wider screens centre it */
+	--pub-max: clamp(
+		1280px,
+		84vw,
+		1600px
+	); /* widest a section's box gets, gutters included: 1280 up to a 1523px screen, then it grows with the screen (1600 from 1905) */
 	--pub-section: clamp(
 		5rem,
 		10vw,
@@ -2262,11 +2266,17 @@ a {
 /* A narrow column centred on the window instead of the panel (the final exam; 2026-12-03):
    `use:screenShift={'margins'}` (`src/lib/screen-centre.ts`) puts the panel's distance from the
    window's middle in --screen-shift and the left margin takes it off, never below 0 and never
-   past the right edge. Without script it is the panel's middle, like plain `narrow`. */
+   past the right edge. Until the script has measured, --screen-early stands in for it. */
+@media (min-width: 1024px) {
+	:root {
+		--screen-early: calc((var(--frame-side) - var(--frame-rail)) / 2);
+	}
+}
 .page-col.narrow.screen-centre {
 	margin-left: clamp(
 		/* raw-ok: the 720px reading measure */ 0px,
-		(100% - min(100%, 720px + 2 * var(--gutter))) / 2 - var(--screen-shift, 0px),
+		(100% - min(100%, 720px + 2 * var(--gutter))) / 2 -
+			var(--screen-shift, var(--screen-early, 0px)),
 		100% - min(100%, 720px + 2 * var(--gutter))
 	);
 	margin-right: auto;

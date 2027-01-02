@@ -158,8 +158,11 @@
 	let recent = $state<string[]>([]);
 	// On a phone every kind starts folded (13 manuals alone are 780px); the first opens on wider screens.
 	let phone = $state(false);
+	/** Until the script has looked, CSS draws a phone's open kinds folded, so the list never jumps. */
+	let looked = $state(false);
 	onMount(() => {
-		phone = matchMedia('(max-width: 47.99rem)').matches;
+		phone = matchMedia('(max-width: 719.98px)').matches;
+		looked = true;
 		try {
 			const kept: string[] = JSON.parse(localStorage.getItem('library-recent') ?? '[]');
 			const now = data.q ? [data.q, ...kept.filter((x) => x !== data.q)].slice(0, 5) : kept;
@@ -232,10 +235,11 @@
 	trigger="chip"
 	clearHref={data.q || on ? '/wiki/library' : undefined}
 	lead={width.narrow ? undefined : switchRow}
+	leadFold
 />
 
 {#if shown.length && !searching}
-	<div class="folds" data-tour="library-list">
+	<div class="folds" class:looked data-tour="library-list">
 		{#each grouped as g, i (g.kind)}
 			<details class="fold" open={!phone && (i === 0 || g.entries.length <= OPEN_UNDER)}>
 				<summary>
@@ -363,6 +367,15 @@
 	}
 	.fold[open] > summary::after {
 		transform: rotate(45deg);
+	}
+	@media (max-width: 719.98px) and (scripting: enabled) {
+		.folds:not(.looked) > .fold > :global(:not(summary)) {
+			display: none;
+		}
+		.folds:not(.looked) > .fold[open] > summary::after {
+			transform: rotate(-45deg);
+			transition: none;
+		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.fold > summary::after {

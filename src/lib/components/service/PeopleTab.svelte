@@ -19,6 +19,7 @@
 	} from '#lib/components/ui/index.js';
 	import { contextMenu, type CtxSpec } from '#lib/components/ui/context-menu.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import { Late } from '#lib/late.svelte.js';
 	import { expand } from '#lib/motion.js';
 	import {
 		dayTitle,
@@ -48,10 +49,7 @@
 	import { currentTeamNames, teamNameIn } from '#lib/team-names.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { withReasons } from '#lib/whos-away.js';
-	import AddJob from './AddJob.svelte';
-	import LeadSuggest from './LeadSuggest.svelte';
-	import PersonPanel from './PersonPanel.svelte';
-	import PickPeople from './PickPeople.svelte';
+	import LatePart from './LatePart.svelte';
 	import { postLead } from './lead-post.js';
 	import { servicePanel } from './service-panel.svelte.js';
 
@@ -82,6 +80,8 @@
 	// After a save the old part stays until the new one is in, so the buttons do not blink away.
 	let leadData = $state<LeadPart | null>(null);
 	let leadDate = '';
+	/** A leader's own panels: their code follows the leader part, so nobody else carries it. */
+	const panels = new Late(() => import('./people-panels.js'));
 	$effect(() => {
 		const p = lead;
 		const d = date;
@@ -90,7 +90,9 @@
 		if (d !== leadDate) banner = null;
 		leadDate = d;
 		p?.then((v) => {
-			if (lead === p) leadData = v;
+			if (lead !== p) return;
+			leadData = v;
+			if (v) panels.soon();
 		}).catch(() => {});
 	});
 
@@ -137,6 +139,7 @@
 	let drew = false;
 	const show = (content: Parameters<typeof servicePanel.show>[0]) => {
 		drew = true;
+		panels.now();
 		servicePanel.show(content);
 	};
 	onDestroy(() => drew && servicePanel.close());
@@ -362,31 +365,47 @@
 </script>
 
 {#snippet pickBody()}
-	{#if pickSeats.length}<PickPeople seats={pickSeats} all={leadData?.seats} ondone={done} />{/if}
+	<LatePart late={panels}>
+		{#snippet children(m)}
+			{#if pickSeats.length}
+				<m.PickPeople seats={pickSeats} all={leadData?.seats} ondone={done} />
+			{/if}
+		{/snippet}
+	</LatePart>
 {/snippet}
 {#snippet personBody()}
-	{#if person && personSeat}
-		{@const p = person}
-		<PersonPanel
-			seat={personSeat}
-			name={first(personSeat.saidNo) || p.s.name}
-			mark={p.s.mark}
-			cant={!!personSeat.saidNo}
-			askedAt={cardOf(p.b, p.c)?.nudgedAt}
-			{also}
-			profile={profiles && !personSeat.band && personSeat.person
-				? `/my/team/people?who=${encodeURIComponent(personSeat.person)}`
-				: ''}
-			onchange={() => personSeat && pick(p.b, p.s.job, [personSeat], p.s.name)}
-			ondone={done}
-		/>
-	{/if}
+	<LatePart late={panels}>
+		{#snippet children(m)}
+			{#if person && personSeat}
+				{@const p = person}
+				<m.PersonPanel
+					seat={personSeat}
+					name={first(personSeat.saidNo) || p.s.name}
+					mark={p.s.mark}
+					cant={!!personSeat.saidNo}
+					askedAt={cardOf(p.b, p.c)?.nudgedAt}
+					{also}
+					profile={profiles && !personSeat.band && personSeat.person
+						? `/my/team/people?who=${encodeURIComponent(personSeat.person)}`
+						: ''}
+					onchange={() => personSeat && pick(p.b, p.s.job, [personSeat], p.s.name)}
+					ondone={done}
+				/>
+			{/if}
+		{/snippet}
+	</LatePart>
 {/snippet}
 {#snippet suggestBody()}
-	{#if sug}<LeadSuggest team={sug.team} rows={sugRows} onput={put} />{/if}
+	<LatePart late={panels}>
+		{#snippet children(m)}
+			{#if sug}<m.LeadSuggest team={sug.team} rows={sugRows} onput={put} />{/if}
+		{/snippet}
+	</LatePart>
 {/snippet}
 {#snippet addBody()}
-	<AddJob groups={addGroups} busy={stepping} onadd={add} />
+	<LatePart late={panels}>
+		{#snippet children(m)}<m.AddJob groups={addGroups} busy={stepping} onadd={add} />{/snippet}
+	</LatePart>
 {/snippet}
 {#snippet words(s: PersonSeat)}
 	<span class="who">
