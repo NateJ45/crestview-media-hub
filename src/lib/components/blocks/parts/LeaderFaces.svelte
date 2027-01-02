@@ -70,10 +70,11 @@
 		color: var(--pub-quiet);
 	}
 	/* One even row: each face over its name and role, so three leaders never break two and
-	   one (2026-12-05 polish pass). The row wraps only when a fourth would not fit. */
+	   one (2026-12-05 polish pass). The row wraps only when a fourth would not fit. A column grows
+	   to its role's words when there is room, so "Worship leader" is one line. */
 	ul {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(4.5rem, max-content));
 		gap: var(--pub-grid-gap) var(--s-4);
 		margin: 0;
 		padding: 0;
