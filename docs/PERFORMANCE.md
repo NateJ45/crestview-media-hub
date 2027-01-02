@@ -1578,6 +1578,11 @@ computers, and Cloudflare's own figures. What had made it slower since the 11 De
 - `npm run ui:weight` (CI, after the build): the script each page sends on a first open, against
   `scripts/page-weight.json`. `/my/learn/paths` has its own line (347) since 2027-01-01: SvelteKit 3.7
   and Svelte 5.63 took it from 345 KB to 346.
+- **Code only some people press for comes late** (2027-01-02): `new Late(() => import(...))`
+  (`src/lib/late.svelte.ts`) asks for it with `soon()` once the page is idle and with `now()` when
+  something opens; `LatePart` draws it, grey lines first and "Try again" if it does not come. Ask with
+  `soon()` only where this person can use it: the People section's leader panels follow the leader
+  part, and the pick-a-person list is asked for only where the page shows a place they may fill.
 - **wrangler stays at 4.176.0** (2027-01-01): 4.176.2 and 4.177 send the same files less compressed from
   `wrangler dev`, which the Lighthouse job measures (`/try` 372 KB to 470 KB, score 0.76, floor 0.79).
   The live site is compressed by Cloudflare, not by this.

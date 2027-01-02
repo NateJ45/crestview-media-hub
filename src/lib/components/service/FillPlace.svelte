@@ -21,25 +21,34 @@
 	// Schedule (DESIGN.md "Open places you can press"). `open()` shows the shared side panel at once
 	// with the job and the date, reads who could take it, and draws the one list, `PickPeople`, whose
 	// writes go to that date's page. The page draws `ServicePanel` itself.
-	import { onDestroy, untrack } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
+	import { Late } from '#lib/late.svelte.js';
 	import { DUR } from '#lib/motion.js';
 	import { firstNames, seatsNamed } from '#lib/open-jobs.js';
 	import { reloadPage } from '#lib/reload.js';
 	import { neededWords, servicePath } from '#lib/service-page.js';
+	import LatePart from './LatePart.svelte';
 	import LeadWait from './LeadWait.svelte';
 	import { LeadReader } from './lead-reader.svelte.js';
-	import PickPeople from './PickPeople.svelte';
 	import { servicePanel } from './service-panel.svelte.js';
 
 	let {
 		stamp,
+		ahead = false,
 		onfilled
 	}: {
 		/** Changes whenever the page's data does, so names read before a save are read again. */
 		stamp: unknown;
+		/** The page has a place this person can fill: the list's code comes before they press. */
+		ahead?: boolean;
 		/** `n` of its places have someone now: the page takes them off its list while its data follows. */
 		onfilled?: (job: FillJob, n: number) => void;
 	} = $props();
+
+	const list = new Late(() => import('./PickPeople.svelte'));
+	onMount(() => {
+		if (ahead) list.soon();
+	});
 
 	let job = $state.raw<FillJob | null>(null);
 	const reader = new LeadReader();
@@ -62,6 +71,7 @@
 
 	export function open(j: FillJob) {
 		job = j;
+		list.now();
 		servicePanel.show({
 			title: j.job,
 			subtitle: [j.day, j.at, neededWords(j.keys.length)].filter(Boolean).join(', '),
@@ -96,14 +106,19 @@
 
 {#snippet body()}
 	{#if job && free.length}
-		<PickPeople
-			seats={free}
-			all={reader.part?.seats}
-			path={servicePath(job.date)}
-			on="{job.job}, {job.day}"
-			quick
-			ondone={done}
-		/>
+		{@const j = job}
+		<LatePart late={list}>
+			{#snippet children(m)}
+				<m.default
+					seats={free}
+					all={reader.part?.seats}
+					path={servicePath(j.date)}
+					on="{j.job}, {j.day}"
+					quick
+					ondone={done}
+				/>
+			{/snippet}
+		</LatePart>
 	{:else if job && taken}
 		<p>{taken} {seats.length > 1 ? 'are' : 'is'} on it now.</p>
 		<p><a href={servicePath(job.date)}>Open {job.day}</a></p>
