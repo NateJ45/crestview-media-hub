@@ -1878,6 +1878,13 @@ Reload" still shows meanwhile, for someone who stays on one page. However a relo
 page goes after 2.5 seconds even if the new worker never says it has taken over (`takeOver`,
 2026-12-20: the button used to wait for that answer with no limit and could spin forever). A reload by itself happens at
 most once a minute (a session storage time stamp, nothing about the person).
+
+Two updates can overlap (found 2027-01-02, on a day with many deploys): the app asks a waiting
+worker to take over while the browser is already loading the build after it. The worker that takes
+over throws away the stores of older builds only (`staleStores`). Before, it threw away the newer
+one's too, half filled, and that build then ran with no files and no offline page until the next
+deploy. A built file that is missing from its store is kept as it comes by (`cacheFirst`), so a lost
+store fills again with what the person opens (`cache.spec.ts` "a build's own files").
 A page that is already the new version (a refresh after a deploy, since pages come from the
 network first) asks the waiting worker its build (`version` message) and switches it in
 quietly, with no notice and no reload; the notice is only for a page older than the worker.

@@ -5,6 +5,7 @@ import {
 	answer,
 	builtBy,
 	isSavedPath,
+	staleStores,
 	STALE_META,
 	OFFLINE_PAGE,
 	OWNER_HEADER,
@@ -243,6 +244,43 @@ describe('never across people', () => {
 		}
 		// Reading the session or listing passkeys signs nobody in.
 		expect(answer(deps(), req('/api/auth/get-session', 'cors'))).toEqual({});
+	});
+});
+
+describe("a build's own files", () => {
+	const file = '/_app/immutable/a.js';
+
+	it('when a worker takes over, goes with the older builds and never with a newer one', () => {
+		const names = ['cv-app-100', 'cv-app-200', 'cv-app-300', 'cv-team-pages', PAGES, 'cv-fonts'];
+		expect(staleStores(names, 'cv-app-200')).toEqual(['cv-app-100', 'cv-team-pages']);
+		expect(staleStores(names, 'cv-app-300')).toEqual(['cv-app-100', 'cv-app-200', 'cv-team-pages']);
+		expect(staleStores(['cv-app-abc', 'cv-app-200'], 'cv-app-200')).toEqual(['cv-app-abc']);
+	});
+
+	it('fills again after its store was lost, so what was opened opens with no signal', async () => {
+		await cache.caches.delete('cv-app-1');
+		const first = await visit(file, 'cors');
+		await new Promise((go) => setTimeout(go));
+		online = false;
+		expect(await visit(file, 'cors')).toBe(first);
+	});
+
+	it('opens the page all the same when the disk is full', async () => {
+		const open = cache.caches.open;
+		cache.caches.open = async (name) => ({
+			...(await open(name)),
+			put: async () => {
+				throw new DOMException('full', 'QuotaExceededError');
+			}
+		});
+		expect(await visit(file, 'cors')).toBe(`${file} for Sam`);
+	});
+
+	it('keeps no error in place of a file', async () => {
+		const broken = { ...deps(), fetch: async () => new Response('gone', { status: 404 }) };
+		expect((await answer(broken, req(file, 'cors')).respond)?.status).toBe(404);
+		await new Promise((go) => setTimeout(go));
+		expect(cache.everything()).not.toContain('gone');
 	});
 });
 
