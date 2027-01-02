@@ -2,11 +2,14 @@
 	// Who could take a place, in one list (DESIGN.md "Service page"). With one place (open, or held
 	// and being changed) each person has "Put on" and, where an ask exists, "Ask". With several open
 	// places of the same job each person has a tick, as many ticks as there are places, and one
-	// button puts them all on. People who are free and trained come first; everyone else on the team
-	// is under them with the reason in words (away, busy, said no), still a leader's to choose.
+	// button puts them all on. People who are free and trained come first, then those free and still
+	// learning it, each under its own words; everyone else on the team is under them with the reason
+	// in words (away, busy, said no), still a leader's to choose. A short list shows them all at once;
+	// a long one folds the last part and gets a field to find a name.
 	// Every button posts a write that already exists (`fillNow`, `slot`, `bandSlot`, `ask`,
 	// `withdraw`, `putOn`) with the person the page saw as `expected`, and every change has an Undo
-	// that is the same write back. Used by the service page's panel and Many weeks'.
+	// that is the same write back. Used by the service page's panel, Many weeks', the Services list's
+	// and My Schedule's "Needs you" (`FillPlace`).
 	// A team that keeps the same people all day ("Different people at each service" off) also offers
 	// the same job at the day's other services, ticked to start with, in the one write and one Undo.
 	import Icon from '#lib/components/Icon.svelte';
@@ -19,6 +22,7 @@
 		otherServiceSeats,
 		placeOf,
 		putOnWords,
+		type LeadCandidate,
 		type LeadSeat,
 		type PutOn
 	} from '#lib/service-lead.js';
@@ -29,6 +33,7 @@
 		seats,
 		all = {},
 		path,
+		quick = false,
 		ondone
 	}: {
 		/** One place, or every open place of one job on one service. */
@@ -37,8 +42,10 @@
 		all?: Record<string, LeadSeat>;
 		/** The service page the writes go to, when this is opened from another page (Many weeks). */
 		path?: string;
-		/** A change went in (the panel or sheet closes). */
-		ondone: () => void;
+		/** The page takes a filled job off its own list, so nobody waits here for its new data. */
+		quick?: boolean;
+		/** A change went in (the panel or sheet closes); `filled`: how many of `seats` have someone now. */
+		ondone: (filled?: number) => void;
 	} = $props();
 
 	const uid = $props.id();
@@ -49,9 +56,12 @@
 	const asks = $derived(seats.filter((s) => s.ask));
 	/** A name to find, once the list is too long to scan. */
 	let find = $state('');
+	/** Up to a dozen people are all there to read, with why some are not suggested. */
 	const long = $derived(seat.candidates.length + seat.others.length > 12);
 	const match = (p: { label: string }) =>
 		!find.trim() || p.label.toLowerCase().includes(find.trim().toLowerCase());
+	const ready = $derived(seat.candidates.filter((c) => !c.learning && match(c)));
+	const learning = $derived(seat.candidates.filter((c) => c.learning && match(c)));
 
 	const others = $derived(otherServiceSeats(all, seats));
 	const otherNames = $derived([
@@ -65,6 +75,7 @@
 	let allDay = $state(true);
 	const followed = (people: string[]) => (allDay ? followPicks(others, people) : []);
 
+	const reload = $derived(quick ? ('after' as const) : true);
 	let busy = $state(false);
 	let problem = $state('');
 	let ticked = $state<string[]>([]);
@@ -76,9 +87,9 @@
 		if (person && followed([person]).length) return putOn([person]);
 		busy = true;
 		problem = '';
-		const r = await putInSeat(seat, person, said, path);
+		const r = await putInSeat(seat, person, said, path, reload);
 		busy = false;
-		if (r.ok) ondone();
+		if (r.ok) ondone(person ? 1 : 0);
 		else problem = r.message;
 	}
 
@@ -100,11 +111,11 @@
 		const picks = [...people.map((person, i) => ({ seat: seats[i], person })), ...more].map(
 			({ seat: s, person }) => ({ rowId: s.rowId, slot: s.slot ?? '', band: s.band, person })
 		);
-		const r = await postLead('putOn', { team, picks: JSON.stringify(picks) }, path);
+		const r = await postLead('putOn', { team, picks: JSON.stringify(picks) }, path, reload);
 		busy = false;
 		if (!r.ok) return void (problem = r.message);
 		const done = (r.data.suggested as { done?: PutOn[] } | undefined)?.done ?? [];
-		ondone();
+		ondone(people.length);
 		toast.show({
 			message: r.message,
 			tone: 'ok',
@@ -119,7 +130,7 @@
 		const s = seats.find((x) => !x.ask) ?? seat;
 		busy = true;
 		problem = '';
-		const r = await postLead('ask', { id: s.rowId, slot: s.slot!, person }, path);
+		const r = await postLead('ask', { id: s.rowId, slot: s.slot!, person }, path, reload);
 		busy = false;
 		if (!r.ok) return void (problem = r.message);
 		ondone();
@@ -178,6 +189,17 @@
 	</li>
 {/snippet}
 
+{#snippet group(id: string, words: string, people: LeadCandidate[])}
+	<section>
+		<h3 class="head" id="{uid}-{id}">{words}</h3>
+		<ul class="people" aria-labelledby="{uid}-{id}">
+			{#each people as c (c.name)}
+				{@render row(c, [...c.why, ...c.warnings].join(', '), false)}
+			{/each}
+		</ul>
+	</section>
+{/snippet}
+
 <div class="fill">
 	{#each asks as s (s.key)}
 		<p class="asked">
@@ -198,19 +220,18 @@
 		/>
 	{/if}
 
-	<h3 class="head" id="{uid}-free">{seat.band ? 'Free, and plays this' : 'Free and trained'}</h3>
 	{#if many}
 		<p class="count" aria-live="polite">{ticked.length} of {seats.length} picked</p>
 	{/if}
-	{#if seat.candidates.some(match)}
-		<ul class="people" aria-labelledby="{uid}-free">
-			{#each seat.candidates.filter(match) as c (c.name)}
-				{@render row(c, [...c.why, ...c.warnings].join(', '), false)}
-			{/each}
-		</ul>
-	{:else}
+	{#if ready.length}
+		{@render group('free', seat.band ? 'Free, and plays this' : 'Free and trained', ready)}
+	{/if}
+	{#if learning.length}
+		{@render group('learn', 'Free, still learning it', learning)}
+	{/if}
+	{#if !ready.length && !learning.length}
 		<p class="none">
-			{find.trim() ? 'No one by that name here.' : 'Nobody free is suggested for this place.'}
+			{find.trim() ? 'No one by that name is free.' : 'Nobody trained for this is free that day.'}
 		</p>
 	{/if}
 
@@ -224,7 +245,7 @@
 	{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 
 	{#if seat.others.length}
-		<details class="others" open={!!find.trim() || !seat.candidates.length}>
+		<details class="others" open={!long || !!find.trim() || !seat.candidates.length}>
 			<summary>
 				{seat.own ? 'Also trained' : 'Everyone else on the team'} ({seat.others.length})
 				<span class="chev"><Icon name="chevron" size={16} /></span>
@@ -263,13 +284,13 @@
 		gap: var(--s-3);
 	}
 	.head {
-		margin: 0;
+		margin: 0 0 var(--s-2);
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	.count {
-		margin: calc(var(--s-2) * -1) 0 0;
+		margin: 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}

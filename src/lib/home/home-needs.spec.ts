@@ -30,6 +30,41 @@ describe('homeNeedRows', () => {
 		expect(out.rows.map((r) => r.href)).toEqual(['/admin/creative', '/admin/place/2']);
 	});
 
+	it('settles an open job beside its row, for a leader who may fill it', () => {
+		const gap = { key: 'open', decide: 'gap', gap: '2027-01-03:contSound', date: '2027-01-03' };
+		const open = row(1, gap as Partial<Row>);
+		const mine = homeNeedRows([open], '/admin', () => true).rows[0];
+		expect(mine.fill).toEqual({
+			date: '2027-01-03',
+			rowId: '2027-01-03',
+			slot: 'contSound',
+			job: 'Sound',
+			where: 'Sun, Jan 3, Contemporary'
+		});
+		// Still a link, for a new tab or before the panel's code is here.
+		expect(mine.href).toBe('/admin');
+		expect(homeNeedRows([open], '/admin', () => false).rows[0].fill).toBeUndefined();
+		expect(homeNeedRows([open], '/admin').rows[0].fill).toBeUndefined();
+	});
+
+	it('leaves someone’s offer, a running ask and a row with no place to the queue', () => {
+		const gap = { decide: 'gap', gap: '2027-01-03:contSound', date: '2027-01-03' };
+		for (const over of [
+			{ ...gap, key: 'offers' },
+			{ ...gap, key: 'inturn' },
+			{ ...gap, key: 'cant', gap: undefined, decide: null },
+			{ ...gap, key: 'open', gap: '2027-01-03:notAJob' }
+		])
+			expect(
+				homeNeedRows([row(1, over as Partial<Row>)], '/admin', () => true).rows[0].fill
+			).toBeUndefined();
+	});
+
+	it('opens the Services list for the one row about later Sundays', () => {
+		const later = row(1, { id: 'open:later', key: 'open', href: '/admin#later' });
+		expect(homeNeedRows([later], '/admin').rows[0].href).toBe('/my/schedule');
+	});
+
 	it('is empty, not failed, when nothing waits', () => {
 		expect(homeNeedRows([], '/admin')).toEqual({ rows: [], total: 0 });
 	});

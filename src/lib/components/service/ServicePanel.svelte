@@ -3,6 +3,7 @@
 	// and pushes the page narrower, so the page stays in use beside it; below that it is the shared
 	// Sheet, as tall as it needs to be on a phone. Escape or Close shuts it and focus
 	// goes back to what opened it. One at a time, shared with the frame (`service-panel.svelte.ts`).
+	// `over`: a page with no room beside it (My Schedule) has the Sheet at every width.
 	import { onMount, tick } from 'svelte';
 	import { onNavigate } from '$app/navigation';
 	import { IconButton, Sheet } from '#lib/components/ui/index.js';
@@ -10,10 +11,11 @@
 	import { tourStore } from '#lib/tours/store.svelte.js';
 	import { servicePanel as panel } from './service-panel.svelte.js';
 
+	let { over = false }: { over?: boolean } = $props();
 	let wide = $state(false);
 	onMount(() => {
 		const mq = matchMedia('(min-width: 1280px)');
-		const sync = () => (wide = mq.matches);
+		const sync = () => (wide = mq.matches && !over);
 		sync();
 		mq.addEventListener('change', sync);
 		return () => {
@@ -37,14 +39,18 @@
 	});
 
 	let aside = $state<HTMLElement>();
-	let was = false;
+	let was: 'beside' | 'sheet' | '' = '';
 	$effect(() => {
-		const open = panel.open && wide;
+		const now = panel.open ? (wide ? 'beside' : 'sheet') : '';
 		void panel.turn;
-		if (open) tick().then(() => aside?.focus({ preventScroll: true }));
-		// Closed by its own button or Escape: back to the opener, unless another panel took over.
-		else if (was && framePanels.open === null) tick().then(() => panel.giveBack());
-		was = open;
+		if (now === 'beside') tick().then(() => aside?.focus({ preventScroll: true }));
+		// Closed by its own button or Escape: back to the opener, unless another panel took over. The
+		// Sheet gives focus back by itself, except where the save inside it took the opener away.
+		else if (!now && was && framePanels.open === null) {
+			const from = was;
+			tick().then(() => (from === 'beside' ? panel.giveBack() : panel.settle()));
+		}
+		was = now;
 	});
 </script>
 

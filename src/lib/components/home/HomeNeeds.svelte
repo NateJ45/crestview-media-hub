@@ -1,15 +1,32 @@
 <script lang="ts">
 	// "Needs you" on Home, for leaders (DESIGN.md "Home, the calm page"): the first few things
 	// waiting on them across the teams they lead, each with what it is, one line about it and the
-	// one word it asks for. The full queue, with the decisions and "Remind me later", is `all`
+	// one word it asks for. A row about one open job ("Sound is open on Sun, Jan 3") is settled here:
+	// it opens the people who could take it in the side panel (`HomeFill`, DESIGN.md "Open places you
+	// can press"). Every other decision, and "Remind me later", is on the full queue, `all`
 	// (`/admin`). Streamed (`ui/Streamed`), so Home never waits on it: the heading and "See all" are
 	// there from the first paint, over as many outlined rows as the list had last time.
 	import { Skeleton, Streamed } from '#lib/components/ui/index.js';
-	import { HOME_NEEDS, type HomeNeedsData } from '#lib/home/home-needs.js';
+	import { HOME_NEEDS, type HomeNeedRow, type HomeNeedsData } from '#lib/home/home-needs.js';
+	import { expand } from '#lib/motion.js';
+	import type HomeFill from './HomeFill.svelte';
 	import HomeSection from './HomeSection.svelte';
 
 	let { needs }: { needs: { all: string; rows?: number; list: Promise<HomeNeedsData> } } = $props();
 	const link = $derived({ href: needs.all, label: 'See all' });
+
+	let fill = $state<HomeFill>();
+	/** The row just filled, hidden from the list it was pressed on until the new one lands. */
+	let gone = $state.raw<{ id: string; from: HomeNeedRow[] } | null>(null);
+	const left = (rows: HomeNeedRow[]) => rows.filter((r) => gone?.from !== rows || gone.id !== r.id);
+
+	function press(e: MouseEvent, r: HomeNeedRow) {
+		// A new tab, or a press before the panel's code is here, goes to the page that settles it.
+		if (!r.fill || !fill || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+		e.preventDefault();
+		const { date, rowId, slot, job, where } = r.fill;
+		fill.open({ date, rowId, keys: [slot], job, where, id: r.id });
+	}
 </script>
 
 <div data-tour="home-needs">
@@ -36,13 +53,30 @@
 			</HomeSection>
 		{/snippet}
 		{#snippet children(got)}
-			<HomeSection title="Needs you" count={got.total || undefined} {link}>
-				<div class="card">
-					{#if got.rows.length}
+			{@const rows = left(got.rows)}
+			{@const total = got.total - (got.rows.length - rows.length)}
+			{#if got.rows.some((r) => r.fill)}
+				{#await import('./HomeFill.svelte') then { default: Fill }}
+					<Fill
+						bind:this={fill}
+						stamp={needs}
+						onfilled={(j) => (gone = { id: j.id, from: got.rows })}
+					/>
+				{:catch}
+					<!-- The rows are links: each still opens the queue. -->
+				{/await}
+			{/if}
+			<HomeSection title="Needs you" count={total || undefined} {link}>
+				<div class="card" data-panel-back>
+					{#if rows.length}
 						<ul>
-							{#each got.rows as r (r.id)}
-								<li>
-									<a href={r.href}>
+							{#each rows as r (r.id)}
+								<li transition:expand>
+									<a
+										href={r.href}
+										aria-haspopup={r.fill ? 'dialog' : undefined}
+										onclick={(e) => press(e, r)}
+									>
 										<span class="words">
 											<span class="t">{r.title}</span>
 											{#if r.detail}<span class="d">{r.detail}</span>{/if}
