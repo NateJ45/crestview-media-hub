@@ -1083,7 +1083,7 @@
 		display: flex;
 		gap: var(--s-h);
 		padding: var(--s-h);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow: var(--e-2);
 	}
@@ -1104,7 +1104,7 @@
 		max-width: calc(100% - 11rem);
 		justify-content: flex-end;
 		padding: var(--s-2) var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow: var(--e-2);
 	}
@@ -1117,7 +1117,7 @@
 		overflow: auto;
 		max-height: min(70dvh, 46rem);
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-lg);
 		background: var(--sf2);
 	}
 	/* Empty canvas drags to pan; Space or the middle button does it over a box too. In the editor
@@ -1160,7 +1160,7 @@
 		top: var(--s-3);
 		right: var(--s-5);
 		padding: var(--s-2);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow: var(--e-2);
 	}

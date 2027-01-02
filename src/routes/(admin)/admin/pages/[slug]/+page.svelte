@@ -384,7 +384,7 @@
 		saved: savedLine,
 		onSaveDraft: () => ask('save'),
 		onPublish: () => (dirty ? ask('publish') : publishForm?.requestSubmit()),
-		preview: { onclick: showPreview },
+		preview: { onclick: showPreview, switched: true },
 		publishLabel: dirty ? 'Save and publish' : 'Publish',
 		// Only people who may publish get the split; the rest keep Save only (a dimmed Publish).
 		publishMenu: data.canPublish
