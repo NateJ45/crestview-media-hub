@@ -9,7 +9,7 @@
 	import SettingRow from '../ui/SettingRow.svelte';
 	import ConfirmSheet from '../ui/ConfirmSheet.svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
-	import { type PushMode } from '#lib/push-rules.js';
+	import { QUIET_WORDS, type PushMode } from '#lib/push-rules.js';
 	import { pushConfirm, SWITCH_WORDS } from '#lib/switch-words.js';
 
 	let {
@@ -56,7 +56,7 @@
 <SettingsGroup
 	id="phones"
 	title="Phone notices"
-	help="A buzz on someone's phone for things that need them, like a cover ask. Quiet from 9pm to 8am."
+	help="A buzz on someone's phone for things that need them, like a cover ask. Quiet {QUIET_WORDS}."
 	state={word}
 	tone={word === 'On' ? 'info' : word === 'Not set up' ? 'warn' : 'neutral'}
 >

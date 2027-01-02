@@ -1,7 +1,8 @@
 <script lang="ts">
-	// How to put the hub on this device's home screen: the browser's own dialog behind a button
-	// (Android and desktop Chrome and Edge), drawn steps on an iPhone or iPad (there is no
-	// dialog there), or the browser's menu. Used by Settings, Get set up and the one hint.
+	// How to open the hub like an app on the device in the hand: the browser's own dialog behind a
+	// button (Android and desktop Chrome and Edge), drawn steps on an iPhone or iPad (there is no
+	// dialog there), or that browser's own menu in words. A phone is never told about a computer.
+	// Used by Settings, Get set up and the one hint.
 	import Icon from '../Icon.svelte';
 	import Button from '../ui/Button.svelte';
 	import { device } from '#lib/install.svelte.js';
@@ -25,7 +26,13 @@
 		asking = true;
 		try {
 			if (await device.promptInstall()) {
-				toast.show({ message: 'Added. Open it from your home screen.', tone: 'ok' });
+				toast.show({
+					message:
+						device.by === 'phone'
+							? 'Added. Open it from your home screen.'
+							: 'Installed. Open it like any other app.',
+					tone: 'ok'
+				});
 				oninstalled?.();
 			}
 		} finally {
@@ -49,8 +56,13 @@
 				<span class="ok"><Icon name="check" size={18} stroke={3} /></span> The hub is on this device.
 			</p>
 		{:else if device.install === 'prompt'}
-			<p>Open it like any other app, full screen, straight to your Sundays.</p>
-			<Button icon="smartphone" busy={asking} onclick={install}>Add to home screen</Button>
+			{#if device.by === 'phone'}
+				<p>Open it like any other app, full screen, straight to your Sundays.</p>
+				<Button icon="smartphone" busy={asking} onclick={install}>Add to home screen</Button>
+			{:else}
+				<p>It gets its own window and icon, and opens straight to your Sundays.</p>
+				<Button busy={asking} onclick={install}>Install on this computer</Button>
+			{/if}
 		{:else if device.install === 'ios' && compact}
 			<p class="quiet">
 				Tap Share, then Add to Home Screen.
@@ -75,15 +87,19 @@
 				Notifications on iPhone and iPad work only from the home screen icon (iOS 16.4 or later). No
 				"Add to Home Screen" in the list? Open the hub in Safari.
 			</p>
-		{:else if device.platform === 'android'}
+		{:else if device.by === 'phone'}
 			<p>
 				In the browser's menu, choose <strong>Install app</strong> or
 				<strong>Add to Home screen</strong>.
 			</p>
+		{:else if device.by === 'mac-safari'}
+			<p>
+				In Safari's <strong>File</strong> menu, choose <strong>Add to Dock</strong>.
+			</p>
 		{:else}
 			<p>
-				On a phone, open the hub there. On this computer, look for <strong>Install</strong> in the address
-				bar or the browser's menu, if it has one.
+				Look for <strong>Install</strong> in the address bar or the browser's menu. Not every browser
+				has it. To have the hub on your phone, open it there.
 			</p>
 		{/if}
 	</div>

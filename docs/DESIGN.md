@@ -854,7 +854,8 @@ at the far end search (a field, "Ctrl K") and the person.
 ### Settings grid and sign-in page (2026-11-30)
 
 - **Notification settings** (`NotificationSettings`): one table, a row per kind (Schedule, Requests,
-  Updates, Meetings) and a column per way of being told ("In the hub", "This phone", "Email"), each
+  Updates, Meetings) and a column per way of being told ("Bell", the list at the top of the hub, and
+  "Phone", a buzz on each device with alerts on), each
   cell a switch with a 44px target, a tick in the knob when on, and an `aria-label` naming row and
   column. A kind with nothing to push says "None". What is switched on is unchanged (push and email
   stay off); the "not switched on yet" words appear once, behind a "Why?" summary under the grid. The
@@ -1260,7 +1261,9 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
   and shows a "Ctrl Z" key beside Undo.
 - **Focus stays put.** An action that swaps its own button (I'll be there / Change answer, an
   Undo) moves focus to the replacement after `tick()`, never to the page top. Menus and the palette
-  return focus to what opened them.
+  return focus to what opened them. A form that saves in place keeps the keyboard on what was pressed:
+  `busyEnhance` does it (`#lib/forms/keep-focus.ts`), because SvelteKit moves focus to the top of the
+  page after every save. A finger or a mouse sees no change.
 - **Optimistic, D1 only.** An action that only writes D1 shows its result at once, no spinner:
   `busyEnhance` `optimistic` changes the page and returns the put-back, run with an error toast on
   a refusal (`rollbackWords`). "I'll be there"/"Change answer", "Answered" on `/admin`, checklist
@@ -1593,19 +1596,25 @@ and Square list editors (one open record, Save draft and Publish in one steady b
 references, patterns only, Mobbin: folk and Canva settings rows, SoundCloud's notification grid,
 Expensify's public and private profile split, Base44's "display my email" switch).
 
-- `/my/settings` is `SettingsPage` with five groups: Look, Notifications, Signing in (`#phone`),
+- `/my/settings` is `SettingsPage` with five groups: Look, Notifications, Your devices (`#phone`),
   Calendar, Tips and first steps. No icon tiles and no state chips that repeat a control: the
   section list carries each group's state in words. ONE save model: everything saves on the
   press (the header says so), so the page has no Save button.
 - Notifications is `notices/NotificationSettings` set bare in the group: a row per kind of
-  notice, a column per way of being told that is switched on for the hub ("In the hub", and
-  "This phone" once phone notices are on). A way that is not on draws no column; its stored
+  notice, a column per way of being told that is switched on for the hub ("Bell", and
+  "Phone" once phone notices are on). A way that is not on draws no column; its stored
   wish rides along in a hidden input, so the action still reads every box and nothing chosen
   earlier is lost. Each cell is `Switch box` (the shared switch as a checkbox); a change posts
   the whole grid, and a press made while the last one is saving is sent when it lands, never
   dropped. `pwa/PhoneCard` follows as rows: "Alerts on this device" (state in words, one
   button) and one row per other device with alerts on.
-- Signing in holds the home screen steps, the passkey row (`team/PasskeyRow`: "Not set up" or
+- **Will this wake me?** (2027-01-02) is the first row of Notifications, "At night", with its state
+  ("Quiet") where a switch would be and the answer as its hint: the quiet hours in words, made from
+  the rule itself (`QUIET_WORDS`), or that no alert can come at all, then that an email still can
+  (`nightWords`, `src/lib/push-rules.ts`). Every other place that names the hours uses `QUIET_WORDS`.
+- Your devices holds "Open the hub like an app" (`InstallSteps`: the browser's own button, the drawn
+  iPhone steps, or words for this phone, a Mac's Safari or any other computer; never "home screen" to
+  somebody at a computer), the passkey row (`team/PasskeyRow`: "Not set up" or
   "Set up", one button, Remove behind a `ConfirmSheet`; never on a shared computer), a row per
   signed-in device and "Sign out everywhere else".
 - `Switch` has two forms: the submit button (a setting that saves on the press) and `box` (a

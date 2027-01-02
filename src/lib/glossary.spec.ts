@@ -206,6 +206,7 @@ describe('a page that only reads', () => {
 		'components/ui/Term.svelte',
 		'components/ui/TermText.svelte',
 		'components/academy/GlossaryList.svelte',
+		'components/panic/PanicCard.svelte',
 		'editor/BlockBody.svelte',
 		'hub-places.ts',
 		'glossary-match.ts'

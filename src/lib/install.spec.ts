@@ -2,7 +2,7 @@
 // against the colour tokens.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { installState, platformOf, pushSupport } from './install';
+import { installBy, installState, platformOf, pushSupport } from './install';
 import { BAR } from './look';
 
 const IPHONE =
@@ -10,6 +10,9 @@ const IPHONE =
 const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15';
 const ANDROID =
 	'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36';
+const MAC =
+	'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)';
+const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
 
 describe('install paths', () => {
 	it('knows an iPad that says it is a Mac', () => {
@@ -27,6 +30,18 @@ describe('install paths', () => {
 		expect(s(false, false, 'ios')).toBe('ios');
 		expect(s(false, false, 'android')).toBe('manual');
 		expect(s(false, false, 'other')).toBe('manual');
+	});
+
+	it('uses the words for the device in the hand', () => {
+		expect(installBy(ANDROID)).toBe('phone');
+		// A phone that hides its name is still a phone: only a finger, and nothing to hover with.
+		expect(installBy('Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0', true)).toBe('phone');
+		expect(installBy('Mozilla/5.0 (Android 15; Tablet; rv:140.0) Firefox/140.0')).toBe('phone');
+		expect(installBy(`${MAC} Version/18.0 Safari/605.1.15`)).toBe('mac-safari');
+		expect(installBy(`${MAC} Chrome/140.0.0.0 Safari/537.36`)).toBe('computer');
+		expect(installBy(`${WINDOWS} AppleWebKit/537.36 Chrome/140.0.0.0 Safari/537.36`)).toBe(
+			'computer'
+		);
 	});
 
 	it('only offers notifications where they can work', () => {
