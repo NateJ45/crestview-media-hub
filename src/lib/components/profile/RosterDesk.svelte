@@ -1,92 +1,71 @@
 <script lang="ts">
-	// The AV Roster, the leaders' view of People (/my/team/people, step 11; it was /admin/people): the whole
-	// Roster as one table (it was two pages, People and Roster, until 2026-12-10): who, status, how to
-	// reach them, what they like. Contact details show here only (rota.read). The hub never keeps phone numbers. Coordinators (roster.edit) add
-	// someone and edit status, last Sunday, email, services and the monthly limit in a sheet: a
-	// Save button, never a write on a keystroke; a stale or refused answer shows beside its field.
-	import { enhance } from '$app/forms';
+	// The AV team's "Scheduling" view, for leaders (/my/team/people?team=av&view=roster; it was
+	// /admin/people): everybody on the hub's list in one table, what they can do, which services, how
+	// often at most, and where the email goes. It only shows. A name opens the same panel as the list
+	// beside it (ProfilePanel), where each of these is one press. "Add person" and the join link are
+	// in the page's header. Contact details of everybody are here only (`rota.read`); the hub keeps
+	// no phone numbers.
 	import { goto } from '$app/navigation';
-	import {
-		Button,
-		DataTable,
-		EmptyState,
-		Field,
-		FieldGroup,
-		FieldRow,
-		FilterBar,
-		Hidden,
-		Sheet,
-		StaleNote
-	} from '#lib/components/ui/index.js';
-
+	import { DataTable, EmptyState, FilterBar } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
-	import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
-	import LeftBehind from '#lib/components/admin/LeftBehind.svelte';
-	import { copyJoinLink } from '#lib/components/admin/JoinLink.svelte';
-	import Notice from '#lib/components/content/Notice.svelte';
-	import { plural } from '#lib/format.js';
-	import {
-		CREATIVE_ROTA_YES,
-		ROSTER_STATUSES,
-		emailSlip,
-		servicesInOrder,
-		servicesLabel,
-		type RosterField
-	} from '#lib/roster-edit.js';
+	import { copyText } from '#lib/components/ui/context-menu.svelte.js';
 	import { fmtDay } from '#lib/admin-format.js';
+	import { plural } from '#lib/format.js';
+	import { jobLine } from '#lib/people-list.js';
+	import { servicesLabel } from '#lib/roster-edit.js';
 	import type { RosterDesk } from '#lib/server/roster-route.js';
 
 	let {
-		desk: data,
-		onadd
+		desk,
+		panelHref
 	}: {
 		desk: RosterDesk;
-		/** Opens the page's one "Add someone" sheet (`AddPerson`). */
-		onadd: () => void;
+		/** This page with that person's panel open; left out where there is no panel (the pastor reads). */
+		panelHref?: (rota: string) => string;
 	} = $props();
-	// What the last save said, shown until the next one (set from the form's own answer).
-	let flash = $state('');
 
-	type Person = (typeof data.people)[number];
-	const prefLabels: [keyof Person['prefs'], string][] = [
+	type Person = (typeof desk.people)[number];
+	const onIt = (p: Person) => p.status === 'On rota';
+	const jobsOf = (p: Person) => desk.jobs[p.rota] ?? [];
+	// Their whole name, as the list beside this one has it; the schedule's own name only where it is
+	// not simply their first.
+	const nameOf = (p: Person) => p.full.trim() || p.rota;
+	const other = (p: Person) =>
+		[nameOf(p), nameOf(p).split(/\s+/)[0]].includes(p.rota) ? '' : `${p.rota} on the schedule`;
+
+	// What they like, as the volunteer or an old list said it: a second, quiet line under their jobs.
+	const LIKES: [keyof Person['prefs'], string][] = [
 		['fav', 'Likes'],
 		['never', 'Never'],
 		['notRunning', 'Not running'],
-		['with', 'Pair with'],
+		['with', 'With'],
 		['notWith', 'Not with']
 	];
+	const likes = (p: Person) =>
+		LIKES.flatMap(([k, word]) => (p.prefs[k] ? [`${word} ${p.prefs[k]}`] : [])).join(' · ');
 
 	let show = $state('all');
 	let q = $state('');
-	let jobFilter = $state('');
-	const jobOptions = TRAINING_JOBS.map((j) => ({ value: j, label: TRAINING_INFO[j].job }));
-	// How far along each job someone is, from the training list (Trained or Learning).
-	const levels = $derived(new Map(data.training.map((t) => [t.rota, t.jobs])));
-	const jobLevel = (p: Person, job: string) => {
-		const l = levels.get(p.rota)?.find((j) => j.job === job)?.level;
-		return l === 'Trained' ? 'trained' : l === 'Training' ? 'learning' : 'none';
+	let job = $state('');
+	// The jobs somebody here has, in the order of the job list.
+	const jobOptions = $derived(
+		desk.jobList.filter((j) => desk.people.some((p) => jobsOf(p).some((h) => h.job === j.value)))
+	);
+	const showWords: Record<string, string> = {
+		on: 'On the schedule',
+		off: 'Not on the schedule'
 	};
-	const jobsLine = (p: Person) => {
-		const trained = TRAINING_JOBS.filter((j) => jobLevel(p, j) === 'trained').length;
-		const learning = TRAINING_JOBS.filter((j) => jobLevel(p, j) === 'learning').length;
-		return trained + learning === 0
-			? 'Not trained on a job yet'
-			: [trained && `Trained on ${trained}`, learning && `learning ${learning}`]
-					.filter(Boolean)
-					.join(', ');
-	};
-	const showWords: Record<string, string> = { on: 'On rota', off: 'Not on rota' };
 	// What is in force, as removable chips under the toolbar (with Clear and the result count).
 	const applied = $derived([
 		...(show !== 'all'
 			? [{ key: 'show', label: showWords[show] ?? show, onremove: () => (show = 'all') }]
 			: []),
-		...(jobFilter
+		...(job
 			? [
 					{
 						key: 'job',
-						label: `${TRAINING_INFO[jobFilter as (typeof TRAINING_JOBS)[number]].job}, trained or learning`,
-						onremove: () => (jobFilter = '')
+						label: jobOptions.find((o) => o.value === job)?.label ?? job,
+						onremove: () => (job = '')
 					}
 				]
 			: []),
@@ -94,499 +73,169 @@
 	]);
 	const clearAll = () => {
 		show = 'all';
-		jobFilter = '';
+		job = '';
 		q = '';
 	};
-	const onRota = $derived(data.people.filter((p) => p.status === 'On rota'));
 	const list = $derived(
-		data.people.filter((p) => {
-			if (show === 'on' && p.status !== 'On rota') return false;
-			if (show === 'off' && p.status === 'On rota') return false;
-			if (jobFilter && jobLevel(p, jobFilter) === 'none') return false;
-			const needle = q.trim().toLowerCase();
-			return !needle || `${p.rota} ${p.full}`.toLowerCase().includes(needle);
-		})
+		desk.people
+			.filter((p) => {
+				if (show !== 'all' && onIt(p) !== (show === 'on')) return false;
+				if (job && !jobsOf(p).some((h) => h.job === job)) return false;
+				const needle = q.trim().toLowerCase();
+				return !needle || `${p.rota} ${p.full}`.toLowerCase().includes(needle);
+			})
+			.sort((a, b) => nameOf(a).localeCompare(nameOf(b)))
 	);
-	const notes = (p: Person) =>
-		prefLabels.filter(([k]) => p.prefs[k]).map(([k, label]) => `${label}: ${p.prefs[k]}`);
+	const onCount = $derived(desk.people.filter(onIt).length);
 
-	// A phone row: the person (name and full name), their status chip, then one quiet line of
-	// how to reach them, services and how often; preferences only when there are some.
-	const columns = $derived<Column<Person>[]>([
+	const profileHref = (p: Person) => `/admin/people/${encodeURIComponent(p.rota)}`;
+	// Every item is on the row or in the panel it opens.
+	const rowMenu = (p: Person) => [
+		p.email
+			? [
+					{ label: 'Email', icon: 'mail' as const, href: `mailto:${p.email}` },
+					{
+						label: 'Copy email address',
+						onselect: () => copyText(p.email, 'Email address copied.')
+					}
+				]
+			: [],
+		[{ label: 'Full profile', icon: 'user' as const, href: profileHref(p) }]
+	];
+
+	// A phone row is the person and their jobs; the rest is one press away, in the panel.
+	const off = () => true;
+	const columns: Column<Person>[] = [
 		{
 			key: 'rota',
-			label: 'Person',
+			label: 'Name',
 			type: 'person',
+			value: nameOf,
+			face: (p) => p.rota,
 			sub: (p) =>
-				[p.full, p.status !== 'On rota' ? p.status : '', p.until ? `until ${fmtDay(p.until)}` : '']
+				[
+					onIt(p) ? other(p) : 'Not on the schedule',
+					onIt(p) && p.until && `Last Sunday ${fmtDay(p.until)}`
+				]
 					.filter(Boolean)
 					.join(' · '),
 			role: 'primary',
-			minWidth: '11rem'
+			minWidth: '12rem'
 		},
-		// The phone row keeps the way to reach them; the address is in the table and on the
-		// person's page (global .phone-hide).
-		{
-			key: 'best',
-			label: 'Email',
-			type: 'custom',
-			role: 'secondary',
-			phoneHide: (p) => !p.email,
-			minWidth: '14rem'
-		},
-		{
-			key: 'reach',
-			label: 'Prefers',
-			type: 'text',
-			value: (p) => (p.best ? p.best.toLowerCase() : ''),
-			role: 'meta',
-			phoneHide: () => true,
-			minWidth: '9rem'
-		},
+		{ key: 'jobs', label: 'Jobs', type: 'custom', role: 'secondary', minWidth: '15rem' },
 		{
 			key: 'services',
 			label: 'Services',
 			type: 'text',
-			value: (p) => p.services,
+			value: (p) => (p.services ? servicesLabel(p.services) : ''),
 			role: 'meta',
-			phoneHide: () => true,
-			minWidth: '15rem'
+			phoneHide: off,
+			minWidth: '9rem'
 		},
 		{
 			key: 'max',
 			label: 'Most a month',
-			type: 'number',
-			value: (p) => p.maxPerMonth,
+			type: 'text',
+			value: (p) => (p.maxPerMonth ? String(p.maxPerMonth) : 'No limit'),
 			role: 'meta',
-			phoneHide: () => true,
-			minWidth: '9rem'
+			phoneHide: off,
+			minWidth: '8rem'
 		},
 		{
-			key: 'jobs',
-			label: 'Jobs',
+			key: 'email',
+			label: 'Email',
 			type: 'custom',
-			role: 'secondary',
-			phoneHide: () => true,
-			minWidth: '12rem'
-		},
-		{
-			key: 'prefs',
-			label: 'Preferences',
-			type: 'custom',
-			role: 'detail',
-			phoneHide: () => true,
-			minWidth: '9rem'
-		},
-		...(data.canEdit ? [{ key: 'act', label: 'Actions', type: 'actions' } as Column<Person>] : [])
-	]);
-
-	// ----- Edit one person -----
-	const serviceOptions = $derived([
-		...servicesInOrder(data.choices.services).map((v) => ({ value: v, label: servicesLabel(v) }))
-	]);
-	const maxOptions = $derived([
-		{ value: '', label: 'No limit' },
-		...data.choices.maxPerMonth.map((v) => ({ value: v, label: v }))
-	]);
-	const statusOptions = ROSTER_STATUSES.map((v) => ({ value: v, label: v }));
-	// Roster D: blank means never answered, and the Wednesday email then goes to anyone on a rota.
-	const getsOptions = [
-		{ value: '', label: 'While on a rota' },
-		{ value: 'Yes', label: 'Yes' },
-		{ value: 'No', label: 'No' }
+			role: 'meta',
+			phoneHide: off,
+			minWidth: '13rem'
+		}
 	];
-	const creativeOptions = [
-		{ value: '', label: 'No' },
-		{ value: CREATIVE_ROTA_YES, label: 'Yes' }
-	];
-
-	let editing = $state(false);
-	let busy = $state(false);
-	let who = $state('');
-	let vals = $state<Record<RosterField, string>>({
-		status: '',
-		until: '',
-		email: '',
-		services: '',
-		maxPerMonth: '',
-		getsRota: '',
-		creativeRota: ''
-	});
-	// What the Sheet held when the sheet opened: sent back as `expected` so a change made
-	// meanwhile is refused, never overwritten.
-	let was = $state<Record<RosterField, string>>({
-		status: '',
-		until: '',
-		email: '',
-		services: '',
-		maxPerMonth: '',
-		getsRota: '',
-		creativeRota: ''
-	});
-	let problem = $state<{ field?: string; message: string } | null>(null);
-	// A field someone else changed in the Sheet while this form was open: what it holds now.
-	let theirs = $state<{ field: RosterField; value: string } | null>(null);
-	let whoFull = $state('');
-	const FIELD_WORDS: Record<RosterField, string> = {
-		status: 'Status',
-		until: 'Last Sunday',
-		email: 'Email',
-		services: 'Services',
-		maxPerMonth: 'Most a month',
-		getsRota: 'Rota email',
-		creativeRota: 'Photo and Video'
-	};
-	const changed = $derived(
-		(Object.keys(vals) as RosterField[]).filter((k) => vals[k] !== was[k] || theirs?.field === k)
-	);
-	// Checked as the person leaves the field, so a slip shows before Save, not after.
-	let emailTouched = $state(false);
-	const theirWords = (f: RosterField, v: string) =>
-		!v
-			? 'blank'
-			: f === 'services'
-				? servicesLabel(v)
-				: f === 'until'
-					? fmtDay(v)
-					: f === 'creativeRota'
-						? 'Yes'
-						: f === 'getsRota'
-							? (getsOptions.find((o) => o.value === v)?.label ?? v)
-							: v;
-
-	// Jobs they still hold that this save would leave without them (leaving.ts): all of them when
-	// set Not on rota, those after a new last Sunday.
-	let openThem = $state(true);
-	const jobsAhead = (name: string) => data.future[name.trim().toLowerCase()] ?? [];
-	const leftBehind = $derived.by(() => {
-		if (vals.status === 'Not on rota' && was.status !== 'Not on rota') return jobsAhead(who);
-		if (vals.until && vals.until !== was.until)
-			return jobsAhead(who).filter((j) => j.date > vals.until);
-		return [];
-	});
-	const toOpen = $derived(leftBehind.filter((j) => j.mine));
-
-	function openEdit(p: Person) {
-		openThem = true;
-		who = p.rota;
-		whoFull = p.full ?? '';
-		theirs = null;
-		emailTouched = false;
-		vals = {
-			status: p.status ?? '',
-			until: p.until ?? '',
-			email: p.email ?? '',
-			services: p.services ?? '',
-			maxPerMonth: String(p.maxPerMonth ?? ''),
-			getsRota: p.getsRota === undefined ? '' : p.getsRota ? 'Yes' : 'No',
-			creativeRota: p.creativeRota ? CREATIVE_ROTA_YES : ''
-		};
-		was = { ...vals };
-		problem = null;
-		editing = true;
-	}
-	const err = (f: RosterField) =>
-		problem?.field === f && theirs?.field !== f
-			? problem.message
-			: f === 'email' && emailTouched
-				? emailSlip(vals.email)
-				: null;
 </script>
 
-<!-- One solid button; the join link sits beside it, quiet. -->
-<div class="bar">
-	<span class="count">{plural(data.people.length, 'person', 'people')}</span>
-	<div class="acts">
-		<Button type="button" variant="quiet" icon="link" onclick={copyJoinLink}>Copy join link</Button>
-		{#if data.canEdit}
-			<Button type="button" icon="plus" onclick={onadd}>Add someone</Button>
-		{/if}
-	</div>
-</div>
-
-{#if flash}
-	<Notice>{flash} The page catches up in a few seconds.</Notice>
-{/if}
-
-{#if data.people.length === 0}
-	<EmptyState title="The Roster tab is empty in the rota copy" icon="team">
-		People added to the Roster tab show up here a few seconds later.
-	</EmptyState>
+{#if desk.people.length === 0}
+	<EmptyState title="Nobody is on the list yet" icon="team">Add the first person above.</EmptyState>
 {:else}
-	<DataTable
-		{columns}
-		rows={list}
-		rowKey={(p) => p.rota}
-		href={(p) => `/admin/people/${encodeURIComponent(p.rota)}`}
-		caption="Everyone on the Roster"
-		rowmenu={(p) => [[{ label: 'Edit', icon: 'edit', onselect: () => openEdit(p) }]]}
-	>
-		{#snippet toolbar()}
-			<FilterBar
-				tour="list-tools"
-				label="Find people"
-				searchLabel="Find a name"
-				placeholder="Find a name"
-				bind:q
-				filters={[
-					{
-						key: 'show',
-						label: 'Show',
-						any: `Everyone (${data.people.length})`,
-						value: show === 'all' ? '' : show,
-						onpick: (v) =>
-							v === 'under18'
-								? goto('/admin/people/safeguarding?view=under-18')
-								: (show = v || 'all'),
-						options: [
-							{ value: 'on', label: 'On rota', count: onRota.length },
-							{ value: 'off', label: 'Not on rota', count: data.people.length - onRota.length },
-							...(data.under18 !== null
-								? [{ value: 'under18', label: 'Under 18s', count: data.under18 }]
-								: [])
-						]
-					},
-					{
-						key: 'job',
-						label: 'Trained or learning on',
-						any: 'Every job',
-						value: jobFilter,
-						onpick: (v) => (jobFilter = v),
-						options: jobOptions
-					}
-				]}
-				{applied}
-				onclear={clearAll}
-				count={applied.length
-					? `${list.length} of ${plural(data.people.length, 'person', 'people')}`
-					: undefined}
-			></FilterBar>
-		{/snippet}
-		{#snippet cell(p, col)}
-			{#if col.key === 'jobs'}
-				<span class="line">{jobsLine(p)}</span>
-			{:else if col.key === 'best'}
-				{p.email ?? ''}
-			{:else}
-				{#each notes(p) as n (n)}<span class="line">{n}</span>{/each}
-			{/if}
-		{/snippet}
-		{#snippet actions(p)}
-			<Button
-				type="button"
-				variant="secondary"
-				size="sm"
-				aria-label="Edit {p.rota}"
-				onclick={() => openEdit(p)}
-			>
-				Edit
-			</Button>
-		{/snippet}
-		{#snippet empty()}
-			<EmptyState title="Nobody matches that" icon="user">
-				Try part of a first name, or show everyone.
-			</EmptyState>
-		{/snippet}
-	</DataTable>
-{/if}
-
-{#if data.canEdit}
-	<Sheet
-		bind:open={editing}
-		side="right"
-		size="tall"
-		title="Edit {who}"
-		subtitle={whoFull && whoFull !== who ? whoFull : undefined}
-		dirty={changed.length > 0}
-		note={busy
-			? 'Saving. This can take a few seconds.'
-			: changed.length
-				? `Changed: ${changed.map((k) => FIELD_WORDS[k]).join(', ')}.`
-				: 'Change something first.'}
-	>
-		<form
-			id="roster-person"
-			method="POST"
-			action="?/rosterPerson"
-			use:enhance={() => {
-				busy = true;
-				problem = null;
-				theirs = null;
-				return async ({ update, result }) => {
-					await update({ reset: false, invalidateAll: result.type === 'success' });
-					if (result.type === 'success') {
-						flash = (result.data as { message?: string } | undefined)?.message ?? '';
-						// Nothing left to lose, so the drawer closes without asking.
-						was = { ...vals };
-						editing = false;
-					}
-					if (result.type === 'failure') {
-						const d = result.data as { field?: string; message?: string; current?: string };
-						problem = { field: d.field, message: d.message ?? 'Could not save.' };
-						// "Save again to replace theirs": the next save expects what the Sheet holds now.
-						if (d.field && d.current !== undefined) {
-							was[d.field as RosterField] = d.current;
-							theirs = { field: d.field as RosterField, value: d.current };
-						}
-					}
-					busy = false;
-				};
-			}}
+	<!-- A name opens the panel over this table, so the page stays where it is. -->
+	<div data-sveltekit-reset="false">
+		<DataTable
+			{columns}
+			rows={list}
+			rowKey={(p) => p.rota}
+			href={(p) => panelHref?.(p.rota) ?? profileHref(p)}
+			rowmenu={rowMenu}
+			caption="Everybody on the list: jobs, services, how often and email"
 		>
-			{#snippet stale(f: RosterField)}
-				{#if theirs?.field === f}
-					<StaleNote
-						title="Someone changed this while you were editing."
-						onuse={() => {
-							vals[f] = theirs?.value ?? '';
-							theirs = null;
-							problem = null;
-						}}
-					>
-						It now says {theirWords(f, theirs.value)}. Save again to keep yours.
-					</StaleNote>
+			{#snippet toolbar()}
+				<FilterBar
+					tour="list-tools"
+					label="Find people"
+					searchLabel="Find a name"
+					placeholder="Find a name"
+					bind:q
+					filters={[
+						{
+							key: 'show',
+							label: 'Show',
+							any: `Everyone (${desk.people.length})`,
+							value: show === 'all' ? '' : show,
+							onpick: (v) =>
+								v === 'under18'
+									? goto('/admin/people/safeguarding?view=under-18')
+									: (show = v || 'all'),
+							options: [
+								{ value: 'on', label: showWords.on, count: onCount },
+								{ value: 'off', label: showWords.off, count: desk.people.length - onCount },
+								...(desk.under18 !== null
+									? [{ value: 'under18', label: 'Under 18s', count: desk.under18 }]
+									: [])
+							]
+						},
+						...(jobOptions.length
+							? [
+									{
+										key: 'job',
+										label: 'Job',
+										any: 'Any job',
+										value: job,
+										onpick: (v: string) => (job = v),
+										options: jobOptions
+									}
+								]
+							: [])
+					]}
+					{applied}
+					onclear={clearAll}
+					count={applied.length
+						? `${list.length} of ${plural(desk.people.length, 'person', 'people')}`
+						: undefined}
+				></FilterBar>
+			{/snippet}
+			{#snippet cell(p, col)}
+				{#if col.key === 'jobs'}
+					<span class="line">{jobLine(jobsOf(p)) || 'No jobs yet'}</span>
+					{#if likes(p)}<span class="line quiet">{likes(p)}</span>{/if}
+				{:else if p.email}
+					<span class="line">{p.email}</span>
+				{:else}
+					<span class="line quiet">No email{onIt(p) ? ', so they cannot sign in' : ''}</span>
 				{/if}
 			{/snippet}
-			<Hidden
-				fields={{
-					name: who,
-					...Object.fromEntries(Object.entries(was).map(([k, v]) => ['expected_' + k, v]))
-				}}
-			/>
-			{#if problem && !problem.field}<Notice bad>{problem.message}</Notice>{/if}
-			<FieldGroup label="On the rota">
-				<Field
-					label="Status"
-					id="rp-status"
-					name="status"
-					type="select"
-					options={statusOptions}
-					bind:value={vals.status}
-					error={err('status')}
-					hint="Not on rota keeps them on the Roster, but off the schedule and the emails."
-				/>
-				{@render stale('status')}
-				<Field
-					label="Last Sunday on the rota"
-					id="rp-until"
-					name="until"
-					type="date"
-					optional
-					bind:value={vals.until}
-					error={err('until')}
-					hint="Leave blank to keep them on. After this day they move to Not on rota by themselves."
-				/>
-				{@render stale('until')}
-			</FieldGroup>
-			{#if leftBehind.length}
-				<LeftBehind
-					{who}
-					jobs={leftBehind}
-					off={vals.status === 'Not on rota'}
-					bind:open={openThem}
-				/>
-			{/if}
-			<FieldGroup label="How to reach them">
-				<Field
-					label="Email"
-					id="rp-email"
-					name="email"
-					type="email"
-					autocomplete="off"
-					bind:value={vals.email}
-					error={err('email')}
-					onblur={() => (emailTouched = true)}
-					hint="The weekly email goes here, and it is how they sign in to the hub. The hub never keeps phone numbers."
-				/>
-				{@render stale('email')}
-			</FieldGroup>
-			<FieldGroup label="What they serve on">
-				<FieldRow>
-					<Field
-						label="Services"
-						id="rp-services"
-						name="services"
-						type="select"
-						options={serviceOptions}
-						bind:value={vals.services}
-						error={err('services')}
-					/>
-					<Field
-						label="Most Sundays a month"
-						id="rp-max"
-						name="maxPerMonth"
-						type="select"
-						options={maxOptions}
-						bind:value={vals.maxPerMonth}
-						error={err('maxPerMonth')}
-					/>
-				</FieldRow>
-				{@render stale('services')}
-				{@render stale('maxPerMonth')}
-				<Field
-					label="Gets the rota email"
-					id="rp-gets"
-					name="getsRota"
-					type="select"
-					options={getsOptions}
-					bind:value={vals.getsRota}
-					error={err('getsRota')}
-					hint="The Wednesday email with who is on. Yes also works for someone not on the rota, like church staff."
-				/>
-				{@render stale('getsRota')}
-				<Field
-					label="Photo and Video"
-					id="rp-creative"
-					name="creativeRota"
-					type="select"
-					options={creativeOptions}
-					bind:value={vals.creativeRota}
-					error={err('creativeRota')}
-					hint="Yes lets leaders put them on Photo or Video, even when they are not on the AV rota."
-				/>
-				{@render stale('creativeRota')}
-			</FieldGroup>
-		</form>
-		{#snippet footer()}
-			<Button type="button" variant="secondary" onclick={() => (editing = false)}>Cancel</Button>
-			<Button
-				type="submit"
-				form="roster-person"
-				{busy}
-				busyLabel="Saving"
-				disabled={changed.length === 0 || !!emailSlip(vals.email)}
-			>
-				{theirs
-					? 'Save again'
-					: openThem && toOpen.length
-						? `Save and open ${toOpen.length} ${toOpen.length === 1 ? 'job' : 'jobs'}`
-						: 'Save changes'}
-			</Button>
-		{/snippet}
-	</Sheet>
+			{#snippet empty()}
+				<EmptyState title="Nobody matches that" icon="user">
+					Try part of a first name, or show everyone.
+				</EmptyState>
+			{/snippet}
+		</DataTable>
+	</div>
 {/if}
 
 <style>
 	.line {
 		display: block;
+		overflow-wrap: anywhere;
+	}
+	.quiet {
+		color: var(--ink2);
 		font-size: var(--t-sm);
-	}
-	.bar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-2) var(--s-4);
-	}
-	.count {
-		color: var(--ink3);
-		font-size: var(--t-sm);
-		font-variant-numeric: tabular-nums;
-	}
-	.acts {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-2);
 	}
 </style>

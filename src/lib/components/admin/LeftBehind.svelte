@@ -1,6 +1,6 @@
 <script lang="ts">
-	// The jobs someone still holds when the Roster sheet is about to take them off it
-	// (server/leaving.ts): they are listed, and opened for cover with the same save.
+	// The jobs someone still holds when a leader takes them off the schedule or gives them a last
+	// Sunday (server/leaving.ts): they are listed, and opened for cover with the same save.
 	import { FieldGroup, Switch } from '#lib/components/ui/index.js';
 	import { fmtDay } from '#lib/admin-format.js';
 	import { expand } from '#lib/motion.js';
@@ -9,6 +9,7 @@
 		who,
 		jobs,
 		off,
+		after = '',
 		open = $bindable()
 	}: {
 		who: string;
@@ -16,6 +17,8 @@
 		jobs: { key: string; date: string; job: string; mine: boolean }[];
 		/** Being set Not on rota (not just given a last Sunday). */
 		off: boolean;
+		/** The last Sunday just picked (yyyy-mm-dd): the question is about the jobs after it. */
+		after?: string;
 		open: boolean;
 	} = $props();
 
@@ -26,7 +29,11 @@
 
 <!-- Its own wrapper, so it needs the rule a second FieldGroup would have had. -->
 <div class="left" transition:expand>
-	<FieldGroup label="{who} is still down for {jobs.length} {jobs.length === 1 ? 'job' : 'jobs'}">
+	<FieldGroup
+		label="{who} is still down for {jobs.length} {jobs.length === 1 ? 'job' : 'jobs'}{after
+			? ` after ${fmtDay(after)}`
+			: ''}"
+	>
 		<ul>
 			{#each jobs as j (j.key)}
 				<li><span class="day">{fmtDay(j.date)}</span> <span>{j.job}</span></li>

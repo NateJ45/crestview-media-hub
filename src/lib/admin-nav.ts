@@ -101,7 +101,7 @@ export const adminPages: AdminPage[] = [
 		icon: 'team',
 		label: 'People',
 		title: 'People',
-		lede: 'Everyone on the Roster in one list: status, services and limits change on the row, one page each for jobs, learning and Sundays.',
+		lede: 'Everybody in one list: a name opens what they can do, which services and how often.',
 		moved: { href: '/my/team/people?team=av&view=roster', label: 'People' }
 	},
 	{

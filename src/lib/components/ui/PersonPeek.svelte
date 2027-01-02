@@ -18,7 +18,7 @@
 	// The card sits in the top layer, beside the button and inside the window at 320px too.
 	// The button is the whole stack, so the target stays 40px (44px on touch) however many
 	// people there are. `link` is false where the reader may not open the directory. A leader
-	// (rota.read) also gets "People": the person's page in the leaders' People area.
+	// (rota.read) also gets "Full profile": the person's own page, for leaders.
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import Avatar from './Avatar.svelte';
@@ -166,7 +166,7 @@
 					{/if}
 					{#if leader && !p.needed && !p.you}
 						<a class="go" href="/admin/people/{encodeURIComponent(p.name)}">
-							People<span class="visually-hidden">: open {p.name} in People</span>
+							Full profile<span class="visually-hidden">: {p.name}</span>
 						</a>
 					{/if}
 				</span>

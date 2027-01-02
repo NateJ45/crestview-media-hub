@@ -112,7 +112,7 @@
 	const yearLine = $derived.by(() => {
 		const y = data.year;
 		if (!y) return '';
-		if (!y.served && !y.ahead) return 'No Sundays on the rota yet this year.';
+		if (!y.served && !y.ahead) return 'No Sundays on the schedule yet this year.';
 		if (!y.served) {
 			const next = y.days.find((d) => d.state === 'ahead');
 			return `No Sundays served yet this year.${next ? ` Your first is ${dayDate(next.date)}.` : ''}`;

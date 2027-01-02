@@ -39,7 +39,7 @@
 		<EmptyState title="Thank you, that's saved" icon="check">
 			{tell.hub
 				? 'The Creative leaders will see your answers in the hub.'
-				: 'The leaders will see your answers on the Training tab.'}
+				: 'The leaders will see your answers.'}
 		</EmptyState>
 	{:else}
 		<p class="hint">Where are you with each job? The leaders use it to plan who shadows whom.</p>

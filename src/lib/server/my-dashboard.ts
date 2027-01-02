@@ -3,8 +3,10 @@
 // the signed-in person only; never anyone else's numbers.
 import { STEP_INFO } from '#lib/training-paths.js';
 import { myYear, paceLine, type MyYear } from '#lib/my-year.js';
-import { TRAINING_JOBS } from '#lib/admin-info.js';
-import { listPeople, listTraining, servicesInRange } from './db.js';
+import { TRAINING_JOBS, type TrainingJob } from '#lib/admin-info.js';
+import { jobKeyOf } from '#lib/catalog.js';
+import { JOBS } from '#lib/team.js';
+import { listPeople, listTraining, servicesInRange, sundaysFor } from './db.js';
 import { jobPaths } from './people-profile.js';
 import { livePaths, progressFor, trainingRow } from './training-paths.js';
 import { passedCourses } from './courses.js';
@@ -29,28 +31,68 @@ export async function loadMyYear(db: D1Database, rota: string, today: string): P
 }
 
 export interface NextStep {
-	job: string;
+	job: TrainingJob;
 	label: string;
 	tone: 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	title: string;
 	kind: string;
 	/** "Read a guide", "A coordinator signs it off." */
 	who: string;
+	/** What the step opens, as the path stores it ('' for a Sunday step). */
+	ref: string;
 	done: number;
 	total: number;
+	/**
+	 * The day they are down for this job before they are trained on it: "Start here". '' when that
+	 * is not why it was picked, and when nobody has said how trained they are and no step is ticked
+	 * (somebody who has served for years is never told to start).
+	 */
+	on: string;
+	/** Every step in order, so a page can show how short the way is. */
+	outline: { title: string; state: 'done' | 'next' | 'todo' }[];
 }
 
+/** A job somebody is down for, and the day. */
+export interface AheadJob {
+	job: TrainingJob;
+	date: string;
+}
+
+/** The jobs on a person's next six dates, soonest first (never a day they are away). */
+export async function aheadJobs(db: D1Database, rota: string, today: string): Promise<AheadJob[]> {
+	return (await sundaysFor(db, rota, today, 6))
+		.filter((s) => !s.away)
+		.flatMap((s) =>
+			s.jobs.map((k) => ({
+				job: jobKeyOf(JOBS[k].role) as TrainingJob,
+				date: s.service.date.slice(0, 10)
+			}))
+		);
+}
+
+/** The same from rows a page has already read (home's own dates), so it costs no read. */
+export const aheadFrom = (
+	cards: readonly { date: string; away: boolean; jobs: readonly { role: string }[] }[]
+): AheadJob[] =>
+	cards
+		.filter((c) => !c.away)
+		.flatMap((c) =>
+			c.jobs.map((j) => ({ job: jobKeyOf(j.role) as TrainingJob, date: c.date.slice(0, 10) }))
+		);
+
 /**
- * The next unticked step of a path you are on: a job the Training tab says you are learning,
- * else one you have begun and not finished. Null when there is none (trained on all you do,
- * or never started), so the card hides.
+ * The next unticked step of the path to follow: a job they are down for and not trained on yet
+ * (`ahead`, soonest first: "where do I start?"), else a job the Training tab says they are
+ * learning, else one they have begun and not finished. Null when there is none (trained on all
+ * they do, or never started and not on the rota), so the card hides.
  */
 export async function nextLearningStep(
 	db: D1Database,
 	rota: string,
-	prefer?: LeaderTeam
+	prefer?: LeaderTeam,
+	ahead: readonly AheadJob[] = []
 ): Promise<NextStep | null> {
-	return nextStepFrom(await learningPaths(db, rota), prefer);
+	return nextStepFrom(await learningPaths(db, rota), prefer, ahead);
 }
 
 /**
@@ -82,12 +124,17 @@ export async function learningPaths(
  */
 export function nextStepFrom(
 	all: ReturnType<typeof jobPaths>,
-	prefer?: LeaderTeam
+	prefer?: LeaderTeam,
+	ahead: readonly AheadJob[] = []
 ): NextStep | null {
-	const open = all.filter((p) => p.nextId && p.level !== 'Trained');
-	const choose = (list: typeof open) =>
-		list.find((p) => p.level === 'Training') ?? list.find((p) => p.done > 0 && p.done < p.total);
-	const pick = choose(prefer ? open.filter((p) => jobTeam(p.job) === prefer) : open);
+	const open = all.filter(
+		(p) => p.nextId && p.level !== 'Trained' && (!prefer || jobTeam(p.job) === prefer)
+	);
+	const soon = ahead.find((a) => open.some((p) => p.job === a.job));
+	const pick =
+		open.find((p) => p.job === soon?.job) ??
+		open.find((p) => p.level === 'Training') ??
+		open.find((p) => p.done > 0 && p.done < p.total);
 	if (!pick) return null;
 	const step = pick.steps.find((s) => s.id === pick.nextId)!;
 	return {
@@ -97,8 +144,14 @@ export function nextStepFrom(
 		title: step.title,
 		kind: STEP_INFO[step.kind].label,
 		who: STEP_INFO[step.kind].hint,
+		ref: step.ref,
 		done: pick.done,
-		total: pick.total
+		total: pick.total,
+		on: pick.job === soon?.job && (pick.level || pick.done) ? soon.date : '',
+		outline: pick.steps.map((s) => ({
+			title: s.title,
+			state: s.mark ? 'done' : s.id === pick.nextId ? 'next' : 'todo'
+		}))
 	};
 }
 
