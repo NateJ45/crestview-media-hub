@@ -1700,11 +1700,34 @@ a {
 /* Chrome holds still; indicators and shared elements morph. */
 ::view-transition-group(frame-rail),
 ::view-transition-group(site-header),
-::view-transition-group(tabbar),
+::view-transition-group(tabbar) {
+	animation: none;
+}
+/* The public corners and the Dock keep their place while what is drawn in them changes with the
+   page. Only the travel is off (`animation-name`): the two pictures keep their length, so a part
+   that did not change looks still and one that did fades over. With no length at all both stood
+   there at full strength, one through the other. */
 ::view-transition-group(topline-left),
 ::view-transition-group(topline-right),
 ::view-transition-group(dock) {
-	animation: none;
+	animation-name: none;
+}
+/* The browser lays the Dock's blur over its whole box, square corners and all: off for the change. */
+::view-transition-group(dock) {
+	backdrop-filter: none;
+}
+/* The old picture keeps its own size in its own corner, never stretched to the new box. */
+::view-transition-old(topline-left),
+::view-transition-old(topline-right),
+::view-transition-old(dock) {
+	inline-size: auto;
+}
+::view-transition-old(topline-right) {
+	inset-inline: auto 0;
+}
+::view-transition-old(dock) {
+	inset-inline-start: 50%;
+	translate: -50%;
 }
 ::view-transition-group(*) {
 	animation-duration: var(--dur-page);

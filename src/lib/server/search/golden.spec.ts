@@ -128,7 +128,14 @@ export const GOLDEN: [string, RegExp, Who?][] = [
 	['who signed up', /screen:\/admin\/enquiries/, 'c'],
 	['draft rota', /screen:\/my\/schedule\?view=weeks&suggest=1/, 'c'],
 	// team chat (step 4): a message in a room the volunteer can open
-	['spare hdmi adapter', /^chat:/]
+	['spare hdmi adapter', /^chat:/],
+	// a setting and a job by name (#lib/search/places.ts)
+	['dark mode', /^screen:\/my\/settings#look/],
+	['notifications', /^screen:\/my\/settings#notifications/],
+	['passkey', /^screen:\/my\/settings#phone/],
+	['direct messages', /^screen:\/admin\/switches\?show=links#hs-team-chat/, 'c'],
+	['camera job', /^screen:\/my\/team\/people\?team=av&open=camera/, 'c'],
+	['add a person', /^screen:\/my\/team\/people\?team=av&add=1/, 'c']
 ];
 
 const top3 = async (q: string, who: Who) => {
@@ -168,6 +175,26 @@ describe('which "no sound"', () => {
 		expect((await top3('there is no sound', 'v'))[0]).toMatch(/^help:no-sound-room /);
 		expect((await top3('no sound online', 'v'))[0]).toMatch(/^help:no-sound-stream /);
 		expect((await top3('no sound on the stream', 'v'))[0]).toMatch(/^help:no-sound-stream /);
+	});
+});
+
+describe('a job by its name', () => {
+	const panels = async (who: keyof typeof AS, q: string) =>
+		(await refsFor(who, q)).filter((r) => r.includes('/my/team/people?'));
+
+	it('is found only by whoever leads its team, and by its new name at once', async () => {
+		for (const who of ['volunteer', 'creative', 'worship', 'staff', 'editor'] as const)
+			expect(await panels(who, 'camera job'), who).toEqual([]);
+		await db
+			.prepare(`UPDATE jobs SET name = 'Lantern', version = version + 1 WHERE key = 'camera'`)
+			.run();
+		expect(await panels('coordinator', 'lantern')).toEqual([
+			'screen:/my/team/people?team=av&open=camera'
+		]);
+		await db
+			.prepare(`UPDATE jobs SET name = 'Camera', version = version + 1 WHERE key = 'camera'`)
+			.run();
+		expect(await panels('coordinator', 'lantern')).toEqual([]);
 	});
 });
 

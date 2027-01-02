@@ -25,7 +25,7 @@ import { sharingIsLocked } from './minors.js';
 import { trainingRow } from './training-paths.js';
 import type { AccessRow } from './access-screen.js';
 
-type Roles = App.Locals['roles'];
+type Roles = Readonly<App.Locals['roles']>;
 
 /** The teams added in the hub whose jobs this person keeps. */
 const ownTeams = (roles: Roles): TeamId[] =>
