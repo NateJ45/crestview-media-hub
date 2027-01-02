@@ -288,7 +288,8 @@ export function stillTrue<T extends { ref: string; date: string; title: string; 
 /**
  * A burst of edits that ends where it began, such as putting somebody on and pressing Undo: nothing
  * has changed for them, so there is nothing to write to them about. Their first line says how it
- * was ("New on your schedule.", "Was Sound."); any word about a time is its own news.
+ * was ("New on your schedule.", "Was Sound."); any word about a time is its own news. So is a day
+ * marked away in between: they said they can't, and a leader who puts them back has to tell them.
  */
 export function backAsItWas(
 	rows: readonly { ref: string; title: string; detail: string }[],
@@ -296,7 +297,7 @@ export function backAsItWas(
 	person: string
 ): boolean {
 	return rows.every((r) => {
-		if (!OFF.test(r.title) && !ON.test(r.title)) return false;
+		if (AWAY.test(r.title) || (!OFF.test(r.title) && !ON.test(r.title))) return false;
 		const row = services.find((s) => s.id === r.ref);
 		const before = rows.find((x) => x.ref === r.ref)!.detail;
 		const now = row ? partWords(partOf(row, person), row.date, placeOn(row)) : '';
