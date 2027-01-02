@@ -4,6 +4,7 @@
 	// field; the server checks it (cleanCourseMeta) and keeps a working copy that volunteers
 	// see only once it is published. Lesson ids are made once and never change, so progress
 	// keeps pointing at the right lesson when lessons are renamed or moved.
+	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { Button, Card, Field, IconButton, StatusChip } from '#lib/components/ui/index.js';
 	import FoldItem from './FoldItem.svelte';
@@ -60,17 +61,19 @@
 		return d ? String(d) : '';
 	};
 
-	// The editor's own copy; reset whenever a save brings new data.
-	let title = $state('');
-	let summary = $state('');
-	let job = $state('');
-	let level = $state('Beginner');
-	let order = $state('0');
-	let passMark = $state(String(DEFAULT_PASS_MARK));
-	let draw = $state('');
-	let lessons = $state<Lesson[]>([]);
-	let questions = $state<EditQuestion[]>([]);
-	let opened = $state('');
+	// The editor's own copy: filled from the first paint (an effect does not run on the server, and an
+	// empty form that says "Unsaved changes" is a fright), and again whenever a save brings new data.
+	const first = untrack(() => data);
+	let title = $state(first.doc.title);
+	let summary = $state(String(first.meta.summary ?? ''));
+	let job = $state<string>(first.meta.job ?? '');
+	let level = $state<string>(first.meta.level ?? 'Beginner');
+	let order = $state(String(first.meta.order ?? 0));
+	let passMark = $state(String(first.meta.quiz?.passMark ?? DEFAULT_PASS_MARK));
+	let draw = $state(untrack(asDraw));
+	let lessons = $state<Lesson[]>(untrack(asLessons));
+	let questions = $state<EditQuestion[]>(untrack(asQuestions));
+	let opened = $state(first.doc.updatedAt);
 	$effect.pre(() => {
 		if (opened === data.doc.updatedAt) return;
 		opened = data.doc.updatedAt;

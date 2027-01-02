@@ -1,18 +1,19 @@
 <script lang="ts">
-	// The XP gauge: your XP counted up, a bar that fills to your place in this level, and the
-	// words for what is left to the next one. The fill moves by transform only and the number
-	// counts up over --dur-count; both start from where they were, so a new total glides rather
-	// than snaps. Reduced motion: it just is. Words always sit beside the bar.
-	import { onMount } from 'svelte';
+	// The XP gauge: how far you are into this level ("60 of 300 XP to level 6"), the same share on a
+	// bar, and your XP in all beside it. Both are drawn from the real numbers on the server: it used to
+	// start at 0 and count up once the page had woken, so "0 XP" beside "Level 5" was the first thing
+	// somebody read. Only a change moves: the number counts and the fill glides from where it was, and a
+	// new level starts its own count. Reduced motion: it just is. Words always sit beside the bar.
+	import { onDestroy, untrack } from 'svelte';
 	import { countAt } from '#lib/console.js';
 	import { prefersReducedMotion } from '#lib/motion.js';
 	import type { LevelInfo } from '#lib/xp.js';
 
 	let { level, colour = 'var(--game-gold)' }: { level: LevelInfo; colour?: string } = $props();
 
-	let shown = $state(0);
-	let fill = $state(0);
-	let mounted = false;
+	/** What the big number counts: XP into this level; at the top level, all of it. */
+	const part = (l: LevelInfo) => (l.next ? l.into : l.xp);
+	let shown = $state(untrack(() => part(level)));
 	let raf = 0;
 
 	function run(from: number, to: number) {
@@ -31,31 +32,21 @@
 		raf = requestAnimationFrame(step);
 	}
 
-	onMount(() => {
-		mounted = true;
-		last = level.xp;
-		run(0, level.xp);
-		// Next frame, so the fill starts empty and transitions in.
-		requestAnimationFrame(() => (fill = level.fraction));
-		return () => cancelAnimationFrame(raf);
-	});
-
-	let last = 0;
+	let last = untrack(() => part(level));
+	let at = untrack(() => level.def.level);
 	$effect(() => {
-		const xp = level.xp;
-		const f = level.fraction;
-		if (!mounted) return;
-		fill = f;
-		if (xp !== last) {
-			run(last, xp);
-			last = xp;
-		}
+		const to = part(level);
+		const lv = level.def.level;
+		if (to !== last || lv !== at) run(lv === at ? last : 0, to);
+		last = to;
+		at = lv;
+	});
+	onDestroy(() => {
+		if (raf) cancelAnimationFrame(raf);
 	});
 
 	const words = $derived(
-		level.next
-			? `${level.toNext} XP to ${level.next.title}, level ${level.next.level}`
-			: 'Top level reached'
+		level.next ? `of ${level.span} XP to level ${level.next.level}` : 'XP, top level reached'
 	);
 </script>
 
@@ -67,14 +58,14 @@
 	aria-valuemin={0}
 	aria-valuemax={level.span || 1}
 	aria-valuenow={level.next ? level.into : 1}
-	aria-valuetext="{level.xp} XP. {words}"
+	aria-valuetext="{part(level)} {words}{level.next ? `. ${level.xp} XP in all` : ''}"
 >
 	<p class="top">
-		<strong class="xp"><span class="n">{shown}</span> XP</strong>
-		<span class="to">{words}</span>
+		<span class="now"><strong class="xp">{shown}</strong> {words}</span>
+		{#if level.next}<span class="to">{level.xp} XP in all</span>{/if}
 	</p>
 	<div class="track" aria-hidden="true">
-		<div class="fill" style:transform="scaleX({fill})"></div>
+		<div class="fill" style:transform="scaleX({level.fraction})"></div>
 	</div>
 </div>
 
@@ -92,6 +83,9 @@
 		align-items: baseline;
 		justify-content: space-between;
 		gap: var(--s-1) var(--s-3);
+	}
+	.now {
+		font-weight: var(--w-semi);
 	}
 	.xp {
 		font-size: var(--t-xl);
