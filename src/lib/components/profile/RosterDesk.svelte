@@ -30,6 +30,7 @@
 	import {
 		CREATIVE_ROTA_YES,
 		ROSTER_STATUSES,
+		emailSlip,
 		servicesInOrder,
 		servicesLabel,
 		type RosterField
@@ -235,10 +236,6 @@
 	);
 	// Checked as the person leaves the field, so a slip shows before Save, not after.
 	let emailTouched = $state(false);
-	const emailSlip = (v: string) =>
-		v.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
-			? 'Enter the whole address, like name@example.com.'
-			: null;
 	const theirWords = (f: RosterField, v: string) =>
 		!v
 			? 'blank'

@@ -16,6 +16,7 @@ import { can, mayView } from '#lib/capabilities.js';
 import { requireCan } from '#lib/server/guards.js';
 import { creativeDesk, creativePageActions } from '#lib/server/creative-people-route.js';
 import { rosterDesk, rosterPageActions } from '#lib/server/roster-route.js';
+import { marksTeams } from '#lib/server/person-edit.js';
 import { streamed } from '#lib/server/stream.js';
 import { bandOn } from '#lib/server/band-rota.js';
 import { bandPeopleDesk, bandPeopleNewActions } from '#lib/server/band-people-route.js';
@@ -59,6 +60,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			staff: [],
 			mineEmpty: false,
 			peopleLink: mayRoster,
+			manages: [],
 			moderate: false,
 			...leaders
 		};
@@ -85,6 +87,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		mineEmpty: isEmptyProfile(mine),
 		// Coordinators already see contact details on the person's page in the coordinator area.
 		peopleLink: mayRoster,
+		// The teams whose jobs they may mark someone for, in that person's panel (person-edit.ts).
+		manages: marksTeams(locals.roles),
 		moderate: can(locals.roles, 'profiles.moderate'),
 		...leaders
 	};
