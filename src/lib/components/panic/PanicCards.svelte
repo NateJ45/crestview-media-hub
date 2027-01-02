@@ -127,10 +127,13 @@
 		else list?.querySelector<HTMLElement>(`[data-slug="${from}"]`)?.focus();
 	}
 
-	// The pressed button goes away with the answer, and the focus with it: give it to the answer.
+	// The pressed button goes away with the answer, and the focus with it: give it to the answer. On a
+	// phone "Not yet, keep trying" puts that part away as well: then to the card's own heading.
 	async function keepFocus() {
 		await tick();
-		if (document.activeElement === document.body) end?.focus({ preventScroll: true });
+		const lost = () => document.activeElement === document.body;
+		if (lost()) end?.focus({ preventScroll: true });
+		if (lost()) pane?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
 	}
 
 	function toggle(step: number) {

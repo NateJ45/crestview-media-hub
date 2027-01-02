@@ -237,6 +237,12 @@
 	const person = $derived(
 		picked?.seats.length === 1 ? lead.seat(picked.service.rowId, picked.seats[0].key) : null
 	);
+	/** When the person was reminded today; null where nobody can be: a day that is over, a hub team. */
+	const reminded = $derived.by(() => {
+		const card = picked && lead.part?.cards[`${picked.service.rowId}|${picked.team}`];
+		const over = dates.find((d) => d.date === picked?.date)?.past;
+		return card && person && !over ? (card.reminded[person.person] ?? '') : null;
+	});
 	const also = $derived.by(() => {
 		const p = picked;
 		const held = person?.person;
@@ -320,7 +326,7 @@
 			name={first(person.saidNo) || picked.seats[0].name}
 			mark={picked.seats[0].mark}
 			cant={!!person.saidNo}
-			askedAt={lead.part?.cards[`${picked.service.rowId}|${picked.team}`]?.nudgedAt}
+			{reminded}
 			{also}
 			{path}
 			profile={profiles && !person.band && person.person
