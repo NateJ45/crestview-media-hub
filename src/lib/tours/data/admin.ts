@@ -322,9 +322,18 @@ export const adminTours: Tour[] = [
 		'training.edit',
 		['/admin/paths/[job]'],
 		[
-			at('path-intro', 'The introduction', 'A few lines on what the job is.', 'right'),
-			at('path-edit-steps', 'The steps', 'Videos, guides, courses and Sundays, in order.', 'top'),
-			at(null, 'Sign-off steps', 'Mark a step for sign-off when a leader should see it happen.'),
+			at(
+				'path-edit-steps',
+				'The steps',
+				'"Add a step" picks a guide, a video, a course or a Sunday. Open a row to change its words.',
+				'top'
+			),
+			at('path-intro', 'Title and introduction', 'A few lines on what the job is.', 'left'),
+			at(
+				null,
+				'Sundays',
+				'A leader signs the Sunday steps off. Nobody ticks those for themselves.'
+			),
 			at(null, 'Ticks are kept', 'Changing words keeps what people have already ticked.'),
 			at(null, 'Publishing', 'Volunteers see nothing new until you publish.')
 		]

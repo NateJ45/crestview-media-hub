@@ -372,12 +372,13 @@
 	}
 
 	// Opened from the guide itself ("Edit" on /wiki/..., `?from=guide`): back to it. From a course's
-	// editor or a lesson (`?from=<its address>`): back to that. From anywhere else: All guides.
+	// or a path's editor or a lesson (`?from=<its address>`): back to that. Anywhere else: All guides.
 	const back = $derived.by(() => {
 		const from = safeFrom(page.url);
 		if (!isNew && page.url.searchParams.get('from') === 'guide')
 			return { href: `/wiki/${data.page!.slug}`, words: 'Back to the guide' };
 		if (from?.startsWith('/admin/courses/')) return { href: from, words: 'Back to the course' };
+		if (from?.startsWith('/admin/paths/')) return { href: from, words: 'Back to the path' };
 		if (from?.startsWith('/my/learn/c/')) return { href: from, words: 'Back to the lesson' };
 		return { href: '/admin/wiki?kind=guides', words: 'All guides' };
 	});
