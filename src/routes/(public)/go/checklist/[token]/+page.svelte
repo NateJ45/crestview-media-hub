@@ -21,7 +21,11 @@
 <svelte:head><title>My checklist · Crestview Media &amp; Worship</title></svelte:head>
 
 {#if data.state !== 'ok'}
-	<GoNotice kind={data.state} current={data.state === 'gone' ? data.words : null} viewer={data.viewer} />
+	<GoNotice
+		kind={data.state}
+		current={data.state === 'gone' ? data.words : null}
+		viewer={data.viewer}
+	/>
 {:else}
 	{@const c = data.checklist}
 	{@const card = c.card!}

@@ -13,11 +13,14 @@
 <svelte:head><title>Who's on · Crestview Media &amp; Worship</title></svelte:head>
 
 {#if data.state !== 'ok'}
-	<GoNotice kind={data.state} current={data.state === 'gone' ? data.words : null} viewer={data.viewer} />
+	<GoNotice
+		kind={data.state}
+		current={data.state === 'gone' ? data.words : null}
+		viewer={data.viewer}
+	/>
 {:else}
 	{@const t = data.team}
 	<GoPage viewer={data.viewer} title="Who's on" lede={t.date ? longDate(t.date) : null}>
-
 		{#each t.rows as row (row.id)}
 			{#each row.groups as g (g.service)}
 				<Card pad="flush" label="{serviceName(g.title, t.date ?? undefined)} team">

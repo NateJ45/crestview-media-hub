@@ -211,7 +211,11 @@ async function sent(action: string, fields: Record<string, string>, otherwise: s
 	}
 	const said = toastFor(result)?.message;
 	if (result.type !== 'success' && result.type !== 'redirect') throw new Error(said ?? otherwise);
-	return { message: said ?? '', data: result.type === 'success' ? result.data : undefined };
+	return {
+		message: said ?? '',
+		data: result.type === 'success' ? result.data : undefined,
+		to: result.type === 'redirect' ? result.location : ''
+	};
 }
 
 /**
@@ -225,6 +229,15 @@ export async function sendAction(
 	otherwise = UNDO_REFUSED
 ): Promise<string> {
 	return (await sent(action, fields, otherwise)).message;
+}
+
+/** The same for an action that ends on the page it made (a conversation): that page's address. */
+export async function sendTo(
+	action: string,
+	fields: Record<string, string>,
+	otherwise: string
+): Promise<string> {
+	return (await sent(action, fields, otherwise)).to;
 }
 
 /** The same, with the action's own message, and what it said became of the people suggested (`picks`). */

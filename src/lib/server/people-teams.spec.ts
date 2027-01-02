@@ -23,6 +23,10 @@ import { dayPlaceUnused, eachService, wholeDayJob } from '#lib/teams.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { seedRota } from './rota-seed.testutil';
 
+/** Who is looking: what the frame gives every page (ui/WhoCan.svelte). */
+const shown: { data: Partial<App.PageData> } = { data: {} };
+vi.mock('$app/state', () => ({ page: shown }));
+
 const env: Record<string, unknown> = {
 	DB: null,
 	BETTER_AUTH_SECRET: 'spec',
@@ -446,4 +450,14 @@ it('every team has the same card, and a volunteer’s has no controls', async ()
 	const plain = (await load('volunteer')).teams;
 	expect(plain.map((t) => t.id)).toEqual(['av', 'creative', 'worship', 'youth']);
 	for (const t of plain) expect(html(t)).not.toMatch(/<button|<form|<a /);
+	// Instead it says who can, with the one button that writes to them; a leader of it never sees that.
+	shown.data = { myRoles: ROLES.volunteer, whoLeads: { names: {}, write: 'ask', direct: [] } };
+	for (const t of plain) {
+		expect(html(t)).toMatch(/Only a leader of the .+ team can add people or change their jobs\./);
+		expect(html(t).match(/<button|<form|<a /g)).toEqual(['<button']);
+		expect(html(t)).toContain('Ask the leaders');
+	}
+	shown.data = { myRoles: ROLES.admin, whoLeads: { names: {}, write: 'direct', direct: [] } };
+	for (const t of teams) expect(html(t, manages)).not.toContain('Only a leader');
+	shown.data = {};
 });

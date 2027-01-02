@@ -1820,6 +1820,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `ConfirmSheet`      | `bind:open`, `title`, `body?`, `rows?`, `confirmLabel`, `cancelLabel?`, `tone?`, `busy?`, `busyLabel?`, `onconfirm`, `oncancel?`                                                                                                                                                                                                                                                                                                                                                                                    |
 | `StatusChip`        | `state?` (a `state-*` key), `label?`, `tone?`, `icon?`, `variant? chip\|text\|dashed`, `detail?`                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `BulkBar`           | `count`, `noun`, `nouns?`, `actions: Action[]`, `onclear`, `total?`, `onselectall?`                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `WhoCan`            | `can` (a key of `WHO_CAN`), `team?`, `about?`, `names?`                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `Withheld`          | `dd?`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `ChipRow`           | `label`, `kind? filter\|views`, `wrap?`, `tour?`                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `Tabs`              | `items`, `current`, `label`, `stay?`, `phone? underline\|chips`                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -2220,6 +2221,32 @@ that emails people, removes something for good or needs two answers together kee
   view switch or a filter stays a `Segmented`. `off` shows a choice that could not be saved.
 - `label` names whose fact it is ("Jordan on Sound"); the row's own words are what people see.
 - One that asks something first (jobs still ahead) opens that question in its own row, never a second sheet.
+
+### Who can (`ui/WhoCan`, `writeToLeads`; 2027-01-02)
+
+A screen that shows something its reader may not change says so, says who can, by first name, and lets them
+write to those people from where they stand. One part and one list of words, for every page:
+
+> Only the AV team's leader can change who is on: **Morgan**. [Ask the leaders]
+
+- **The line:** `<WhoCan can="on" team="av" about="Camera, Sunday, January 10" />`, where the control would
+  have been. It draws nothing for somebody who may do it, and takes the names from the frame, so it needs no
+  `{#if}` and no data. Once per card or panel, never on every row of a list. `names={false}` where the
+  leaders are named right above it.
+- **Something that looks pressable** ("1 needed", a name in a schedule) opens the same answer on a press:
+  `writeToLeads({ can: 'on', team, about, from: e.currentTarget })` (`src/lib/write-leads.svelte.ts`).
+- **`can` is a key of `WHO_CAN`** (`src/lib/who-can.ts`): `on`, `people`, `myJobs`, `jobs`, `signOff`,
+  `signUps`, `service`, `order`, `guide`, `leads`. A new thing gets a line there (its words, its quick
+  first words, and `lead` or its capability), never a sentence of its own in a page. Who can is read from
+  the capability map, so the sentence cannot drift from the check.
+- **A team with no leader to name** says so and names the hub's admin to somebody who leads a team ("Jordan,
+  the hub's admin, can too."), and the note goes there, so no line is a dead end.
+- **`about`** is what is on screen in a few words, as a person would say it. The note starts with it.
+- **The note** (`frame/WriteLeads`, one sheet, over any page or panel; the first press puts it on the page, so
+  the frame does not carry it) says who can and who will read it before anything is typed. Quick words fill the field and never send. Most people's note goes to
+  their own "Ask the leaders" conversation; somebody who leads a team writes to the other leaders directly.
+  Where chat is not open to the reader, the line stands without a button.
+- `whoCanWords(team, can, page.data.whoLeads)` is the sentence alone, for a tooltip or a label.
 
 ### Bulk selection (`DataTable selectable`, `BulkBar`)
 
@@ -2751,7 +2778,7 @@ One layout for an order of service, for everyone (`service/order/`). It replaced
 - **Could not be placed** (`WaitingLines`, leaders): the document's own words in a card beside the list from 720px of list width, above it when narrower. Each line has a grip, "Add" and "Leave out": the drag is never the only way.
 - **A newer document** (`NewerDocument`, leaders): a card over the list, one sentence a difference with "Use this" and "Keep ours", and "Use all" and "Keep ours" in its head. It always says the order has not been changed.
 - **Changed late** (`LateNote`): the warning tint with a clock and the words, what changed as a list, and one solid "Seen it" for a person on the service. Leaders see "Seen by 1 of 4" and the names. The lines themselves wear a "Changed late" chip. Never red, and never in the way of the list.
-- Do: say where an order came from in one quiet line. Do not: bring back tiles, a second view of the same order, or a button that only shows on hover.
+- Do: say where an order came from in one short quiet line ("The usual order, not this week's."), with anything wrong with this one beside it. What is true of every such order (who wins on the day, still being checked, that only leaders see a change until it is shown) waits behind the "?" after it (2027-01-02). Do not: bring back tiles, a second view of the same order, or a button that only shows on hover.
 
 ## Station tiles (2026-11-29)
 
@@ -5216,6 +5243,8 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 - **Groups** fold from their heading (plain count beside it). Each shows eight rows, then "Show all 53"; focus moves to the ninth.
 - **A row** is one link in five columns: date, services and times, "You: Sound", places open, chevron. Under 40rem of its own width it stacks, with the places open at the top right. Regular weight, the date and your jobs semibold, no tint and no coloured count. A leader of some of the teams reads their own count first ("1 place open", or "All filled"), then "9 in other teams" in `--ink2` under it (`ownOpenWords`).
 - **Under a leader's row**, for the next eight weeks, is every open job of their own teams, as buttons: "Open places you can press", below.
+- **Under the kinds of service** (2027-01-02), for people who may read shoots: "Shoots", how many are coming up (or "None planned") and the arrow a date has, to the team's Shoots page. Every row in this column says how many; a lone word is not a row.
+- **"Edit the rota"**, in the header and in a phone's "More", says what it edits. Never a bare "Edit" over a list of other things.
 - **Add a service** is the one solid button. The panel's sentence says "Every place arrives open. Nobody is asked or told."
 - **Edit the title, Clear this service, Delete this service** (2026-12-19) each open the same panel: which service (only when the date has more than one), what is in it as a short list, one shaded line for how many people will not be told, then the button in `danger` with "Cancel" beside it. No second confirm: the panel is the confirm, and the toast has Undo.
 - **Change this service** is two steps in the panel: the fields, then the dates. The second step's heading takes focus and says how many dates change; its button says "Save 12 dates".
