@@ -65,17 +65,27 @@ describe('navKind', () => {
 
 describe('dashboards build in', () => {
 	const fresh = { seen: false, reduced: false, tab: false };
-	it('builds in only the three dashboards, trailing slash or not', () => {
-		expect(buildPath('/admin/')).toBe('/admin');
+	it('builds in only the two dashboards, trailing slash or not', () => {
 		expect(buildPath('/my')).toBe('/my');
-		expect(buildPath('/admin/report')).toBe('/admin/report');
-		expect(buildPath('/admin/report')).toBe('/admin/report');
+		expect(buildPath('/admin/report/')).toBe('/admin/report');
+		expect(buildPath('/admin')).toBeNull();
 		expect(buildPath('/my/learn')).toBeNull();
 		expect(buildFor('/admin/people', fresh)).toBeNull();
 	});
 	it('builds in on the first visit only', () => {
-		expect(buildFor('/admin', fresh)).toBe('in');
-		expect(buildFor('/admin', { ...fresh, seen: true })).toBe('still');
+		expect(buildFor('/my', fresh)).toBe('in');
+		expect(buildFor('/my', { ...fresh, seen: true })).toBe('still');
+	});
+	// app.html marks these before the scripts start. A page that does not call `dashBuild()` never
+	// clears the mark, and every chart and figure after it stands still for the rest of the visit.
+	it('clears the mark on every page that gets it', () => {
+		const calls: Record<string, string> = {
+			'/my': 'src/routes/(team)/my/+page.svelte',
+			'/admin/report': 'src/lib/components/reports/ReportView.svelte'
+		};
+		expect(Object.keys(calls)).toEqual([...BUILD_PAGES]);
+		for (const file of Object.values(calls))
+			expect(readFileSync(file, 'utf8'), file).toContain('\tdashBuild();');
 	});
 	it('never on a view tab change or under reduced motion', () => {
 		expect(buildFor('/admin/report', { ...fresh, tab: true })).toBe('still');

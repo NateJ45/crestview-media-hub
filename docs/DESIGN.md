@@ -1457,7 +1457,7 @@ kanban boards; none copied.
 
 ### Dashboards build in (2026-12-02)
 
-The three dashboards, `/admin`, `/my` and Reports (`/admin/report`), build in on the **first visit of a session** and are simply there after that.
+The two dashboards, `/my` and Reports (`/admin/report`), build in on the **first visit of a session** and are simply there after that. (`/admin` was one until it became the queue and nothing else, 2026-12-14.)
 
 - **Who decides.** `BUILD_PAGES` in `src/lib/motion.ts`. On a full page load the inline script in
   `app.html` decides before first paint (same list, `BUILD_MS`, `hub-built:<path>` in
@@ -1484,7 +1484,8 @@ The three dashboards, `/admin`, `/my` and Reports (`/admin/report`), build in on
   a menu or sheet inside a card is never mispositioned; the whole build is done inside about 1.5s;
   reduced motion is always `still`; without script the CSS animations still finish on their own.
 - **Adding a dashboard:** put its path in `BUILD_PAGES` and the `app.html` list, call
-  `dashBuild()`, and lay it out as a `.dash` (or mark its card columns `.build`, never nested).
+  `dashBuild()` (it also clears the mark when you leave: without it, charts and figures stand still
+  on every page after; `motion.spec.ts` checks), and lay it out as a `.dash` (or mark its card columns `.build`, never nested).
   A new chart reads `--bd` and `--build-data` under `:global(html[data-build='in'])` and switches
   its entrance off under `still`.
 
